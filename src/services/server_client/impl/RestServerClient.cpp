@@ -127,29 +127,6 @@ QString imageFilePath(int imageId)
     return QStringLiteral("/media/%1/file").arg(imageId);
 }
 
-QString thumbnailPath(int imageId)
-{
-    return QStringLiteral("/media/%1/thumbnail").arg(imageId);
-}
-
-QUrlQuery thumbnailQuery(ThumbnailSize size)
-{
-    QUrlQuery parameters;
-    parameters.addQueryItem(QStringLiteral("size"), QString::number(static_cast<int>(size)));
-    return parameters;
-}
-
-// The server ignores it; it makes a changed file a new address. Revision 0 keeps the address it always had.
-QUrlQuery withRevision(QUrlQuery parameters, int revision)
-{
-    if (revision > 0)
-    {
-        parameters.addQueryItem(QStringLiteral("rev"), QString::number(revision));
-    }
-
-    return parameters;
-}
-
 QJsonObject tagChangesJson(const TagChanges& changes)
 {
     return {
@@ -273,17 +250,6 @@ QFuture<Result<LocalLibrary>> RestServerClient::localLibrary(const QString& mach
         .then([](const HttpResponse& response) { return jsonAnswer(response, statusOk, localLibraryFrom); });
 }
 
-QFuture<Result<ImageCount>> RestServerClient::countImages(const ImageQuery& query)
-{
-    QUrlQuery parameters;
-    parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
-    addAlbum(parameters, query);
-    parameters.addQueryItem(QStringLiteral("include_hidden"), booleanValue(query.includeHidden));
-    return send("GET", QStringLiteral("/media/count"), std::nullopt, parameters).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, imageCountFrom);
-    });
-}
-
 QFuture<Result<Image>> RestServerClient::image(int imageId)
 {
     return send("GET", QStringLiteral("/media/%1").arg(imageId)).then([](const HttpResponse& response) {
@@ -329,7 +295,8 @@ QFuture<Result<Image>> RestServerClient::changeImageTags(int imageId, const TagC
         .then([](const HttpResponse& response) { return jsonAnswer(response, statusOk, imageFrom); });
 }
 
-QFuture<Result<int>> RestServerClient::changeTagsOfImages(const QList<int>& imageIds, const TagChanges& changes)
+QFuture<Result<QList<Image>>> RestServerClient::changeTagsOfImages(const QList<int>& imageIds,
+                                                                   const TagChanges& changes)
 {
     QJsonObject body = tagChangesJson(changes);
     QJsonArray ids;
@@ -340,7 +307,7 @@ QFuture<Result<int>> RestServerClient::changeTagsOfImages(const QList<int>& imag
 
     body.insert(QStringLiteral("media_ids"), ids);
     return send("POST", QStringLiteral("/media/bulk-tags"), body).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, updatedCountFrom);
+        return jsonAnswer(response, statusOk, imagesFrom);
     });
 }
 
@@ -359,20 +326,18 @@ QFuture<Result<Image>> RestServerClient::rotateImage(int imageId, int clockwiseD
     });
 }
 
-QUrl RestServerClient::imageFileUrl(int imageId, int revision) const
+QUrl RestServerClient::fileUrl(const Image& image) const
 {
-    return endpointUrl(imageFilePath(imageId), withRevision({}, revision));
+    return absoluteApiUrl(m_serverUrl, image.fileLink);
 }
 
-QFuture<Result<QByteArray>> RestServerClient::thumbnail(int imageId, ThumbnailSize size)
+QUrl RestServerClient::thumbnailUrl(const QUrl& thumbnailLink, ThumbnailSize size) const
 {
-    return send("GET", thumbnailPath(imageId), std::nullopt, thumbnailQuery(size))
-        .then([](const HttpResponse& response) { return binaryAnswer(response, statusOk); });
-}
-
-QUrl RestServerClient::thumbnailUrl(int imageId, ThumbnailSize size, int revision) const
-{
-    return endpointUrl(thumbnailPath(imageId), withRevision(thumbnailQuery(size), revision));
+    QUrl url = absoluteApiUrl(m_serverUrl, thumbnailLink);
+    QUrlQuery parameters(url);
+    parameters.addQueryItem(QStringLiteral("size"), QString::number(static_cast<int>(size)));
+    url.setQuery(parameters);
+    return url;
 }
 
 QFuture<Result<QList<TagCount>>> RestServerClient::tags(const QString& prefix, const QString& namespaceName, int limit)

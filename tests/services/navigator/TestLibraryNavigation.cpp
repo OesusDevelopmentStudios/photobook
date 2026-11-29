@@ -32,7 +32,6 @@ using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
-const QString countUrl = serverUrl + QStringLiteral("/api/v1/media/count");
 constexpr int resultCount = 7;
 
 // Never asked: library images are not in a folder.
@@ -106,13 +105,8 @@ void TestLibraryNavigation::init()
             return fakes::imagePageJson({7}, QString());
         }
 
-        return fakes::imagePageJson({1, 2, 3}, QStringLiteral("after_3"));
+        return fakes::imagePageJson({1, 2, 3}, QStringLiteral("after_3"), resultCount);
     });
-    m_server->answer("GET",
-                     countUrl,
-                     fakes::jsonResponse(200,
-                                         {{QStringLiteral("count"), resultCount},
-                                          {QStringLiteral("effective_query"), QStringLiteral("-rating:private")}}));
 
     auto keyring = std::make_shared<fakes::Keyring>();
     keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));

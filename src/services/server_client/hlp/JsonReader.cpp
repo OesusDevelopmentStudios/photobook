@@ -58,6 +58,16 @@ int JsonReader::integer(const QString& key)
     return static_cast<int>(number);
 }
 
+std::optional<int> JsonReader::optionalInteger(const QString& key)
+{
+    if (isNull(key))
+    {
+        return std::nullopt;
+    }
+
+    return integer(key);
+}
+
 qint64 JsonReader::integer64(const QString& key)
 {
     const QJsonValue value = field(key, QJsonValue::Double);

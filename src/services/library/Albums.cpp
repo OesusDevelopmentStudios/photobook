@@ -50,10 +50,10 @@ QString wordOf(Albums::Sort sort)
     return recentlyChangedWord;
 }
 
-// "album:vacation_2015" is shown as "vacation 2015", as tag chips show names.
+// "vacation_2015" is shown as "vacation 2015", as tag chips show names.
 QString shownName(const Album& album)
 {
-    return album.tag.mid(album.tag.indexOf(QLatin1Char(':')) + 1).replace(QLatin1Char('_'), QLatin1Char(' '));
+    return QString(album.name).replace(QLatin1Char('_'), QLatin1Char(' '));
 }
 
 // For the filter: a typed "_" or " " finds either
@@ -230,21 +230,19 @@ QVariant Albums::data(const QModelIndex& index, int role) const
     const Album& album = m_shown.at(index.row());
     switch (role)
     {
-    case TagRole:
-        return album.tag;
     case NameRole:
     case Qt::DisplayRole:
         return shownName(album);
     case ImageCountRole:
         return album.imageCount;
     case CoverUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(
-                                  album.coverImageId, server_client::ThumbnailSize::Small, album.coverRevision)
-                            : QUrl();
+        return isLoggedIn()
+                   ? m_connection->client()->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Small)
+                   : QUrl();
     case LargeCoverUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(
-                                  album.coverImageId, server_client::ThumbnailSize::Large, album.coverRevision)
-                            : QUrl();
+        return isLoggedIn()
+                   ? m_connection->client()->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Large)
+                   : QUrl();
     case LastChangedAtRole:
         return album.lastChangedAt;
     default:
@@ -255,7 +253,6 @@ QVariant Albums::data(const QModelIndex& index, int role) const
 QHash<int, QByteArray> Albums::roleNames() const
 {
     return {
-        {TagRole, "tag"},
         {NameRole, "name"},
         {ImageCountRole, "imageCount"},
         {CoverUrlRole, "coverUrl"},

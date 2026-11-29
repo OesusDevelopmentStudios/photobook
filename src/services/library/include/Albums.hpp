@@ -43,8 +43,7 @@ public:
 
     enum Role
     {
-        TagRole = Qt::UserRole + 1,  // e.g. "album:vacation_2015"
-        NameRole,                    // as shown, e.g. "vacation 2015"
+        NameRole = Qt::UserRole + 1,  // as shown, e.g. "vacation 2015"
         ImageCountRole,
         CoverUrlRole,       // the small thumbnail of the first image; loading it needs the login token
         LargeCoverUrlRole,  // for large tiles

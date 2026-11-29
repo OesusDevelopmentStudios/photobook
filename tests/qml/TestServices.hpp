@@ -289,12 +289,14 @@ private:
             fakes::jsonResponse(200,
                                 {{QStringLiteral("hidden_filters"),
                                   QJsonArray{QStringLiteral("rating:private"), QStringLiteral("category:refs")}}}));
-        const auto albumJson = [](const QString& tag, int imageCount, int coverId, const QString& lastChanged) {
+        const auto albumJson = [](const QString& name, int imageCount, int coverId, const QString& lastChanged) {
             return QJsonObject{
-                {QStringLiteral("tag"), tag},
+                {QStringLiteral("name"), name},
                 {QStringLiteral("media_count"), imageCount},
                 {QStringLiteral("cover"),
-                 QJsonObject{{QStringLiteral("id"), coverId}, {QStringLiteral("revision"), 0}}},
+                 QJsonObject{
+                     {QStringLiteral("id"), coverId},
+                     {QStringLiteral("thumbnail"), fakes::mediaLinksJson(coverId).value(QStringLiteral("thumbnail"))}}},
                 {QStringLiteral("last_changed_at"), lastChanged},
             };
         };
@@ -305,9 +307,8 @@ private:
                 200,
                 {{QStringLiteral("items"),
                   QJsonArray{
-                      albumJson(
-                          QStringLiteral("album:vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
-                      albumJson(QStringLiteral("album:garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
+                      albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
+                      albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
         const auto tagCount = [](const char* tag, int imageCount) {
             return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},
                                {QStringLiteral("media_count"), imageCount}};

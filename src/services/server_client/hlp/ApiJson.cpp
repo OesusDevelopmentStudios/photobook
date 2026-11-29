@@ -112,6 +112,14 @@ Image imageFieldsFrom(JsonReader& reader)
     image.updatedAt = reader.dateTime(QStringLiteral("updated_at"));
     image.tags = reader.stringList(QStringLiteral("tags"));
     image.revision = reader.integer(QStringLiteral("revision"));
+    JsonReader linksReader(reader.object(QStringLiteral("links")), QStringLiteral("links"));
+    image.fileLink = QUrl(linksReader.string(QStringLiteral("file")));
+    image.thumbnailLink = QUrl(linksReader.string(QStringLiteral("thumbnail")));
+    if (!linksReader.isValid())
+    {
+        reader.reject(QStringLiteral("links"), linksReader.error());
+    }
+
     image.mediaKind = mediaKindFrom(reader);
     if (image.mediaKind == MediaKind::Video)  // an image's object has no video details
     {
@@ -137,11 +145,11 @@ TagCount tagCountFrom(JsonReader& reader)
 Album albumFrom(JsonReader& reader)
 {
     Album album;
-    album.tag = reader.string(QStringLiteral("tag"));
+    album.name = reader.string(QStringLiteral("name"));
     album.imageCount = reader.integer(QStringLiteral("media_count"));
     JsonReader coverReader(reader.object(QStringLiteral("cover")));
     album.coverImageId = coverReader.integer(QStringLiteral("id"));
-    album.coverRevision = coverReader.integer(QStringLiteral("revision"));
+    album.coverThumbnailLink = QUrl(coverReader.string(QStringLiteral("thumbnail")));
     if (!coverReader.isValid())
     {
         reader.reject(QStringLiteral("cover"), coverReader.error());
@@ -275,6 +283,7 @@ Result<ImagePage> imagePageFrom(const QJsonValue& json)
     page.items = *items;
     page.nextCursor = reader.optionalString(QStringLiteral("next_cursor"));  // null on the last page
     page.effectiveQuery = reader.string(QStringLiteral("effective_query"));
+    page.total = reader.optionalInteger(QStringLiteral("total"));
     return checked(reader, page);
 }
 
@@ -313,20 +322,9 @@ Result<Storyboard> storyboardFrom(const QJsonValue& json)
     return checked(reader, storyboard);
 }
 
-Result<ImageCount> imageCountFrom(const QJsonValue& json)
+Result<QList<Image>> imagesFrom(const QJsonValue& json)
 {
-    JsonReader reader(json.toObject());
-    ImageCount found;
-    found.count = reader.integer(QStringLiteral("count"));
-    found.effectiveQuery = reader.string(QStringLiteral("effective_query"));
-    return checked(reader, found);
-}
-
-Result<int> updatedCountFrom(const QJsonValue& json)
-{
-    JsonReader reader(json.toObject());
-    const int updated = reader.integer(QStringLiteral("updated"));
-    return checked(reader, updated);
+    return itemsFrom(json, imageFieldsFrom);
 }
 
 Result<QList<TagCount>> tagCountsFrom(const QJsonValue& json)

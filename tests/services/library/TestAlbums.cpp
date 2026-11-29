@@ -35,13 +35,15 @@ using server_client::HttpRequest;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
 
-QJsonObject albumJson(const QString& tag, int imageCount, int coverId, int coverRevision, const QString& lastChanged)
+QJsonObject albumJson(const QString& name, int imageCount, int coverId, int coverRevision, const QString& lastChanged)
 {
     return {
-        {QStringLiteral("tag"), tag},
+        {QStringLiteral("name"), name},
         {QStringLiteral("media_count"), imageCount},
         {QStringLiteral("cover"),
-         QJsonObject{{QStringLiteral("id"), coverId}, {QStringLiteral("revision"), coverRevision}}},
+         QJsonObject{{QStringLiteral("id"), coverId},
+                     {QStringLiteral("thumbnail"),
+                      fakes::mediaLinksJson(coverId, coverRevision).value(QStringLiteral("thumbnail"))}}},
         {QStringLiteral("last_changed_at"), lastChanged},
     };
 }
@@ -58,12 +60,12 @@ server_client::HttpResponse albumsAnswer(const HttpRequest& request)
     QJsonArray items;
     if (includesHidden(request))
     {
-        items.append(albumJson(QStringLiteral("album:private_trip"), 5, 30, 0, QStringLiteral("2026-11-23T08:00:00Z")));
+        items.append(albumJson(QStringLiteral("private_trip"), 5, 30, 0, QStringLiteral("2026-11-23T08:00:00Z")));
     }
 
-    items.append(albumJson(QStringLiteral("album:garden"), 3, 7, 0, QStringLiteral("2026-11-22T10:00:00Z")));
-    items.append(albumJson(QStringLiteral("album:vacation_2015"), 84, 1234, 2, QStringLiteral("2026-11-20T18:03:11Z")));
-    items.append(albumJson(QStringLiteral("album:birthday_party"), 12, 9, 0, QStringLiteral("2026-11-01T12:00:00Z")));
+    items.append(albumJson(QStringLiteral("garden"), 3, 7, 0, QStringLiteral("2026-11-22T10:00:00Z")));
+    items.append(albumJson(QStringLiteral("vacation_2015"), 84, 1234, 2, QStringLiteral("2026-11-20T18:03:11Z")));
+    items.append(albumJson(QStringLiteral("birthday_party"), 12, 9, 0, QStringLiteral("2026-11-01T12:00:00Z")));
     return jsonResponse(200, {{QStringLiteral("items"), items}});
 }
 
@@ -170,7 +172,6 @@ void TestAlbums::givesTheGridWhatItShows()
 
     const QModelIndex vacation = m_albums->index(1);
 
-    QCOMPARE(m_albums->data(vacation, Albums::TagRole).toString(), QStringLiteral("album:vacation_2015"));
     QCOMPARE(m_albums->data(vacation, Albums::NameRole).toString(), QStringLiteral("vacation 2015"));
     QCOMPARE(m_albums->data(vacation, Albums::ImageCountRole).toInt(), 84);
     QCOMPARE(m_albums->data(vacation, Albums::LastChangedAtRole).toDateTime(),
@@ -251,7 +252,7 @@ void TestAlbums::remembersTheSortAndTheHiddenChoice()
     QVERIFY(nextRun.includesHidden());
     QVERIFY(nextRun.filterText().isEmpty());
     QTRY_COMPARE(nextRun.count(), 4);
-    QCOMPARE(nextRun.albumAt(0)->tag, QStringLiteral("album:vacation_2015"));  // the largest
+    QCOMPARE(nextRun.albumAt(0)->name, QStringLiteral("vacation_2015"));  // the largest
 }
 
 void TestAlbums::ignoresTheAnswerToAnOlderLoad()

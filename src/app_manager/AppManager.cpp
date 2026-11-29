@@ -156,8 +156,7 @@ AppManager::AppManager(QObject* parent)
                     m_connection->client() != nullptr)
                 {
                     m_libraryImageOnScreen = image;
-                    m_viewer->openServerImage(m_connection->client()->imageFileUrl(image.id, image.revision),
-                                              detailsOf(image));
+                    m_viewer->openServerImage(m_connection->client()->fileUrl(image), detailsOf(image));
                 }
             });
 
@@ -290,7 +289,7 @@ void AppManager::openAlbum(int row)
     }
 
     m_openingAlbum = true;
-    m_albumImages->openAlbum(album->tag.mid(album->tag.indexOf(QLatin1Char(':')) + 1));
+    m_albumImages->openAlbum(album->name);
 }
 
 void AppManager::albumLoadSettled()
@@ -415,14 +414,14 @@ void AppManager::showLibraryImage(int row)
     {
         // The viewer shows the poster frame until the video plays over it.
         m_viewer->openServerImage(
-            m_connection->client()->thumbnailUrl(image->id, server_client::ThumbnailSize::Large, image->revision),
+            m_connection->client()->thumbnailUrl(image->thumbnailLink, server_client::ThumbnailSize::Large),
             detailsOf(*image));
         m_videoPlayer->openLibraryVideo(image->id);
         return;
     }
 
     m_videoPlayer->close();
-    m_viewer->openServerImage(m_connection->client()->imageFileUrl(image->id, image->revision), detailsOf(*image));
+    m_viewer->openServerImage(m_connection->client()->fileUrl(*image), detailsOf(*image));
 }
 
 }  // namespace photobook::app_manager

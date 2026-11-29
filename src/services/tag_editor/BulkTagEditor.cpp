@@ -241,7 +241,7 @@ void BulkTagEditor::apply()
     setErrorMessage({});
     setApplying(true);
     client->changeTagsOfImages(imageIds, server_client::TagChanges{m_additions, m_removals})
-        .then(this, [this, imageIds](const server_client::Result<int>& answer) {
+        .then(this, [this](const server_client::Result<QList<server_client::Image>>& answer) {
             setApplying(false);
             if (!answer.has_value())
             {
@@ -249,9 +249,22 @@ void BulkTagEditor::apply()
                 return;
             }
 
+            for (const server_client::Image& changed : *answer)
+            {
+                const auto shown = std::ranges::find(m_images, changed.id, &server_client::Image::id);
+                if (shown != m_images.end())
+                {
+                    *shown = changed;
+                }
+            }
+
             dropChanges();
+            updateRows();
             Q_EMIT applied();
-            fetchAgain(imageIds);
+            for (const server_client::Image& changed : *answer)
+            {
+                Q_EMIT imageUpdated(changed);
+            }
         });
 }
 
@@ -354,40 +367,6 @@ int BulkTagEditor::countWith(const QString& tag) const
 {
     return static_cast<int>(
         std::ranges::count_if(m_images, [&](const server_client::Image& image) { return image.tags.contains(tag); }));
-}
-
-// The server answers a bulk change only with how many images changed: each one is asked for again. The rows
-// follow once all have arrived.
-void BulkTagEditor::fetchAgain(const QList<int>& imageIds)
-{
-    server_client::ServerClient* client = m_connection->client();
-    if (client == nullptr)
-    {
-        return;
-    }
-
-    auto stillToCome = std::make_shared<qsizetype>(imageIds.size());
-    for (const int imageId : imageIds)
-    {
-        client->image(imageId).then(
-            this, [this, stillToCome](const server_client::Result<server_client::Image>& answer) {
-                if (answer.has_value())
-                {
-                    const auto shown = std::ranges::find(m_images, answer->id, &server_client::Image::id);
-                    if (shown != m_images.end())
-                    {
-                        *shown = *answer;
-                    }
-
-                    Q_EMIT imageUpdated(*answer);
-                }
-
-                if (--*stillToCome == 0)
-                {
-                    updateRows();
-                }
-            });
-    }
 }
 
 void BulkTagEditor::updateRows()

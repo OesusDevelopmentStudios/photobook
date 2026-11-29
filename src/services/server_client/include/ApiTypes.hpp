@@ -121,7 +121,9 @@ struct Image
     QDateTime importedAt;  // UTC
     QDateTime updatedAt;
     QStringList tags;  // sorted by namespace, then name, e.g. "category:photo"
-    int revision = 0;  // grows when the file changes, e.g. a saved rotation; part of the file's and thumbnails' URLs
+    int revision = 0;  // grows when the file changes, e.g. a saved rotation
+    QUrl fileLink;     // as the server sends it, with the revision; ServerClient::fileUrl() resolves it
+    QUrl thumbnailLink;                      // likewise; ServerClient::thumbnailUrl() adds the size
     MediaKind mediaKind = MediaKind::Image;  // a video's thumbnails show its poster frame
     qint64 durationMs = 0;                   // videos only
 };
@@ -157,6 +159,7 @@ struct ImagePage
     QList<Image> items;
     QString nextCursor;      // empty on the last page
     QString effectiveQuery;  // the query with the hidden filters that were added
+    std::optional<int> total;  // over all pages; on the first page only
 };
 
 // Where the library is on the server's computer, for a client on that computer
@@ -180,12 +183,6 @@ struct Storyboard
     QSize frameSize;
     int columns = 0;
     QUrl spriteUrl;  // absolute, under the server's URL; loading it needs the login token
-};
-
-struct ImageCount
-{
-    int count = 0;           // over all pages of the search
-    QString effectiveQuery;  // the query with the hidden filters that were added
 };
 
 struct TagChanges
@@ -215,10 +212,10 @@ enum class ThumbnailSize
 // The images with one album: tag
 struct Album
 {
-    QString tag;              // e.g. "album:vacation_2015"; its name goes into ImageQuery::album
+    QString name;             // of its album: tag, e.g. "vacation_2015"; for ImageQuery::album
     int imageCount = 0;       // the images the user may see
     int coverImageId = 0;     // the album's first image, in the order images were added to it
-    int coverRevision = 0;    // for the cover's thumbnail URL
+    QUrl coverThumbnailLink;  // as Image::thumbnailLink
     QDateTime lastChangedAt;  // UTC; when an image was last added to it
 
     bool operator==(const Album&) const = default;

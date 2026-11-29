@@ -9,6 +9,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <optional>
+
 #include "fakes/FakeServer.hpp"
 
 namespace photobook::fakes
@@ -17,6 +19,18 @@ namespace photobook::fakes
 inline server_client::HttpResponse jsonResponse(int status, const QJsonObject& json)
 {
     return response(status, QJsonDocument(json).toJson(QJsonDocument::Compact));
+}
+
+// The links of a media object as the server sends them
+inline QJsonObject mediaLinksJson(int imageId, int revision = 0)
+{
+    const QString base = QStringLiteral("/api/v1/media/%1").arg(imageId);
+    const QString rev = revision > 0 ? QStringLiteral("?rev=%1").arg(revision) : QString();
+    return {
+        {QStringLiteral("self"), base},
+        {QStringLiteral("file"), QString(base + QStringLiteral("/file") + rev)},
+        {QStringLiteral("thumbnail"), QString(base + QStringLiteral("/thumbnail") + rev)},
+    };
 }
 
 // An image object with everything the client reads, e.g. original_filename "photo_7.jpg"
@@ -38,7 +52,7 @@ inline QJsonObject imageJson(int imageId)
         {QStringLiteral("updated_at"), moment},
         {QStringLiteral("tags"), QJsonArray()},
         {QStringLiteral("revision"), 0},
-        {QStringLiteral("links"), QJsonObject()},
+        {QStringLiteral("links"), mediaLinksJson(imageId)},
         {QStringLiteral("media_kind"), QStringLiteral("image")},
     };
 }
@@ -60,8 +74,9 @@ inline QJsonObject videoJson(int imageId, qint64 durationMs)
     return video;
 }
 
-// A page of a search; an empty cursor: the last page.
-inline server_client::HttpResponse imagePageJson(const QList<int>& imageIds, const QString& nextCursor)
+// A page of a search; an empty cursor: the last page. The server sends the total on the first page only.
+inline server_client::HttpResponse
+imagePageJson(const QList<int>& imageIds, const QString& nextCursor, std::optional<int> total = std::nullopt)
 {
     QJsonArray items;
     for (const int imageId : imageIds)
@@ -75,6 +90,7 @@ inline server_client::HttpResponse imagePageJson(const QList<int>& imageIds, con
                             {QStringLiteral("next_cursor"),
                              nextCursor.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(nextCursor)},
                             {QStringLiteral("effective_query"), QStringLiteral("-rating:private")},
+                            {QStringLiteral("total"), total.has_value() ? QJsonValue(*total) : QJsonValue()},
                         });
 }
 

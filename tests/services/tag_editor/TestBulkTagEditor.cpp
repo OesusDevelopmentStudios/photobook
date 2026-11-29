@@ -160,7 +160,7 @@ void TestBulkTagEditor::initTestCase()
     KLocalizedString::setApplicationDomain("photobook");
 }
 
-// Logged in from the last run. After a change the server has given every image the tag sunset.
+// Logged in from the last run. A change gives every image the tag sunset.
 void TestBulkTagEditor::init()
 {
     m_editor.reset();
@@ -192,18 +192,18 @@ void TestBulkTagEditor::init()
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/tags"),
                      fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray()}}));
-    m_server->answerWith("POST", bulkUrl, [](const HttpRequest& request) {
-        return fakes::jsonResponse(
-            200, {{QStringLiteral("updated"), bodyOf(request).value(QStringLiteral("media_ids")).toArray().size()}});
+    m_server->answerWith("POST", bulkUrl, [](const HttpRequest&) {
+        QJsonArray changed;
+        for (const Image& image : threeImages())
+        {
+            QJsonObject json = fakes::imageJson(image.id);
+            json[QStringLiteral("tags")] =
+                QJsonArray::fromStringList(image.tags + QStringList{QStringLiteral("general:sunset")});
+            changed.append(json);
+        }
+
+        return fakes::jsonResponse(200, {{QStringLiteral("items"), changed}});
     });
-    for (const Image& image : threeImages())
-    {
-        QJsonObject changed = fakes::imageJson(image.id);
-        changed[QStringLiteral("tags")] =
-            QJsonArray::fromStringList(image.tags + QStringList{QStringLiteral("general:sunset")});
-        m_server->answer(
-            "GET", serverUrl + QStringLiteral("/api/v1/media/%1").arg(image.id), fakes::jsonResponse(200, changed));
-    }
 
     auto keyring = std::make_shared<fakes::Keyring>();
     keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
@@ -292,7 +292,7 @@ void TestBulkTagEditor::collectsChangesUntilApplied()
     QCOMPARE(shown.value(QStringLiteral("general:beach")), TagEditor::Change::Removed);
 }
 
-// One request for all, then each image again, as the server answers only how many changed
+// One request for all; the server answers with the images as they are then
 void TestBulkTagEditor::appliesToAllImagesInOneChange()
 {
     selectThreeImages();
@@ -307,6 +307,7 @@ void TestBulkTagEditor::appliesToAllImagesInOneChange()
     QCOMPARE(applied.count(), 1);
     const QList<HttpRequest> changes = m_server->requestsTo("POST", bulkUrl);
     QCOMPARE(changes.size(), 1);
+    QVERIFY(m_server->requestsTo("GET", serverUrl + QStringLiteral("/api/v1/media/1")).isEmpty());
     QCOMPARE(bodyOf(changes.first()).value(QStringLiteral("media_ids")).toArray(), QJsonArray({1, 2, 3}));
     QCOMPARE(bodyOf(changes.first()).value(QStringLiteral("add_tags")).toArray(),
              QJsonArray{QStringLiteral("general:sunset")});

@@ -122,7 +122,6 @@ Q_SIGNALS:
 private:
     bool isLoggedIn() const;
     void loadPage(const QString& cursor);
-    void loadTotalCount();
     void setTotalCount(int totalCount);
     void setSelection(const QSet<int>& imageIds);
     void setSelecting(bool selecting);

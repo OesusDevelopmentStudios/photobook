@@ -38,7 +38,6 @@ using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
-const QString countUrl = serverUrl + QStringLiteral("/api/v1/media/count");
 
 QString parameter(const HttpRequest& request, const QString& name)
 {
@@ -85,7 +84,6 @@ private Q_SLOTS:
     void marksVideosWithTheirLength();
     void knowsTheTotalOfTheSearch();
     void ignoresTheTotalOfAnOlderSearch();
-    void hasNoTotalIfTheServerCannotCount();
     void replacesAnImageAfterItChanged();
 
     void loadsNoAlbumUntilOneIsOpened();
@@ -132,12 +130,13 @@ void TestLibrary::init()
         const QString album = parameter(request, QStringLiteral("album"));
         if (!album.isEmpty())
         {
-            return imagePageJson(album == QLatin1String("vacation_2015") ? QList<int>{5, 4} : QList<int>{}, QString());
+            const QList<int> imageIds = album == QLatin1String("vacation_2015") ? QList<int>{5, 4} : QList<int>{};
+            return imagePageJson(imageIds, QString(), static_cast<int>(imageIds.size()));
         }
 
         if (parameter(request, QStringLiteral("q")) == QLatin1String("category:photo"))
         {
-            return imagePageJson({7}, QString());
+            return imagePageJson({7}, QString(), 1);
         }
 
         if (parameter(request, QStringLiteral("q")) == QLatin1String("waves"))
@@ -145,7 +144,8 @@ void TestLibrary::init()
             return jsonResponse(200,
                                 {{QStringLiteral("items"), QJsonArray{videoJson(9, 222400), imageJson(8)}},
                                  {QStringLiteral("next_cursor"), QJsonValue(QJsonValue::Null)},
-                                 {QStringLiteral("effective_query"), QStringLiteral("waves")}});
+                                 {QStringLiteral("effective_query"), QStringLiteral("waves")},
+                                 {QStringLiteral("total"), 2}});
         }
 
         // Like a real cursor, this one belongs to its search: the sort and the text.
@@ -155,13 +155,7 @@ void TestLibrary::init()
             return imagePageJson({3}, QString());
         }
 
-        return imagePageJson({1, 2}, nextPage);
-    });
-    m_server->answerWith("GET", countUrl, [](const HttpRequest& request) {
-        const bool photos = parameter(request, QStringLiteral("q")) == QLatin1String("category:photo");
-        return jsonResponse(200,
-                            {{QStringLiteral("count"), photos ? 1 : 3},
-                             {QStringLiteral("effective_query"), QStringLiteral("-rating:private")}});
+        return imagePageJson({1, 2}, nextPage, 3);
     });
 
     auto keyring = std::make_shared<fakes::Keyring>();
@@ -251,7 +245,7 @@ void TestLibrary::ignoresTheAnswerToAnOlderSearch()
 
     m_library->search(QStringLiteral("summer"));          // all images: 1 and 2
     m_library->search(QStringLiteral("category:photo"));  // image 7
-    m_server->releaseAnswer(2);                           // the newer search's page is answered first…
+    m_server->releaseAnswer(1);                           // the newer search's page is answered first…
     m_server->releaseAnswers();                           // …and the older one after it
 
     QTRY_COMPARE(m_library->count(), 1);
@@ -367,9 +361,6 @@ void TestLibrary::knowsTheTotalOfTheSearch()
 
     QTRY_COMPARE(m_library->totalCount(), 1);
     QCOMPARE(totalCountChanged.count(), 2);  // unknown while the new search runs, then its total
-    const HttpRequest countRequest = m_server->requestsTo("GET", countUrl).last();
-    QCOMPARE(parameter(countRequest, QStringLiteral("q")), QStringLiteral("category:photo"));
-    QCOMPARE(parameter(countRequest, QStringLiteral("include_hidden")), QStringLiteral("false"));
 }
 
 void TestLibrary::ignoresTheTotalOfAnOlderSearch()
@@ -380,25 +371,12 @@ void TestLibrary::ignoresTheTotalOfAnOlderSearch()
 
     m_library->search(QStringLiteral("summer"));          // a total of 3
     m_library->search(QStringLiteral("category:photo"));  // a total of 1
-    m_server->releaseAnswer(3);                           // the newer search's total arrives first…
+    m_server->releaseAnswer(1);                           // the newer search's page arrives first…
     m_server->releaseAnswers();                           // …and the older one after it
 
     QTRY_COMPARE(m_library->totalCount(), 1);
     QTest::qWait(50);
     QCOMPARE(m_library->totalCount(), 1);
-}
-
-void TestLibrary::hasNoTotalIfTheServerCannotCount()
-{
-    m_server->answerWith("GET", countUrl, [](const HttpRequest&) {
-        return jsonResponse(500, {{QStringLiteral("code"), QStringLiteral("internal")}});
-    });
-
-    logIn();
-    QTRY_COMPARE(m_library->count(), 2);
-
-    QCOMPARE(m_library->totalCount(), -1);
-    QVERIFY(m_library->errorMessage().isEmpty());  // the grid still works
 }
 
 void TestLibrary::replacesAnImageAfterItChanged()
@@ -616,9 +594,6 @@ void TestLibrary::opensAnAlbumInTheOrderItsImagesWereAdded()
     QCOMPARE(parameter(request, QStringLiteral("sort")), QStringLiteral("album"));
     QCOMPARE(parameter(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
     QVERIFY(parameter(request, QStringLiteral("q")).isEmpty());
-    const HttpRequest count = m_server->requestsTo("GET", countUrl).first();
-    QCOMPARE(parameter(count, QStringLiteral("album")), QStringLiteral("vacation_2015"));
-    QCOMPARE(parameter(count, QStringLiteral("include_hidden")), QStringLiteral("true"));
 }
 
 // Its tag was taken off every image since the album was listed.

@@ -25,6 +25,7 @@ public:
 
     QString string(const QString& key);
     int integer(const QString& key);
+    std::optional<int> optionalInteger(const QString& key);  // null: nothing
     qint64 integer64(const QString& key);
     bool boolean(const QString& key);
     QDateTime dateTime(const QString& key);

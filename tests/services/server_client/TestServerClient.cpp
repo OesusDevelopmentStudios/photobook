@@ -89,6 +89,13 @@ QByteArray withRevision(const QByteArray& imageJson, int revision)
 {
     QJsonObject image = QJsonDocument::fromJson(imageJson).object();
     image.insert(QStringLiteral("revision"), revision);
+    QJsonObject links = image.value(QStringLiteral("links")).toObject();
+    for (const QString& link : {QStringLiteral("file"), QStringLiteral("thumbnail")})
+    {
+        links.insert(link, QString(links.value(link).toString() + QStringLiteral("?rev=%1").arg(revision)));
+    }
+
+    image.insert(QStringLiteral("links"), links);
     return QJsonDocument(image).toJson(QJsonDocument::Compact);
 }
 
@@ -161,8 +168,6 @@ private Q_SLOTS:
     void readsAPageOfImages();
     void hasNoCursorOnTheLastPage();
     void searchesAnAlbumInItsOrder();
-    void countsTheImagesASearchFinds();
-    void countsTheImagesOfAnAlbum();
     void readsOneImage();
     void readsAVideo();
     void refusesAnUnknownKind();
@@ -172,7 +177,7 @@ private Q_SLOTS:
     void keepsTheDuplicateImageInTheError();
     void changesTheTagsOfAnImage();
     void changesTheTagsOfManyImages();
-    void downloadsTheFileAndTheThumbnail();
+    void downloadsTheFile();
     void rotatesAnImage();
     void givesAChangedFileANewAddress();
 
@@ -439,7 +444,7 @@ void TestServerClient::refusesAnUnknownRole()
 
 void TestServerClient::searchesWithEveryParameter()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":""})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
     ImageQuery query;
     query.text = QStringLiteral("category:photo c++ q&a?#1");  // + & ? # are all allowed in tag names
     query.album = QStringLiteral("c++_trip");
@@ -468,13 +473,14 @@ void TestServerClient::searchesWithEveryParameter()
 void TestServerClient::readsAPageOfImages()
 {
     m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + R"(],
-        "next_cursor":"eyJ0IjoiMjAyNSJ9","effective_query":"category:photo -rating:private"})");
+        "next_cursor":"eyJ0IjoiMjAyNSJ9","effective_query":"category:photo -rating:private","total":11230})");
 
     const Result<ImagePage> page = valueOf(m_client->searchImages(ImageQuery()));
 
     QVERIFY(page.has_value());
     QCOMPARE(page->nextCursor, QStringLiteral("eyJ0IjoiMjAyNSJ9"));
     QCOMPARE(page->effectiveQuery, QStringLiteral("category:photo -rating:private"));
+    QCOMPARE(page->total, 11230);
     QCOMPARE(page->items.size(), 1);
     const Image beach = page->items.at(0);
     QCOMPARE(beach.id, 5);
@@ -490,16 +496,19 @@ void TestServerClient::readsAPageOfImages()
     QVERIFY(beach.takenAtSource == TakenAtSource::Exif);
     QCOMPARE(beach.importedAt, QDateTime(QDate(2026, 11, 15), QTime(19, 22, 3, 724), QTimeZone::UTC));
     QCOMPARE(beach.tags, QStringList({QStringLiteral("category:photo"), QStringLiteral("general:summer")}));
+    QCOMPARE(beach.fileLink, QUrl(QStringLiteral("/api/v1/media/5/file")));
+    QCOMPARE(beach.thumbnailLink, QUrl(QStringLiteral("/api/v1/media/5/thumbnail")));
 }
 
 void TestServerClient::hasNoCursorOnTheLastPage()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":""})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":null})");
 
     const Result<ImagePage> page = valueOf(m_client->searchImages(ImageQuery()));
 
     QVERIFY(page.has_value());
     QVERIFY(page->nextCursor.isEmpty());
+    QCOMPARE(page->total, std::nullopt);  // a later page
     QCOMPARE(serverSideValue(m_transport->lastRequest().url, "include_hidden"), QStringLiteral("false"));
     QVERIFY(!m_transport->lastRequest().url.query().contains(QStringLiteral("cursor")));
     QVERIFY(!m_transport->lastRequest().url.query().contains(QStringLiteral("album")));
@@ -507,7 +516,7 @@ void TestServerClient::hasNoCursorOnTheLastPage()
 
 void TestServerClient::searchesAnAlbumInItsOrder()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":""})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
     ImageQuery query;
     query.album = QStringLiteral("vacation_2015");
     query.sortBy = SortBy::Album;
@@ -517,44 +526,6 @@ void TestServerClient::searchesAnAlbumInItsOrder()
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(serverSideValue(url, "album"), QStringLiteral("vacation_2015"));
     QCOMPARE(serverSideValue(url, "sort"), QStringLiteral("album"));
-}
-
-void TestServerClient::countsTheImagesASearchFinds()
-{
-    m_transport->nextResponse = answer(200, R"({"count":11230,"effective_query":"summer -rating:private"})");
-    ImageQuery query;
-    query.text = QStringLiteral("summer");
-    query.sortBy = SortBy::Random;  // not part of a count
-    query.cursor = QStringLiteral("eyJ0IjoiMjAyNSJ9");
-    query.includeHidden = true;
-
-    const Result<ImageCount> found = valueOf(m_client->countImages(query));
-
-    const QUrl url = m_transport->lastRequest().url;
-    QCOMPARE(url.path(), QStringLiteral("/api/v1/media/count"));
-    QVERIFY(!QUrlQuery(url).hasQueryItem(QStringLiteral("media_kind")));
-    QCOMPARE(serverSideValue(url, "q"), QStringLiteral("summer"));
-    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
-    QVERIFY(!url.query().contains(QStringLiteral("sort")));
-    QVERIFY(!url.query().contains(QStringLiteral("cursor")));
-    QCOMPARE(found->count, 11230);
-    QCOMPARE(found->effectiveQuery, QStringLiteral("summer -rating:private"));
-    QVERIFY(!url.query().contains(QStringLiteral("album")));
-}
-
-void TestServerClient::countsTheImagesOfAnAlbum()
-{
-    m_transport->nextResponse = answer(200, R"({"count":84,"effective_query":"-rating:private"})");
-    ImageQuery query;
-    query.album = QStringLiteral("vacation_2015");
-    query.sortBy = SortBy::Album;  // not part of a count
-
-    const Result<ImageCount> found = valueOf(m_client->countImages(query));
-
-    const QUrl url = m_transport->lastRequest().url;
-    QCOMPARE(serverSideValue(url, "album"), QStringLiteral("vacation_2015"));
-    QVERIFY(!url.query().contains(QStringLiteral("sort")));
-    QCOMPARE(found->count, 84);
 }
 
 void TestServerClient::readsOneImage()
@@ -713,16 +684,17 @@ void TestServerClient::changesTheTagsOfAnImage()
 
 void TestServerClient::changesTheTagsOfManyImages()
 {
-    m_transport->nextResponse = answer(200, R"({"updated":3})");
+    m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + "]}");
     const TagChanges changes{{QStringLiteral("album:vacation_2025")}, {}};
 
-    const Result<int> updated = valueOf(m_client->changeTagsOfImages({1, 2, 3}, changes));
+    const Result<QList<Image>> changed = valueOf(m_client->changeTagsOfImages({5}, changes));
 
     const HttpRequest request = m_transport->lastRequest();
     QCOMPARE(request.method, QByteArray("POST"));
     QCOMPARE(request.url.path(), QStringLiteral("/api/v1/media/bulk-tags"));
-    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("media_ids")).toArray(), QJsonArray({1, 2, 3}));
-    QCOMPARE(updated.value(), 3);
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("media_ids")).toArray(), QJsonArray({5}));
+    QCOMPARE(changed.value().size(), 1);
+    QCOMPARE(changed->first().id, 5);
 }
 
 void TestServerClient::rotatesAnImage()
@@ -739,34 +711,32 @@ void TestServerClient::rotatesAnImage()
     QCOMPARE(image->revision, 1);
 }
 
-// The server ignores rev; a new address keeps caches from showing the file as it was
+// The server's links carry the revision, so a changed file has a new address and no cache shows it as it was
 void TestServerClient::givesAChangedFileANewAddress()
 {
-    QCOMPARE(serverSideValue(m_client->imageFileUrl(5, 2), "rev"), QStringLiteral("2"));
-    QCOMPARE(serverSideValue(m_client->thumbnailUrl(5, ThumbnailSize::Small, 2), "rev"), QStringLiteral("2"));
-    QCOMPARE(serverSideValue(m_client->thumbnailUrl(5, ThumbnailSize::Small, 2), "size"), QStringLiteral("256"));
-    QVERIFY(!m_client->thumbnailUrl(5, ThumbnailSize::Small, 0).query().contains(QStringLiteral("rev")));
+    m_transport->nextResponse = answer(200, withRevision(beachImageJson(), 2));
+    const Image image = valueOf(m_client->image(5)).value();
+
+    const QUrl file = m_client->fileUrl(image);
+    const QUrl thumbnail = m_client->thumbnailUrl(image.thumbnailLink, ThumbnailSize::Small);
+
+    QCOMPARE(file.toString(QUrl::RemoveQuery), QStringLiteral("http://raspberrypi.local:8737/api/v1/media/5/file"));
+    QCOMPARE(serverSideValue(file, "rev"), QStringLiteral("2"));
+    QCOMPARE(thumbnail.path(), QStringLiteral("/api/v1/media/5/thumbnail"));
+    QCOMPARE(serverSideValue(thumbnail, "rev"), QStringLiteral("2"));
+    QCOMPARE(serverSideValue(thumbnail, "size"), QStringLiteral("256"));
 }
 
-void TestServerClient::downloadsTheFileAndTheThumbnail()
+void TestServerClient::downloadsTheFile()
 {
     m_transport->nextResponse = answer(200, "jpeg bytes");
     const Result<QByteArray> file = valueOf(m_client->imageFile(5));
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5/file"));
     QCOMPARE(file.value(), QByteArray("jpeg bytes"));
-    QCOMPARE(m_client->imageFileUrl(5, 0), m_transport->lastRequest().url);  // where views load it
-
-    m_transport->nextResponse = answer(200, "webp bytes");
-    const Result<QByteArray> thumbnail = valueOf(m_client->thumbnail(5, ThumbnailSize::Large));
-    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5/thumbnail"));
-    QCOMPARE(serverSideValue(m_transport->lastRequest().url, "size"), QStringLiteral("1024"));
-    QCOMPARE(thumbnail.value(), QByteArray("webp bytes"));
-    QCOMPARE(m_client->thumbnailUrl(5, ThumbnailSize::Large, 0),
-             m_transport->lastRequest().url);  // where views load it
 
     m_transport->nextResponse =
         answer(404, R"({"type":"t","title":"Image not found","status":404,"code":"not_found"})");
-    const Result<QByteArray> missing = valueOf(m_client->thumbnail(99, ThumbnailSize::Small));
+    const Result<QByteArray> missing = valueOf(m_client->imageFile(99));
     QCOMPARE(missing.error().code, QStringLiteral("not_found"));
 }
 
@@ -806,9 +776,9 @@ void TestServerClient::countsTheImagesOfAnImagesTags()
 void TestServerClient::readsTheAlbums()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
-        {"tag":"album:vacation_2015","media_count":84,"cover":{"id":1234,"revision":2},
+        {"name":"vacation_2015","media_count":84,"cover":{"id":1234,"thumbnail":"/api/v1/media/1234/thumbnail?rev=2"},
          "last_changed_at":"2026-11-20T18:03:11Z"},
-        {"tag":"album:garden","media_count":1,"cover":{"id":7,"revision":0},
+        {"name":"garden","media_count":1,"cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},
          "last_changed_at":"2026-11-02T08:00:00Z"}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums(false));
@@ -819,10 +789,10 @@ void TestServerClient::readsTheAlbums()
     QVERIFY(albums.has_value());
     QCOMPARE(albums->size(), 2);
     const Album vacation = albums->at(0);
-    QCOMPARE(vacation.tag, QStringLiteral("album:vacation_2015"));
+    QCOMPARE(vacation.name, QStringLiteral("vacation_2015"));
     QCOMPARE(vacation.imageCount, 84);
     QCOMPARE(vacation.coverImageId, 1234);
-    QCOMPARE(vacation.coverRevision, 2);
+    QCOMPARE(vacation.coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/1234/thumbnail?rev=2")));
     QCOMPARE(vacation.lastChangedAt, QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
     QCOMPARE(albums->at(1).coverImageId, 7);
 }
@@ -900,13 +870,13 @@ void TestServerClient::listsAlbumsWithHiddenImagesWhenAsked()
 void TestServerClient::namesTheFieldOfACoverThatIsMissing()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
-        {"tag":"album:garden","media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
+        {"name":"garden","media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums(false));
 
     QVERIFY(!albums.has_value());
     QCOMPARE(albums.error().code, invalidResponseCode);
-    QCOMPARE(albums.error().detail, QStringLiteral("items[0].cover: revision: missing"));
+    QCOMPARE(albums.error().detail, QStringLiteral("items[0].cover: thumbnail: missing"));
 }
 
 void TestServerClient::readsTheNamespaces()

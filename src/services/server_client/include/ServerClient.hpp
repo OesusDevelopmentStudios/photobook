@@ -49,12 +49,8 @@ public:
     // DELETE /auth/tokens/{id}; revoking the current token logs this app out
     virtual QFuture<Result<void>> revokeDevice(int tokenId) = 0;
 
-    // GET /media: one page of the images the user may see
+    // GET /media: one page of the images the user may see; the first page with the total
     virtual QFuture<Result<ImagePage>> searchImages(const ImageQuery& query) = 0;
-
-    // GET /media/count: how many images the search finds. Only the query's text, album and hidden-filter
-    // switch count; its sort and paging are ignored.
-    virtual QFuture<Result<ImageCount>> countImages(const ImageQuery& query) = 0;
 
     // GET /media/{id}
     virtual QFuture<Result<Image>> image(int imageId) = 0;
@@ -66,8 +62,8 @@ public:
     // PATCH /media/{id}; the server moves the file if a folder-forming tag changed
     virtual QFuture<Result<Image>> changeImageTags(int imageId, const TagChanges& changes) = 0;
 
-    // POST /media/bulk-tags: all or nothing; gives how many images were changed
-    virtual QFuture<Result<int>> changeTagsOfImages(const QList<int>& imageIds, const TagChanges& changes) = 0;
+    // POST /media/bulk-tags: all or nothing; gives every image as it is then, in the order of imageIds
+    virtual QFuture<Result<QList<Image>>> changeTagsOfImages(const QList<int>& imageIds, const TagChanges& changes) = 0;
 
     // POST /media/{id}/rotation: turned clockwise by 90, 180 or 270 degrees, saved into the file; the image as
     // the server has it then, with its next revision. A type that cannot be turned without losing quality
@@ -77,16 +73,12 @@ public:
     // GET /media/{id}/file: the original file
     virtual QFuture<Result<QByteArray>> imageFile(int imageId) = 0;
 
-    // Where the file is, for a view that loads it itself; it must send the token too. The image's revision
-    // makes a changed file a new address, so no cache shows the old one.
-    virtual QUrl imageFileUrl(int imageId, int revision) const = 0;
+    // Where the file is, for a view that loads it itself; it must send the token too. The server's link carries
+    // the revision, so a changed file is a new address and no cache shows the old one.
+    virtual QUrl fileUrl(const Image& image) const = 0;
 
-    // GET /media/{id}/thumbnail: a WebP image
-    virtual QFuture<Result<QByteArray>> thumbnail(int imageId, ThumbnailSize size) = 0;
-
-    // Where the thumbnail is, for a view that loads it itself; it must send the token too. With the image's
-    // revision, as for the file.
-    virtual QUrl thumbnailUrl(int imageId, ThumbnailSize size, int revision) const = 0;
+    // Where a thumbnail is, from the image's or an album cover's thumbnail link; as for the file
+    virtual QUrl thumbnailUrl(const QUrl& thumbnailLink, ThumbnailSize size) const = 0;
 
     // GET /tags: tags starting with prefix, most used first. The prefix may name a namespace ("author:sam");
     // namespaceName limits the search to one. The user's restricted tags are never suggested.

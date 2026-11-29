@@ -34,16 +34,14 @@ public:
     QFuture<Result<void>> revokeDevice(int tokenId) override;
 
     QFuture<Result<ImagePage>> searchImages(const ImageQuery& query) override;
-    QFuture<Result<ImageCount>> countImages(const ImageQuery& query) override;
     QFuture<Result<Image>> image(int imageId) override;
     QFuture<Result<Image>> uploadImage(const ImageUpload& upload) override;
     QFuture<Result<Image>> changeImageTags(int imageId, const TagChanges& changes) override;
-    QFuture<Result<int>> changeTagsOfImages(const QList<int>& imageIds, const TagChanges& changes) override;
+    QFuture<Result<QList<Image>>> changeTagsOfImages(const QList<int>& imageIds, const TagChanges& changes) override;
     QFuture<Result<QByteArray>> imageFile(int imageId) override;
     QFuture<Result<Image>> rotateImage(int imageId, int clockwiseDegrees) override;
-    QUrl imageFileUrl(int imageId, int revision) const override;
-    QFuture<Result<QByteArray>> thumbnail(int imageId, ThumbnailSize size) override;
-    QUrl thumbnailUrl(int imageId, ThumbnailSize size, int revision) const override;
+    QUrl fileUrl(const Image& image) const override;
+    QUrl thumbnailUrl(const QUrl& thumbnailLink, ThumbnailSize size) const override;
     QFuture<Result<QList<TagCount>>> tags(const QString& prefix, const QString& namespaceName, int limit) override;
     QFuture<Result<QList<TagCount>>> imageTagCounts(int imageId) override;
     QFuture<Result<StreamUrl>> streamUrl(int imageId) override;

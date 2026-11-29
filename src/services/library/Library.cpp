@@ -82,7 +82,6 @@ void Library::reload()
     }
 
     loadPage({});
-    loadTotalCount();
 }
 
 void Library::loadMore()
@@ -296,11 +295,9 @@ QVariant Library::data(const QModelIndex& index, int role) const
     case Qt::DisplayRole:
         return image.originalFilename;
     case ThumbnailUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(image.id, ThumbnailSize::Small, image.revision)
-                            : QUrl();
+        return isLoggedIn() ? m_connection->client()->thumbnailUrl(image.thumbnailLink, ThumbnailSize::Small) : QUrl();
     case LargeThumbnailUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(image.id, ThumbnailSize::Large, image.revision)
-                            : QUrl();
+        return isLoggedIn() ? m_connection->client()->thumbnailUrl(image.thumbnailLink, ThumbnailSize::Large) : QUrl();
     case TakenAtRole:
         return image.takenAt;
     case WidthRole:
@@ -373,19 +370,11 @@ void Library::loadPage(const QString& cursor)
             }
 
             addPage(*page);
+            if (page->total.has_value())
+            {
+                setTotalCount(*page->total);
+            }
         });
-}
-
-// Without the total the grid works as well, so a failure is not shown; the page's own error says enough.
-void Library::loadTotalCount()
-{
-    const int searchNumber = m_searchNumber;
-    m_connection->client()->countImages(queryFor({})).then(this, [this, searchNumber](const Result<ImageCount>& found) {
-        if (searchNumber == m_searchNumber && found.has_value())
-        {
-            setTotalCount(found->count);
-        }
-    });
 }
 
 void Library::setTotalCount(int totalCount)

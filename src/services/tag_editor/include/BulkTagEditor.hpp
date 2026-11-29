@@ -79,7 +79,6 @@ private:
     std::optional<QString> restrictionProblem(const QStringList& additions, const QStringList& removals) const;
     QStringList withoutNamespace(const QStringList& tags, const QString& namespaceName) const;
     int countWith(const QString& tag) const;  // selected images that have the tag
-    void fetchAgain(const QList<int>& imageIds);
     void updateRows();
     void dropChanges();
     void setApplying(bool applying);

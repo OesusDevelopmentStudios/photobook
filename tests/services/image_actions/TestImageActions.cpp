@@ -413,6 +413,7 @@ void TestImageActions::savesTheRotationOfALibraryImageOnTheServer()
     const QString rotationUrl = serverUrl + QStringLiteral("/api/v1/media/7/rotation");
     QJsonObject turned = fakes::imageJson(7);
     turned.insert(QStringLiteral("revision"), 1);
+    turned.insert(QStringLiteral("links"), fakes::mediaLinksJson(7, 1));
     m_server->answer("POST", rotationUrl, fakes::jsonResponse(200, turned));
     m_server->holdAnswers = true;
     QSignalSpy librarySaved(m_actions.get(), &ImageActions::libraryRotationSaved);

@@ -216,7 +216,7 @@ std::optional<server_client::Image> TestEndToEndRotation::saveRotation(const ser
 QImage TestEndToEndRotation::thumbnail(const server_client::Image& image)
 {
     const QUrl url =
-        m_session->connection().client()->thumbnailUrl(image.id, server_client::ThumbnailSize::Small, image.revision);
+        m_session->connection().client()->thumbnailUrl(image.thumbnailLink, server_client::ThumbnailSize::Small);
     const std::unique_ptr<QNetworkReply> reply(m_networkAccess->get(QNetworkRequest(url)));
     if (!QTest::qWaitFor([&reply]() { return reply->isFinished(); }, answerTimeout) ||
         reply->error() != QNetworkReply::NoError)
