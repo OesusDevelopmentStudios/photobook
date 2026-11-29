@@ -4,9 +4,7 @@
 # How the library page is laid out, kept between runs (see include/LibraryView.hpp).
 add_library(photobook_library_view STATIC
     include/LibraryView.hpp
-    include/LibraryViewFactory.hpp
     LibraryView.cpp
-    LibraryViewFactory.cpp
 )
 
 target_include_directories(photobook_library_view PUBLIC

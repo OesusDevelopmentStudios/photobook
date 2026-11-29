@@ -25,9 +25,7 @@
 #include "ApiTypes.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "Library.hpp"
-#include "LibraryFactory.hpp"
 #include "TagEditor.hpp"
-#include "TagEditorFactory.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
 #include "e2e/EndToEndServer.hpp"
@@ -77,14 +75,14 @@ public:
 
     AppSession()
         : m_connection(m_folder.filePath(QStringLiteral("photobookrc")), std::make_shared<fakes::Keyring>())
-        , m_uploadTagEditor(tag_editor::createUploadTagEditor(&*m_connection))
+        , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(&*m_connection))
         , m_uploader(std::make_unique<uploader::Uploader>(
               &*m_connection, m_uploadTagEditor.get(), std::make_unique<fakes::FakeTrash>(m_trashCan)))
-        , m_library(library::createLibrary(&*m_connection))
-        , m_albums(library::createAlbums(&*m_connection, m_connection.settings()))
-        , m_albumImages(library::createLibrary(&*m_connection, library::Library::Content::Album))
-        , m_tagEditor(tag_editor::createTagEditor(&*m_connection))
-        , m_hiddenFilterEditor(tag_editor::createHiddenFilterEditor(&*m_connection))
+        , m_library(std::make_unique<library::Library>(&*m_connection))
+        , m_albums(std::make_unique<library::Albums>(&*m_connection, m_connection.settings()))
+        , m_albumImages(std::make_unique<library::Library>(&*m_connection, library::Library::Content::Album))
+        , m_tagEditor(std::make_unique<tag_editor::TagEditor>(&*m_connection))
+        , m_hiddenFilterEditor(std::make_unique<tag_editor::HiddenFilterEditor>(&*m_connection))
     {}
 
     bool logIn(const EndToEndServer& server, const QString& username)

@@ -9,9 +9,8 @@
 #include <QSignalSpy>
 #include <QTest>
 
-#include "NavigatorFactory.hpp"
+#include "Navigator.hpp"
 #include "Slideshow.hpp"
-#include "SlideshowFactory.hpp"
 
 namespace
 {
@@ -214,7 +213,7 @@ void TestSlideshow::init()
     m_slideshow.reset();  // before the navigator it uses
     auto folderScanner = std::make_unique<FakeFolderScanner>();
     m_folderScanner = folderScanner.get();
-    m_navigator = navigator::createNavigator(std::move(folderScanner));
+    m_navigator = std::make_unique<navigator::Navigator>(std::move(folderScanner));
     m_settings = FakeSettings();
     recreateSlideshow();
 }
@@ -223,7 +222,7 @@ void TestSlideshow::init()
 void TestSlideshow::recreateSlideshow()
 {
     m_slideshow.reset();
-    m_slideshow = slideshow::createSlideshow(m_navigator.get(), &m_settings);
+    m_slideshow = std::make_unique<slideshow::Slideshow>(m_navigator.get(), &m_settings);
 }
 
 void TestSlideshow::startsStopped()

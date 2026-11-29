@@ -15,7 +15,6 @@
 #include "HiddenFilterEditor.hpp"
 #include "ServerClientFactory.hpp"
 #include "SettingsFactory.hpp"
-#include "TagEditorFactory.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
@@ -149,7 +148,7 @@ void TestHiddenFilterEditor::init()
         serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
     m_connection->restoreLogin();
     QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
-    m_editor = createHiddenFilterEditor(m_connection.get());
+    m_editor = std::make_unique<HiddenFilterEditor>(m_connection.get());
     m_editor->load();
     QTRY_VERIFY(!m_editor->isLoading());
 }

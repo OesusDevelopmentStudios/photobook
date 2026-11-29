@@ -141,7 +141,7 @@ tests/run_in_flatpak_sdk.sh    # needs flatpak-builder, the KDE SDK and ../photo
 services/<service_name>/                    folder: snake_case, e.g. image_loader/
 ├── include/
 │   ├── <ServiceName>.hpp                   public interface: the only header other code may include
-│   └── <ServiceName>Factory.hpp            creates the service
+│   └── <ServiceName>Factory.hpp            only if it picks an implementation from impl/
 ├── impl/                                   implementation files (.cpp/.hpp), e.g. QtImageLoader.hpp
 ├── hlp/                                    helpers used only by this service (.cpp/.hpp)
 ├── <ServiceName>.cpp
@@ -149,8 +149,9 @@ services/<service_name>/                    folder: snake_case, e.g. image_loade
 ```
 
 - Code lives in `namespace photobook::<service_name>`.
-- Services never create each other. The app manager creates them through their factories and passes
-  in their dependencies. Tests can then pass in fakes.
+- Services never create each other. The app manager creates them and passes in their dependencies, so tests
+  can pass in fakes. A service with an interface (e.g. one that talks to the system) has a factory that picks
+  the real implementation; any other service is made with `std::make_unique`.
 - Each service is built as a static library, so the application and the tests link the same code.
 
 ## C++ style

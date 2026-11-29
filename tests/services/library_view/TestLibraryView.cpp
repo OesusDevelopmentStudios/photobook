@@ -10,7 +10,6 @@
 #include <QTest>
 
 #include "LibraryView.hpp"
-#include "LibraryViewFactory.hpp"
 #include "SettingsFactory.hpp"
 
 namespace photobook::library_view
@@ -63,7 +62,7 @@ void TestLibraryView::init()
 
 void TestLibraryView::recreateLibraryView()
 {
-    m_libraryView = createLibraryView(m_settings.get());
+    m_libraryView = std::make_unique<LibraryView>(m_settings.get());
 }
 
 void TestLibraryView::startsOnTheLibraryTab()

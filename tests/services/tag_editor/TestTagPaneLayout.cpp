@@ -10,7 +10,7 @@
 #include <QTest>
 
 #include "SettingsFactory.hpp"
-#include "TagEditorFactory.hpp"
+#include "TagPaneLayout.hpp"
 
 namespace photobook::tag_editor
 {
@@ -46,7 +46,7 @@ void TestTagPaneLayout::init()
 
 void TestTagPaneLayout::recreateLayout()
 {
-    m_layout = createTagPaneLayout(m_settings.get());
+    m_layout = std::make_unique<TagPaneLayout>(m_settings.get());
 }
 
 void TestTagPaneLayout::isOpenAtFirst()

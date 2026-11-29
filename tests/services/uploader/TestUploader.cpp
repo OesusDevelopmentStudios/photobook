@@ -15,7 +15,7 @@
 #include "Connection.hpp"
 #include "ServerClientFactory.hpp"
 #include "SettingsFactory.hpp"
-#include "TagEditorFactory.hpp"
+#include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
@@ -185,7 +185,7 @@ void TestUploader::init()
         serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
     m_connection->restoreLogin();
     QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
-    m_tagEditor = tag_editor::createUploadTagEditor(m_connection.get());
+    m_tagEditor = std::make_unique<tag_editor::UploadTagEditor>(m_connection.get());
     QVERIFY(m_tagEditor->addTag(QStringLiteral("general"), QStringLiteral("beach")));
     m_trashCan = std::make_shared<fakes::TrashCan>();
     m_uploader = std::make_unique<Uploader>(

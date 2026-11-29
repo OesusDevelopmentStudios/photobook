@@ -4,9 +4,7 @@
 # Headers are listed so that AUTOMOC finds the Q_OBJECT classes in include/.
 add_library(photobook_slideshow STATIC
     include/Slideshow.hpp
-    include/SlideshowFactory.hpp
     Slideshow.cpp
-    SlideshowFactory.cpp
 )
 
 target_include_directories(photobook_slideshow PUBLIC

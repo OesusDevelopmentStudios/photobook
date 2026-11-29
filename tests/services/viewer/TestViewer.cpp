@@ -11,7 +11,6 @@
 #include <QTimeZone>
 
 #include "Viewer.hpp"
-#include "ViewerFactory.hpp"
 
 namespace
 {
@@ -124,7 +123,7 @@ void TestViewer::init()
 {
     auto imageLoader = std::make_unique<FakeImageLoader>();
     m_imageLoader = imageLoader.get();
-    m_viewer = createViewer(std::move(imageLoader));
+    m_viewer = std::make_unique<Viewer>(std::move(imageLoader));
 }
 
 void TestViewer::startsWithoutImage()

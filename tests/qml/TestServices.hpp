@@ -21,23 +21,19 @@
 #include "FolderScannerFactory.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ImageLoader.hpp"
-#include "LibraryFactory.hpp"
 #include "LibraryView.hpp"
-#include "LibraryViewFactory.hpp"
-#include "NavigatorFactory.hpp"
+#include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClientFactory.hpp"
 #include "SettingsFactory.hpp"
-#include "SlideshowFactory.hpp"
+#include "Slideshow.hpp"
 #include "TagEditor.hpp"
-#include "TagEditorFactory.hpp"
 #include "TagPaneLayout.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
 #include "VideoPlayer.hpp"
 #include "VideoPreview.hpp"
 #include "Viewer.hpp"
-#include "ViewerFactory.hpp"
 #include "fakes/FakeFrameGrabber.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
@@ -110,18 +106,18 @@ public:
               },
               std::make_unique<fakes::FakeTokenStore>(std::make_shared<fakes::Keyring>()),
               m_settings.get()))
-        , m_viewer(viewer::createViewer(std::make_unique<FakeImageLoader>()))
-        , m_tagEditor(tag_editor::createTagEditor(m_connection.get()))
-        , m_uploadTagEditor(tag_editor::createUploadTagEditor(m_connection.get()))
+        , m_viewer(std::make_unique<viewer::Viewer>(std::make_unique<FakeImageLoader>()))
+        , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get()))
+        , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get()))
         , m_uploader(std::make_unique<uploader::Uploader>(
               m_connection.get(), m_uploadTagEditor.get(), std::make_unique<fakes::FakeTrash>(m_trashCan)))
         , m_videoPlayer(std::make_unique<video_player::VideoPlayer>(
               m_connection.get(),
               m_settings.get(),
               std::make_unique<video_preview::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
-        , m_navigator(
-              navigator::createNavigator(folder_scanner::createFolderScanner(std::make_unique<FakeImageLoader>())))
-        , m_slideshow(slideshow::createSlideshow(m_navigator.get(), m_settings.get()))
+        , m_navigator(std::make_unique<navigator::Navigator>(
+              folder_scanner::createFolderScanner(std::make_unique<FakeImageLoader>())))
+        , m_slideshow(std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get()))
     {
         m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();
@@ -370,12 +366,12 @@ private:
             std::make_unique<fakes::FakeTokenStore>(keyring),
             m_accountSettings.get());
         m_accountConnection->restoreLogin();  // tests wait until it is logged in
-        m_hiddenFilterEditor = tag_editor::createHiddenFilterEditor(m_accountConnection.get());
-        m_searchSuggestions = tag_editor::createSearchSuggestions(m_accountConnection.get());
-        m_albums = library::createAlbums(m_accountConnection.get(), m_accountSettings.get());
-        m_libraryView = library_view::createLibraryView(m_accountSettings.get());
-        m_paneTagEditor = tag_editor::createTagEditor(m_accountConnection.get());
-        m_tagPaneLayout = tag_editor::createTagPaneLayout(m_accountSettings.get());
+        m_hiddenFilterEditor = std::make_unique<tag_editor::HiddenFilterEditor>(m_accountConnection.get());
+        m_searchSuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
+        m_albums = std::make_unique<library::Albums>(m_accountConnection.get(), m_accountSettings.get());
+        m_libraryView = std::make_unique<library_view::LibraryView>(m_accountSettings.get());
+        m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get());
+        m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get());
         m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
             m_accountConnection.get(),
             m_accountSettings.get(),

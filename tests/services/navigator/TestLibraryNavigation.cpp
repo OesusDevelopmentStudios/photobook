@@ -12,7 +12,7 @@
 
 #include "Connection.hpp"
 #include "Library.hpp"
-#include "NavigatorFactory.hpp"
+#include "Navigator.hpp"
 #include "ServerClientFactory.hpp"
 #include "SettingsFactory.hpp"
 #include "fakes/FakeServer.hpp"
@@ -116,7 +116,7 @@ void TestLibraryNavigation::init()
     m_connection = std::make_unique<Connection>(
         serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
     m_library = std::make_unique<Library>(m_connection.get());
-    m_navigator = createNavigator(std::make_unique<NoFolders>());
+    m_navigator = std::make_unique<Navigator>(std::make_unique<NoFolders>());
 }
 
 void TestLibraryNavigation::logInAndWaitForTheFirstPage()

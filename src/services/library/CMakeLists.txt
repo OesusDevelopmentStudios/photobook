@@ -5,10 +5,8 @@
 add_library(photobook_library STATIC
     include/Albums.hpp
     include/Library.hpp
-    include/LibraryFactory.hpp
     Albums.cpp
     Library.cpp
-    LibraryFactory.cpp
 )
 
 target_include_directories(photobook_library

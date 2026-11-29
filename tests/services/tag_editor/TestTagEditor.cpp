@@ -15,7 +15,6 @@
 #include "ServerClientFactory.hpp"
 #include "SettingsFactory.hpp"
 #include "TagEditor.hpp"
-#include "TagEditorFactory.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
@@ -265,7 +264,7 @@ void TestTagEditor::init()
         serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
     m_connection->restoreLogin();
     QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
-    m_editor = createTagEditor(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get());
 }
 
 // The fake server answers at once, so the namespaces and known values are in when this returns.
@@ -309,7 +308,7 @@ void TestTagEditor::putsTheServersOwnNamespacesLast()
                                            QJsonArray{namespaceJson(QStringLiteral("meta"), false),
                                                       namespaceJson(QStringLiteral("general"), false),
                                                       namespaceJson(QStringLiteral("category"), true)}}}));
-    m_editor = createTagEditor(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get());
 
     m_editor->setImage(beachPhoto());
 

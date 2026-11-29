@@ -10,7 +10,6 @@
 #include <QTest>
 
 #include "ViewTransform.hpp"
-#include "ViewTransformFactory.hpp"
 
 namespace
 {
@@ -63,7 +62,7 @@ private:
 
 void TestViewTransform::init()
 {
-    m_viewTransform = createViewTransform();
+    m_viewTransform = std::make_unique<ViewTransform>();
     m_viewTransform->setViewportSize(viewport);
 }
 

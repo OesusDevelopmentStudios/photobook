@@ -5,25 +5,33 @@
 
 #include "app_manager/AppManager.hpp"
 
+#include <memory>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QMetaObject>
 #include <QStandardPaths>
 
+#include "Albums.hpp"
+#include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
 #include "FolderScannerFactory.hpp"
+#include "HiddenFilterEditor.hpp"
 #include "ImageActionsFactory.hpp"
 #include "ImageLoaderFactory.hpp"
-#include "LibraryFactory.hpp"
-#include "LibraryViewFactory.hpp"
-#include "NavigatorFactory.hpp"
+#include "Library.hpp"
+#include "LibraryView.hpp"
+#include "Navigator.hpp"
+#include "SearchSuggestions.hpp"
 #include "SettingsFactory.hpp"
-#include "SlideshowFactory.hpp"
-#include "TagEditorFactory.hpp"
+#include "Slideshow.hpp"
+#include "TagEditor.hpp"
+#include "TagPaneLayout.hpp"
+#include "UploadTagEditor.hpp"
 #include "UploaderFactory.hpp"
 #include "VideoPlayerFactory.hpp"
-#include "ViewTransformFactory.hpp"
-#include "ViewerFactory.hpp"
+#include "ViewTransform.hpp"
+#include "Viewer.hpp"
 
 namespace
 {
@@ -70,22 +78,23 @@ namespace photobook::app_manager
 AppManager::AppManager(QObject* parent)
     : QObject(parent)
     , m_settings(settings::createSettings())
-    , m_viewer(viewer::createViewer(image_loader::createImageLoader()))
-    , m_viewTransform(view_transform::createViewTransform())
-    , m_navigator(navigator::createNavigator(folder_scanner::createFolderScanner(image_loader::createImageLoader())))
-    , m_slideshow(slideshow::createSlideshow(m_navigator.get(), m_settings.get()))
+    , m_viewer(std::make_unique<viewer::Viewer>(image_loader::createImageLoader()))
+    , m_viewTransform(std::make_unique<view_transform::ViewTransform>())
+    , m_navigator(std::make_unique<navigator::Navigator>(
+          folder_scanner::createFolderScanner(image_loader::createImageLoader())))
+    , m_slideshow(std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get()))
     , m_connection(connection::createConnection(m_settings.get()))
-    , m_library(library::createLibrary(m_connection.get()))
-    , m_albums(library::createAlbums(m_connection.get(), m_settings.get()))
-    , m_albumImages(library::createLibrary(m_connection.get(), library::Library::Content::Album))
-    , m_libraryView(library_view::createLibraryView(m_settings.get()))
-    , m_tagEditor(tag_editor::createTagEditor(m_connection.get()))
-    , m_tagPaneLayout(tag_editor::createTagPaneLayout(m_settings.get()))
-    , m_bulkTagEditor(tag_editor::createBulkTagEditor(m_connection.get()))
-    , m_uploadTagEditor(tag_editor::createUploadTagEditor(m_connection.get()))
+    , m_library(std::make_unique<library::Library>(m_connection.get()))
+    , m_albums(std::make_unique<library::Albums>(m_connection.get(), m_settings.get()))
+    , m_albumImages(std::make_unique<library::Library>(m_connection.get(), library::Library::Content::Album))
+    , m_libraryView(std::make_unique<library_view::LibraryView>(m_settings.get()))
+    , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get()))
+    , m_tagPaneLayout(std::make_unique<tag_editor::TagPaneLayout>(m_settings.get()))
+    , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get()))
+    , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get()))
     , m_uploader(uploader::createUploader(m_connection.get(), m_uploadTagEditor.get()))
-    , m_hiddenFilterEditor(tag_editor::createHiddenFilterEditor(m_connection.get()))
-    , m_searchSuggestions(tag_editor::createSearchSuggestions(m_connection.get()))
+    , m_hiddenFilterEditor(std::make_unique<tag_editor::HiddenFilterEditor>(m_connection.get()))
+    , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
     , m_imageActions(image_actions::createImageActions(m_connection.get()))
     , m_videoPlayer(video_player::createVideoPlayer(m_connection.get(), m_settings.get()))
     , m_serverCredentials(std::make_shared<network_access::ServerCredentials>())

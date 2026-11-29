@@ -13,7 +13,6 @@
 #include <QTest>
 
 #include "Navigator.hpp"
-#include "NavigatorFactory.hpp"
 
 namespace
 {
@@ -119,7 +118,7 @@ void TestNavigator::init()
     folderScanner->listings.insert(singleImageFolder, {singleImage});
     folderScanner->listings.insert(emptyFolder, {});
     m_folderScanner = folderScanner.get();
-    m_navigator = createNavigator(std::move(folderScanner));
+    m_navigator = std::make_unique<Navigator>(std::move(folderScanner));
 }
 
 void TestNavigator::cleanup()

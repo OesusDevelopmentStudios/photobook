@@ -12,7 +12,6 @@ add_library(photobook_tag_editor STATIC
     include/TagSuggestions.hpp
     include/TagPaneLayout.hpp
     include/UploadTagEditor.hpp
-    include/TagEditorFactory.hpp
     hlp/TagNames.hpp
     hlp/TagNames.cpp
     hlp/SearchTerm.hpp
@@ -33,7 +32,6 @@ add_library(photobook_tag_editor STATIC
     TagSuggestions.cpp
     TagPaneLayout.cpp
     UploadTagEditor.cpp
-    TagEditorFactory.cpp
 )
 
 # Users of the service see only include/; hlp/ stays private to the service.

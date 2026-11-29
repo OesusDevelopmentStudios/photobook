@@ -4,9 +4,7 @@
 # Headers are listed so that AUTOMOC finds the Q_OBJECT classes in include/.
 add_library(photobook_navigator STATIC
     include/Navigator.hpp
-    include/NavigatorFactory.hpp
     Navigator.cpp
-    NavigatorFactory.cpp
 )
 
 target_include_directories(photobook_navigator PUBLIC

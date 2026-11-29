@@ -4,9 +4,7 @@
 # Headers are listed so that AUTOMOC finds the Q_OBJECT classes in include/.
 add_library(photobook_view_transform STATIC
     include/ViewTransform.hpp
-    include/ViewTransformFactory.hpp
     ViewTransform.cpp
-    ViewTransformFactory.cpp
 )
 
 target_include_directories(photobook_view_transform PUBLIC
