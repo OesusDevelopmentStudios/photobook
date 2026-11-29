@@ -7,19 +7,18 @@
 
 #include <KSharedConfig>
 
-#include "impl/KConfigSettings.hpp"
 
 namespace photobook::settings
 {
 
 std::unique_ptr<Settings> createSettings()
 {
-    return std::make_unique<KConfigSettings>(KSharedConfig::openConfig());
+    return std::make_unique<Settings>(KSharedConfig::openConfig());
 }
 
 std::unique_ptr<Settings> createSettings(const QString& configFilePath)
 {
-    return std::make_unique<KConfigSettings>(KSharedConfig::openConfig(configFilePath, KConfig::SimpleConfig));
+    return std::make_unique<Settings>(KSharedConfig::openConfig(configFilePath, KConfig::SimpleConfig));
 }
 
 }  // namespace photobook::settings

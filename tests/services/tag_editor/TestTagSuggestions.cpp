@@ -13,7 +13,7 @@
 
 #include "Connection.hpp"
 #include "SearchSuggestions.hpp"
-#include "ServerClientFactory.hpp"
+#include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "TagSuggestions.hpp"
 #include "fakes/FakeServer.hpp"
@@ -154,7 +154,7 @@ void TestTagSuggestions::init()
     auto keyring = std::make_shared<fakes::Keyring>();
     keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
     auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return server_client::createServerClient(url, server);
+        return std::make_unique<server_client::ServerClient>(url, server);
     };
     m_connection = std::make_unique<Connection>(
         serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());

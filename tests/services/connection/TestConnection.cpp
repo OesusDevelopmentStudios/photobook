@@ -11,7 +11,7 @@
 #include <QUrlQuery>
 
 #include "Connection.hpp"
-#include "ServerClientFactory.hpp"
+#include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
@@ -107,7 +107,7 @@ void TestConnection::init()
 std::unique_ptr<Connection> TestConnection::createConnection(const QString& machineId)
 {
     auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return server_client::createServerClient(url, server);
+        return std::make_unique<server_client::ServerClient>(url, server);
     };
     return std::make_unique<Connection>(
         serverClientFactory, std::make_unique<FakeTokenStore>(m_keyring), m_settings.get(), machineId);

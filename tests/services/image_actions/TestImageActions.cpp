@@ -23,7 +23,7 @@
 
 #include "Connection.hpp"
 #include "ImageActions.hpp"
-#include "ServerClientFactory.hpp"
+#include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "fakes/FakeFileManager.hpp"
 #include "fakes/FakeServer.hpp"
@@ -187,7 +187,7 @@ void TestImageActions::init()
     auto keyring = std::make_shared<fakes::Keyring>();
     keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
     m_connection = std::make_unique<Connection>(
-        [server = m_server](const QUrl& url) { return server_client::createServerClient(url, server); },
+        [server = m_server](const QUrl& url) { return std::make_unique<server_client::ServerClient>(url, server); },
         std::make_unique<fakes::FakeTokenStore>(keyring),
         m_settings.get());
     m_connection->restoreLogin();

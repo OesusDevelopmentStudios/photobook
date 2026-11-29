@@ -7,9 +7,11 @@
 #include <memory>
 
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "Navigator.hpp"
+#include "SettingsFactory.hpp"
 #include "Slideshow.hpp"
 
 namespace
@@ -36,132 +38,6 @@ public:
     }
 
     mutable std::atomic<SortOrder> lastSortOrder = SortOrder::Name;  // written on the scanner's thread
-};
-
-class FakeSettings : public Settings
-{
-public:
-    std::optional<int> slideshowIntervalSeconds() const override
-    {
-        return intervalSeconds;
-    }
-
-    void setSlideshowIntervalSeconds(int newIntervalSeconds) override
-    {
-        intervalSeconds = newIntervalSeconds;
-    }
-
-    std::optional<QString> slideshowOrder() const override
-    {
-        return order;
-    }
-
-    void setSlideshowOrder(const QString& newOrder) override
-    {
-        order = newOrder;
-    }
-
-    // Not used by the slideshow
-    std::optional<QUrl> serverUrl() const override
-    {
-        return std::nullopt;
-    }
-
-    void setServerUrl(const QUrl&) override {}
-
-    std::optional<QString> serverUsername() const override
-    {
-        return std::nullopt;
-    }
-
-    void setServerUsername(const QString&) override {}
-
-    std::optional<bool> librarySidebarVisible() const override
-    {
-        return std::nullopt;
-    }
-
-    void setLibrarySidebarVisible(bool) override {}
-
-    std::optional<int> libraryTileSize() const override
-    {
-        return std::nullopt;
-    }
-
-    void setLibraryTileSize(int) override {}
-
-    std::optional<QString> libraryTab() const override
-    {
-        return std::nullopt;
-    }
-
-    void setLibraryTab(const QString&) override {}
-
-    std::optional<bool> libraryTabShown() const override
-    {
-        return std::nullopt;
-    }
-
-    void setLibraryTabShown(bool) override {}
-
-    std::optional<bool> albumsTabShown() const override
-    {
-        return std::nullopt;
-    }
-
-    void setAlbumsTabShown(bool) override {}
-
-    std::optional<bool> tagPaneOpen() const override
-    {
-        return std::nullopt;
-    }
-
-    void setTagPaneOpen(bool) override {}
-
-    std::optional<QStringList> foldedTagNamespaces() const override
-    {
-        return std::nullopt;
-    }
-
-    void setFoldedTagNamespaces(const QStringList&) override {}
-
-    std::optional<QString> albumSort() const override
-    {
-        return std::nullopt;
-    }
-
-    void setAlbumSort(const QString&) override {}
-
-    std::optional<bool> showAlbumsWithHiddenImages() const override
-    {
-        return std::nullopt;
-    }
-
-    void setShowAlbumsWithHiddenImages(bool) override {}
-
-    std::optional<double> videoVolume() const override
-    {
-        return std::nullopt;
-    }
-
-    void setVideoVolume(double) override {}
-
-    std::optional<double> videoSpeed() const override
-    {
-        return std::nullopt;
-    }
-
-    void setVideoSpeed(double) override {}
-
-    std::optional<bool> startVideosMuted() const override
-    {
-        return std::nullopt;
-    }
-
-    void setStartVideosMuted(bool) override {}
-
-    std::optional<int> intervalSeconds;
-    std::optional<QString> order;
 };
 
 // The shortest interval; tests that wait for the timer take about this long.
@@ -204,7 +80,8 @@ private:
 
     std::unique_ptr<navigator::Navigator> m_navigator;
     FakeFolderScanner* m_folderScanner = nullptr;  // owned by m_navigator
-    FakeSettings m_settings;
+    std::unique_ptr<QTemporaryDir> m_folder;
+    std::unique_ptr<Settings> m_settings;
     std::unique_ptr<Slideshow> m_slideshow;
 };
 
@@ -214,7 +91,8 @@ void TestSlideshow::init()
     auto folderScanner = std::make_unique<FakeFolderScanner>();
     m_folderScanner = folderScanner.get();
     m_navigator = std::make_unique<navigator::Navigator>(std::move(folderScanner));
-    m_settings = FakeSettings();
+    m_folder = std::make_unique<QTemporaryDir>();
+    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     recreateSlideshow();
 }
 
@@ -222,7 +100,7 @@ void TestSlideshow::init()
 void TestSlideshow::recreateSlideshow()
 {
     m_slideshow.reset();
-    m_slideshow = std::make_unique<slideshow::Slideshow>(m_navigator.get(), &m_settings);
+    m_slideshow = std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get());
 }
 
 void TestSlideshow::startsStopped()
@@ -367,8 +245,8 @@ void TestSlideshow::aVideosEndOnlyCountsWhileShowing()
 
 void TestSlideshow::restoresIntervalAndOrder()
 {
-    m_settings.intervalSeconds = 12;
-    m_settings.order = QStringLiteral("date");
+    m_settings->setSlideshowIntervalSeconds(12);
+    m_settings->setSlideshowOrder(QStringLiteral("date"));
 
     recreateSlideshow();
 
@@ -378,7 +256,7 @@ void TestSlideshow::restoresIntervalAndOrder()
 
 void TestSlideshow::limitsRestoredInterval()
 {
-    m_settings.intervalSeconds = 0;
+    m_settings->setSlideshowIntervalSeconds(0);
 
     recreateSlideshow();
 
@@ -387,7 +265,7 @@ void TestSlideshow::limitsRestoredInterval()
 
 void TestSlideshow::usesNameOrderForUnknownStoredOrder()
 {
-    m_settings.order = QStringLiteral("sideways");
+    m_settings->setSlideshowOrder(QStringLiteral("sideways"));
 
     recreateSlideshow();
 
@@ -398,7 +276,7 @@ void TestSlideshow::savesIntervalWhenChanged()
 {
     m_slideshow->setIntervalSeconds(9);
 
-    QCOMPARE(m_settings.intervalSeconds, 9);
+    QCOMPARE(m_settings->slideshowIntervalSeconds(), 9);
 }
 
 void TestSlideshow::savesOrderWhenStarted()
@@ -408,7 +286,7 @@ void TestSlideshow::savesOrderWhenStarted()
     m_slideshow->start(Slideshow::Order::Random);
 
     QCOMPARE(m_slideshow->order(), Slideshow::Order::Random);
-    QCOMPARE(m_settings.order, QStringLiteral("random"));
+    QCOMPARE(m_settings->slideshowOrder(), QStringLiteral("random"));
     QCOMPARE(orderSpy.count(), 1);
 }
 

@@ -24,7 +24,7 @@
 #include "LibraryView.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
-#include "ServerClientFactory.hpp"
+#include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
@@ -102,7 +102,7 @@ public:
         : m_settings(settings::createSettings(m_folder.filePath(QStringLiteral("photobookrc"))))
         , m_connection(std::make_unique<connection::Connection>(
               [server = std::make_shared<fakes::FakeServer>()](const QUrl& url) {
-                  return server_client::createServerClient(url, server);
+                  return std::make_unique<server_client::ServerClient>(url, server);
               },
               std::make_unique<fakes::FakeTokenStore>(std::make_shared<fakes::Keyring>()),
               m_settings.get()))
@@ -362,7 +362,7 @@ private:
         auto keyring = std::make_shared<fakes::Keyring>();
         keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
         m_accountConnection = std::make_unique<connection::Connection>(
-            [server](const QUrl& url) { return server_client::createServerClient(url, server); },
+            [server](const QUrl& url) { return std::make_unique<server_client::ServerClient>(url, server); },
             std::make_unique<fakes::FakeTokenStore>(keyring),
             m_accountSettings.get());
         m_accountConnection->restoreLogin();  // tests wait until it is logged in

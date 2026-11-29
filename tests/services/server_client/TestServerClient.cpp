@@ -206,7 +206,7 @@ private:
 void TestServerClient::init()
 {
     m_transport = std::make_shared<FakeTransport>();
-    m_client = createServerClient(QUrl(QStringLiteral("http://raspberrypi.local:8737")), m_transport);
+    m_client = std::make_unique<ServerClient>(QUrl(QStringLiteral("http://raspberrypi.local:8737")), m_transport);
 }
 
 void TestServerClient::buildsUrlsUnderTheServerUrl_data()
@@ -226,7 +226,7 @@ void TestServerClient::buildsUrlsUnderTheServerUrl()
 {
     QFETCH(QString, serverUrl);
     QFETCH(QString, expectedUrl);
-    const auto client = createServerClient(QUrl(serverUrl), m_transport);
+    const auto client = std::make_unique<ServerClient>(QUrl(serverUrl), m_transport);
     m_transport->nextResponse = answer(200, R"({"name":"photobook-db","version":"0.1.0","api_version":1,
                                                 "setup_required":false})");
 
@@ -818,7 +818,8 @@ void TestServerClient::asksForAStreamUrl()
 // Behind a proxy the server may live under a path of its own; the player must ask there, with the signature as sent.
 void TestServerClient::keepsTheServersPathInAStreamUrl()
 {
-    const auto client = createServerClient(QUrl(QStringLiteral("https://example.org/photobook/")), m_transport);
+    const auto client =
+        std::make_unique<ServerClient>(QUrl(QStringLiteral("https://example.org/photobook/")), m_transport);
     m_transport->nextResponse = answer(200, streamAnswer);
 
     const Result<StreamUrl> stream = valueOf(client->streamUrl(5));

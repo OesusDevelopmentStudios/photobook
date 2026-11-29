@@ -5,9 +5,361 @@
 
 #include "Settings.hpp"
 
+namespace
+{
+
+// As in the config file: a renamed key would lose the user's value.
+const QString slideshowGroupName = QStringLiteral("Slideshow");
+constexpr const char* intervalKey = "IntervalSeconds";
+constexpr const char* orderKey = "Order";
+const QString serverGroupName = QStringLiteral("Server");
+constexpr const char* urlKey = "Url";
+constexpr const char* usernameKey = "Username";
+const QString libraryGroupName = QStringLiteral("Library");
+constexpr const char* sidebarVisibleKey = "SidebarVisible";
+constexpr const char* tileSizeKey = "TileSize";
+constexpr const char* tabKey = "Tab";
+constexpr const char* showLibraryTabKey = "ShowLibraryTab";
+constexpr const char* showAlbumsTabKey = "ShowAlbumsTab";
+const QString tagPaneGroupName = QStringLiteral("TagPane");
+constexpr const char* openKey = "Open";
+constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
+const QString albumsGroupName = QStringLiteral("Albums");
+constexpr const char* sortKey = "Sort";
+constexpr const char* showWithHiddenImagesKey = "ShowWithHiddenImages";
+const QString videoGroupName = QStringLiteral("Video");
+constexpr const char* volumeKey = "Volume";
+constexpr const char* speedKey = "Speed";
+constexpr const char* startMutedKey = "StartMuted";
+
+}  // namespace
+
 namespace photobook::settings
 {
 
-Settings::~Settings() = default;
+Settings::Settings(KSharedConfigPtr config)
+    : m_config(std::move(config))
+{}
+
+std::optional<int> Settings::slideshowIntervalSeconds() const
+{
+    const KConfigGroup group = slideshowGroup();
+    if (!group.hasKey(intervalKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(intervalKey, 0);
+}
+
+void Settings::setSlideshowIntervalSeconds(int intervalSeconds)
+{
+    writeSlideshowEntry(intervalKey, intervalSeconds);
+}
+
+std::optional<QString> Settings::slideshowOrder() const
+{
+    const KConfigGroup group = slideshowGroup();
+    if (!group.hasKey(orderKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(orderKey, QString());
+}
+
+void Settings::setSlideshowOrder(const QString& order)
+{
+    writeSlideshowEntry(orderKey, order);
+}
+
+std::optional<QUrl> Settings::serverUrl() const
+{
+    const std::optional<QString> url = readServerEntry(urlKey);
+    if (!url.has_value())
+    {
+        return std::nullopt;
+    }
+
+    return QUrl(*url);
+}
+
+void Settings::setServerUrl(const QUrl& serverUrl)
+{
+    writeServerEntry(urlKey, serverUrl.toString());
+}
+
+std::optional<QString> Settings::serverUsername() const
+{
+    return readServerEntry(usernameKey);
+}
+
+void Settings::setServerUsername(const QString& username)
+{
+    writeServerEntry(usernameKey, username);
+}
+
+std::optional<bool> Settings::librarySidebarVisible() const
+{
+    const KConfigGroup group = libraryGroup();
+    if (!group.hasKey(sidebarVisibleKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(sidebarVisibleKey, true);
+}
+
+void Settings::setLibrarySidebarVisible(bool visible)
+{
+    writeLibraryEntry(sidebarVisibleKey, visible);
+}
+
+std::optional<int> Settings::libraryTileSize() const
+{
+    const KConfigGroup group = libraryGroup();
+    if (!group.hasKey(tileSizeKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(tileSizeKey, 0);
+}
+
+void Settings::setLibraryTileSize(int gridUnits)
+{
+    writeLibraryEntry(tileSizeKey, gridUnits);
+}
+
+std::optional<QString> Settings::libraryTab() const
+{
+    const KConfigGroup group = libraryGroup();
+    if (!group.hasKey(tabKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(tabKey, QString());
+}
+
+void Settings::setLibraryTab(const QString& tab)
+{
+    writeLibraryEntry(tabKey, tab);
+}
+
+std::optional<bool> Settings::libraryTabShown() const
+{
+    return readLibraryFlag(showLibraryTabKey);
+}
+
+void Settings::setLibraryTabShown(bool shown)
+{
+    writeLibraryEntry(showLibraryTabKey, shown);
+}
+
+std::optional<bool> Settings::albumsTabShown() const
+{
+    return readLibraryFlag(showAlbumsTabKey);
+}
+
+void Settings::setAlbumsTabShown(bool shown)
+{
+    writeLibraryEntry(showAlbumsTabKey, shown);
+}
+
+std::optional<bool> Settings::tagPaneOpen() const
+{
+    const KConfigGroup group = tagPaneGroup();
+    if (!group.hasKey(openKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(openKey, true);
+}
+
+void Settings::setTagPaneOpen(bool open)
+{
+    writeTagPaneEntry(openKey, open);
+}
+
+std::optional<QStringList> Settings::foldedTagNamespaces() const
+{
+    const KConfigGroup group = tagPaneGroup();
+    if (!group.hasKey(foldedNamespacesKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(foldedNamespacesKey, QStringList());
+}
+
+void Settings::setFoldedTagNamespaces(const QStringList& namespaceNames)
+{
+    writeTagPaneEntry(foldedNamespacesKey, namespaceNames);
+}
+
+std::optional<QString> Settings::albumSort() const
+{
+    const KConfigGroup group = albumsGroup();
+    if (!group.hasKey(sortKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(sortKey, QString());
+}
+
+void Settings::setAlbumSort(const QString& sort)
+{
+    writeAlbumsEntry(sortKey, sort);
+}
+
+std::optional<bool> Settings::showAlbumsWithHiddenImages() const
+{
+    const KConfigGroup group = albumsGroup();
+    if (!group.hasKey(showWithHiddenImagesKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(showWithHiddenImagesKey, false);
+}
+
+void Settings::setShowAlbumsWithHiddenImages(bool show)
+{
+    writeAlbumsEntry(showWithHiddenImagesKey, show);
+}
+
+KConfigGroup Settings::slideshowGroup() const
+{
+    return m_config->group(slideshowGroupName);
+}
+
+void Settings::writeSlideshowEntry(const char* key, const QVariant& value)
+{
+    KConfigGroup group = slideshowGroup();
+    group.writeEntry(key, value);
+    m_config->sync();  // saved at once, so a crash does not lose the change
+}
+
+std::optional<QString> Settings::readServerEntry(const char* key) const
+{
+    const KConfigGroup group = m_config->group(serverGroupName);
+    if (!group.hasKey(key))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(key, QString());
+}
+
+void Settings::writeServerEntry(const char* key, const QString& value)
+{
+    KConfigGroup group = m_config->group(serverGroupName);
+    group.writeEntry(key, value);
+    m_config->sync();
+}
+
+KConfigGroup Settings::libraryGroup() const
+{
+    return m_config->group(libraryGroupName);
+}
+
+void Settings::writeLibraryEntry(const char* key, const QVariant& value)
+{
+    KConfigGroup group = libraryGroup();
+    group.writeEntry(key, value);
+    m_config->sync();
+}
+
+std::optional<bool> Settings::readLibraryFlag(const char* key) const
+{
+    const KConfigGroup group = libraryGroup();
+    if (!group.hasKey(key))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(key, true);
+}
+
+std::optional<double> Settings::videoVolume() const
+{
+    return readVideoNumber(volumeKey);
+}
+
+void Settings::setVideoVolume(double volume)
+{
+    writeVideoEntry(volumeKey, volume);
+}
+
+std::optional<double> Settings::videoSpeed() const
+{
+    return readVideoNumber(speedKey);
+}
+
+void Settings::setVideoSpeed(double speed)
+{
+    writeVideoEntry(speedKey, speed);
+}
+
+std::optional<bool> Settings::startVideosMuted() const
+{
+    const KConfigGroup group = m_config->group(videoGroupName);
+    if (!group.hasKey(startMutedKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(startMutedKey, false);
+}
+
+void Settings::setStartVideosMuted(bool muted)
+{
+    writeVideoEntry(startMutedKey, muted);
+}
+
+std::optional<double> Settings::readVideoNumber(const char* key) const
+{
+    const KConfigGroup group = m_config->group(videoGroupName);
+    if (!group.hasKey(key))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(key, 0.0);
+}
+
+void Settings::writeVideoEntry(const char* key, const QVariant& value)
+{
+    KConfigGroup group = m_config->group(videoGroupName);
+    group.writeEntry(key, value);
+    m_config->sync();
+}
+
+KConfigGroup Settings::tagPaneGroup() const
+{
+    return m_config->group(tagPaneGroupName);
+}
+
+void Settings::writeTagPaneEntry(const char* key, const QVariant& value)
+{
+    KConfigGroup group = tagPaneGroup();
+    group.writeEntry(key, value);
+    m_config->sync();
+}
+
+KConfigGroup Settings::albumsGroup() const
+{
+    return m_config->group(albumsGroupName);
+}
+
+void Settings::writeAlbumsEntry(const char* key, const QVariant& value)
+{
+    KConfigGroup group = albumsGroup();
+    group.writeEntry(key, value);
+    m_config->sync();
+}
 
 }  // namespace photobook::settings

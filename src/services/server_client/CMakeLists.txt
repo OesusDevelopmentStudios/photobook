@@ -10,8 +10,6 @@ add_library(photobook_server_client STATIC
     include/ServerClientFactory.hpp
     impl/QtHttpTransport.hpp
     impl/QtHttpTransport.cpp
-    impl/RestServerClient.hpp
-    impl/RestServerClient.cpp
     hlp/ApiJson.hpp
     hlp/ApiJson.cpp
     hlp/JsonReader.hpp
