@@ -74,7 +74,7 @@ Item {
 
         Controls.Label {
             Layout.fillWidth: true
-            text: KI18n.i18ncp("@info", "%1 image", "%1 images", tile.mediaCount)
+            text: KI18n.i18ncp("@info", "%1 item", "%1 items", tile.mediaCount)
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
             elide: Text.ElideRight

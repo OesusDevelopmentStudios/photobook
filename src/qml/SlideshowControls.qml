@@ -68,7 +68,7 @@ Item {
 
             Controls.ToolButton {
                 icon.name: "go-previous"
-                text: KI18n.i18nc("@action:button Previous image", "Previous")
+                text: KI18n.i18nc("@action:button Previous item", "Previous")
                 display: Controls.AbstractButton.IconOnly
                 enabled: controls.navigator.canGoToPrevious
                 onClicked: controls.navigator.goToPrevious()
@@ -92,7 +92,7 @@ Item {
 
             Controls.ToolButton {
                 icon.name: "go-next"
-                text: KI18n.i18nc("@action:button Next image", "Next")
+                text: KI18n.i18nc("@action:button Next item", "Next")
                 display: Controls.AbstractButton.IconOnly
                 enabled: controls.navigator.canGoToNext
                 onClicked: controls.navigator.goToNext()
@@ -104,7 +104,7 @@ Item {
 
             Controls.Label {
                 visible: controls.navigator.currentIndex >= 0
-                text: KI18n.i18nc("@info %1 is the position of the image, %2 the number of images", "%1 of %2",
+                text: KI18n.i18nc("@info %1 is the position of the item, %2 the number of items", "%1 of %2",
                                   controls.navigator.currentIndex + 1, controls.navigator.mediaCount)
             }
 

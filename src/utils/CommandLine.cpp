@@ -27,8 +27,9 @@ namespace photobook::utils
 void addCommandLineOptions(QCommandLineParser& parser)
 {
     KAboutData::applicationData().setupCommandLine(&parser);
-    parser.addPositionalArgument(
-        QStringLiteral("images"), i18nc("@info:shell", "Images, or a folder, to open"), QStringLiteral("[images...]"));
+    parser.addPositionalArgument(QStringLiteral("files"),
+                                 i18nc("@info:shell", "Photos and videos, or a folder, to open"),
+                                 QStringLiteral("[files...]"));
 }
 
 CommandLineOptions readCommandLineOptions(const QCommandLineParser& parser, const QString& workingDirectory)

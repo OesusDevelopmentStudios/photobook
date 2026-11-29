@@ -161,7 +161,7 @@ Kirigami.Page {
 
                 Controls.Label {
                     objectName: "fileCount"
-                    text: KI18n.i18ncp("@info", "%1 image", "%1 images", page.uploader.count)
+                    text: KI18n.i18ncp("@info", "%1 file", "%1 files", page.uploader.count)
                 }
             }
 
@@ -286,14 +286,14 @@ Kirigami.Page {
                     width: parent.width - Kirigami.Units.gridUnit * 4
                     visible: page.uploader.count === 0 && !page.uploader.findingFiles
                     icon.name: "cloud-upload"
-                    text: KI18n.i18nc("@info:placeholder", "No images to upload yet")
-                    explanation: KI18n.i18nc("@info:placeholder", "Add files, or a folder of images.")
+                    text: KI18n.i18nc("@info:placeholder", "No files to upload yet")
+                    explanation: KI18n.i18nc("@info:placeholder", "Add files, or a folder of photos and videos.")
                 }
             }
 
             Kirigami.Heading {
                 level: 4
-                text: KI18n.i18nc("@title:group", "Tags for every image")
+                text: KI18n.i18nc("@title:group", "Tags for every file")
             }
 
             // A row per namespace, as in the viewer's edit view: the name, and its dropdown or tags at the right
@@ -433,7 +433,7 @@ Kirigami.Page {
     FileDialog {
         id: filesDialog
 
-        title: KI18n.i18nc("@title:window", "Add Images to Upload")
+        title: KI18n.i18nc("@title:window", "Add Files to Upload")
         fileMode: FileDialog.OpenFiles
         nameFilters: page.mediaNameFilters
         onAccepted: page.uploader.addFiles(selectedFiles)

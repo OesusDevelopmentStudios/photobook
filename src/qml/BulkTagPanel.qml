@@ -27,7 +27,7 @@ ColumnLayout {
         Kirigami.Heading {
             Layout.fillWidth: true
             level: 4
-            text: KI18n.i18ncp("@title:group", "%1 image selected", "%1 images selected", panel.editor.mediaCount)
+            text: KI18n.i18ncp("@title:group", "%1 item selected", "%1 items selected", panel.editor.mediaCount)
             wrapMode: Text.Wrap
         }
 
@@ -47,7 +47,7 @@ ColumnLayout {
     Controls.Label {
         Layout.fillWidth: true
         visible: panel.editor.mediaCount === 0
-        text: KI18n.i18nc("@info", "Click images to select them. Shift+click selects a range.")
+        text: KI18n.i18nc("@info", "Click items to select them. Shift+click selects a range.")
         wrapMode: Text.Wrap
         color: Kirigami.Theme.disabledTextColor
     }
@@ -114,7 +114,7 @@ ColumnLayout {
     Controls.Label {
         Layout.fillWidth: true
         visible: panel.tooMany
-        text: KI18n.i18nc("@info %1 is the most images", "At most %1 images can be changed at once.",
+        text: KI18n.i18nc("@info %1 is the most items", "At most %1 items can be changed at once.",
                           panel.editor.maximumMediaCount)
         wrapMode: Text.Wrap
         color: Kirigami.Theme.disabledTextColor
@@ -126,7 +126,7 @@ ColumnLayout {
         Controls.Button {
             Layout.fillWidth: true
             icon.name: "dialog-ok-apply"
-            text: KI18n.i18ncp("@action:button", "Apply to %1 Image", "Apply to %1 Images", panel.editor.mediaCount)
+            text: KI18n.i18ncp("@action:button", "Apply to %1 Item", "Apply to %1 Items", panel.editor.mediaCount)
             enabled: panel.editor.hasChanges && !panel.editor.applying && !panel.tooMany
                      && panel.editor.mediaCount > 0
             onClicked: panel.editor.apply()

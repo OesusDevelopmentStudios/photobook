@@ -44,8 +44,8 @@ Rectangle {
         const value = millions ? count / 1000000 : count / 1000;
         const oneDecimal = value < 9.95;  // 9,999 is 10k, not 10.0k
         const shown = Qt.locale().toString(oneDecimal ? value : Math.round(value), "f", oneDecimal ? 1 : 0);
-        return millions ? KI18n.i18nc("@info A number of images in millions, e.g. 4.5m", "%1m", shown)
-                        : KI18n.i18nc("@info A number of images in thousands, e.g. 1.2k", "%1k", shown);
+        return millions ? KI18n.i18nc("@info A number of photos and videos in millions, e.g. 4.5m", "%1m", shown)
+                        : KI18n.i18nc("@info A number of photos and videos in thousands, e.g. 1.2k", "%1k", shown);
     }
 
     // "general" → "General", "art_style" → "Art style"
@@ -137,7 +137,7 @@ Rectangle {
                     objectName: "heading_" + section.namespaceName
                     Layout.fillWidth: true
                     text: section.folded
-                          ? KI18n.i18nc("@title %1 is a namespace, %2 how many tags the image has in it", "%1 (%2)",
+                          ? KI18n.i18nc("@title %1 is a namespace, %2 how many tags the item has in it", "%1 (%2)",
                                         pane.heading(section.namespaceName), section.tags.length)
                           : pane.heading(section.namespaceName)
                     onClicked: pane.layout.setFolded(section.namespaceName, !section.folded)

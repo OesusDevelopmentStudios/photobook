@@ -121,7 +121,7 @@ Kirigami.ScrollablePage {
 
                 Controls.Switch {
                     objectName: "showLibraryTab"
-                    text: KI18n.i18nc("@option:check The tab with the image grid", "Library")
+                    text: KI18n.i18nc("@option:check The tab with the grid of photos and videos", "Library")
                     checked: page.libraryView.libraryTabShown
                     enabled: !checked || page.libraryView.albumsTabShown
                     onToggled: page.libraryView.libraryTabShown = checked

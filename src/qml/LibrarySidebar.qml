@@ -151,13 +151,13 @@ Rectangle {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.largeSpacing
             icon.name: sidebar.selecting ? "dialog-ok" : "tag-edit"
-            text: sidebar.selecting ? KI18n.i18nc("@action:button Stop selecting images for their tags", "Done")
+            text: sidebar.selecting ? KI18n.i18nc("@action:button Stop selecting items for their tags", "Done")
                                     : KI18n.i18nc("@action:button", "Edit Tags")
             onClicked: sidebar.selecting ? sidebar.stopSelectingRequested() : sidebar.library.startSelecting()
 
             Controls.ToolTip.text: sidebar.selecting
-                                   ? KI18n.i18nc("@info:tooltip", "Stop selecting images (Esc)")
-                                   : KI18n.i18nc("@info:tooltip", "Select images to change their tags at once")
+                                   ? KI18n.i18nc("@info:tooltip", "Stop selecting items (Esc)")
+                                   : KI18n.i18nc("@info:tooltip", "Select items to change their tags at once")
             Controls.ToolTip.visible: hovered
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }

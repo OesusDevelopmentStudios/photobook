@@ -58,7 +58,7 @@ Kirigami.Page {
     // in the details footer and the window title.
     title: navigator.currentIndex < 0 || navigator.mediaCount < 1
            ? ""
-           : KI18n.i18nc("@title %1 is the image's position among the images, %2 their number", "%1 of %2",
+           : KI18n.i18nc("@title %1 is the item's position among the items, %2 their number", "%1 of %2",
                          navigator.currentIndex + 1, navigator.mediaCount)
     padding: 0
 
@@ -71,7 +71,7 @@ Kirigami.Page {
             id: previousAction
 
             icon.name: "go-previous"
-            text: KI18n.i18nc("@action:intoolbar Previous image in the folder or the library", "Previous")
+            text: KI18n.i18nc("@action:intoolbar Previous item in the folder or the library", "Previous")
             displayHint: toolbarPriority.displayHint(previousAction)
             shortcut: "Left"
             enabled: page.canStep && page.navigator.canGoToPrevious
@@ -81,7 +81,7 @@ Kirigami.Page {
             id: nextAction
 
             icon.name: "go-next"
-            text: KI18n.i18nc("@action:intoolbar Next image in the folder or the library", "Next")
+            text: KI18n.i18nc("@action:intoolbar Next item in the folder or the library", "Next")
             displayHint: toolbarPriority.displayHint(nextAction)
             shortcut: "Right"
             enabled: page.canStep && page.navigator.canGoToNext
@@ -154,7 +154,7 @@ Kirigami.Page {
             id: fitAction
 
             icon.name: "zoom-fit-best"
-            text: KI18n.i18nc("@action:intoolbar Zoom so that the whole image is visible", "Fit")
+            text: KI18n.i18nc("@action:intoolbar Zoom so that the whole photo or video is visible", "Fit")
             displayHint: toolbarPriority.displayHint(fitAction)
             shortcut: "F"
             enabled: page.viewer.hasMedia && !page.viewTransform.fitToWindow
@@ -695,7 +695,7 @@ Kirigami.Page {
         visible: !page.viewer.hasMedia && page.viewer.errorMessage.length === 0
 
         icon.name: "image-x-generic"
-        text: KI18n.i18nc("@info:placeholder", "No image open")
+        text: KI18n.i18nc("@info:placeholder", "Nothing open")
     }
 
     Kirigami.PlaceholderMessage {

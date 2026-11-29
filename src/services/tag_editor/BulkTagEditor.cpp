@@ -212,8 +212,8 @@ void BulkTagEditor::apply()
 
     if (mediaCount() > maximumMediaCount)
     {
-        setErrorMessage(i18nc("@info %1 is the most images, %2 how many are selected",
-                              "At most %1 images can be changed at once; %2 are selected.",
+        setErrorMessage(i18nc("@info %1 is the most items, %2 how many are selected",
+                              "At most %1 items can be changed at once; %2 are selected.",
                               maximumMediaCount,
                               mediaCount()));
         return;

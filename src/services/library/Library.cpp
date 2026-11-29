@@ -393,7 +393,7 @@ void Library::addPage(const server_client::MediaPage& page)
     m_effectiveQuery = page.effectiveQuery;
     if (m_content == Content::Album && m_images.isEmpty() && page.items.isEmpty())
     {
-        setErrorMessage(i18nc("@info", "The album has no images any more."));
+        setErrorMessage(i18nc("@info", "The album has no photos or videos any more."));
     }
 
     if (!page.items.isEmpty())

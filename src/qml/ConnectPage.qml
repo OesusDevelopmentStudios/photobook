@@ -92,7 +92,7 @@ Kirigami.ScrollablePage {
                 Layout.fillWidth: true
                 visible: page.serverKnown && page.connection.plainHttp
                 type: Kirigami.MessageType.Warning
-                text: KI18n.i18nc("@info", "This server uses plain HTTP: your password and your images travel "
+                text: KI18n.i18nc("@info", "This server uses plain HTTP: your password, photos and videos travel "
                                   + "unencrypted. That is fine in your home network; from the internet, use HTTPS.")
             }
 

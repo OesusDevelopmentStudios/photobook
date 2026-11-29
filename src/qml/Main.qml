@@ -179,13 +179,13 @@ Kirigami.ApplicationWindow {
             }
 
             if (!bulk) {
-                return KI18n.i18nc("@info", "Save the changes to this image's tags?");
+                return KI18n.i18nc("@info", "Save the changes to this item's tags?");
             }
 
-            return canApply ? KI18n.i18ncp("@info", "Apply the tag changes to the selected image?",
-                                           "Apply the tag changes to the %1 selected images?",
+            return canApply ? KI18n.i18ncp("@info", "Apply the tag changes to the selected item?",
+                                           "Apply the tag changes to the %1 selected items?",
                                            root.appManager.bulkTagEditor.mediaCount)
-                            : KI18n.i18nc("@info", "No image is selected to apply the tag changes to.");
+                            : KI18n.i18nc("@info", "No item is selected to apply the tag changes to.");
         }
         standardButtons: {
             const keep = bulk ? (canApply ? Kirigami.Dialog.Apply : Kirigami.Dialog.NoButton) : Kirigami.Dialog.Save;
@@ -435,7 +435,7 @@ Kirigami.ApplicationWindow {
         target: root.appManager.navigator
 
         function onFolderHasNoMedia(folderPath: string) {
-            root.showPassiveNotification(KI18n.i18nc("@info %1 is a folder", "No images in %1", folderPath));
+            root.showPassiveNotification(KI18n.i18nc("@info %1 is a folder", "No photos or videos in %1", folderPath));
         }
     }
 

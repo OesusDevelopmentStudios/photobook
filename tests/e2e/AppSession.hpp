@@ -179,7 +179,7 @@ public:
         return m_library->errorMessage();
     }
 
-    // As in the Albums tab, with "Show albums with hidden images" as given: the albums listed, as loaded
+    // As in the Albums tab, with "Show albums with hidden items" as given: the albums listed, as loaded
     QList<server_client::Album> albums(bool includeHidden)
     {
         m_albums->setIncludeHidden(includeHidden);

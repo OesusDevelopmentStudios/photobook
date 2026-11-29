@@ -81,12 +81,12 @@ Rectangle {
             objectName: "showHiddenAlbums"
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.largeSpacing
-            text: KI18n.i18nc("@option:check", "Show albums with hidden images")
+            text: KI18n.i18nc("@option:check", "Show albums with hidden items")
             checked: sidebar.albums.includeHidden
             onToggled: sidebar.albums.includeHidden = checked
 
             Controls.ToolTip.text: KI18n.i18nc("@info:tooltip",
-                                               "Also list albums with images that your hidden filters match")
+                                               "Also list albums with items that your hidden filters match")
             Controls.ToolTip.visible: hovered
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }

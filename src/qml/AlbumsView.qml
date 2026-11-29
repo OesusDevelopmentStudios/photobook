@@ -154,7 +154,7 @@ RowLayout {
                                              : KI18n.i18nc("@info:placeholder", "No albums yet")
             explanation: view.albums.totalCount > 0
                          ? view.albums.filterText
-                         : KI18n.i18nc("@info:placeholder", "Add an album: tag to images to make one.")
+                         : KI18n.i18nc("@info:placeholder", "Add an album: tag to photos or videos to make one.")
         }
     }
 }

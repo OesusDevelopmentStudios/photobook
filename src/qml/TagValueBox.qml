@@ -21,7 +21,7 @@ Controls.ComboBox {
     required property bool fixedValues
     required property bool keepable
 
-    readonly property string keepText: KI18n.i18nc("@item:inlistbox Leave the tag of each image as it is",
+    readonly property string keepText: KI18n.i18nc("@item:inlistbox Leave the tag of each item as it is",
                                                    "Keep as is")
     readonly property string noValue: "–"
     readonly property var fixedEntries: keepable ? [keepText, noValue] : [noValue]

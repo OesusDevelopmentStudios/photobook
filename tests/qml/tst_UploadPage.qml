@@ -57,7 +57,7 @@ Item {
             const list = findChild(page, "fileList");
             tryCompare(list, "count", 2);
             compare(rowAt(list, 0).fileName, "beach.jpg");
-            compare(findChild(page, "fileCount").text, "2 images");
+            compare(findChild(page, "fileCount").text, "2 files");
         }
 
         function test_takesAFileOffTheList() {

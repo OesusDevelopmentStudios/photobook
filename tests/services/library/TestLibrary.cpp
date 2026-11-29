@@ -605,7 +605,7 @@ void TestLibrary::saysWhenAnAlbumHasNoImages()
 
     album.openAlbum(QStringLiteral("gone"));
 
-    QTRY_COMPARE(album.errorMessage(), QStringLiteral("The album has no images any more."));
+    QTRY_COMPARE(album.errorMessage(), QStringLiteral("The album has no photos or videos any more."));
     QCOMPARE(album.count(), 0);
 }
 

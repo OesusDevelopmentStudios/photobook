@@ -51,7 +51,7 @@ Kirigami.ScrollablePage {
         Controls.Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: KI18n.i18nc("@info", "Copy this command into a terminal. It asks where the images go, each "
+            text: KI18n.i18nc("@info", "Copy this command into a terminal. It asks where the photos and videos go, each "
                               + "question with a default, and never needs root.")
         }
 

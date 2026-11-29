@@ -21,7 +21,7 @@ ColumnLayout {
     Controls.Label {
         Layout.fillWidth: true
         text: KI18n.i18nc("@info",
-                          "The library leaves out images that match these filters, unless a search names them.")
+                          "The library leaves out photos and videos that match these filters, unless a search names them.")
         wrapMode: Text.Wrap
     }
 

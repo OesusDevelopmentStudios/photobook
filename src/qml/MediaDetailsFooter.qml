@@ -208,7 +208,7 @@ Rectangle {
                 DetailRow {
                     Layout.fillWidth: true
                     visible: footer.viewer.fromLibrary
-                    label: KI18n.i18nc("@label The date an image came into the library", "Imported:")
+                    label: KI18n.i18nc("@label The date a photo or video came into the library", "Imported:")
 
                     Controls.Label {
                         Layout.fillWidth: true
