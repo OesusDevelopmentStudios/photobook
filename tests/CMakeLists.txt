@@ -64,6 +64,20 @@ ecm_add_test(services/video_player/TestVideoPlayer.cpp
     LINK_LIBRARIES photobook_video_player photobook_server_client Qt6::Test
 )
 
+ecm_add_test(services/video_preview/TestPreviewLayout.cpp
+    LINK_LIBRARIES photobook_video_preview Qt6::Test
+)
+# Tests the layout in hlp/, which is the server's
+target_include_directories(TestPreviewLayout PRIVATE ${PROJECT_SOURCE_DIR}/src/services/video_preview)
+
+ecm_add_test(services/video_preview/TestVideoPreview.cpp
+    LINK_LIBRARIES photobook_video_preview Qt6::Test
+)
+
+ecm_add_test(services/video_preview/TestVideoPreviewFrames.cpp
+    LINK_LIBRARIES photobook_video_preview Qt6::Test
+)
+
 ecm_add_test(services/settings/TestSettings.cpp
     LINK_LIBRARIES photobook_settings Qt6::Test KF6::ConfigCore
 )

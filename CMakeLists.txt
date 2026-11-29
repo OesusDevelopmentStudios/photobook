@@ -41,6 +41,7 @@ find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
     Concurrent
     DBus         # the Trash portal, in a Flatpak
     Gui
+    Multimedia   # scrub previews of local videos, made with a second player
     Network      # talking to the photobook-db server
     Qml
     Quick
