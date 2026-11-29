@@ -145,6 +145,7 @@ Kirigami.Page {
         id: tileMenu
 
         property int row: -1
+        property bool isVideo: false
 
         // While selecting, a click only selects; an image opens once done.
         Kirigami.Action {
@@ -157,6 +158,7 @@ Kirigami.Page {
         Kirigami.Action {
             icon.name: "edit-copy"
             text: KI18n.i18nc("@action:inmenu", "Copy Image")
+            visible: !tileMenu.isVideo
             enabled: !page.imageActions.busy
             onTriggered: page.imageCopyRequested(tileMenu.row)
         }
@@ -309,6 +311,7 @@ Kirigami.Page {
                     onRangeSelected: (row, addToSelection) => page.library.selectRange(row, addToSelection)
                     onMenuRequested: row => {
                         tileMenu.row = row;
+                        tileMenu.isVideo = isVideo;
                         tileMenu.popup();
                     }
                 }

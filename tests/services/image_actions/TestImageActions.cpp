@@ -42,6 +42,17 @@ using fakes::FakeServer;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString fileUrl = serverUrl + QStringLiteral("/api/v1/media/7/file");
 
+server_client::Image libraryMedia(server_client::MediaKind kind, const QString& mimeType)
+{
+    server_client::Image media;
+    media.id = 7;
+    media.mimeType = mimeType;
+    media.mediaKind = kind;
+    return media;
+}
+
+const server_client::Image libraryJpeg = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/jpeg"));
+
 // A small image in the given format, e.g. "PNG"
 QByteArray encodedImage(const char* format, const QSize& size = QSize(4, 3))
 {
@@ -129,6 +140,7 @@ private Q_SLOTS:
     void reportsAMissingFile();
     void copiesALibraryImageOnceDownloaded();
     void reportsAFailedDownload();
+    void doesNotCopyALibraryVideo();
     void showsAFileInItsFolder();
     void reportsAFileThatIsGone();
     void reportsAFileManagerThatDoesNotOpen();
@@ -241,10 +253,10 @@ void TestImageActions::copiesALibraryImageOnceDownloaded()
     m_server->holdAnswers = true;
     QSignalSpy copied(m_actions.get(), &ImageActions::copied);
 
-    m_actions->copyLibraryImage(7, QStringLiteral("image/jpeg"));
+    m_actions->copyLibraryImage(libraryJpeg);
 
     QVERIFY(m_actions->isBusy());
-    m_actions->copyLibraryImage(7, QStringLiteral("image/jpeg"));  // a second Ctrl+C meanwhile: one download
+    m_actions->copyLibraryImage(libraryJpeg);  // a second Ctrl+C meanwhile: one download
     QTRY_COMPARE(m_server->requestsTo("GET", fileUrl).size(), 1);
     m_server->releaseAnswers();
     QTRY_COMPARE(copied.size(), 1);
@@ -259,11 +271,23 @@ void TestImageActions::reportsAFailedDownload()
     m_server->answer("GET", fileUrl, fakes::problem(404, "not_found"));
     QSignalSpy failed(m_actions.get(), &ImageActions::failed);
 
-    m_actions->copyLibraryImage(7, QStringLiteral("image/jpeg"));
+    m_actions->copyLibraryImage(libraryJpeg);
 
     QTRY_COMPARE(failed.size(), 1);
     QVERIFY(!m_actions->isBusy());
     QVERIFY(!clipboardHasImage());
+}
+
+void TestImageActions::doesNotCopyALibraryVideo()
+{
+    m_server->answer("GET", fileUrl, fakes::response(200, QByteArray("video")));
+    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+
+    m_actions->copyLibraryImage(libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4")));
+
+    QVERIFY(!m_actions->isBusy());
+    QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
+    QCOMPARE(failed.size(), 0);
 }
 
 void TestImageActions::showsAFileInItsFolder()

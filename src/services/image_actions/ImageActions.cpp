@@ -50,30 +50,31 @@ void ImageActions::copyLocalImage(const QString& filePath)
     }
 }
 
-void ImageActions::copyLibraryImage(int imageId, const QString& mimeType)
+void ImageActions::copyLibraryImage(const server_client::Image& image)
 {
     server_client::ServerClient* client = m_connection->client();
-    if (m_busy || client == nullptr)
+    if (m_busy || client == nullptr || image.mediaKind == server_client::MediaKind::Video)
     {
         return;
     }
 
     setBusy(true);
-    client->imageFile(imageId).then(this, [this, mimeType](const server_client::Result<QByteArray>& file) {
-        setBusy(false);
-        if (!file.has_value())
-        {
-            Q_EMIT failed(i18nc("@info %1 is the reason",
-                                "The image could not be downloaded: %1",
-                                file.error().detail.isEmpty() ? file.error().title : file.error().detail));
-            return;
-        }
+    client->imageFile(image.id).then(
+        this, [this, mimeType = image.mimeType](const server_client::Result<QByteArray>& file) {
+            setBusy(false);
+            if (!file.has_value())
+            {
+                Q_EMIT failed(i18nc("@info %1 is the reason",
+                                    "The image could not be downloaded: %1",
+                                    file.error().detail.isEmpty() ? file.error().title : file.error().detail));
+                return;
+            }
 
-        if (copyToClipboard(*file, mimeType, {}))
-        {
-            Q_EMIT copied();
-        }
-    });
+            if (copyToClipboard(*file, mimeType, {}))
+            {
+                Q_EMIT copied();
+            }
+        });
 }
 
 void ImageActions::openContainingFolder(const QString& filePath)

@@ -339,7 +339,7 @@ void AppManager::copyCurrentImage()
     }
     else if (m_libraryImageOnScreen.has_value())
     {
-        m_imageActions->copyLibraryImage(m_libraryImageOnScreen->id, m_libraryImageOnScreen->mimeType);
+        m_imageActions->copyLibraryImage(*m_libraryImageOnScreen);
     }
 }
 
@@ -379,7 +379,7 @@ void AppManager::copyLibraryImage(int row)
 {
     if (const std::optional<server_client::Image> image = m_library->imageAt(row))
     {
-        m_imageActions->copyLibraryImage(image->id, image->mimeType);
+        m_imageActions->copyLibraryImage(*image);
     }
 }
 

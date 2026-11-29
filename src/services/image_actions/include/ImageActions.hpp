@@ -33,8 +33,8 @@ public:
     // The image as decoded, its file as it is (e.g. image/jpeg, so a GIF keeps its frames) and its URL, so
     // pasting into a file manager copies the file.
     void copyLocalImage(const QString& filePath);
-    // The same without the URL, once the file has been downloaded from the server
-    void copyLibraryImage(int imageId, const QString& mimeType);
+    // The same without the URL, once the file has been downloaded from the server; videos are not copied
+    void copyLibraryImage(const server_client::Image& image);
 
     void openContainingFolder(const QString& filePath);
 
