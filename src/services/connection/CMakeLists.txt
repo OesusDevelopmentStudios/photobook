@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# The connection to a photobook-db server and the login (see include/Connection.hpp), the token in the keyring
-# (include/TokenStore.hpp) and the network access QML loads server images with (include/NetworkAccess.hpp).
+# The server connection and login, the token in the keyring, and the network access QML loads server images with.
 add_library(photobook_connection STATIC
     include/Connection.hpp
     include/ConnectionFactory.hpp
@@ -22,7 +21,6 @@ add_library(photobook_connection STATIC
     TokenStore.cpp
 )
 
-# Users of the service see only include/; hlp/ stays private to the service.
 target_include_directories(photobook_connection
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -40,8 +38,7 @@ target_link_libraries(photobook_connection
     PRIVATE
         KF6::I18n
         Qt6Keychain::Qt6Keychain
-        photobook_utils  # this computer's machine ID
+        photobook_utils
 )
 
-# Connection is exposed to QML (app_manager/QmlForeignTypes.hpp); QML tools read its properties from these metatypes.
 qt_extract_metatypes(photobook_connection)

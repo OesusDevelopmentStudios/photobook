@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the page components below use the window's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -13,7 +12,7 @@ Kirigami.ApplicationWindow {
     id: root
 
     required property AppManager appManager
-    required property bool openedAtStart  // an image or a folder was given on the command line
+    required property bool openedAtStart
 
     title: appManager.viewer.hasMedia
         ? KI18n.i18nc("@title:window %1 is a file name", "%1 — Photobook", appManager.viewer.fileName)
@@ -22,12 +21,10 @@ Kirigami.ApplicationWindow {
     width: Kirigami.Units.gridUnit * 50
     height: Kirigami.Units.gridUnit * 35
 
-    // A slideshow shows only the image: no toolbar, fullscreen.
     pageStack.globalToolBar.style: appManager.slideshow.running ? Kirigami.ApplicationHeaderStyle.None
                                                                 : Kirigami.ApplicationHeaderStyle.Auto
 
-    // Started with an image or a folder: the viewer. Without: the library while the kept login is restored,
-    // otherwise the welcome page. Restoring has begun by now; if nothing was kept, the welcome page follows.
+    // Restoring the kept login has begun by now; if nothing was kept, the welcome page follows.
     pageStack.initialPage: {
         if (openedAtStart) {
             return viewerPage;
@@ -48,7 +45,6 @@ Kirigami.ApplicationWindow {
         pageStack.push(loggedIn ? settingsPage : connectPage);
     }
 
-    // Back to the library if it is in the page stack; otherwise it comes in place of the current page.
     function showLibrary() {
         afterChangesSettled(appManager.tagEditor, showLibraryNow);
     }
@@ -64,9 +60,7 @@ Kirigami.ApplicationWindow {
         pageStack.replace(libraryPage);
     }
 
-    // Unsaved changes, to an image's tags or to the hidden filters, would be lost on leaving their page, and tag
-    // changes for many images on leaving the selection: the user saves (applies) or drops them first, or stays.
-    // The editor is the tag editor, the hidden filter editor or the bulk tag editor.
+    // Whichever editor (tag, hidden filter or bulk tag) has unsaved changes that leaving would lose.
     property var editorToSettle: null
     property var actionAfterChanges: null
 
@@ -81,24 +75,21 @@ Kirigami.ApplicationWindow {
         unsavedChangesDialog.open();
     }
 
-    // Leaving the library, e.g. for the settings: tag changes not applied to the selected images are settled first.
     // The selection stays, for coming back.
     function leaveLibrary(action) {
         afterChangesSettled(appManager.bulkTagEditor, action);
     }
 
-    // Without a login: the welcome page alone, to choose a server again
     function showWelcome() {
         pageStack.clear();
         pageStack.push(welcomePage);
     }
 
-    // On top of the current page, so going back returns to it; also while an upload runs.
+    // Pushed, so going back returns to the current page.
     function showUploadPage() {
         pageStack.push(uploadPage);
     }
 
-    // While an upload runs, the other pages show it at the end of their toolbar, and it leads to the upload page.
     Kirigami.Action {
         id: uploadStatusAction
 
@@ -121,14 +112,14 @@ Kirigami.ApplicationWindow {
         page.actions.push(uploadStatusAction);
     }
 
-    // On top of the current page, so going back returns to it.
+    // Pushed, so going back returns to the current page.
     function showViewer() {
         if (!(pageStack.currentItem instanceof ViewerPage)) {
             pageStack.push(viewerPage);
         }
     }
 
-    // Unsaved changes first; once they are settled, closing again comes back here for the next, or a running upload.
+    // Settling an editor closes again, so this comes back here for the next editor or a running upload.
     onClosing: close => {
         const unsaved = [appManager.tagEditor, appManager.hiddenFilterEditor, appManager.bulkTagEditor].find(
             editor => editor.hasChanges);
@@ -141,7 +132,7 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    property bool quitDuringUpload: false  // the user chose to quit anyway
+    property bool quitDuringUpload: false
 
     // Quitting stops an upload; leaving its page does not.
     Kirigami.PromptDialog {
@@ -219,7 +210,6 @@ Kirigami.ApplicationWindow {
         action?.();
     }
 
-    // Saved: on with what the user wanted. Refused: the user stays, with the reason shown by the editor's page.
     Connections {
         target: root.editorToSettle
         ignoreUnknownSignals: true  // the bulk tag editor applies; the others save
@@ -240,7 +230,6 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // The file dialogs' choice of types: images and videos, either of them, or anything
     readonly property string imagePatterns: "*.jpg *.jpeg *.png *.webp *.gif *.avif *.heic *.heif *.jxl *.tif *.tiff *.bmp"
     readonly property string videoPatterns: "*.mp4 *.m4v *.mov *.webm *.mkv *.avi"
     readonly property list<string> mediaNameFilters: [
@@ -327,7 +316,6 @@ Kirigami.ApplicationWindow {
     Component {
         id: localServerPage
 
-        // The connect page checks the local address at once; the user logs in there.
         LocalServerPage {
             onConnectRequested: address => {
                 root.appManager.connection.checkServer(address);
@@ -415,8 +403,7 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // An album opens in the viewer at its first image; Back returns to the Albums tab. Not if the user went
-    // elsewhere while it loaded.
+    // Not if the user went elsewhere while the album loaded.
     Connections {
         target: root.appManager
 
@@ -439,8 +426,7 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // Logging in leads from the connect page to the library. Logging out, or a kept login the server refuses
-    // (or none kept), leads to the welcome page. A server that does not answer keeps the library, to try again.
+    // A server that does not answer keeps the library, to try again.
     Connections {
         target: root.appManager.connection
 

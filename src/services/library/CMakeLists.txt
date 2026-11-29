@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# The images of a search on the server, for the library grid, the albums, for the Albums tab, and how the library
-# page is laid out, kept between runs (see include/).
+# A search's images for the library grid, the albums for the Albums tab, and the library page's layout,
+# kept between runs.
 add_library(photobook_library STATIC
     include/Albums.hpp
     include/Library.hpp
@@ -29,5 +29,4 @@ target_link_libraries(photobook_library
         KF6::I18n
 )
 
-# Library, Albums and LibraryView are exposed to QML (app_manager/QmlForeignTypes.hpp); QML tools read its properties from these metatypes.
 qt_extract_metatypes(photobook_library)

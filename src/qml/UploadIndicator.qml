@@ -6,8 +6,6 @@ import QtQuick.Controls as Controls
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 
-// The upload icon in a ring that fills as the files are done. Its action gives the icon, the tooltip and what a
-// click does.
 Controls.ToolButton {
     id: indicator
 
@@ -33,7 +31,6 @@ Controls.ToolButton {
         height: width
         preferredRendererType: Shape.CurveRenderer  // smooth without multisampling
 
-        // The whole ring, faint
         ShapePath {
             fillColor: "transparent"
             strokeColor: Qt.alpha(Kirigami.Theme.textColor, 0.2)
@@ -49,7 +46,6 @@ Controls.ToolButton {
             }
         }
 
-        // The part done, clockwise from the top
         ShapePath {
             fillColor: "transparent"
             strokeColor: Kirigami.Theme.highlightColor

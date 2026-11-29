@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the parts below use the tile's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,8 +9,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// An album of the Albums tab: its first image as the cover, under it its name and how many images it holds. Looks
-// like a library tile when hovered.
 Item {
     id: tile
 
@@ -21,7 +18,6 @@ Item {
     required property string name
     required property int mediaCount
 
-    // As for a library tile: the cover is decoded at the chosen tile size, not at the stretched one.
     property real thumbnailSize: 0
     property bool useLargeThumbnail: false
 
@@ -46,10 +42,9 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing  // the gap to the next tile, as in the library
+        anchors.margins: Kirigami.Units.smallSpacing
         spacing: 0
 
-        // Shows until the cover has loaded
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: width

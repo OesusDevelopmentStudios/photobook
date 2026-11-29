@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# Changing the tags of images on the server (see include/). hlp/ holds the rules a change is checked
-# against before it is sent.
+# hlp/ holds the rules a change is checked against before it is sent.
 add_library(photobook_tag_editor STATIC
     include/BulkTagEditor.hpp
     include/HiddenFilterEditor.hpp
@@ -34,7 +33,6 @@ add_library(photobook_tag_editor STATIC
     UploadTagEditor.cpp
 )
 
-# Users of the service see only include/; hlp/ stays private to the service.
 target_include_directories(photobook_tag_editor
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -50,6 +48,4 @@ target_link_libraries(photobook_tag_editor
         KF6::I18n
 )
 
-# TagEditor and TagSuggestions are exposed to QML (app_manager/QmlForeignTypes.hpp); QML tools read their
-# properties from these metatypes.
 qt_extract_metatypes(photobook_tag_editor)

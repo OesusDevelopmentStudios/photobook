@@ -7,17 +7,15 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The app never installs or starts anything itself, so the Flatpak keeps its sandbox: it shows the install
-// command to copy into a terminal, and links to the guide for doing it by hand.
+// Never installs or starts anything itself, so the Flatpak keeps its sandbox.
 Kirigami.ScrollablePage {
     id: page
 
-    // The latest release's script; the guide explains the same steps by hand.
     readonly property string installCommand:
         "curl -fsSL https://github.com/OesusDevelopmentStudios/photobook-db/releases/latest/download/install.sh | sh"
     readonly property url guideUrl:
         "https://github.com/OesusDevelopmentStudios/photobook-db/blob/master/docs/install-guide.md"
-    // The port chosen when installing; the script's default until changed. Plain HTTP: the server has no HTTPS.
+    // Plain HTTP: the server has no HTTPS.
     readonly property bool portValid: portField.acceptableInput
     readonly property string serverAddress: "http://localhost:" + portField.text
     readonly property url webAdminUrl: serverAddress + "/admin"
@@ -80,7 +78,7 @@ Kirigami.ScrollablePage {
 
             objectName: "copiedMessage"
             Layout.fillWidth: true
-            visible: false  // once copied
+            visible: false
             type: Kirigami.MessageType.Positive
             text: KI18n.i18nc("@info", "Copied. Paste it into a terminal with Ctrl+Shift+V.")
         }

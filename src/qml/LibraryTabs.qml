@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the tabs below use the bar's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -9,9 +8,7 @@ import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The library page's tabs, Library and Albums, drawn as the web admin's: flat, as tall as the header, the current
-// one tinted with the accent colour and underlined with it. Centred on centreOf (the page), not just in the room
-// the header leaves them, as long as they fit there.
+// Centred on centreOf (the page), not just in the room the header leaves, as long as they fit.
 Item {
     id: bar
 
@@ -57,7 +54,6 @@ Item {
     Row {
         id: tabs
 
-        // Where the middle of centreOf is, in the bar; recomputed as either moves or changes size.
         readonly property real centredX: {
             bar.width;  // a dependency: mapToItem() alone is not one
             const origin = bar.mapToItem(bar.centreOf, 0, 0).x;

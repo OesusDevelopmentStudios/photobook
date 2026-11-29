@@ -15,8 +15,7 @@ Kirigami.ScrollablePage {
     required property LibraryView libraryView
     required property VideoPlayer videoPlayer
 
-    // The window asks first about unsaved filter changes, then goes back or logs out.
-    signal leaveRequested()  // back, while there are unsaved filter changes
+    signal leaveRequested()  // the window asks first about unsaved filter changes
     signal logOutRequested()
 
     title: KI18n.i18nc("@title", "Settings")
@@ -83,7 +82,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        // Shown to every account: a convenient way to the web admin, which asks for the admin's password itself.
+        // Shown to every account: the web admin asks for the admin's password itself.
         Controls.Label {
             Layout.alignment: Qt.AlignHCenter
             Layout.maximumWidth: Kirigami.Units.gridUnit * 25
@@ -101,7 +100,6 @@ Kirigami.ScrollablePage {
             onClicked: Qt.openUrlExternally(page.connection.webAdminUrl)
         }
 
-        // The library page's tabs; one of them stays shown.
         Kirigami.FormLayout {
             id: sectionsForm
 
@@ -148,7 +146,6 @@ Kirigami.ScrollablePage {
                 Kirigami.FormData.label: KI18n.i18nc("@title:group", "Videos")
             }
 
-            // Each video then starts without sound; its own mute button turns the sound on for that video.
             Controls.Switch {
                 objectName: "startVideosMuted"
                 text: KI18n.i18nc("@option:check", "Start videos muted")

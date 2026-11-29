@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the suggestion list below use the field's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,9 +9,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Enter adds the highlighted suggestion, or what was typed. What is typed counts as a change until it is added.
-// Without a namespace (the hidden filters) suggestions come from every namespace and are added as whole tags,
-// e.g. "rating:private".
+// Without a namespace (the hidden filters), suggestions come from every namespace and are added as whole tags.
 Controls.TextField {
     id: field
 
@@ -86,7 +83,7 @@ Controls.TextField {
                     }
 
                     Controls.Label {
-                        text: suggestion.mediaCount  // images with the tag
+                        text: suggestion.mediaCount
                         color: Kirigami.Theme.disabledTextColor
                     }
                 }

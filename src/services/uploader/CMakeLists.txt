@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# Sending files to the server's library (see include/Uploader.hpp).
 add_library(photobook_uploader STATIC
     include/Uploader.hpp
     include/UploaderFactory.hpp
@@ -15,7 +14,6 @@ add_library(photobook_uploader STATIC
     UploaderFactory.cpp
 )
 
-# Users of the service see only include/; impl/ stays private to the service.
 target_include_directories(photobook_uploader
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -31,7 +29,7 @@ target_link_libraries(photobook_uploader
     PRIVATE
         photobook_local_media
         photobook_utils
-        Qt6::Concurrent  # hashes files and lists folders in the background
+        Qt6::Concurrent
         KF6::I18n
         KF6::KIOCore      # moves originals to the trash…
         Qt6::DBus         # …or the Trash portal does, in a Flatpak

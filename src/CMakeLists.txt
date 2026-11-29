@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# Shared helpers. A static library, so that tests can link the same code as the application.
+# Static, so that tests can link the same code as the application.
 add_library(photobook_utils STATIC
     utils/AppIdentity.cpp
     utils/CommandLine.cpp
@@ -27,6 +27,7 @@ target_link_libraries(photobook_utils
         KF6::I18n
 )
 
+# Services whose types QML uses (app_manager/QmlForeignTypes.hpp) extract metatypes for the QML tools.
 add_subdirectory(services/local_media)
 add_subdirectory(services/viewer)
 add_subdirectory(services/settings)
@@ -38,9 +39,8 @@ add_subdirectory(services/uploader)
 add_subdirectory(services/image_actions)
 add_subdirectory(services/video_player)
 
-# The user interface: the QML files and the C++ types they use, the AppManager and through it the services. A
-# static library that is also a QML module, so the application and the QML tests use the same one. The URI is
-# the app ID; main.cpp loads Main.qml from it with loadFromModule().
+# Also a QML module, so the application and the QML tests use the same one. The URI is the app ID;
+# main.cpp loads Main.qml from it with loadFromModule().
 qt_add_library(photobook_ui STATIC)
 
 # QML modules go into folders named after their URI under one root, where qmllint and the QML tests find them.
@@ -123,7 +123,6 @@ target_link_libraries(photobook_ui PUBLIC
     Qt6::QuickControls2
 )
 
-# The application. main.cpp only wires things together; logic lives in the libraries above.
 add_executable(photobook main.cpp)
 
 target_link_libraries(photobook PRIVATE

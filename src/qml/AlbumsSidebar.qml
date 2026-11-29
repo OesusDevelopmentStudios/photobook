@@ -7,15 +7,13 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The Albums tab's choices: which albums, in what order, at what size. The order and "Show albums with hidden
-// images" are remembered; the filter is not.
 Rectangle {
     id: sidebar
 
     required property Albums albums
     required property LibraryView libraryView
 
-    // The view resizes the tiles, keeping its place in the grid.
+    // A request: the view resizes the tiles and keeps its place in the grid.
     signal tileSizeRequested(int gridUnits)
 
     function focusFilter() {
@@ -23,7 +21,6 @@ Rectangle {
         filterField.selectAll();
     }
 
-    // The window's colours, as the library's sidebar
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     Kirigami.Theme.inherit: false
     color: Kirigami.Theme.backgroundColor

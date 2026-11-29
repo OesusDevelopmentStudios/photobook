@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the image components below use the page's ids.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -11,7 +10,6 @@ import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.components as Components
 import org.kde.ki18n
 
-// During a slideshow: a black background, and a control bar that appears when the mouse moves
 Kirigami.Page {
     id: page
 
@@ -22,20 +20,20 @@ Kirigami.Page {
     required property Connection connection
     required property TagEditor tagEditor
     required property TagPaneLayout tagPaneLayout
-    property bool tagsSearchable: true  // there is a Library tab to search in
+    property bool tagsSearchable: true
     required property Uploader uploader
     required property ImageActions imageActions
     required property VideoPlayer videoPlayer
 
     signal serverPageRequested()
     signal libraryRequested()
-    signal tagSearchRequested(string text)  // a tag clicked in the tag pane
+    signal tagSearchRequested(string text)
     signal uploadMediaRequested()
-    signal uploadFolderRequested()  // without subfolders
+    signal uploadFolderRequested()
     signal copyImageRequested()
     signal openFolderRequested()
     signal saveRotationRequested()
-    signal leaveRequested()  // back, while there are unsaved tag changes; the window asks first
+    signal leaveRequested()  // the window asks first about unsaved tag changes
 
     onBackRequested: event => {
         if (tagEditor.hasChanges) {
@@ -45,17 +43,14 @@ Kirigami.Page {
     }
 
     readonly property bool presenting: slideshow.running
-    // A video is shown: its poster as the image, the video playing over it while this page is in front
     readonly property bool showsVideo: viewer.video
-    // A video file on this computer: no poster, a dark area until the first frame
     readonly property bool showsLocalVideo: showsVideo && !viewer.fromLibrary
-    // Unsaved tag changes are saved or dropped first; stepping on would lose them.
+    // Stepping on would lose unsaved tag changes.
     readonly property bool canStep: !tagEditor.hasChanges
     readonly property bool canStartSlideshow: canStep && viewer.hasMedia
                                               && (navigator.canGoToNext || navigator.canGoToPrevious)
 
-    // Only the position, which keeps its width; a long file name would push the controls around. The name is
-    // in the details footer and the window title.
+    // Only the position: a long file name would push the controls around; the name is in the footer and title.
     title: navigator.currentIndex < 0 || navigator.mediaCount < 1
            ? ""
            : KI18n.i18nc("@title %1 is the item's position among the items, %2 their number", "%1 of %2",
@@ -107,7 +102,6 @@ Kirigami.Page {
             visible: !page.navigator.browsingLibrary
             enabled: page.canStartSlideshow
 
-            // The order of the last slideshow is checked; F5 starts a slideshow in that order.
             Kirigami.Action {
                 text: KI18n.i18nc("@action:inmenu Slideshow order", "By Name")
                 checkable: true
@@ -170,9 +164,7 @@ Kirigami.Page {
             enabled: page.viewer.hasMedia && page.viewTransform.scale !== 1
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.showActualSize())
         },
-        // While the image is turned, if its type can be saved turned without losing quality; the server
-        // follows the same rule for library images. Left of the rotate buttons, so that they stay where they are
-        // when it appears.
+        // Left of the rotate buttons, so they stay where they are when it appears.
         Kirigami.Action {
             id: saveRotationAction
 
@@ -267,8 +259,6 @@ Kirigami.Page {
         }
     ]
 
-    // A narrow window first collapses the toolbar's labels, then moves whole groups into the overflow menu, the
-    // least important first: the image navigation stays longest.
     ToolbarPriority {
         id: toolbarPriority
 
@@ -277,7 +267,6 @@ Kirigami.Page {
             [{action: rotateLeftAction, labelled: false}, {action: rotateRightAction, labelled: false}],
             [{action: saveRotationAction, labelled: true}],
             [{action: librarySlideshowAction, labelled: true}, {action: folderSlideshowAction, labelled: true}],
-            // The rest, each on its own except the zoom pair, from the left of the toolbar
             [{action: zoomOutAction, labelled: false}, {action: zoomInAction, labelled: false}],
             [{action: fitAction, labelled: true}],
             [{action: actualSizeAction, labelled: true}],
@@ -291,8 +280,7 @@ Kirigami.Page {
         font: labelledButtonProbe.font
     }
 
-    // The width Kirigami's page header gives its toolbar: all that the title leaves. The header is Kirigami's
-    // own, so its toolbar is found among its children.
+    // Kirigami's own header: its toolbar is found among its children.
     readonly property real toolbarWidth: {
         const toolBar = findToolBar(globalToolBarItem);
         return toolBar ? toolBar.width : width;
@@ -314,7 +302,7 @@ Kirigami.Page {
         return null;
     }
 
-    // Buttons as Kirigami's toolbar makes them, to measure: flat tool buttons, with an icon only or with a label
+    // Probes to measure Kirigami's toolbar buttons: flat, icon only or with a label.
     Controls.ToolButton {
         id: iconButtonProbe
 
@@ -338,7 +326,6 @@ Kirigami.Page {
         font: labelledButtonProbe.font
     }
 
-    // Runs zoomAction while keeping the image point under viewportPoint where it is on screen.
     function zoomAround(viewportPoint: point, zoomAction: var) {
         const relativeX = (flickable.contentX + viewportPoint.x - mediaFrame.x) / mediaFrame.width;
         const relativeY = (flickable.contentY + viewportPoint.y - mediaFrame.y) / mediaFrame.height;
@@ -374,7 +361,6 @@ Kirigami.Page {
         onActivated: page.slideshow.stop()
     }
 
-    // In a slideshow, the slideshow and its video pause and go on together.
     Shortcut {
         sequence: "Space"
         enabled: page.presenting || page.showsVideo
@@ -404,7 +390,7 @@ Kirigami.Page {
         mediaPlayer.playing ? mediaPlayer.pause() : mediaPlayer.play();
     }
 
-    // The size of the loaded video as it plays, i.e. turned as the file says (phones store portrait videos sideways)
+    // Turned as the file says: phones store portrait videos sideways.
     function loadedVideoDisplaySize(): size {
         const resolution = mediaPlayer.metaData.value(MediaMetaData.Resolution);
         if (!resolution) {
@@ -418,8 +404,6 @@ Kirigami.Page {
         mediaPlayer.position = Math.max(0, Math.min(mediaPlayer.duration, mediaPlayer.position + milliseconds));
     }
 
-    // Plays the video over its poster, as soon as the URL is known (D103), and only while this page is in front.
-    // At its end it stops on the last frame; Play starts it again.
     MediaPlayer {
         id: mediaPlayer
 
@@ -450,7 +434,7 @@ Kirigami.Page {
                 position = page.videoPlayer.startPositionMs;
             }
             if (mediaStatus === MediaPlayer.EndOfMedia) {
-                page.slideshow.videoEnded();  // a slideshow moves on; otherwise it stays on the last frame
+                page.slideshow.videoEnded();
             }
         }
         // A refused URL gets one new one; the player decides.
@@ -466,7 +450,6 @@ Kirigami.Page {
         onPauseRequested: mediaPlayer.pause()
     }
 
-    // In a slideshow a video plays to its end instead of for the interval; one that cannot play shows for it.
     Binding {
         target: page.slideshow
         property: "waitingForVideo"
@@ -493,8 +476,6 @@ Kirigami.Page {
         value: Qt.size(flickable.width, flickable.height)
     }
 
-    // The image's tags at the left, full height; the image fits beside it, never under it. Library images only,
-    // and not in a slideshow.
     TagPane {
         id: tagPane
 
@@ -518,7 +499,7 @@ Kirigami.Page {
         visible: tagPane.visible
     }
 
-    // Drag to pan. The content is at least as large as the viewport, so a small image stays centered.
+    // The content is at least as large as the viewport, so a small image stays centred.
     Flickable {
         id: flickable
 
@@ -531,7 +512,6 @@ Kirigami.Page {
         contentWidth: Math.max(width, page.viewTransform.displayedSize.width)
         contentHeight: Math.max(height, page.viewTransform.displayedSize.height)
 
-        // The rotated, scaled image as it appears on screen.
         Item {
             id: mediaFrame
 
@@ -553,7 +533,6 @@ Kirigami.Page {
                                                       : page.viewer.imageAnimated ? animatedImage : stillImage
             }
 
-            // Over the poster, which shows until the first frame arrives
             VideoOutput {
                 id: videoOutput
 
@@ -565,8 +544,7 @@ Kirigami.Page {
 
         // Handlers live in the content item, so event positions are in content coordinates.
 
-        // Mouse wheel zooms around the cursor. WheelHandler accepts only mice by default, but on
-        // Wayland a mouse wheel can arrive from a device reported as a touchpad.
+        // WheelHandler takes only mice by default; on Wayland a mouse wheel may come from a "touchpad".
         WheelHandler {
             target: null
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -590,7 +568,6 @@ Kirigami.Page {
             onTapped: mediaMenu.popup()
         }
 
-        // Double-click switches between fit and 100 %.
         TapHandler {
             onDoubleTapped: eventPoint => page.zoomAround(
                 Qt.point(eventPoint.position.x - flickable.contentX, eventPoint.position.y - flickable.contentY),
@@ -599,7 +576,7 @@ Kirigami.Page {
         }
     }
 
-    // The right-click menu: the page's own actions, so it shows and enables them as the toolbar does.
+    // The page's own actions, so it shows and enables them as the toolbar does.
     Components.ConvergentContextMenu {
         id: mediaMenu
 
@@ -668,7 +645,6 @@ Kirigami.Page {
         }
     }
 
-    // Images from the server can take a moment to arrive.
     Controls.BusyIndicator {
         anchors.centerIn: parent
         running: (mediaLoader.item as Image)?.status === Image.Loading
@@ -678,7 +654,6 @@ Kirigami.Page {
         visible: running
     }
 
-    // Over the poster, which stays
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
@@ -708,7 +683,6 @@ Kirigami.Page {
         explanation: page.viewer.errorMessage
     }
 
-    // Beside the tag pane, not over it; while the pane is open the details stay shown, over the image's bottom.
     MediaDetailsZone {
         anchors.left: tagPane.visible ? tagPaneSeparator.right : parent.left
         anchors.right: parent.right

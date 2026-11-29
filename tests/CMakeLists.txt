@@ -111,7 +111,7 @@ ecm_add_test(services/library/TestLibraryView.cpp
 ecm_add_test(services/tag_editor/TestTagRules.cpp
     LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
 )
-# Tests the rules in hlp/, before anything is sent to the server.
+# Tests the rules in hlp/.
 target_include_directories(TestTagRules PRIVATE ${PROJECT_SOURCE_DIR}/src/services/tag_editor)
 
 ecm_add_test(services/tag_editor/TestTagSuggestions.cpp

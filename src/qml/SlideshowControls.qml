@@ -7,9 +7,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Control bar of a running slideshow. Covers the page but only watches the mouse, so the image below
-// still gets all input. The bar and the mouse cursor appear when the mouse moves and hide again after
-// a few seconds without movement.
+// Only watches the mouse, so the image below still gets all input.
 Item {
     id: controls
 
@@ -34,7 +32,6 @@ Item {
         id: hideTimer
 
         interval: 3000
-        // Keep the bar while the mouse is on it.
         onTriggered: controls.barShown = barHover.hovered
     }
 

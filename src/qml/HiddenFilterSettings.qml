@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the chips below use the settings' id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,7 +9,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Changes are sent together with Save; Cancel drops them.
 ColumnLayout {
     id: settings
 

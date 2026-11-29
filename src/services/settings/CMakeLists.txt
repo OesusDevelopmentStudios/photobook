@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# Settings kept between runs (see include/Settings.hpp).
 add_library(photobook_settings STATIC
     include/Settings.hpp
     include/SettingsFactory.hpp

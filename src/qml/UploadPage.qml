@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the delegate below use the page's ids.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -16,7 +15,7 @@ Kirigami.Page {
 
     required property Uploader uploader
     required property UploadTagEditor tagEditor
-    required property list<string> mediaNameFilters  // for the file dialog, as the app's other one
+    required property list<string> mediaNameFilters
 
     property bool cancelling: false  // the file being sent goes on; the rest waits
 
@@ -33,7 +32,7 @@ Kirigami.Page {
             }
         }
 
-        // Every file made it and the uploader started afresh: so does the page's own option.
+        // The uploader started afresh after every file made it, so the page's own option does too.
         function onFinished() {
             if (page.uploader.count === 0) {
                 includeSubfoldersBox.checked = false;
@@ -41,7 +40,6 @@ Kirigami.Page {
         }
     }
 
-    // The folder's images, and with "Include subfolders" also those below it. Listed in the background.
     function addFolder(folderUrl: url) {
         uploader.addFolder(folderUrl, includeSubfoldersBox.checked);
     }
@@ -60,7 +58,6 @@ Kirigami.Page {
         return KI18n.i18nc("@info:status of a file", "Waiting");
     }
 
-    // How the files went, e.g. "40 uploaded, 1 already on the server, 1 failed"
     function summaryText(uploaded: int, alreadyThere: int, failed: int): string {
         const parts = [];
         if (uploaded > 0) {
@@ -87,12 +84,10 @@ Kirigami.Page {
         ColumnLayout {
             id: pageContent
 
-            // At least the window's size, the list taking what is left; more if that is too small.
             width: Math.max(pageScroll.availableWidth, implicitWidth)
             height: Math.max(pageScroll.availableHeight, implicitHeight)
             spacing: Kirigami.Units.largeSpacing
 
-            // How the last upload went; its files left the list, except those that failed or have a problem.
             Kirigami.InlineMessage {
                 objectName: "outcome"
                 Layout.fillWidth: true
@@ -165,7 +160,6 @@ Kirigami.Page {
                 }
             }
 
-            // The list in the colours of a view, like the file list in Dolphin
             Rectangle {
                 objectName: "fileListFrame"
                 Layout.fillWidth: true
@@ -296,7 +290,6 @@ Kirigami.Page {
                 text: KI18n.i18nc("@title:group", "Tags for every file")
             }
 
-            // A row per namespace, as in the viewer's edit view: the name, and its dropdown or tags at the right
             Repeater {
                 model: page.tagEditor.namespaceRows
 
@@ -321,7 +314,7 @@ Kirigami.Page {
                         Layout.alignment: Qt.AlignTop
                         horizontalAlignment: Text.AlignRight
                         verticalAlignment: Text.AlignVCenter
-                        text: namespaceRow.namespaceName + ":"  // as written in a tag, e.g. "author:"
+                        text: namespaceRow.namespaceName + ":"
                         color: Kirigami.Theme.disabledTextColor
                         elide: Text.ElideRight
                     }
@@ -343,7 +336,6 @@ Kirigami.Page {
                 }
             }
 
-            // E.g. a tag an admin has restricted for this account
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 visible: text.length > 0

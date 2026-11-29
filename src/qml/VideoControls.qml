@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the speed menu's items use the controls' id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,9 +9,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// A video's controls: play/pause, where it is, the scrub bar, its length, the speed and the sound. Playing and
-// seeking are asked for, not done: the viewer drives Qt's MediaPlayer. Speed and sound are the player's settings.
-// Over the scrub bar, or dragging it, the frame at that point shows above it when the player has previews.
+// Playing and seeking are only requested: the viewer drives Qt's MediaPlayer.
 Rectangle {
     id: controls
 
@@ -26,13 +23,11 @@ Rectangle {
     signal seekRequested(real position)
 
     readonly property bool previewing: videoPlayer.hasPreviews && duration > 0 && (scrubHover.hovered || scrubBar.pressed)
-    // Where in the bar the preview is for: the dragged handle, or the pointer
     readonly property real previewX: scrubBar.pressed ? scrubBar.leftPadding + scrubBar.visualPosition * scrubBar.availableWidth
                                                       : scrubHover.point.position.x
     readonly property real previewPosition: Math.max(0, Math.min(1, (previewX - scrubBar.leftPadding)
                                                                       / scrubBar.availableWidth)) * duration
 
-    // "1×", "0.25×", "1.5×"
     function speedText(speed: real): string {
         return KI18n.i18nc("@action:button %1 is a playback speed, e.g. 1.5", "%1×",
                            speed.toLocaleString(Qt.locale(), "g", 3));
@@ -41,7 +36,6 @@ Rectangle {
     implicitHeight: row.implicitHeight + Kirigami.Units.smallSpacing * 2
     color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.85)
 
-    // Above the bar, centred on the point it shows, and kept inside the bar
     Rectangle {
         objectName: "scrubPreview"
         visible: controls.previewing
@@ -53,7 +47,6 @@ Rectangle {
         color: Kirigami.Theme.backgroundColor
         border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.2)
 
-        // One frame of the sprite, which loads once per video (a local video's again as its frames come)
         Item {
             id: previewFrame
 
@@ -70,8 +63,7 @@ Rectangle {
                 x: -offset.x
                 y: -offset.y
                 source: controls.videoPlayer.previewSprite
-                // A local video's sprite is made on the GUI thread, so it is asked for there; the server's comes over
-                // the network, which is never synchronous.
+                // A local video's sprite is made on the GUI thread, so it is requested there.
                 asynchronous: false
             }
         }
@@ -128,7 +120,6 @@ Rectangle {
                 id: scrubHover
             }
 
-            // Follows the video, except while dragged
             Binding on value {
                 when: !scrubBar.pressed
                 value: controls.position

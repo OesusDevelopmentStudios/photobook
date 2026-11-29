@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the details below use the tile's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,8 +9,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Kept light, as many are made while scrolling: the details exist only while the tile is hovered, and the menu
-// is the grid's.
+// Kept light, as many are made while scrolling: details only while hovered, the menu is the grid's.
 Item {
     id: tile
 
@@ -24,22 +22,20 @@ Item {
     required property int mediaHeight
     required property bool selected
     required property bool isVideo
-    required property string durationText  // a video's length, e.g. "3:42"
-    property bool selecting: false  // images are being chosen for changing their tags
+    required property string durationText
+    property bool selecting: false
 
-    // The size the grid's tiles were chosen at. The tile may stretch a little to fill its row, but the
-    // thumbnail is decoded at this size, so stretching the window does not load every thumbnail again.
+    // Decoded at the chosen size, not the stretched one, so resizing the window does not reload every thumbnail.
     property real thumbnailSize: 0
     property bool useLargeThumbnail: false  // the small one would look blurry
 
-    // Room around the thumbnail: the gap to the next tile, and where the hover highlight shows. The grid
-    // counts on it being smallSpacing.
+    // The grid counts on this being smallSpacing.
     readonly property real padding: Kirigami.Units.smallSpacing
 
     signal openRequested(int row)
-    signal selectionToggled(int row)                       // Ctrl+click, or a click while selecting
-    signal rangeSelected(int row, bool addToSelection)  // Shift+click; with Ctrl, added to the selection
-    signal menuRequested(int row)                          // right-click
+    signal selectionToggled(int row)
+    signal rangeSelected(int row, bool addToSelection)
+    signal menuRequested(int row)
 
     HoverHandler {
         id: hover
@@ -81,7 +77,6 @@ Item {
         border.width: tile.selected ? 2 : 1
     }
 
-    // Shows until the thumbnail has loaded
     Rectangle {
         id: frame
 
@@ -107,7 +102,6 @@ Item {
         color: Qt.alpha(Kirigami.Theme.highlightColor, 0.25)
     }
 
-    // Selected: a check in the corner as well
     Rectangle {
         anchors.top: frame.top
         anchors.left: frame.left
@@ -127,7 +121,7 @@ Item {
         }
     }
 
-    // A video: a play symbol and its length, in the corner the hover details leave free. Dark over any picture.
+    // In the corner the hover details leave free; dark so it reads over any picture.
     Rectangle {
         objectName: "videoBadge"
         anchors.top: frame.top

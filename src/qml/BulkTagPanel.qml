@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the rows below use the panel's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,7 +9,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The same rows as the viewer's edit view, with each namespace's name above its row for the narrow sidebar
+// Each namespace's name above its row, not beside it: the sidebar is narrow.
 ColumnLayout {
     id: panel
 
@@ -83,7 +82,7 @@ ColumnLayout {
                     spacing: Kirigami.Units.smallSpacing
 
                     Controls.Label {
-                        text: namespaceRow.namespaceName + ":"  // as written in a tag, e.g. "author:"
+                        text: namespaceRow.namespaceName + ":"
                         color: Kirigami.Theme.disabledTextColor
                     }
 

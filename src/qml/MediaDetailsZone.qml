@@ -4,17 +4,16 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-// The bottom edge of the viewer: the pointer near it brings in the details footer. The footer is inside the
-// zone: as a sibling on top, it would take the hover from the zone, hide, give it back, and flicker.
+// The footer is inside the zone: as a sibling on top it would take the hover, hide, give it back, and flicker.
 Item {
     id: zone
 
     required property Viewer viewer
     required property TagEditor tagEditor
     property TagPaneLayout tagPaneLayout: null
-    property bool pinned: false  // shown without the pointer near, e.g. while the tag pane is open
-    property real availableHeight: 0  // up to the toolbar, while the tags are edited
-    property Component controls: null  // e.g. a video's controls, in a bar above the details that comes with them
+    property bool pinned: false
+    property real availableHeight: 0
+    property Component controls: null
     readonly property MediaDetailsFooter footer: detailsFooter
     readonly property Item controlsBar: controlsLoader.item as Item
 
@@ -47,7 +46,7 @@ Item {
         viewer: zone.viewer
         tagEditor: zone.tagEditor
         tagPaneLayout: zone.tagPaneLayout
-        shown: hover.hovered || expanded || zone.pinned  // expanded, it stays until collapsed
+        shown: hover.hovered || expanded || zone.pinned
         availableHeight: zone.availableHeight
     }
 }

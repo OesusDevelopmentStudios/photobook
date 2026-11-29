@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the suggestion list below use the field's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,10 +9,9 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The library's search, with suggestions for the tag being typed. Enter searches, unless a suggestion is
-// highlighted with the arrow keys: Enter or Tab then takes it; Tab takes the first when none is. A suggestion
-// taken only changes the text, the search starts at the next Enter. The list shows while typing: moving the
-// cursor, Enter and Escape close it.
+// Enter searches, unless a suggestion is highlighted with the arrow keys: Enter or Tab then takes it; Tab takes the
+// first when none is. A suggestion taken only changes the text; the search starts at the next Enter. Moving the
+// cursor, Enter and Escape close the list.
 Kirigami.SearchField {
     id: field
 
@@ -49,7 +47,7 @@ Kirigami.SearchField {
     }
     onTextChanged: {
         if (text.length === 0 && searchedText.length > 0) {
-            searchRequested("");  // cleared: all images again
+            searchRequested("");
         }
     }
     // A search started elsewhere, e.g. a tag clicked in the viewer, shows here.
@@ -78,7 +76,7 @@ Kirigami.SearchField {
         case Qt.Key_Return:
         case Qt.Key_Enter:
             if (suggestionList.currentIndex < 0) {
-                return;  // searches
+                return;  // not accepted: the field's Enter searches
             }
             searchSuggestions.choose(suggestionList.currentIndex);
             break;
@@ -146,7 +144,7 @@ Kirigami.SearchField {
                     }
 
                     Controls.Label {
-                        text: suggestion.mediaCount  // images with the tag
+                        text: suggestion.mediaCount
                         color: Kirigami.Theme.disabledTextColor
                     }
                 }

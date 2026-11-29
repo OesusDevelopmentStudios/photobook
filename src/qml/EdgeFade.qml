@@ -4,8 +4,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-// From the background colour to transparent, over the edge of a grid. Takes no input, so tiles under it are still
-// hovered.
+// Takes no input, so tiles under it are still hovered.
 Rectangle {
     property bool shown: false
 

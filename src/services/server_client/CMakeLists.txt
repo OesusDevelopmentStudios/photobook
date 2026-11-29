@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# The photobook-db REST API (see include/ServerClient.hpp).
+# The photobook-db REST API.
 add_library(photobook_server_client STATIC
     include/ApiTypes.hpp
     include/ErrorMessages.hpp
@@ -22,7 +22,6 @@ add_library(photobook_server_client STATIC
     ServerClientFactory.cpp
 )
 
-# Users of the service see only include/; impl/ and hlp/ stay private to the service.
 target_include_directories(photobook_server_client
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include

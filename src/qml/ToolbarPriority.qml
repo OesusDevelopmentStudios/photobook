@@ -4,26 +4,21 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-// How a page's toolbar actions show when the toolbar is too narrow for all of them with their labels: first the
-// labels collapse to icons, one at a time, the least important first; only then do whole groups move to the
-// overflow menu, the least important first. Kirigami alone would move the rightmost actions first, whatever they
-// are, and keep the labels. Each action takes its display hint from displayHint(action).
+// Labels collapse to icons first, then whole groups move to the overflow menu, least important first;
+// Kirigami alone would move the rightmost actions first, whatever they are, and keep the labels.
 QtObject {
     id: priority
 
-    // Most important first. Each group is a list of {action, labelled}; its actions come and go together.
-    // labelled: shown with its text while there is room for it.
+    // Most important first; each group is a list of {action, labelled} whose actions come and go together.
     required property var groups
-    required property real availableWidth  // the toolbar's, with room for its overflow menu button
+    required property real availableWidth
     required property real iconButtonWidth
-    required property real labelOverhead  // what a button with a label needs besides the text
+    required property real labelOverhead
     required property font font
     property real spacing: Kirigami.Units.smallSpacing
-    // All of the toolbar's actions: those in no group, e.g. a running upload's, count as icons
+    // Actions in no group, e.g. a running upload's, count as icons.
     property list<QtObject> allActions
 
-    // The labelled actions in the order their labels collapse: the least important group first, and in a group
-    // the rightmost first
     readonly property var collapseOrder: {
         const order = [];
         for (let group = groups.length - 1; group >= 0; --group) {
@@ -36,7 +31,6 @@ QtObject {
         return order;
     }
 
-    // The first arrangement that fits: one label more collapsed at a time, then one group more hidden
     readonly property var arrangement: {
         for (let collapsed = 0; collapsed <= collapseOrder.length; ++collapsed) {
             if (neededWidth(collapsed, 0) <= availableWidth) {

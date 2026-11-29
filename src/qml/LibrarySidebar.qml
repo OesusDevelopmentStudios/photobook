@@ -7,8 +7,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// "Edit Tags" at the bottom starts selecting images: the panel for their tags then takes the place of the
-// choices of order and size, until "Done".
 Rectangle {
     id: sidebar
 
@@ -19,9 +17,9 @@ Rectangle {
 
     readonly property bool selecting: library.selecting
 
-    // The page resizes the tiles, keeping its place in the grid.
+    // A request: the page resizes the tiles and keeps its place in the grid.
     signal tileSizeRequested(int gridUnits)
-    signal stopSelectingRequested()  // "Done"; the window asks first about tag changes not applied
+    signal stopSelectingRequested()  // the window asks first about unapplied tag changes
 
     function focusSearch() {
         searchField.forceActiveFocus();

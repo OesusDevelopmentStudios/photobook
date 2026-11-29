@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the delegate below use the page's ids.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -31,18 +30,17 @@ Kirigami.Page {
     signal imageCopyRequested(int row)
     signal mediaFolderRequested(int row)
     signal albumOpenRequested(int row)
-    signal stopSelectingRequested()       // Done or Esc; the window asks first about tag changes not applied
+    signal stopSelectingRequested()  // the window asks first about unapplied tag changes
 
     readonly property int connectionState: connection.state
     readonly property bool loggedIn: connectionState === Connection.State.LoggedIn
     readonly property bool albumsTab: libraryView.tab === LibraryView.Tab.Albums
-    readonly property bool bothTabs: libraryView.libraryTabShown && libraryView.albumsTabShown  // see Settings
+    readonly property bool bothTabs: libraryView.libraryTabShown && libraryView.albumsTabShown
 
     title: albumsTab ? KI18n.i18nc("@title", "Albums") : KI18n.i18nc("@title", "Library")
     padding: 0
 
-    // Back from the viewer, the last image viewed there is in view, also if the viewer stepped far on. Albums
-    // may have changed meanwhile, e.g. by tags given in the viewer.
+    // The viewer may have stepped far on, and tags given there may have changed the albums.
     onIsCurrentPageChanged: {
         if (!isCurrentPage) {
             return;
@@ -59,7 +57,7 @@ Kirigami.Page {
         }
     }
 
-    // A new tile size reflows the grid; the tile at the top stays in view instead of jumping away.
+    // Keeps the top tile in view: a new tile size reflows the grid, which would otherwise jump away.
     function resizeTiles(resize) {
         if (albumsTab) {
             albumsView.resizeTiles(resize);
@@ -88,7 +86,6 @@ Kirigami.Page {
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
-        // With one tab hidden, its name instead of the tabs
         Kirigami.Heading {
             Layout.fillWidth: true
             visible: !page.loggedIn || !page.bothTabs
@@ -140,7 +137,7 @@ Kirigami.Page {
         }
     }
 
-    // A tile's right-click menu, one for the whole grid. It acts on that tile alone, whatever is selected.
+    // One menu for the whole grid; it acts on the clicked tile alone, whatever is selected.
     Components.ConvergentContextMenu {
         id: tileMenu
 
@@ -244,7 +241,6 @@ Kirigami.Page {
             visible: sidebar.visible
         }
 
-        // The grid in the colours of a view, like the file list in Dolphin
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -255,14 +251,13 @@ Kirigami.Page {
             GridView {
                 id: grid
 
-                // As many tiles of the chosen size as fit; they stretch a little to fill the row.
                 readonly property real tileWidth: page.libraryView.tileSize * Kirigami.Units.gridUnit
                 readonly property int columns: Math.max(1, Math.floor(width / tileWidth))
                 readonly property real thumbnailSize: tileWidth - Kirigami.Units.smallSpacing * 2  // the tile's padding
                 readonly property bool largeThumbnails:
                     page.libraryView.needsLargeThumbnail(thumbnailSize * Screen.devicePixelRatio)
 
-                // Room at the edges as between the tiles; at the top and bottom it scrolls with them.
+                // Flickable margins at the top and bottom, not anchors, so the gap scrolls with the tiles.
                 anchors.fill: parent
                 anchors.leftMargin: Kirigami.Units.smallSpacing
                 anchors.rightMargin: Kirigami.Units.smallSpacing
@@ -272,14 +267,13 @@ Kirigami.Page {
                 clip: true
                 cellWidth: width / columns
                 cellHeight: cellWidth
-                cacheBuffer: cellHeight * 2  // rows above and below the window are made in advance
+                cacheBuffer: cellHeight * 2
                 reuseItems: true
 
                 Controls.ScrollBar.vertical: Controls.ScrollBar {
                     id: scrollBar
                 }
 
-                // The next page loads while two screens of images are still ahead.
                 function loadMoreIfNearTheEnd() {
                     if (contentY + height * 3 > contentHeight) {
                         page.library.loadMore();
@@ -290,8 +284,7 @@ Kirigami.Page {
                 onCountChanged: loadMoreIfNearTheEnd()  // a short page may not fill the window
                 onHeightChanged: loadMoreIfNearTheEnd()
 
-                // Ctrl + wheel resizes the tiles, as zooming in Dolphin. A mouse wheel may arrive from a device
-                // reported as a touchpad.
+                // Accepts touchpads too: some mice report themselves as touchpads.
                 WheelHandler {
                     target: null
                     acceptedModifiers: Qt.ControlModifier
@@ -328,8 +321,7 @@ Kirigami.Page {
                 }
             }
 
-            // Tiles scroll away into the background at the edges, and come out of it. Each fade shows only
-            // while there is more to scroll to on its side, so the first and last rows are never covered.
+            // Each fade shows only while there is more to scroll to, so the first and last rows are never covered.
             EdgeFade {
                 anchors.top: grid.top
                 anchors.left: grid.left

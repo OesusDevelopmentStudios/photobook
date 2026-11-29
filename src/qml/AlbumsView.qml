@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the delegate below use the view's ids.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,7 +9,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The Albums tab: its sidebar and the albums as tiles, with the library's tile size.
 RowLayout {
     id: view
 
@@ -24,7 +22,6 @@ RowLayout {
         sidebar.focusFilter();
     }
 
-    // As in the library: the album at the top stays in view while the tiles change size.
     function resizeTiles(resize) {
         const topIndex = grid.indexAt(grid.cellWidth / 2, grid.contentY + grid.cellHeight / 2);
         resize();
@@ -52,7 +49,6 @@ RowLayout {
         visible: sidebar.visible
     }
 
-    // In the colours of a view, as the library's grid
     Rectangle {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -63,7 +59,6 @@ RowLayout {
         GridView {
             id: grid
 
-            // As the library's grid; each tile also has room for the album's name and size under the cover.
             readonly property real tileWidth: view.libraryView.tileSize * Kirigami.Units.gridUnit
             readonly property int columns: Math.max(1, Math.floor(width / tileWidth))
             readonly property real thumbnailSize: tileWidth - Kirigami.Units.smallSpacing * 2
@@ -86,7 +81,6 @@ RowLayout {
                 id: scrollBar
             }
 
-            // Ctrl + wheel resizes the tiles, as in the library
             WheelHandler {
                 target: null
                 acceptedModifiers: Qt.ControlModifier

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the details below use the footer's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,8 +9,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Over the bottom of the image; the page decides when it shows. Expanded, it shows all details. A library image's
-// tags are in the tag pane, which the button at the left end shows and hides.
 Rectangle {
     id: footer
 
@@ -20,17 +17,15 @@ Rectangle {
     property TagPaneLayout tagPaneLayout: null
     property bool shown: false
     property bool expanded: false
-    // The height the footer may take, e.g. the viewer's. The details take up to 40 % of it; more scrolls.
     property real availableHeight: Kirigami.Units.gridUnit * 25
     readonly property real maximumDetailsHeight: availableHeight * 0.4
 
-    // The details after the name, e.g. "14/07/2025 · 4032 × 3024 · 3.1 MB"; what is not known is left out.
     readonly property string summary: {
         const parts = [];
         if (!isNaN(viewer.takenAt.getTime())) {
             parts.push(viewer.takenAt.toLocaleDateString(Qt.locale(), Locale.ShortFormat));
         }
-        if (viewer.mediaDisplaySize.width > 0) {  // a local video's once it has loaded
+        if (viewer.mediaDisplaySize.width > 0) {  // 0 until a local video has loaded
             parts.push(KI18n.i18nc("@info %1 × %2 is a size in pixels", "%1 × %2",
                                    viewer.mediaDisplaySize.width, viewer.mediaDisplaySize.height));
         }
@@ -43,7 +38,6 @@ Rectangle {
     // 0 hidden, 1 shown; in between while sliding
     property real reveal: shown ? 1 : 0
 
-    // Date and time as the user's locale writes them, e.g. "14 July 2025 18:03"
     function dateAndTime(moment: date): string {
         return KI18n.i18nc("@info %1 is a date, %2 a time", "%1 %2",
                            moment.toLocaleDateString(Qt.locale(), Locale.LongFormat),
@@ -80,7 +74,7 @@ Rectangle {
         }
     }
 
-    // The image underneath does not react to clicks, drags and the wheel on the footer.
+    // Keeps clicks, drags and the wheel on the footer from reaching the image underneath.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
@@ -103,7 +97,6 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            // Only library images have tags. The bar slides away; the pane stays as it is.
             Controls.ToolButton {
                 objectName: "tagPaneToggle"
                 visible: footer.tagPaneLayout !== null && footer.tagEditor.canEdit
@@ -144,7 +137,6 @@ Rectangle {
             }
         }
 
-        // Made only while expanded
         Loader {
             Layout.fillWidth: true
             active: footer.expanded
@@ -153,7 +145,6 @@ Rectangle {
         }
     }
 
-    // A line of the details: a name, and its value at the right of it. The names line up.
     component DetailRow: RowLayout {
         id: row
 

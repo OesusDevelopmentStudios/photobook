@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the chips below use the content's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Without the namespace's name. The same for one image and for many.
 ColumnLayout {
     id: content
 
@@ -44,7 +42,6 @@ ColumnLayout {
         keepable: content.keepable
     }
 
-    // What the changes will do to each tag
     Flow {
         Layout.fillWidth: true
         visible: chips.count > 0

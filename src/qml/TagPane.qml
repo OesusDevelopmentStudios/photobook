@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-// Lets the sections below use the pane's id.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -10,32 +9,26 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The viewer's tags, as on a booru: a heading per namespace, under it the tags, each with how many images have
-// it. A click on a tag searches the library for it. A click on a heading folds its section to the heading and the
-// number of its tags; the folded namespaces are remembered for every image. "Edit Tags" at the bottom edits them here: ✕ removes a tag (struck through until
-// saved), + at the end of a section opens a field for new ones, category and rating have a dropdown. Every
-// namespace users tag with gets a section then; meta stays without controls.
 Rectangle {
     id: pane
 
     required property TagEditor tagEditor
     required property TagPaneLayout layout
-    property bool searchable: true  // a click on a tag searches the library; not while the Library tab is hidden
+    property bool searchable: true  // not while the Library tab is hidden
 
     readonly property bool editing: tagEditor.editing
 
-    // The library's search for a tag, written as the user would type it
     signal tagSearchRequested(string text)
 
-    // "general:summer" is just "summer" in a search; a name with ':' keeps its namespace, so no part of it is
-    // read as one.
+    // A name with ':' keeps its namespace, so no part of it is read as one.
+    // "general:summer" is just "summer" in a search; a name with ':' keeps its namespace, so no part of it is read
+    // as one.
     function searchTextFor(tag: string): string {
         const general = "general:";
         const name = tag.slice(general.length);
         return tag.startsWith(general) && !name.includes(":") ? name : tag;
     }
 
-    // A count as boorus write it: 412, 1.2k, 33k, 4.5m
     function shortCount(count: int): string {
         if (count < 1000) {
             return String(count);
@@ -48,7 +41,6 @@ Rectangle {
                         : KI18n.i18nc("@info A number of photos and videos in thousands, e.g. 1.2k", "%1k", shown);
     }
 
-    // "general" → "General", "art_style" → "Art style"
     function heading(namespaceName: string): string {
         const words = namespaceName.replace(/_/g, " ");
         return words.charAt(0).toUpperCase() + words.slice(1);
@@ -73,12 +65,10 @@ Rectangle {
         return Kirigami.Theme.textColor;
     }
 
-    // The window's colours, as the library's sidebar
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     Kirigami.Theme.inherit: false
     color: Kirigami.Theme.backgroundColor
 
-    // A small flat button with an icon only, on a tag's line or at a section's end
     component LineButton: Controls.ToolButton {
         implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
         implicitHeight: implicitWidth
@@ -126,7 +116,7 @@ Rectangle {
                 readonly property bool folded: pane.layout.foldedNamespaces.includes(namespaceName)
                 readonly property bool withControls: pane.editing && editable
                 readonly property real indent: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
-                property bool adding: false  // the field for new tags is open
+                property bool adding: false
 
                 width: ListView.view.width - Kirigami.Units.largeSpacing  // clear of the scroll bar
                 spacing: 0
@@ -170,7 +160,6 @@ Rectangle {
                     }
                 }
 
-                // Category and rating while editing: one value, chosen
                 TagValueBox {
                     objectName: "valueBox_" + section.namespaceName
                     Layout.fillWidth: true
@@ -188,7 +177,7 @@ Rectangle {
                 Repeater {
                     model: section.folded || (section.withControls && section.dropdown) ? [] : section.tags
 
-                    // The count right after the name, as on boorus; a long name gives way to it and the button.
+                    // A long name gives way to the count and the button.
                     delegate: Row {
                         id: tagLine
 
@@ -196,12 +185,11 @@ Rectangle {
                         readonly property bool isAdded: modelData.change === TagRowsEditor.Change.Added
                         readonly property bool isRemoved: modelData.change === TagRowsEditor.Change.Removed
 
-                        Layout.leftMargin: section.indent  // under the heading's text
+                        Layout.leftMargin: section.indent
                         // As tall as the line's content; the count's baseline anchor would make the row taller.
                         Layout.preferredHeight: removeButton.visible ? removeButton.implicitHeight : name.implicitHeight
                         spacing: Kirigami.Units.smallSpacing
 
-                        // New, not saved yet
                         Kirigami.Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             implicitWidth: Kirigami.Units.iconSizes.small
@@ -227,7 +215,6 @@ Rectangle {
                             opacity: tagLine.isRemoved ? 0.6 : 1
                             elide: Text.ElideRight
 
-                            // Like a link, while browsing
                             HoverHandler {
                                 id: nameHover
 
@@ -252,7 +239,6 @@ Rectangle {
                             font: Kirigami.Theme.smallFont
                         }
 
-                        // ✕ removes; a removed tag is kept after all
                         LineButton {
                             id: removeButton
 
@@ -269,8 +255,8 @@ Rectangle {
                     }
                 }
 
-                // Open while tags are added one after another: Enter adds and keeps it open; Escape or the focus
-                // moving elsewhere closes it. What is typed and not added stays a change.
+                // Enter adds and keeps it open; Escape or the focus moving elsewhere closes it. What is typed and not
+                // added stays a change.
                 TagNameField {
                     id: addField
 
