@@ -4,8 +4,8 @@
 [Desktop Entry]
 Type=Application
 Name=Photobook
-GenericName=Image Viewer
-Comment=View images and organise your photo library
+GenericName=Photo and Video Viewer
+Comment=View photos and videos and organise your library
 Icon=io.github.oesusdevelopmentstudios.photobook
 Exec=photobook %F
 Terminal=false

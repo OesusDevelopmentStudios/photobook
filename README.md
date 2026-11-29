@@ -6,15 +6,15 @@
 [![Qt](https://img.shields.io/badge/Qt-6.8-41CD52?logo=qt)](CMakeLists.txt)
 [![KDE Frameworks](https://img.shields.io/badge/KDE_Frameworks-6.21-1D99F3?logo=kde)](CMakeLists.txt)
 
-Manage your images in an organised way.
+Manage your photos and videos in an organised way.
 
-Photobook is an image viewer and photo library for KDE Plasma.
+Photobook is a photo and video viewer and library for KDE Plasma.
 
-- **On its own** it is a simple image viewer: open an image from Dolphin, zoom, rotate, step through
-  the folder, run a slideshow.
+- **On its own** it is a simple viewer: open a photo or video from Dolphin, zoom, rotate, play, step
+  through the folder, run a slideshow.
 - **Connected to a [photobook-db](https://github.com/OesusDevelopmentStudios/photobook-db) server**
-  it becomes a tag-based photo library: search by tags, browse a thumbnail grid, edit tags, upload
-  photos. To set up a server, see
+  it becomes a tag-based library: search by tags, browse a thumbnail grid, edit tags, upload
+  photos and videos. To set up a server, see
   [photobook-db's install guide](https://github.com/OesusDevelopmentStudios/photobook-db#install).
 
 ## Install
@@ -23,6 +23,11 @@ Download `photobook-0.1.0.flatpak` from the [latest release](https://github.com/
 and install it for your user. The KDE runtime it needs comes from Flathub:
 
     flatpak install --user photobook-0.1.0.flatpak
+
+Most phone videos are H.264 or HEVC, which the Flatpak plays with the runtime's codecs extension. If Flatpak
+did not install it along with the app, install it once:
+
+    flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra
 
 
 ## Contributing

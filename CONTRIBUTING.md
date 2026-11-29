@@ -10,7 +10,7 @@ Both AI and human made submissions are welcome. It is not required to specifical
 |---|---|
 | CMake | 3.25 |
 | C++23 compiler (GCC or Clang) | |
-| Qt (Core, Concurrent, DBus, Gui, Network, Qml, Quick, QuickControls2, Widgets; Test and QuickTest for the tests) | 6.8 |
+| Qt (Core, Concurrent, DBus, Gui, Multimedia, Network, Qml, Quick, QuickControls2, Widgets; Test and QuickTest for the tests) | 6.8 |
 | KDE Frameworks (Extra CMake Modules, Kirigami, KI18n, KCoreAddons, KConfig, KIO) | 6.21 |
 | exiv2 | 0.28 |
 | QtKeychain (Qt 6 build) | 0.17 |
@@ -21,7 +21,7 @@ Both AI and human made submissions are welcome. It is not required to specifical
 Fedora:
 ```sh
 sudo dnf install cmake gcc-c++ extra-cmake-modules \
-    qt6-qtbase-devel qt6-qtdeclarative-devel \
+    qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
     kf6-kirigami-devel kf6-ki18n-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-kio-devel \
     exiv2-devel qtkeychain-qt6-devel \
     kf6-kirigami-addons kf6-qqc2-desktop-style qt6-qtimageformats kf6-kimageformats
@@ -30,20 +30,21 @@ sudo dnf install cmake gcc-c++ extra-cmake-modules \
 Ubuntu:
 ```sh
 sudo apt install cmake g++ extra-cmake-modules \
-    qt6-base-dev qt6-declarative-dev \
+    qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
     libkirigami-dev libkf6i18n-dev libkf6coreaddons-dev libkf6config-dev libkf6kio-dev \
     libexiv2-dev qt6keychain-dev \
     qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-components \
     qml6-module-org-kde-desktop qt6-image-formats-plugins kimageformat6-plugins \
     qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
     qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtqml-workerscript \
+    qml6-module-qtmultimedia \
     qml6-module-qttest
 ```
 
 Arch:
 ```sh
 sudo pacman -S --needed cmake base-devel extra-cmake-modules \
-    qt6-base qt6-declarative \
+    qt6-base qt6-declarative qt6-multimedia qt6-multimedia-ffmpeg \
     kirigami ki18n kcoreaddons kconfig kio \
     exiv2 qtkeychain-qt6 \
     kirigami-addons qqc2-desktop-style qt6-imageformats kimageformats
@@ -54,7 +55,7 @@ sudo pacman -S --needed cmake base-devel extra-cmake-modules \
 ```sh
 cmake -B build
 cmake --build build
-./build/bin/photobook              # or with an image: ./build/bin/photobook beach.jpg
+./build/bin/photobook              # or with a file: ./build/bin/photobook beach.jpg
 ```
 
 Build options:
@@ -76,6 +77,11 @@ flatpak-builder --user --install --force-clean build-flatpak \
     packaging/flatpak/io.github.oesusdevelopmentstudios.photobook.yml
 flatpak run io.github.oesusdevelopmentstudios.photobook
 ```
+
+Videos play through Qt Multimedia's FFmpeg. Natively, that is the system's FFmpeg: Fedora's `ffmpeg-free` plays
+no HEVC and H.264 only through OpenH264. In the Flatpak, H.264 and HEVC come from the runtime's codecs extension,
+which a locally built app does not bring along:
+`flatpak install --user flathub org.freedesktop.Platform.codecs-extra//25.08-extra`.
 
 ## Workflow
 

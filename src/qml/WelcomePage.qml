@@ -60,7 +60,7 @@ Kirigami.Page {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Kirigami.Units.gridUnit * 14
             icon.name: "document-open"
-            text: KI18n.i18nc("@action:button", "Open Image…")
+            text: KI18n.i18nc("@action:button", "Open File…")
             onClicked: page.openImageRequested()
         }
 

@@ -254,7 +254,7 @@ Kirigami.ApplicationWindow {
     FileDialog {
         id: openImageDialog
 
-        title: KI18n.i18nc("@title:window", "Open Image")
+        title: KI18n.i18nc("@title:window", "Open File")
         nameFilters: root.mediaNameFilters
         onAccepted: {
             root.appManager.openImage(selectedFile);

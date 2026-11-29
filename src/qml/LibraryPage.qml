@@ -198,7 +198,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             icon.name: "document-open"
-            text: KI18n.i18nc("@action:inmenu", "Open Image…")
+            text: KI18n.i18nc("@action:inmenu", "Open File…")
             displayHint: Kirigami.DisplayHint.AlwaysHide
             onTriggered: page.openImageRequested()
         },

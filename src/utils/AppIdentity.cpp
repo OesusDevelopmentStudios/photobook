@@ -19,7 +19,7 @@ void registerApplicationIdentity()
     KAboutData aboutData(applicationComponentName,
                          i18nc("@title", "Photobook"),
                          QStringLiteral(PHOTOBOOK_VERSION),
-                         i18nc("@info:credit", "Image viewer and photo library"),
+                         i18nc("@info:credit", "Photo and video viewer and library"),
                          KAboutLicense::Unknown,
                          i18nc("@info:credit", "© 2026 OesusDevelopmentStudios"));
     aboutData.setLicense(KAboutLicense::GPL_V3, KAboutLicense::OrLaterVersions);
