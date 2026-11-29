@@ -24,8 +24,9 @@ struct ImageInfo
     QImageIOHandler::Transformations exifTransformation = QImageIOHandler::TransformationNone;  // the viewer applies it
     QString mimeType;  // from the file content, not its name
     bool animated = false;
-    QDateTime captureDate;  // invalid if the EXIF data does not say
-    // A video file: only filePath and mimeType are read. The player learns its size once it has opened it.
+    QDateTime captureDate;  // invalid if the EXIF data, or a video's own recording time, does not say
+    // A video file: only filePath, mimeType and captureDate are read. The player learns its size once it has opened
+    // it.
     bool video = false;
 };
 

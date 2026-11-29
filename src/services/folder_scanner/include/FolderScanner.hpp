@@ -15,7 +15,7 @@ namespace photobook::folder_scanner
 enum class SortOrder
 {
     Name,    // natural order: "img2" before "img10", case ignored
-    Date,    // oldest first: when the photo was taken, else the file modification time; ties by name
+    Date,    // oldest first: when the photo or video was taken, else the file modification time; ties by name
     Random,  // shuffled; the same seed always gives the same order
 };
 

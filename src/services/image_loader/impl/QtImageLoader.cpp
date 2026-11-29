@@ -13,6 +13,7 @@
 #include <QMimeDatabase>
 
 #include "hlp/ExifCaptureDate.hpp"
+#include "hlp/VideoRecordingTime.hpp"
 
 namespace
 {
@@ -94,6 +95,7 @@ std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& 
     {
         imageInfo.mimeType = mimeType.name();
         imageInfo.video = true;
+        imageInfo.captureDate = readVideoRecordingTime(imageInfo.filePath);
         return imageInfo;
     }
 
@@ -123,7 +125,7 @@ std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& 
 
 QDateTime QtImageLoader::readCaptureDate(const QString& filePath) const
 {
-    return readExifCaptureDate(filePath);
+    return isVideoType(detectMimeType(filePath)) ? readVideoRecordingTime(filePath) : readExifCaptureDate(filePath);
 }
 
 }  // namespace photobook::image_loader

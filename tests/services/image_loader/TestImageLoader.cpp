@@ -14,6 +14,8 @@
 #include <QMimeDatabase>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
+#include <QtEndian>
 
 #include <exiv2/exiv2.hpp>
 
@@ -83,6 +85,79 @@ QByteArray aviStart()
     return QByteArrayLiteral("RIFF") + QByteArray::fromHex("24000000") + "AVI LIST";
 }
 
+template <typename Number> QByteArray bigEndian(Number number)
+{
+    QByteArray bytes(sizeof(Number), '\0');
+    qToBigEndian(number, bytes.data());
+    return bytes;
+}
+
+// An MP4 or QuickTime box: its size, its type, its content
+QByteArray box(const QByteArray& type, const QByteArray& content)
+{
+    return bigEndian<quint32>(8 + content.size()) + type + content;
+}
+
+constexpr qint64 secondsFrom1904To1970 = 2082844800;
+const QDateTime recordedAtUtc(QDate(2025, 7, 14), QTime(16, 3, 5), QTimeZone::UTC);
+
+// The movie header with its creation time as stored: seconds since 1904, 32 bits; version 1 has 64.
+QByteArray movieHeader(quint32 creationTime)
+{
+    return box("mvhd", QByteArray::fromHex("00000000") + bigEndian(creationTime) + QByteArray(88, '\0'));
+}
+
+QByteArray movieHeaderVersion1(qint64 creationTime)
+{
+    return box("mvhd", QByteArray::fromHex("01000000") + bigEndian(creationTime) + QByteArray(100, '\0'));
+}
+
+quint32 since1904(const QDateTime& time)
+{
+    return static_cast<quint32>(time.toSecsSinceEpoch() + secondsFrom1904To1970);
+}
+
+// Apple's metadata as an iPhone writes it: key names, then each value in a box named after its key's number
+QByteArray appleMetadata(const QByteArray& creationDate, bool isoFullBox = false)
+{
+    const auto key = [](const QByteArray& name) { return bigEndian<quint32>(8 + name.size()) + "mdta" + name; };
+    const QByteArray keys = box("keys",
+                                QByteArray::fromHex("00000000") + bigEndian<quint32>(2) +
+                                    key("com.apple.quicktime.make") + key("com.apple.quicktime.creationdate"));
+    const QByteArray text = QByteArray::fromHex("0000000100000000");  // UTF-8, no locale
+    const QByteArray items = box("ilst",
+                                 box(bigEndian<quint32>(1), box("data", text + "Camera")) +
+                                     box(bigEndian<quint32>(2), box("data", text + creationDate)));
+    const QByteArray handler = box("hdlr", QByteArray::fromHex("0000000000000000") + "mdta" + QByteArray(12, '\0'));
+    return box("meta", (isoFullBox ? QByteArray::fromHex("00000000") : QByteArray()) + handler + keys + items);
+}
+
+// The movie box after the frames, as cameras often write it
+QByteArray isoMediaFile(const QByteArray& movieContent)
+{
+    return isoMediaStart("isom") + box("mdat", QByteArray(64, 'x')) + box("moov", movieContent);
+}
+
+// A Matroska file with the segment's date, as nanoseconds since 2001; the segment's size unknown, as when recording
+QByteArray matroskaFile(std::optional<qint64> nanosecondsSince2001)
+{
+    const QByteArray seekHead = QByteArray::fromHex("114D9B74") + "\x84" + QByteArray(4, '\0');
+    const QByteArray timestampScale = QByteArray::fromHex("2AD7B1") + "\x83" + QByteArray::fromHex("0F4240");
+    const QByteArray date = nanosecondsSince2001.has_value()
+                                ? QByteArray::fromHex("4461") + "\x88" + bigEndian(*nanosecondsSince2001)
+                                : QByteArray();
+    const QByteArray infoContent = timestampScale + date;
+    const QByteArray info =
+        QByteArray::fromHex("1549A966") + static_cast<char>(0x80 + infoContent.size()) + infoContent;
+    const QByteArray cluster = QByteArray::fromHex("1F43B675") + "\x84" + QByteArray(4, '\0');
+    return ebmlStart("matroska") + QByteArray::fromHex("1853806701FFFFFFFFFFFFFF") + seekHead + info + cluster;
+}
+
+qint64 nanosecondsSince2001(const QDateTime& time)
+{
+    return QDateTime(QDate(2001, 1, 1), QTime(0, 0), QTimeZone::UTC).msecsTo(time) * 1000000;
+}
+
 }  // namespace
 
 namespace photobook::image_loader
@@ -110,6 +185,9 @@ private Q_SLOTS:
     void tellsVideosFromTheirContent();
     void doesNotTakeAFileForAVideoByItsName();
     void doesNotTakeMatroskaSoundForAVideo();
+    void readsTheRecordingTimeOfAVideo_data();
+    void readsTheRecordingTimeOfAVideo();
+    void givesAVideoItsRecordingTime();
 
     void reportsMissingFile();
     void reportsFolderAsNotAFile();
@@ -334,6 +412,80 @@ void TestImageLoader::doesNotTakeMatroskaSoundForAVideo()
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error(), ImageLoadError::UnsupportedFormat);
+}
+
+void TestImageLoader::readsTheRecordingTimeOfAVideo_data()
+{
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<QDateTime>("expected");  // invalid: none
+
+    const QDateTime localTime(QDate(2025, 7, 14), QTime(18, 3, 5));  // where it was recorded, as EXIF dates are
+    const QByteArray header = movieHeader(since1904(recordedAtUtc));
+    QTest::newRow("movie header") << QStringLiteral("clip.mp4") << isoMediaFile(header) << recordedAtUtc;
+    QTest::newRow("movie header, version 1")
+        << QStringLiteral("clip.mp4") << isoMediaFile(movieHeaderVersion1(since1904(recordedAtUtc))) << recordedAtUtc;
+    QTest::newRow("movie header counting from 1970")
+        << QStringLiteral("clip.mp4")
+        << isoMediaFile(movieHeader(static_cast<quint32>(recordedAtUtc.toSecsSinceEpoch()))) << recordedAtUtc;
+    QTest::newRow("movie header without a date")
+        << QStringLiteral("clip.mp4") << isoMediaFile(movieHeader(0)) << QDateTime();
+    QTest::newRow("movie header before 1971")
+        << QStringLiteral("clip.mp4")
+        << isoMediaFile(movieHeader(since1904(QDateTime(QDate(1970, 6, 1), QTime(0, 0), QTimeZone::UTC))))
+        << QDateTime();
+    QTest::newRow("Apple's local time first")
+        << QStringLiteral("clip.mov") << isoMediaFile(header + appleMetadata("2025-07-14T18:03:05+0200")) << localTime;
+    QTest::newRow("Apple's local time in an ISO meta box")
+        << QStringLiteral("clip.mov") << isoMediaFile(header + appleMetadata("2025-07-14T18:03:05+02:00", true))
+        << localTime;
+    QTest::newRow("Apple's time listed twice")
+        << QStringLiteral("clip.mov")
+        << isoMediaFile(header + appleMetadata("2025-07-14T18:03:05+0200;2025-07-14T18:03:05+0200")) << localTime;
+    QTest::newRow("Apple's time without its offset")
+        << QStringLiteral("clip.mov") << isoMediaFile(header + appleMetadata("2025-07-14T18:03:05")) << recordedAtUtc;
+    // The frames' box larger than 32 bits can say: its size follows the type
+    QTest::newRow("64-bit box size") << QStringLiteral("clip.mp4")
+                                     << isoMediaStart("isom") + bigEndian<quint32>(1) + "mdat" +
+                                            bigEndian<quint64>(16 + 8) + QByteArray(8, 'x') + box("moov", header)
+                                     << recordedAtUtc;
+    QTest::newRow("no movie box") << QStringLiteral("clip.mp4")
+                                  << isoMediaStart("isom") + box("mdat", QByteArray(8, 'x')) << QDateTime();
+    QTest::newRow("segment date") << QStringLiteral("clip.mkv") << matroskaFile(nanosecondsSince2001(recordedAtUtc))
+                                  << recordedAtUtc;
+    QTest::newRow("no segment date") << QStringLiteral("clip.mkv") << matroskaFile(std::nullopt) << QDateTime();
+    QTest::newRow("AVI") << QStringLiteral("clip.avi") << aviStart() << QDateTime();
+    QTest::newRow("damaged") << QStringLiteral("clip.mp4") << isoMediaStart("isom") + bigEndian<quint32>(4000) + "moov"
+                             << QDateTime();
+}
+
+// As the library server reads it, so a video has the same date on this computer as in the library
+void TestImageLoader::readsTheRecordingTimeOfAVideo()
+{
+    QFETCH(QString, fileName);
+    QFETCH(QByteArray, content);
+    QFETCH(QDateTime, expected);
+    const QString videoPath = writeFile(fileName, content);
+
+    const QDateTime recordingTime = m_imageLoader->readCaptureDate(videoPath);
+
+    QCOMPARE(recordingTime, expected);
+    if (expected.isValid())
+    {
+        QCOMPARE(recordingTime.timeRepresentation(), expected.timeRepresentation());  // local time stays local
+    }
+}
+
+void TestImageLoader::givesAVideoItsRecordingTime()
+{
+    const QString videoPath =
+        writeFile(QStringLiteral("clip.mp4"), isoMediaFile(movieHeader(since1904(recordedAtUtc))));
+
+    const auto result = m_imageLoader->loadInfo(videoPath);
+
+    QVERIFY(result.has_value());
+    QVERIFY(result->video);
+    QCOMPARE(result->captureDate, recordedAtUtc);
 }
 
 void TestImageLoader::reportsMissingFile()

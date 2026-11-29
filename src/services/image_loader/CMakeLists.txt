@@ -11,6 +11,8 @@ add_library(photobook_image_loader STATIC
     impl/QtImageLoader.cpp
     hlp/ExifCaptureDate.hpp
     hlp/ExifCaptureDate.cpp
+    hlp/VideoRecordingTime.hpp
+    hlp/VideoRecordingTime.cpp
 )
 
 # Users of the service see only include/; impl/ stays private to the service.
