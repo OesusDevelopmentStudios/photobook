@@ -217,10 +217,25 @@ QDateTime isoMediaRecordingTime(QFile& file)
         return {};
     }
 
+    // Apple devices put their metadata in the movie box, FFmpeg in its user data box; FFmpeg reads both.
     const QList<Box> movieBoxes = readBoxes(file, movie->contentStart, movie->end);
+    QList<Box> metaBoxes;
     if (const std::optional<Box> meta = findBox(movieBoxes, "meta"))
     {
-        const QDateTime localTime = appleCreationDate(file, *meta);
+        metaBoxes.append(*meta);
+    }
+
+    if (const std::optional<Box> userData = findBox(movieBoxes, "udta"))
+    {
+        if (const std::optional<Box> meta = findBox(readBoxes(file, userData->contentStart, userData->end), "meta"))
+        {
+            metaBoxes.append(*meta);
+        }
+    }
+
+    for (const Box& meta : std::as_const(metaBoxes))
+    {
+        const QDateTime localTime = appleCreationDate(file, meta);
         if (localTime.isValid())
         {
             return localTime;

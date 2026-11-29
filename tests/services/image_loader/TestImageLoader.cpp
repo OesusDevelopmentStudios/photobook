@@ -439,6 +439,9 @@ void TestImageLoader::readsTheRecordingTimeOfAVideo_data()
     QTest::newRow("Apple's local time in an ISO meta box")
         << QStringLiteral("clip.mov") << isoMediaFile(header + appleMetadata("2025-07-14T18:03:05+02:00", true))
         << localTime;
+    QTest::newRow("Apple's local time in the user data box, as FFmpeg writes it")
+        << QStringLiteral("clip.mov") << isoMediaFile(header + box("udta", appleMetadata("2025-07-14T18:03:05+0200")))
+        << localTime;
     QTest::newRow("Apple's time listed twice")
         << QStringLiteral("clip.mov")
         << isoMediaFile(header + appleMetadata("2025-07-14T18:03:05+0200;2025-07-14T18:03:05+0200")) << localTime;
