@@ -55,7 +55,7 @@ public:
 
     virtual bool isBusy() const = 0;
     virtual bool hasChanges() const = 0;
-    virtual QAbstractListModel* namespaceRows() const = 0;  // a row per namespace, see NamespaceRows
+    virtual QAbstractListModel* namespaceRows() const = 0;
     virtual QString errorMessage() const = 0;
     virtual TagSuggestions* suggestions() const = 0;  // may be none, e.g. in tests
 
@@ -63,7 +63,7 @@ Q_SIGNALS:
     void busyChanged();
     void hasChangesChanged();
     void errorMessageChanged();
-    void typedNamesChanged();  // e.g. cleared once added
+    void typedNamesChanged();
 
 protected:
     bool hasTypedNames() const;  // anything but spaces

@@ -88,10 +88,8 @@ public:
 
     Q_INVOKABLE void openFile(const QUrl& fileUrl);
     Q_INVOKABLE void openFolder(const QUrl& folderUrl);
-    // Next and previous then step through the library's results.
     Q_INVOKABLE void openLibraryMedia(int row);
-    // The album of the Albums tab's row, at its first image once that has arrived (albumOpened()); next and
-    // previous then step through the album in the order its images were added.
+    // Shows the album's first image once it has arrived (albumOpened()); next and previous follow the album's order.
     Q_INVOKABLE void openAlbum(int row);
     // Into the upload list; a folder without its subfolders
     Q_INVOKABLE void uploadCurrentMedia();
@@ -99,9 +97,7 @@ public:
     Q_INVOKABLE void copyCurrentImage();
     // A library image's only when the server runs on this computer
     Q_INVOKABLE void openCurrentMediaFolder();
-    // A local file here, a library image's by the server
     Q_INVOKABLE void saveCurrentRotation();
-    // As the two above, for an image of the library grid by its row, without opening it
     Q_INVOKABLE void copyLibraryImage(int row);
     Q_INVOKABLE void openLibraryMediaFolder(int row);
 
@@ -112,7 +108,7 @@ Q_SIGNALS:
 private:
     void showLibraryMedia(int row);
     void albumLoadSettled();
-    void openFolderOf(const server_client::Media& image);  // only when the server runs on this computer
+    void openFolderOf(const server_client::Media& image);
 
     // Each service after those it uses: created after them, destroyed before them
     std::unique_ptr<settings::Settings> m_settings;
@@ -123,9 +119,9 @@ private:
     std::unique_ptr<connection::Connection> m_connection;
     std::unique_ptr<library::Library> m_library;
     std::unique_ptr<library::Albums> m_albums;
-    std::unique_ptr<library::Library> m_albumImages;  // of the album opened last
-    library::Library* m_browsedLibrary = nullptr;     // whose image the viewer shows: m_library or m_albumImages
-    bool m_openingAlbum = false;                      // until its first image is shown
+    std::unique_ptr<library::Library> m_albumImages;
+    library::Library* m_browsedLibrary = nullptr;  // whose image the viewer shows: m_library or m_albumImages
+    bool m_openingAlbum = false;                   // until its first image is shown
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;

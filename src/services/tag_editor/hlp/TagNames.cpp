@@ -17,10 +17,8 @@ constexpr int maximumNameLength = 100;  // in characters, as the server counts t
 
 // Tag names can become folder names on the server, so no path separators.
 const QString pathCharacters = QStringLiteral("/\\");
-// Operators of the search language
 const QString searchOperators = QStringLiteral(",|()*");
 
-// The first rule the name breaks, if any
 std::optional<QString> problemWith(const QString& name)
 {
     if (name.isEmpty())

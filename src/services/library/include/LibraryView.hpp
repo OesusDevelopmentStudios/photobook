@@ -28,7 +28,7 @@ class LibraryView : public QObject
 public:
     enum class Tab
     {
-        Library,  // the images of a search
+        Library,
         Albums,
     };
     Q_ENUM(Tab)
@@ -43,14 +43,13 @@ public:
     Tab tab() const;       // the one used last, if it is shown; the Library tab at first
     void setTab(Tab tab);  // a hidden tab is not chosen
 
-    // Settings → Sections: either tab can be hidden, not both; turning off the last one shown does nothing. The tab
-    // shown then is the other one.
+    // Either tab can be hidden, not both: hiding the last one shown does nothing.
     bool isLibraryTabShown() const;
     void setLibraryTabShown(bool shown);
     bool isAlbumsTabShown() const;
     void setAlbumsTabShown(bool shown);
 
-    bool isSidebarVisible() const;  // shown until the user hides it
+    bool isSidebarVisible() const;
     void setSidebarVisible(bool visible);
 
     int tileSize() const;

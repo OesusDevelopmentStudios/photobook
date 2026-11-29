@@ -26,13 +26,10 @@ namespace photobook::tag_editor
 class Namespaces;
 class NamespaceRows;
 
-// The tags of the library image on screen, for the viewer's tag pane, and changing them. Shown, there is a row for
-// each namespace the image has tags in, in the server's order with those only the server sets (meta) last, each tag
-// with how many images have it. While editing, there is a row for each namespace users tag with. A built-in
-// one-tag namespace (category, rating) is set to a value or none; the others, custom ones included, get tags added
-// and removed. Changes are collected and sent together with save(); cancel() drops them. A change the server would
-// refuse (a restricted, invalid or not allowed tag) is refused at once, with the reason, before anything is sent; the
-// server checks again when saving.
+// The tags of the library image on screen, for the viewer's tag pane. Shown: a row per namespace the image has tags in,
+// in the server's order with meta last, each tag with its image count. Editing: a row per namespace users tag with.
+// Changes are sent together with save(); one the server would refuse is refused at once, and the server checks again
+// when saving.
 class TagEditor : public TagRowsEditor
 {
     Q_OBJECT
@@ -45,7 +42,7 @@ public:
     explicit TagEditor(connection::Connection* connection, QObject* parent = nullptr);
     ~TagEditor() override;
 
-    // The library image on screen, or none (e.g. a local file). Ends editing; unsaved changes are dropped.
+    // None for e.g. a local file. Ends editing; unsaved changes are dropped.
     void setMedia(const std::optional<server_client::Media>& image);
 
     Q_INVOKABLE void startEditing();

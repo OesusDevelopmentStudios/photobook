@@ -148,7 +148,7 @@ AppManager::AppManager(QObject* parent)
         m_viewer->updateDetails(detailsOf(image));
     });
 
-    // Now in the file, so no longer turned by the view
+    // The rotation is saved into the file, so the view must stop turning it
     connect(m_imageActions.get(),
             &image_actions::ImageActions::rotationSaved,
             m_viewer.get(),
@@ -176,7 +176,7 @@ AppManager::AppManager(QObject* parent)
         m_serverCredentials->setLogin(QUrl(m_connection->serverAddress()), m_connection->token());
     });
 
-    m_connection->restoreLogin();  // logged in last time: logged in again, without asking
+    m_connection->restoreLogin();
 }
 
 AppManager::~AppManager() = default;

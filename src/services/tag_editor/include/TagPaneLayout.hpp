@@ -23,7 +23,6 @@ class TagPaneLayout : public QObject
     Q_PROPERTY(QStringList foldedNamespaces READ foldedNamespaces NOTIFY foldedNamespacesChanged)
 
 public:
-    // The settings are not owned and must outlive the layout.
     explicit TagPaneLayout(settings::Settings* settings, QObject* parent = nullptr);
 
     bool isOpen() const;  // open at first

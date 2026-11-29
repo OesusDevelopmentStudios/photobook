@@ -14,7 +14,6 @@
 namespace photobook::server_client
 {
 
-// A client for the server at serverUrl that sends its requests over the network
 std::unique_ptr<ServerClient> createServerClient(const QUrl& serverUrl);
 
 }  // namespace photobook::server_client

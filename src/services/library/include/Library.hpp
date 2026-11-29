@@ -17,9 +17,8 @@
 namespace photobook::library
 {
 
-// The first page loads with the search; the grid asks for more through canFetchMore() and fetchMore() as it
-// scrolls. Loads when the user logs in, empties when they log out. A library made for albums shows one album
-// at a time instead of a search, and nothing until openAlbum().
+// Loads at login, empties at logout. A library made for albums shows one album at a time, and nothing until
+// openAlbum().
 class Library : public QAbstractListModel
 {
     Q_OBJECT
@@ -49,32 +48,30 @@ public:
         TakenAtRole,
         WidthRole,
         HeightRole,
-        SelectedRole,  // chosen for changing the tags of many images at once
+        SelectedRole,
         IsVideoRole,
         DurationTextRole,  // a video's length, e.g. "3:42"; empty for an image
     };
 
     enum class Content
     {
-        Search,  // the images a search finds, as the Library tab shows them
-        Album,   // the images of an album opened from the Albums tab
+        Search,
+        Album,
     };
 
     static constexpr int pageSize = 100;
 
     explicit Library(connection::Connection* connection, Content content = Content::Search, QObject* parent = nullptr);
 
-    // For a library made for albums: the album's images, in the order they were added to it and without the hidden
-    // filters, as it was opened on purpose. The name is without "album:", e.g. "vacation_2015". An album without
-    // images (its tag removed since it was listed) is an error, with its message.
+    // The album's images in the order they were added, without the hidden filters, as it was opened on purpose. The
+    // name is without "album:". An album without images (its tag removed since it was listed) is an error.
     void openAlbum(const QString& albumName);
     QString albumName() const;
 
-    // The server's search syntax, e.g. "category:photo summer -rating:private"; empty: all images.
+    // The server's search syntax; empty: all images.
     Q_INVOKABLE void search(const QString& text);
-    // The same search from the start, e.g. after an upload.
     Q_INVOKABLE void reload();
-    // The next page, if there is one and none is loading; the grid calls it as it nears the end.
+    // Does nothing if all is loaded or a page is on its way.
     Q_INVOKABLE void loadMore();
 
     QString searchText() const;
@@ -85,9 +82,9 @@ public:
     QString effectiveQuery() const;  // the search with the hidden filters added; the app does not show it
     int count() const;               // loaded so far
     int totalCount() const;          // over all pages; -1 until the server has said, or if it could not
-    bool hasMoreToLoad() const;      // the server has more results than the pages loaded so far
+    bool hasMoreToLoad() const;
     std::optional<server_client::Media> mediaAt(int row) const;  // nothing for a row that is not there
-    // The image with the same id gets this one's data, e.g. after its tags changed on the server.
+    // Matched by id, e.g. after its tags changed on the server.
     void replaceMedia(const server_client::Media& image);
 
     // Selecting images for changing their tags at once. There is a selection only while selecting: selecting an
@@ -96,9 +93,8 @@ public:
     Q_INVOKABLE void startSelecting();
     Q_INVOKABLE void stopSelecting();
     bool isSelecting() const;
-    Q_INVOKABLE void toggleSelected(int row);  // a click while selecting, or Ctrl+click; also where a range starts
-    // Shift+click: the images from where the last range started to this one; added to the selection, or
-    // instead of it.
+    Q_INVOKABLE void toggleSelected(int row);  // also where a range starts
+    // Shift+click: from where the last range started to this row
     Q_INVOKABLE void selectRange(int row, bool addToSelection);
     Q_INVOKABLE void clearSelection();
     QList<server_client::Media> selectedImages() const;  // in the order of the results

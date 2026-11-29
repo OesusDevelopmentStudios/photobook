@@ -40,7 +40,7 @@ public:
     QString filePath() const;  // the video opened last; empty if none
     int frameCount() const;    // the frames there will be; 0 until the video's length is known
     qint64 intervalMs() const;
-    int madeCount() const;    // the frames made so far
+    int madeCount() const;
     QSize frameSize() const;  // known once a frame is made
     // The frame made so far nearest to that time; a null image if none
     QImage frameNear(qint64 positionMs) const;
@@ -48,7 +48,7 @@ public:
     // The frames made so far in one image, row by row as the server's storyboard sprite; frames not made yet are left
     // transparent.
     QImage sprite() const;
-    QPoint frameOffset(int index) const;  // where frame index begins in the sprite
+    QPoint frameOffset(int index) const;
 
 Q_SIGNALS:
     void framesChanged();  // a frame was made, or another video opened

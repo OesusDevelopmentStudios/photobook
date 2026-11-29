@@ -117,13 +117,13 @@ void Connection::restoreLogin()
                 setKeyringWarning(token.error());
             }
 
-            setState(State::ServerFound);  // nothing kept: the user logs in
+            setState(State::ServerFound);
             return;
         }
 
         m_token = *token;
         m_client->setToken(m_token);
-        // First whether the server is one this app can use: e.g. one not updated since the app was.
+        // The server first: it may be too old for this app.
         m_client->serverInfo().then(this, [this](const Result<ServerInfo>& info) {
             if (info.has_value())
             {
@@ -140,7 +140,7 @@ void Connection::restoreLogin()
                 Q_EMIT serverChanged();
             }
 
-            checkKeptLogin();  // without an answer, that says so
+            checkKeptLogin();  // no answer: the login check reports it
         });
     });
 }

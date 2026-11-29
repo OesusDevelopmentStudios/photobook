@@ -54,19 +54,14 @@ public:
     static constexpr double defaultVolume = 1.0;
     static constexpr double defaultSpeed = 1.0;
 
-    // The connection and the settings are not owned; both must outlive the player. The preview makes local videos'
-    // frames.
     VideoPlayer(connection::Connection* connection,
                 settings::Settings* settings,
                 std::unique_ptr<VideoPreview> localPreview,
                 QObject* parent = nullptr);
     ~VideoPlayer() override;
 
-    // A video in the library: the server is asked for a URL to stream it from.
     void openLibraryVideo(int imageId);
-    // A video file on this computer
     void openLocalVideo(const QString& filePath);
-    // Nothing to play, e.g. the viewer moved on to a photo
     void close();
 
     // QML's MediaPlayer could not play the source; positionMs is where it was. A library video's URL may have

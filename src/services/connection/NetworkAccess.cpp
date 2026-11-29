@@ -21,7 +21,7 @@ int portOf(const QUrl& url)
     return url.port(url.scheme() == QLatin1String("https") ? 443 : 80);
 }
 
-// The same scheme, host and port, and a path at or below the server's.
+// The token goes only to the same scheme, host and port, and a path at or below the server's.
 bool belongsToServer(const QUrl& url, const QUrl& serverUrl)
 {
     if (url.scheme() != serverUrl.scheme() || url.host().compare(serverUrl.host(), Qt::CaseInsensitive) != 0 ||

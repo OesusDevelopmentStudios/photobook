@@ -72,7 +72,7 @@ void Library::reload()
 
     if (m_content == Content::Album && m_albumName.isEmpty())
     {
-        return;  // no album opened yet
+        return;
     }
 
     m_complete = false;
@@ -236,7 +236,6 @@ QList<server_client::Media> Library::selectedImages() const
     return images;
 }
 
-// The tiles whose selection changed are told, from the first to the last of them.
 void Library::setSelection(const QSet<int>& imageIds)
 {
     if (imageIds == m_selectedImageIds)
@@ -412,7 +411,7 @@ void Library::clearMedia()
     m_nextCursor.clear();
     m_complete = true;
     const bool hadSelection = !m_selectedImageIds.isEmpty();
-    m_selectedImageIds.clear();  // the new results start without a selection
+    m_selectedImageIds.clear();
     m_rangeStartRow = -1;
     if (!m_images.isEmpty())
     {

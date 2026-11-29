@@ -32,11 +32,11 @@ public:
     {
         enum class Kind
         {
-            Tag,    // a tag, or every tag of the namespace whose name starts with `name` ("" means any)
-            Date,   // taken on a day from `firstDay` to `lastDay`
-            Not,    // the one operand does not match
-            All,    // every operand matches
-            AnyOf,  // at least one operand matches
+            Tag,   // a tag, or every tag of the namespace whose name starts with `name` ("" means any)
+            Date,  // taken on a day from `firstDay` to `lastDay`
+            Not,
+            All,
+            AnyOf,
         };
 
         Kind kind = Kind::All;

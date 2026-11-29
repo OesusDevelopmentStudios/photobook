@@ -38,7 +38,6 @@ public:
     static constexpr int maximumCount = 10;
     static constexpr std::chrono::milliseconds typingPause{250};
 
-    // The connection is not owned and must outlive the suggestions.
     explicit TagSuggestions(connection::Connection* connection, QObject* parent = nullptr);
 
     void setTypedText(const QString& text);  // empty: no suggestions, at once

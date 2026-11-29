@@ -41,7 +41,7 @@ public:
     explicit HiddenFilterEditor(connection::Connection* connection, QObject* parent = nullptr);
     ~HiddenFilterEditor() override;
 
-    Q_INVOKABLE void load();  // the user's filters, e.g. when the settings open; unsaved changes are dropped
+    Q_INVOKABLE void load();  // unsaved changes are dropped
     Q_INVOKABLE void save();  // also adds what is typed and not added yet
     Q_INVOKABLE void cancel();
 

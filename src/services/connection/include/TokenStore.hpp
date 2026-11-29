@@ -17,9 +17,9 @@ struct TokenStoreError
 {
     enum class Kind
     {
-        Unavailable,   // no keyring on this system: the user logs in at every start
-        AccessDenied,  // the user or the system refused access to the keyring
-        Failed,        // anything else; message says what
+        Unavailable,  // no keyring on this system: the user logs in at every start
+        AccessDenied,
+        Failed,
     };
 
     Kind kind = Kind::Failed;

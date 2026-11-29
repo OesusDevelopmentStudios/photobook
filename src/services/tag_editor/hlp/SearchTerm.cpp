@@ -81,7 +81,6 @@ private:
         return expression(namespaceName, QLatin1Char(','), Node::Kind::All, &TermParser::operand);
     }
 
-    // Operands read by readOperand, separated by the operator
     std::optional<Node> expression(const QString& namespaceName,
                                    QChar separator,
                                    Node::Kind kind,

@@ -30,11 +30,10 @@ struct MediaInfo
     bool video = false;
 };
 
-// describeError() gives a message for the user.
 enum class MediaLoadError
 {
     FileNotFound,
-    NotAFile,  // e.g. a folder
+    NotAFile,
     PermissionDenied,
     UnsupportedFormat,  // neither an image nor a video, or an image format this system cannot decode
     InvalidImageData,   // the format is known but the file is damaged

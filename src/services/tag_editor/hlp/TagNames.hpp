@@ -34,7 +34,6 @@ std::expected<TagName, QString> tagFromTypedName(const QString& namespaceName, c
 // A tag as the server writes it, always with its namespace, e.g. "category:photo"
 TagName tagFromServer(const QString& text);
 
-// Between the server's form ("general:summer") and the parts
 QList<TagName> tagNamesOf(const QStringList& texts);
 QStringList textsOf(const QList<TagName>& tags);
 

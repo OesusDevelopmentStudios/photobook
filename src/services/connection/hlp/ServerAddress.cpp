@@ -14,7 +14,6 @@
 namespace
 {
 
-// A usable server URL: http or https, with a host, and nothing after the path.
 bool isServerUrl(const QUrl& url)
 {
     const bool webScheme = url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");

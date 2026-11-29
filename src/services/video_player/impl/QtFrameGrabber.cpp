@@ -30,9 +30,9 @@ QtFrameGrabber::QtFrameGrabber()
     m_player.setVideoSink(&m_sink);  // and no audio output: silent
     m_frameTimeout.setSingleShot(true);
     m_frameTimeout.setInterval(frameTimeout);
-    // Queued: the player must not be changed from inside its own signals. Clearing its source while it reported, from
-    // inside pause(), that it has no decoder for the video crashed Qt's FFmpeg plugin. The handlers read the player's
-    // state as it is by then, so a signal about a video closed meanwhile does nothing.
+    // Queued: changing the player inside its own signals crashes Qt's FFmpeg plugin (e.g. clearing its source while
+    // pause() reports that it has no decoder). The handlers read the player's state as it is by then, so a signal about
+    // a video closed meanwhile does nothing.
     connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, &QtFrameGrabber::statusChanged, Qt::QueuedConnection);
     connect(&m_player, &QMediaPlayer::errorOccurred, this, &QtFrameGrabber::errorOccurred, Qt::QueuedConnection);
     connect(&m_sink, &QVideoSink::videoFrameChanged, this, &QtFrameGrabber::frameArrived, Qt::QueuedConnection);

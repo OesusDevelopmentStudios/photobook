@@ -30,8 +30,7 @@ public:
     std::optional<QString> slideshowOrder() const;
     void setSlideshowOrder(const QString& order);
 
-    // The photobook-db server last connected to, and who logged in there. The login token itself is kept in
-    // the system keyring, never here.
+    // The login token is kept in the system keyring, never here.
     std::optional<QUrl> serverUrl() const;
     void setServerUrl(const QUrl& serverUrl);
     std::optional<QString> serverUsername() const;
@@ -42,25 +41,22 @@ public:
     // In Kirigami grid units, so tiles scale with the system font
     std::optional<int> libraryTileSize() const;
     void setLibraryTileSize(int gridUnits);
-    // The library page's tab used last, a word such as "albums"
+    // A word such as "albums"
     std::optional<QString> libraryTab() const;
     void setLibraryTab(const QString& tab);
-    // Each tab can be hidden in the settings
     std::optional<bool> libraryTabShown() const;
     void setLibraryTabShown(bool shown);
     std::optional<bool> albumsTabShown() const;
     void setAlbumsTabShown(bool shown);
 
-    // The viewer's tag pane: open or not, and the namespaces whose sections are folded
     std::optional<bool> tagPaneOpen() const;
     void setTagPaneOpen(bool open);
     std::optional<QStringList> foldedTagNamespaces() const;
     void setFoldedTagNamespaces(const QStringList& namespaceNames);
 
-    // A word such as "name", as for the slideshow's order
+    // A word such as "name"
     std::optional<QString> albumSort() const;
     void setAlbumSort(const QString& sort);
-    // Albums with an image the user's hidden filters match are listed too
     std::optional<bool> showAlbumsWithHiddenImages() const;
     void setShowAlbumsWithHiddenImages(bool show);
 
@@ -69,7 +65,6 @@ public:
     void setVideoVolume(double volume);
     std::optional<double> videoSpeed() const;
     void setVideoSpeed(double speed);
-    // Every video starts without sound; the user can unmute it
     std::optional<bool> startVideosMuted() const;
     void setStartVideosMuted(bool muted);
 

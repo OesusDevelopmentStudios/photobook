@@ -28,13 +28,11 @@ class SearchSuggestions : public QObject
     Q_PROPERTY(photobook::tag_editor::TagSuggestions* suggestions READ suggestions CONSTANT)
 
 public:
-    // The connection is not owned and must outlive the suggestions.
     explicit SearchSuggestions(connection::Connection* connection, QObject* parent = nullptr);
     ~SearchSuggestions() override;
 
     TagSuggestions* suggestions() const;
 
-    // The search as it is being typed, and where the cursor is in it
     Q_INVOKABLE void setTypedSearch(const QString& text, int cursorPosition);
 
     // Puts the suggestion of the row in place of the tag under the cursor; completed() gives the new search.

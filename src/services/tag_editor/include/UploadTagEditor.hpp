@@ -33,7 +33,7 @@ public:
     explicit UploadTagEditor(connection::Connection* connection, QObject* parent = nullptr);
     ~UploadTagEditor() override;
 
-    Q_INVOKABLE void load();  // the server's namespaces and their values, e.g. when the upload page opens
+    Q_INVOKABLE void load();
     Q_INVOKABLE void clear();
 
     // The tags to send, with what is typed and not added yet; nothing if one of those is refused.

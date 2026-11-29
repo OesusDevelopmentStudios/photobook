@@ -90,11 +90,9 @@ struct DeviceToken
     bool isCurrent = false;              // the token this app is using
 };
 
-// --- Images
-
 enum class TakenAtSource
 {
-    Exif,        // the photo's own date
+    Exif,
     Container,   // a video's own recording time
     FileMtime,   // the file's modification time, as the uploading client saw it
     ImportTime,  // none of them was known
@@ -120,10 +118,10 @@ struct Media
     TakenAtSource takenAtSource = TakenAtSource::ImportTime;
     QDateTime importedAt;  // UTC
     QDateTime updatedAt;
-    QStringList tags;  // sorted by namespace, then name, e.g. "category:photo"
-    int revision = 0;  // grows when the file changes, e.g. a saved rotation
-    QUrl fileLink;     // as the server sends it, with the revision; ServerClient::fileUrl() resolves it
-    QUrl thumbnailLink;                      // likewise; ServerClient::thumbnailUrl() adds the size
+    QStringList tags;    // sorted by namespace, then name, e.g. "category:photo"
+    int revision = 0;    // grows when the file changes, e.g. a saved rotation
+    QUrl fileLink;       // as the server sends it, with the revision; ServerClient::fileUrl() resolves it
+    QUrl thumbnailLink;  // likewise; ServerClient::thumbnailUrl() adds the size
     MediaKind mediaKind = MediaKind::Image;  // a video's thumbnails show its poster frame
     qint64 durationMs = 0;                   // videos only
 };
@@ -144,7 +142,7 @@ enum class SortOrder
 
 struct MediaQuery
 {
-    QString text;  // the search syntax, e.g. "category:photo -rating:private"; empty: all images
+    QString text;   // the search syntax, e.g. "category:photo -rating:private"; empty: all images
     QString album;  // an album's name, without "album:": only its images; empty: any image
     SortBy sortBy = SortBy::TakenAt;
     SortOrder order = SortOrder::Descending;  // ignored for random
@@ -157,8 +155,8 @@ struct MediaQuery
 struct MediaPage
 {
     QList<Media> items;
-    QString nextCursor;      // empty on the last page
-    QString effectiveQuery;  // the query with the hidden filters that were added
+    QString nextCursor;        // empty on the last page
+    QString effectiveQuery;    // the query with the hidden filters that were added
     std::optional<int> total;  // over all pages; on the first page only
 };
 
@@ -206,8 +204,6 @@ enum class ThumbnailSize
     Small = 256,  // longest side in pixels
     Large = 1024,
 };
-
-// --- Albums, tags, namespaces, preferences
 
 // The images with one album: tag
 struct Album

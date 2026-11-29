@@ -36,7 +36,6 @@ public:
         bool hasDropdown() const;  // the built-in one-tag namespaces; custom ones have an add field
     };
 
-    // The connection is not owned and must outlive the namespaces.
     explicit Namespaces(connection::Connection* connection, QObject* parent = nullptr);
 
     // The server's list, and the values in use of dropdowns without a fixed list (category's)

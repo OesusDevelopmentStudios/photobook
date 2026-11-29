@@ -19,7 +19,6 @@
 namespace photobook::connection
 {
 
-// The pages show its state; the services that talk to the server use client().
 class Connection : public QObject
 {
     Q_OBJECT
@@ -31,7 +30,7 @@ class Connection : public QObject
     Q_PROPERTY(bool plainHttp READ isPlainHttp NOTIFY serverChanged)
     Q_PROPERTY(bool videoSupport READ hasVideoSupport NOTIFY serverChanged)
     Q_PROPERTY(QString username READ username NOTIFY userChanged)
-    // The library folder on this computer, when the server runs here; otherwise empty
+    // Empty unless the server runs on this computer
     Q_PROPERTY(QString localLibraryDir READ localLibraryDir NOTIFY localLibraryDirChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(QString keyringWarning READ keyringWarning NOTIFY keyringWarningChanged)
@@ -39,18 +38,18 @@ class Connection : public QObject
 public:
     enum class State
     {
-        NoServer,        // no server chosen yet, or the address did not work
-        CheckingServer,  // asking the address whether it is a photobook-db server
-        ServerFound,     // the server is known; the user can log in
+        NoServer,  // no server chosen yet, or the address did not work
+        CheckingServer,
+        ServerFound,
         LoggingIn,
-        RestoringLogin,  // at start: checking the login kept from the last run
+        RestoringLogin,
         Offline,         // logged in last time, but the server does not answer now
         ServerUnusable,  // logged in last time, but the server answers that this app cannot use it, e.g. too old
         LoggedIn,
     };
     Q_ENUM(State)
 
-    // Makes the client for a server address; tests answer from canned responses through it.
+    // Tests answer from canned responses through it.
     using ServerClientFactory = std::function<std::unique_ptr<server_client::ServerClient>(const QUrl&)>;
 
     // appSpecificMachineId: this computer's (utils/MachineId.hpp), to learn whether the server runs here too;
@@ -62,30 +61,28 @@ public:
                QObject* parent = nullptr);
     ~Connection() override;
 
-    // With the token kept from the last run, if there is one
     Q_INVOKABLE void restoreLogin();
     // "photos.example.org" or "raspberrypi.local:8737": without http:// or https://, https is tried first.
     Q_INVOKABLE void checkServer(const QString& typedAddress);
     Q_INVOKABLE void logIn(const QString& username, const QString& password);
     // Ends this device's login on the server too, if it answers; the local token is deleted in any case.
     Q_INVOKABLE void logOut();
-    // Back to choosing a server, e.g. after a typo in the address.
     Q_INVOKABLE void changeServer();
 
     State state() const;
     QString serverAddress() const;
-    QUrl webAdminUrl() const;           // the web admin's login page; empty without a server
-    QString serverDescription() const;  // e.g. "photobook-db 0.1.0"
-    bool isPlainHttp() const;           // passwords and images travel unencrypted
-    bool hasVideoSupport() const;       // the server takes videos; false until its info has arrived
+    QUrl webAdminUrl() const;  // the web admin's login page; empty without a server
+    QString serverDescription() const;
+    bool isPlainHttp() const;
+    bool hasVideoSupport() const;  // false until the server's info has arrived
     QString username() const;
-    QStringList restrictedTags() const;  // what the logged-in user may not see or use
+    QStringList restrictedTags() const;
     QString localLibraryDir() const;
-    QString token() const;           // for images loaded straight from the server; empty when logged out
-    QString errorMessage() const;    // why the last step failed; empty if it did not
+    QString token() const;  // empty when logged out
+    QString errorMessage() const;
     QString keyringWarning() const;  // set if the login cannot be kept for the next start
 
-    // The client of the current server; logged in while the state is LoggedIn. Null before a server is found.
+    // Null before a server is found; logged in only while the state is LoggedIn.
     server_client::ServerClient* client() const;
 
 Q_SIGNALS:
@@ -122,8 +119,8 @@ private:
     QString m_serverDescription;
     bool m_videoSupport = false;
     std::unique_ptr<server_client::ServerClient> m_client;
-    std::unique_ptr<server_client::ServerClient> m_candidateClient;  // the address being checked
-    int m_checkNumber = 0;                                           // answers to an older check are ignored
+    std::unique_ptr<server_client::ServerClient> m_candidateClient;
+    int m_checkNumber = 0;  // answers to an older check are ignored
     QString m_token;
     QString m_username;
     QStringList m_restrictedTags;

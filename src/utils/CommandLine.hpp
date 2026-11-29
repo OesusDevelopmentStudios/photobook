@@ -17,7 +17,7 @@ struct CommandLineOptions
     QStringList imagePaths;  // absolute local paths, in the order given
 };
 
-// Adds the image arguments and KAboutData's options (--help, --version, --author, --license).
+// Adds the file arguments and KAboutData's options (--help, --version, --author, --license).
 // Call after registerApplicationIdentity().
 void addCommandLineOptions(QCommandLineParser& parser);
 

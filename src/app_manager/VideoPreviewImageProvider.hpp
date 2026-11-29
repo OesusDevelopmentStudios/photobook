@@ -17,8 +17,7 @@ namespace photobook::app_manager
 class VideoPreviewImageProvider : public QQuickImageProvider
 {
 public:
-    explicit VideoPreviewImageProvider(
-        const video_player::VideoPlayer* player);  // not owned; must outlive the provider
+    explicit VideoPreviewImageProvider(const video_player::VideoPlayer* player);
 
     QImage requestImage(const QString& id, QSize* size, const QSize& requestedSize) override;
 

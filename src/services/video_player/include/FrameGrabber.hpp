@@ -29,7 +29,7 @@ Q_SIGNALS:
     void opened(qint64 durationMs);
     // As the video shows it then, turned as the file says; a null image if none came
     void grabbed(qint64 positionMs, const QImage& frame);
-    void failed();  // the file cannot be played
+    void failed();
 };
 
 }  // namespace photobook::video_player

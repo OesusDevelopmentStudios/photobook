@@ -68,7 +68,6 @@ public:
     explicit Viewer(std::unique_ptr<local_media::MediaLoader> mediaLoader, QObject* parent = nullptr);
     ~Viewer() override;
 
-    // An image or a video file
     Q_INVOKABLE void openFile(const QString& filePath);
     // Loaded from fileUrl by the page; the MIME type tells whether it may be animated.
     void openServerMedia(const QUrl& fileUrl, const MediaDetails& details);
@@ -82,8 +81,8 @@ public:
     Q_INVOKABLE void setVideoDisplaySize(QSize displaySize);
 
     bool hasMedia() const;
-    QString fileName() const;  // also set when opening failed, for the error message
-    QUrl mediaSource() const;  // the file; for a library video its poster
+    QString fileName() const;        // also set when opening failed, for the error message
+    QUrl mediaSource() const;        // the file; for a library video its poster
     QSize mediaDisplaySize() const;  // empty for a local video until its size is known
     bool imageAnimated() const;
     QString errorMessage() const;  // empty when the image opened

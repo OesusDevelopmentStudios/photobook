@@ -49,11 +49,10 @@ public:
     void openFolder(const QString& folderPath);
     // Previous and next do nothing until an image or folder is opened again; a listing on its way is ignored.
     void clear();
-    // The library is not owned. Its results changing, e.g. by a new search, ends the browsing; the image on
-    // screen stays.
+    // Its results changing, e.g. by a new search, ends the browsing; the image on screen stays.
     void openLibraryMedia(library::Library* library, int row);
     void setSorting(const local_media::Sorting& sorting);  // lists the folder again if it changed
-    void setWrapAround(bool wrapAround);  // after the last image comes the first, and the other way round
+    void setWrapAround(bool wrapAround);
     Q_INVOKABLE void goToPrevious();
     Q_INVOKABLE void goToNext();
 
@@ -67,7 +66,7 @@ Q_SIGNALS:
     void fileRequested(const QString& filePath);
     void libraryMediaRequested(int row);
     void positionChanged();
-    void folderHasNoMedia(const QString& folderPath);  // after openFolder()
+    void folderHasNoMedia(const QString& folderPath);
 
 private:
     void startListingFolder(const QString& folderPath);

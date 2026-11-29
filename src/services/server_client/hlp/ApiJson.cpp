@@ -171,7 +171,6 @@ Namespace namespaceFrom(JsonReader& reader)
     return info;
 }
 
-// The parsed value, or the reader's first error.
 template <typename T> Result<T> checked(const JsonReader& reader, T value)
 {
     if (!reader.isValid())

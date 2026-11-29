@@ -36,7 +36,7 @@ class Uploader : public QAbstractListModel
 
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
-    Q_PROPERTY(bool findingFiles READ isFindingFiles NOTIFY findingFilesChanged)  // a folder is being listed
+    Q_PROPERTY(bool findingFiles READ isFindingFiles NOTIFY findingFilesChanged)
     // What start() would send: the files waiting and those that failed
     Q_PROPERTY(int waitingCount READ waitingCount NOTIFY progressChanged)
     Q_PROPERTY(int uploadedCount READ uploadedCount NOTIFY progressChanged)
@@ -47,7 +47,7 @@ class Uploader : public QAbstractListModel
     Q_PROPERTY(int filesDoneInRun READ filesDoneInRun NOTIFY progressChanged)
     // How much of the last start()'s bytes is sent, 0 to 1, so that a large file moves it too
     Q_PROPERTY(double runProgress READ runProgress NOTIFY runProgressChanged)
-    Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY progressChanged)  // the one being sent
+    Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY progressChanged)
     Q_PROPERTY(bool moveOriginalsToTrash READ movesOriginalsToTrash WRITE setMoveOriginalsToTrash NOTIFY
                    moveOriginalsToTrashChanged)  // off by default
     // How the last upload went, after its files left the list
@@ -165,9 +165,9 @@ private:
     bool m_cancelled = false;
     int m_filesInRun = 0;
     qint64 m_bytesInRun = 0;
-    qint64 m_bytesDoneInRun = 0;    // of the files that are done, whichever way they went
-    qint64 m_currentFileBytes = 0;  // of the file being sent
-    double m_currentFileShare = 0;  // how much of it is sent
+    qint64 m_bytesDoneInRun = 0;  // of the files that are done, whichever way they went
+    qint64 m_currentFileBytes = 0;
+    double m_currentFileShare = 0;  // 0 to 1
     bool m_moveOriginalsToTrash = false;
     int m_foldersBeingListed = 0;
     std::optional<Outcome> m_outcome;

@@ -15,7 +15,6 @@ namespace photobook::server_client
 // answer arrived. An answer without Problem Details (e.g. a proxy's error page) gets the code "http_<status>".
 ApiError apiErrorFrom(const HttpResponse& response);
 
-// The server answered, but not as the API promises.
 ApiError invalidResponse(const QString& reason);
 
 }  // namespace photobook::server_client

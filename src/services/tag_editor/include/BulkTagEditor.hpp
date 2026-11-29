@@ -24,12 +24,10 @@ namespace photobook::tag_editor
 class Namespaces;
 class NamespaceRows;
 
-// Changing the tags of the images selected in the library grid, all at once, laid out like the single-image
-// editor: a row per namespace with the tags all selected images share; a tag only some have is not shown.
-// Category and rating start at "keep as is", showing the value all share if they do. Changes are collected and
-// sent together with apply(), as one change for all images; clear() drops them. They stay when the selection
-// changes, and apply to the images selected then. A change that would leave any selected image restricted is
-// refused at once. After applying, each image is asked for again, as the server answers only how many changed.
+// The images selected in the library grid, laid out like the single-image editor; a tag only some of them have is not
+// shown. Category and rating start at "keep as is". Changes are sent together with apply(), as one change for all
+// images; they stay when the selection changes and apply to the images selected then. A change that would leave any
+// selected image restricted is refused at once.
 class BulkTagEditor : public TagRowsEditor
 {
     Q_OBJECT
@@ -44,13 +42,12 @@ public:
     explicit BulkTagEditor(connection::Connection* connection, QObject* parent = nullptr);
     ~BulkTagEditor() override;
 
-    // The selected images, in the order of the results. The changes so far stay.
+    // The changes so far stay.
     void setMedia(const QList<server_client::Media>& images);
 
     Q_INVOKABLE void apply();  // also adds what is typed and not added yet
     Q_INVOKABLE void clear();
 
-    // For every selected image; see TagRowsEditor
     bool addTag(const QString& namespaceName, const QString& typedName) override;
     bool setSingleValue(const QString& namespaceName, const QString& typedName) override;
     void keepValue(const QString& namespaceName) override;  // "keep as is"
@@ -78,7 +75,7 @@ private:
     bool applyIfAllowed(const QStringList& additions, const QStringList& removals);
     std::optional<QString> restrictionProblem(const QStringList& additions, const QStringList& removals) const;
     QStringList withoutNamespace(const QStringList& tags, const QString& namespaceName) const;
-    int countWith(const QString& tag) const;  // selected images that have the tag
+    int countWith(const QString& tag) const;
     void updateRows();
     void dropChanges();
     void setApplying(bool applying);

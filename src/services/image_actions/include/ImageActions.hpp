@@ -17,7 +17,6 @@
 namespace photobook::image_actions
 {
 
-// Copying is announced with copied(), saving with rotationSaved(); a failure of any with failed().
 class ImageActions : public QObject
 {
     Q_OBJECT
@@ -33,16 +32,16 @@ public:
     // The image as decoded, its file as it is (e.g. image/jpeg, so a GIF keeps its frames) and its URL, so
     // pasting into a file manager copies the file.
     void copyLocalImage(const QString& filePath);
-    // The same without the URL, once the file has been downloaded from the server; videos are not copied
+    // Without the URL, once the file has been downloaded; videos are not copied
     void copyLibraryImage(const server_client::Media& image);
 
     void openContainingFolder(const QString& filePath);
 
     // Whether the rotation of an image of this type can be saved into its file without losing quality
     Q_INVOKABLE bool canSaveRotation(const QString& mimeType) const;
-    // Turns the image in the file clockwise by 90, 180 or 270 degrees from how it is shown now
+    // Clockwise by 90, 180 or 270 degrees from how it is shown now
     void saveLocalRotation(const QString& filePath, int clockwiseDegrees);
-    // The same for a library image, done by the server: libraryRotationSaved() with the image as it is then
+    // Done by the server: libraryRotationSaved() with the image as it is then
     void saveLibraryRotation(int imageId, int clockwiseDegrees);
 
     bool isBusy() const;

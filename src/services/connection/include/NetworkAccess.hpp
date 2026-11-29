@@ -32,8 +32,8 @@ private:
     QString m_token;
 };
 
-// Network access that sends the token to the server and keeps what it loads in a disk cache, under
-// cacheDirectory. The server marks thumbnails as never changing, so they load from disk after the first time.
+// Caches what it loads under cacheDirectory: the server marks thumbnails as never changing, so they load from disk
+// after the first time.
 QNetworkAccessManager* createNetworkAccessManager(std::shared_ptr<const ServerCredentials> credentials,
                                                   const QString& cacheDirectory,
                                                   QObject* parent);

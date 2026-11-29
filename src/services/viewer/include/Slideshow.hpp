@@ -51,7 +51,6 @@ public:
     Q_INVOKABLE void stop();  // the folder is in name order again
     Q_INVOKABLE void pause();
     Q_INVOKABLE void resume();
-    // The video on screen has played to its end.
     Q_INVOKABLE void videoEnded();
 
     bool isRunning() const;  // also while paused
