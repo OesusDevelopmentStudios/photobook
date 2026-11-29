@@ -13,7 +13,7 @@
 #include <QTest>
 #include <QTimeZone>
 
-#include "ImageLoaderFactory.hpp"
+#include "LocalMediaFactory.hpp"
 #include "e2e/AppSession.hpp"
 #include "e2e/EndToEndServer.hpp"
 
@@ -163,7 +163,7 @@ void TestEndToEndVideos::readsTheSameRecordingTimeAsTheServer()
     QVERIFY(!video.isEmpty());
 
     const std::optional<server_client::Image> uploaded = upload(video, tag);
-    const QDateTime local = image_loader::createImageLoader()->readCaptureDate(video);
+    const QDateTime local = local_media::createImageLoader()->readCaptureDate(video);
 
     QVERIFY(uploaded.has_value());
     QCOMPARE(uploaded->takenAtSource, server_client::TakenAtSource::Container);

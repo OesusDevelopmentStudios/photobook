@@ -15,12 +15,11 @@
 #include "Albums.hpp"
 #include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
-#include "FolderScannerFactory.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ImageActionsFactory.hpp"
-#include "ImageLoaderFactory.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
+#include "LocalMediaFactory.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "SettingsFactory.hpp"
@@ -78,10 +77,10 @@ namespace photobook::app_manager
 AppManager::AppManager(QObject* parent)
     : QObject(parent)
     , m_settings(settings::createSettings())
-    , m_viewer(std::make_unique<viewer::Viewer>(image_loader::createImageLoader()))
+    , m_viewer(std::make_unique<viewer::Viewer>(local_media::createImageLoader()))
     , m_viewTransform(std::make_unique<view_transform::ViewTransform>())
-    , m_navigator(std::make_unique<navigator::Navigator>(
-          folder_scanner::createFolderScanner(image_loader::createImageLoader())))
+    , m_navigator(
+          std::make_unique<navigator::Navigator>(local_media::createFolderScanner(local_media::createImageLoader())))
     , m_slideshow(std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get()))
     , m_connection(connection::createConnection(m_settings.get()))
     , m_library(std::make_unique<library::Library>(m_connection.get()))

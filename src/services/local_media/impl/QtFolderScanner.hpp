@@ -10,20 +10,20 @@
 #include "FolderScanner.hpp"
 #include "ImageLoader.hpp"
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
 class QtFolderScanner : public FolderScanner
 {
 public:
-    explicit QtFolderScanner(std::unique_ptr<const image_loader::ImageLoader> imageLoader);
+    explicit QtFolderScanner(std::unique_ptr<const ImageLoader> imageLoader);
 
     QStringList listImages(const QString& folderPath, const Sorting& sorting) const override;
 
 private:
     void sortByDate(QStringList& imagePaths) const;
 
-    std::unique_ptr<const image_loader::ImageLoader> m_imageLoader;
+    std::unique_ptr<const ImageLoader> m_imageLoader;
 };
 
-}  // namespace photobook::folder_scanner
+}  // namespace photobook::local_media

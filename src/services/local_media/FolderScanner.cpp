@@ -13,8 +13,8 @@
 namespace
 {
 
-using photobook::folder_scanner::isReadableImage;
-using photobook::folder_scanner::isVideo;
+using photobook::local_media::isReadableImage;
+using photobook::local_media::isVideo;
 
 // Without QDir::Hidden, hidden files and folders are left out; QDir::NoSymLinks leaves out links.
 void collectImages(const QString& folderPath,
@@ -42,7 +42,7 @@ void collectImages(const QString& folderPath,
 
 }  // namespace
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
 FolderScanner::~FolderScanner() = default;
@@ -55,4 +55,4 @@ QStringList findImages(const QString& folderPath, bool includeSubfolders)
     return imagePaths;
 }
 
-}  // namespace photobook::folder_scanner
+}  // namespace photobook::local_media

@@ -7,7 +7,7 @@
 
 #include "ImageLoader.hpp"
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 class QtImageLoader : public ImageLoader
@@ -17,4 +17,4 @@ public:
     QDateTime readCaptureDate(const QString& filePath) const override;
 };
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media

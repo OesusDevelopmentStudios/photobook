@@ -12,7 +12,7 @@ target_include_directories(photobook_viewer PUBLIC
 )
 
 target_link_libraries(photobook_viewer PUBLIC
-    photobook_image_loader
+    photobook_local_media
     Qt6::Core
 )
 

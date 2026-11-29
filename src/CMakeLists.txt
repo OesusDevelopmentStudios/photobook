@@ -27,10 +27,9 @@ target_link_libraries(photobook_utils
         KF6::I18n
 )
 
-add_subdirectory(services/image_loader)
+add_subdirectory(services/local_media)
 add_subdirectory(services/viewer)
 add_subdirectory(services/view_transform)
-add_subdirectory(services/folder_scanner)
 add_subdirectory(services/navigator)
 add_subdirectory(services/slideshow)
 add_subdirectory(services/settings)

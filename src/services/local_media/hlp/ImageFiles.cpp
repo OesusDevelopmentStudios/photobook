@@ -13,7 +13,7 @@
 
 #include "ImageLoader.hpp"
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
 QSet<QString> readableImageMimeTypes()
@@ -46,7 +46,7 @@ bool isReadableImage(const QFileInfo& fileInfo, const QSet<QString>& readableMim
 bool isVideo(const QFileInfo& fileInfo)
 {
     static const QMimeDatabase mimeDatabase;
-    return image_loader::isVideoType(mimeDatabase.mimeTypeForFile(fileInfo, QMimeDatabase::MatchExtension));
+    return isVideoType(mimeDatabase.mimeTypeForFile(fileInfo, QMimeDatabase::MatchExtension));
 }
 
 void sortNaturally(QStringList& filePaths)
@@ -58,4 +58,4 @@ void sortNaturally(QStringList& filePaths)
                       [&](const QString& left, const QString& right) { return collator.compare(left, right) < 0; });
 }
 
-}  // namespace photobook::folder_scanner
+}  // namespace photobook::local_media

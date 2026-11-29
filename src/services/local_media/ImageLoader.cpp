@@ -10,7 +10,7 @@
 
 #include <KLocalizedString>
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 // Defined here rather than in the header, so the class's virtual table is created in one place only.
@@ -49,4 +49,4 @@ bool isVideoType(const QMimeType& mimeType)
     return isVideoTypeName(mimeType.name()) || std::ranges::any_of(mimeType.aliases(), isVideoTypeName);
 }
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media

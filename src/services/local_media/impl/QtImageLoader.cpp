@@ -18,7 +18,7 @@
 namespace
 {
 
-using photobook::image_loader::ImageLoadError;
+using photobook::local_media::ImageLoadError;
 
 std::optional<ImageLoadError> findFileAccessProblem(const QFileInfo& fileInfo)
 {
@@ -76,7 +76,7 @@ QSize applyTransformationToSize(const QSize& storedSize, QImageIOHandler::Transf
 
 }  // namespace
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& filePath) const
@@ -128,4 +128,4 @@ QDateTime QtImageLoader::readCaptureDate(const QString& filePath) const
     return isVideoType(detectMimeType(filePath)) ? readVideoRecordingTime(filePath) : readExifCaptureDate(filePath);
 }
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media

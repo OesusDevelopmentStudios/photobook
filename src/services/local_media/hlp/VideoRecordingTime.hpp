@@ -8,7 +8,7 @@
 #include <QDateTime>
 #include <QString>
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 // When a video was recorded, from the fields the library server reads through FFmpeg:
@@ -20,4 +20,4 @@ namespace photobook::image_loader
 // Thread-safe.
 QDateTime readVideoRecordingTime(const QString& filePath);
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media

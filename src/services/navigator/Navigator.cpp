@@ -27,7 +27,7 @@ QString normalizedPath(const QString& filePath)
 namespace photobook::navigator
 {
 
-Navigator::Navigator(std::unique_ptr<folder_scanner::FolderScanner> folderScanner, QObject* parent)
+Navigator::Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner, QObject* parent)
     : QObject(parent)
     , m_folderScanner(std::move(folderScanner))
 {
@@ -93,7 +93,7 @@ void Navigator::openLibraryImage(library::Library* library, int row)
     goToLibraryRow(row);
 }
 
-void Navigator::setSorting(const folder_scanner::Sorting& sorting)
+void Navigator::setSorting(const local_media::Sorting& sorting)
 {
     if (sorting == m_sorting)
     {

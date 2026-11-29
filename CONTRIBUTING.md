@@ -138,7 +138,7 @@ tests/run_in_flatpak_sdk.sh    # needs flatpak-builder, the KDE SDK and ../photo
 ### Service layout
 
 ```
-services/<service_name>/                    folder: snake_case, e.g. image_loader/
+services/<service_name>/                    folder: snake_case, e.g. local_media/
 ├── include/
 │   ├── <ServiceName>.hpp                   public interface: the only header other code may include
 │   └── <ServiceName>Factory.hpp            only if it picks an implementation from impl/
@@ -168,8 +168,8 @@ columns, one argument per line when a call does not fit on one line.
 | Private member variables | `m_` + `camelCase` | `m_currentIndex` |
 | Public fields of plain structs | `camelCase` | `ImageInfo::displaySize` |
 | C++ files | `PascalCase`, usually named after the main class (exception: `main.cpp`) | `QtImageLoader.hpp`, `AppIdentity.cpp` |
-| Folders | `snake_case` | `services/image_loader/` |
-| Namespaces | `photobook::snake_case` | `photobook::folder_scanner` |
+| Folders | `snake_case` | `services/local_media/` |
+| Namespaces | `photobook::snake_case` | `photobook::local_media` |
 | Test files | `Test<file under test>.cpp` | `TestAppIdentity.cpp` |
 
 - **Names are verbose.** No single-letter names, not even for loop counters: `imageIndex`, not `i`.
@@ -200,7 +200,7 @@ in review.
 An empty function body stays on one line: `{}`.
 
 ```cpp
-Viewer::Viewer(std::unique_ptr<image_loader::ImageLoader> imageLoader, QObject* parent)
+Viewer::Viewer(std::unique_ptr<local_media::ImageLoader> imageLoader, QObject* parent)
     : QObject(parent)
     , m_imageLoader(std::move(imageLoader))
 {}

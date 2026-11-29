@@ -17,9 +17,9 @@
 namespace
 {
 
-using photobook::folder_scanner::FolderScanner;
-using photobook::folder_scanner::Sorting;
-using photobook::folder_scanner::SortOrder;
+using photobook::local_media::FolderScanner;
+using photobook::local_media::Sorting;
+using photobook::local_media::SortOrder;
 
 constexpr int openGate = 1000;
 

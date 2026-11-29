@@ -59,7 +59,7 @@ void initializeExiv2Once()
 
 }  // namespace
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 QDateTime readExifCaptureDate(const QString& filePath)
@@ -78,4 +78,4 @@ QDateTime readExifCaptureDate(const QString& filePath)
     }
 }
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media

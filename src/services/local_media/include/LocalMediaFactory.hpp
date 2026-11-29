@@ -10,10 +10,12 @@
 #include "FolderScanner.hpp"
 #include "ImageLoader.hpp"
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
-// The image loader provides the capture dates for SortOrder::Date.
-std::unique_ptr<FolderScanner> createFolderScanner(std::unique_ptr<const image_loader::ImageLoader> imageLoader);
+std::unique_ptr<ImageLoader> createImageLoader();
 
-}  // namespace photobook::folder_scanner
+// The image loader provides the capture dates for SortOrder::Date.
+std::unique_ptr<FolderScanner> createFolderScanner(std::unique_ptr<const ImageLoader> imageLoader);
+
+}  // namespace photobook::local_media

@@ -10,7 +10,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
 // Image types Qt can read. Only image/* types: Qt can also read e.g. PDF pages, which are not images.
@@ -24,4 +24,4 @@ bool isVideo(const QFileInfo& fileInfo);
 // Natural order, case ignored: "img2" before "img10"
 void sortNaturally(QStringList& filePaths);
 
-}  // namespace photobook::folder_scanner
+}  // namespace photobook::local_media

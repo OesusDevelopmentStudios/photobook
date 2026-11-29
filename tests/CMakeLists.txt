@@ -31,8 +31,8 @@ ecm_add_test(utils/TestMachineId.cpp
     LINK_LIBRARIES photobook_utils Qt6::Test
 )
 
-ecm_add_test(services/image_loader/TestImageLoader.cpp
-    LINK_LIBRARIES photobook_image_loader Qt6::Test KF6::I18n LibExiv2::LibExiv2
+ecm_add_test(services/local_media/TestImageLoader.cpp
+    LINK_LIBRARIES photobook_local_media Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )
 kde_target_enable_exceptions(TestImageLoader PRIVATE)  # exiv2 writes the test EXIF data
 
@@ -44,8 +44,8 @@ ecm_add_test(services/view_transform/TestViewTransform.cpp
     LINK_LIBRARIES photobook_view_transform Qt6::Test
 )
 
-ecm_add_test(services/folder_scanner/TestFolderScanner.cpp
-    LINK_LIBRARIES photobook_folder_scanner Qt6::Test
+ecm_add_test(services/local_media/TestFolderScanner.cpp
+    LINK_LIBRARIES photobook_local_media Qt6::Test
 )
 
 ecm_add_test(services/navigator/TestNavigator.cpp
@@ -154,7 +154,7 @@ ecm_add_test(services/connection/TestNetworkAccess.cpp
 )
 
 ecm_add_test(packaging/TestDesktopFile.cpp
-    LINK_LIBRARIES photobook_image_loader Qt6::Gui Qt6::Test KF6::I18n
+    LINK_LIBRARIES photobook_local_media Qt6::Gui Qt6::Test KF6::I18n
 )
 target_compile_definitions(TestDesktopFile PRIVATE
     DESKTOP_FILE="${PROJECT_SOURCE_DIR}/packaging/io.github.oesusdevelopmentstudios.photobook.desktop"
@@ -190,7 +190,7 @@ ecm_add_test(e2e/TestEndToEndLocalLibrary.cpp
 )
 
 ecm_add_test(e2e/TestEndToEndVideos.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_image_loader Qt6::Gui Qt6::Test
+    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_local_media Qt6::Gui Qt6::Test
         KF6::I18n
 )
 

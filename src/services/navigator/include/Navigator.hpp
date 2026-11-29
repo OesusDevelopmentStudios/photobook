@@ -30,7 +30,7 @@ class Navigator : public QObject
     struct FolderListing
     {
         QString folderPath;
-        folder_scanner::Sorting sorting;
+        local_media::Sorting sorting;
         QStringList imagePaths;
     };
 
@@ -41,7 +41,7 @@ class Navigator : public QObject
     Q_PROPERTY(bool browsingLibrary READ isBrowsingLibrary NOTIFY positionChanged)
 
 public:
-    explicit Navigator(std::unique_ptr<folder_scanner::FolderScanner> folderScanner, QObject* parent = nullptr);
+    explicit Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner, QObject* parent = nullptr);
     ~Navigator() override;
 
     void openImage(const QString& filePath);
@@ -52,7 +52,7 @@ public:
     // The library is not owned. Its results changing, e.g. by a new search, ends the browsing; the image on
     // screen stays.
     void openLibraryImage(library::Library* library, int row);
-    void setSorting(const folder_scanner::Sorting& sorting);  // lists the folder again if it changed
+    void setSorting(const local_media::Sorting& sorting);  // lists the folder again if it changed
     void setWrapAround(bool wrapAround);  // after the last image comes the first, and the other way round
     Q_INVOKABLE void goToPrevious();
     Q_INVOKABLE void goToNext();
@@ -83,10 +83,10 @@ private:
     int loadedLibraryRows() const;
 
     // Shared with the background listing, which can outlive this object.
-    std::shared_ptr<const folder_scanner::FolderScanner> m_folderScanner;
+    std::shared_ptr<const local_media::FolderScanner> m_folderScanner;
     QFutureWatcher<FolderListing> m_listingWatcher;
 
-    folder_scanner::Sorting m_sorting;
+    local_media::Sorting m_sorting;
     bool m_wrapAround = false;
 
     QString m_currentPath;

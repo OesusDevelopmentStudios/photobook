@@ -15,7 +15,7 @@
 #include <QTest>
 
 #include "ImageLoader.hpp"
-#include "ImageLoaderFactory.hpp"
+#include "LocalMediaFactory.hpp"
 
 namespace
 {
@@ -65,7 +65,7 @@ QStringList canonicalNames(const QStringList& mimeTypes)
 
 }  // namespace
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 // Checks that the app can open every image and video type it registers for in the .desktop file.
@@ -193,8 +193,8 @@ void TestDesktopFile::listsEveryVideoTypeTheAppPlays()
     QVERIFY2(canonicalNames(mimeTypesInDesktopFile()).contains(type.name()), qPrintable(type.name()));
 }
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media
 
-QTEST_GUILESS_MAIN(photobook::image_loader::TestDesktopFile)
+QTEST_GUILESS_MAIN(photobook::local_media::TestDesktopFile)
 
 #include "TestDesktopFile.moc"

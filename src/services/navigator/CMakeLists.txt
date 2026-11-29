@@ -13,7 +13,7 @@ target_include_directories(photobook_navigator PUBLIC
 
 target_link_libraries(photobook_navigator
     PUBLIC
-        photobook_folder_scanner
+        photobook_local_media
         photobook_library
         Qt6::Core
     PRIVATE

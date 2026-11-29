@@ -400,7 +400,7 @@ QDateTime matroskaRecordingTime(QFile& file)
 
 }  // namespace
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 QDateTime readVideoRecordingTime(const QString& filePath)
@@ -416,4 +416,4 @@ QDateTime readVideoRecordingTime(const QString& filePath)
     return recordingTime.isValid() && recordingTime.date().year() >= 1971 ? recordingTime : QDateTime();
 }
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media

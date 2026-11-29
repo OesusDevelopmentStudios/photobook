@@ -12,14 +12,14 @@
 #include <QTest>
 
 #include "FolderScanner.hpp"
-#include "FolderScannerFactory.hpp"
+#include "LocalMediaFactory.hpp"
 
 namespace
 {
 
-using photobook::image_loader::ImageInfo;
-using photobook::image_loader::ImageLoader;
-using photobook::image_loader::ImageLoadError;
+using photobook::local_media::ImageInfo;
+using photobook::local_media::ImageLoader;
+using photobook::local_media::ImageLoadError;
 
 // Capture dates by file name, set up by the test. Read-only during a listing, so thread-safe.
 class FakeImageLoader : public ImageLoader
@@ -45,7 +45,7 @@ QDateTime dayInYear(int year)
 
 }  // namespace
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
 // Images and videos are recognized by extension, so the test files can be empty.
@@ -353,8 +353,8 @@ QStringList TestFolderScanner::listedFileNames(const Sorting& sorting) const
     return fileNames;
 }
 
-}  // namespace photobook::folder_scanner
+}  // namespace photobook::local_media
 
-QTEST_GUILESS_MAIN(photobook::folder_scanner::TestFolderScanner)
+QTEST_GUILESS_MAIN(photobook::local_media::TestFolderScanner)
 
 #include "TestFolderScanner.moc"

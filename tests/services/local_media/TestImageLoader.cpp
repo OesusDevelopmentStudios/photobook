@@ -20,7 +20,7 @@
 #include <exiv2/exiv2.hpp>
 
 #include "ImageLoader.hpp"
-#include "ImageLoaderFactory.hpp"
+#include "LocalMediaFactory.hpp"
 
 namespace
 {
@@ -160,7 +160,7 @@ qint64 nanosecondsSince2001(const QDateTime& time)
 
 }  // namespace
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 // All test images are generated here, in a temporary folder, so the tests need no image files in git.
@@ -629,8 +629,8 @@ QString TestImageLoader::writeFile(const QString& fileName, const QByteArray& co
     return filePath;
 }
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media
 
-QTEST_GUILESS_MAIN(photobook::image_loader::TestImageLoader)
+QTEST_GUILESS_MAIN(photobook::local_media::TestImageLoader)
 
 #include "TestImageLoader.moc"

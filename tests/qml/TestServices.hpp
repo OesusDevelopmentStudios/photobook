@@ -18,10 +18,10 @@
 
 #include "Albums.hpp"
 #include "Connection.hpp"
-#include "FolderScannerFactory.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ImageLoader.hpp"
 #include "LibraryView.hpp"
+#include "LocalMediaFactory.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
@@ -71,13 +71,13 @@ class TestServices : public QObject
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
 
     // Answers every file with the same landscape photo, and an .mp4 file as a local video, without touching the disk.
-    class FakeImageLoader : public image_loader::ImageLoader
+    class FakeImageLoader : public local_media::ImageLoader
     {
     public:
-        std::expected<image_loader::ImageInfo, image_loader::ImageLoadError>
+        std::expected<local_media::ImageInfo, local_media::ImageLoadError>
         loadInfo(const QString& filePath) const override
         {
-            image_loader::ImageInfo imageInfo;
+            local_media::ImageInfo imageInfo;
             imageInfo.filePath = filePath;
             if (filePath.endsWith(QLatin1String(".mp4")))
             {
@@ -116,7 +116,7 @@ public:
               m_settings.get(),
               std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
         , m_navigator(std::make_unique<navigator::Navigator>(
-              folder_scanner::createFolderScanner(std::make_unique<FakeImageLoader>())))
+              local_media::createFolderScanner(std::make_unique<FakeImageLoader>())))
         , m_slideshow(std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get()))
     {
         m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));

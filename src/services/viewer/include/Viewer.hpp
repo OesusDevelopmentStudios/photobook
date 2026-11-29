@@ -65,7 +65,7 @@ public:
         bool video = false;
     };
 
-    explicit Viewer(std::unique_ptr<image_loader::ImageLoader> imageLoader, QObject* parent = nullptr);
+    explicit Viewer(std::unique_ptr<local_media::ImageLoader> imageLoader, QObject* parent = nullptr);
     ~Viewer() override;
 
     // An image or a video file
@@ -111,7 +111,7 @@ private:
         ImageDetails details;
     };
 
-    std::unique_ptr<image_loader::ImageLoader> m_imageLoader;
+    std::unique_ptr<local_media::ImageLoader> m_imageLoader;
     std::optional<ShownImage> m_currentImage;
     QString m_fileName;
     QString m_errorMessage;

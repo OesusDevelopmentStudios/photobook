@@ -9,7 +9,7 @@
 #include <QStringList>
 #include <QtTypes>
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
 enum class SortOrder
@@ -44,4 +44,4 @@ public:
 // the file system: thread-safe.
 QStringList findImages(const QString& folderPath, bool includeSubfolders);
 
-}  // namespace photobook::folder_scanner
+}  // namespace photobook::local_media

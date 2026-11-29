@@ -33,10 +33,10 @@ void shuffle(QStringList& filePaths, quint32 seed)
 
 }  // namespace
 
-namespace photobook::folder_scanner
+namespace photobook::local_media
 {
 
-QtFolderScanner::QtFolderScanner(std::unique_ptr<const image_loader::ImageLoader> imageLoader)
+QtFolderScanner::QtFolderScanner(std::unique_ptr<const ImageLoader> imageLoader)
     : m_imageLoader(std::move(imageLoader))
 {}
 
@@ -95,4 +95,4 @@ void QtFolderScanner::sortByDate(QStringList& imagePaths) const
     imagePaths = std::move(sortedPaths);
 }
 
-}  // namespace photobook::folder_scanner
+}  // namespace photobook::local_media

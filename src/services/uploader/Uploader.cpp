@@ -27,7 +27,7 @@ using photobook::server_client::ApiError;
 // By its name, else its content: a file chosen in the dialog may have any name.
 bool isVideoFile(const QString& filePath)
 {
-    return photobook::image_loader::isVideoType(QMimeDatabase().mimeTypeForFile(filePath));
+    return photobook::local_media::isVideoType(QMimeDatabase().mimeTypeForFile(filePath));
 }
 
 }  // namespace
@@ -63,7 +63,7 @@ void Uploader::addFolder(const QUrl& folderUrl, bool includeSubfolders)
         Q_EMIT findingFilesChanged();
     }
 
-    QtConcurrent::run(folder_scanner::findImages, folderUrl.toLocalFile(), includeSubfolders)
+    QtConcurrent::run(local_media::findImages, folderUrl.toLocalFile(), includeSubfolders)
         .then(this, [this](const QStringList& imagePaths) {
             appendFiles(imagePaths);
             if (--m_foldersBeingListed == 0)

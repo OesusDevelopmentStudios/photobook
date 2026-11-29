@@ -15,8 +15,8 @@
 namespace
 {
 
-using photobook::folder_scanner::Sorting;
-using photobook::folder_scanner::SortOrder;
+using photobook::local_media::Sorting;
+using photobook::local_media::SortOrder;
 using photobook::slideshow::Slideshow;
 
 Sorting sortingFor(Slideshow::Order order)

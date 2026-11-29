@@ -35,10 +35,10 @@ const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
 constexpr int resultCount = 7;
 
 // Never asked: library images are not in a folder.
-class NoFolders : public folder_scanner::FolderScanner
+class NoFolders : public local_media::FolderScanner
 {
 public:
-    QStringList listImages(const QString& /*folderPath*/, const folder_scanner::Sorting& /*sorting*/) const override
+    QStringList listImages(const QString& /*folderPath*/, const local_media::Sorting& /*sorting*/) const override
     {
         return {};
     }

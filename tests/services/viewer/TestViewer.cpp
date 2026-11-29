@@ -15,9 +15,9 @@
 namespace
 {
 
-using photobook::image_loader::ImageInfo;
-using photobook::image_loader::ImageLoader;
-using photobook::image_loader::ImageLoadError;
+using photobook::local_media::ImageInfo;
+using photobook::local_media::ImageLoader;
+using photobook::local_media::ImageLoadError;
 
 class FakeImageLoader : public ImageLoader
 {
@@ -188,7 +188,7 @@ void TestViewer::showsErrorWhenImageCannotBeOpened()
     QVERIFY(!m_viewer->hasImage());
     QCOMPARE(m_viewer->fileName(), QStringLiteral("notes.txt"));
     QVERIFY(m_viewer->imageSource().isEmpty());
-    QCOMPARE(m_viewer->errorMessage(), image_loader::describeError(ImageLoadError::UnsupportedFormat));
+    QCOMPARE(m_viewer->errorMessage(), local_media::describeError(ImageLoadError::UnsupportedFormat));
 }
 
 void TestViewer::clearsErrorWhenNextImageOpens()

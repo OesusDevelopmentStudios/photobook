@@ -14,7 +14,7 @@
 #include <QSize>
 #include <QString>
 
-namespace photobook::image_loader
+namespace photobook::local_media
 {
 
 struct ImageInfo
@@ -59,4 +59,4 @@ QString describeError(ImageLoadError error);
 // video/matroska).
 bool isVideoType(const QMimeType& mimeType);
 
-}  // namespace photobook::image_loader
+}  // namespace photobook::local_media
