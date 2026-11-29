@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-project(photobook VERSION 0.1.0 LANGUAGES CXX)
+project(photobook VERSION 0.2.0 LANGUAGES CXX)
 
 # C++23, no compiler-specific extensions. C++23 is well supported by the GCC in the KDE Flatpak SDK;
 # Set before KDECompilerSettings is included, so that ECM does not pick its own default.
