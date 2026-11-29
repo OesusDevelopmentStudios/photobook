@@ -51,7 +51,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::connection::Connection* connection READ connection CONSTANT)
     Q_PROPERTY(photobook::library::Library* library READ library CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
-    Q_PROPERTY(photobook::library_view::LibraryView* libraryView READ libraryView CONSTANT)
+    Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
@@ -73,7 +73,7 @@ public:
     connection::Connection* connection() const;
     library::Library* library() const;
     library::Albums* albums() const;
-    library_view::LibraryView* libraryView() const;
+    library::LibraryView* libraryView() const;
     tag_editor::TagEditor* tagEditor() const;
     tag_editor::TagPaneLayout* tagPaneLayout() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
@@ -126,7 +126,7 @@ private:
     std::unique_ptr<library::Library> m_albumImages;  // of the album opened last
     library::Library* m_browsedLibrary = nullptr;     // whose image the viewer shows: m_library or m_albumImages
     bool m_openingAlbum = false;                      // until its first image is shown
-    std::unique_ptr<library_view::LibraryView> m_libraryView;
+    std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;

@@ -13,7 +13,7 @@
 namespace
 {
 
-using photobook::library_view::LibraryView;
+using photobook::library::LibraryView;
 
 // As stored in the settings: words, so the config file stays readable
 const QString libraryWord = QStringLiteral("library");
@@ -31,7 +31,7 @@ int limitedTileSize(int gridUnits)
 
 }  // namespace
 
-namespace photobook::library_view
+namespace photobook::library
 {
 
 LibraryView::LibraryView(settings::Settings* settings, QObject* parent)
@@ -182,4 +182,4 @@ int LibraryView::maximumTileSizeForQml() const
     return maximumTileSize;
 }
 
-}  // namespace photobook::library_view
+}  // namespace photobook::library

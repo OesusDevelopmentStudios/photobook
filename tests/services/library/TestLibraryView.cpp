@@ -12,7 +12,7 @@
 #include "LibraryView.hpp"
 #include "SettingsFactory.hpp"
 
-namespace photobook::library_view
+namespace photobook::library
 {
 
 // The settings are in a temporary config file, never the user's real one.
@@ -236,8 +236,8 @@ void TestLibraryView::usesTheLargeThumbnailAboveTheSmallOnesSize()
     QVERIFY(m_libraryView->needsLargeThumbnail(256.5));
 }
 
-}  // namespace photobook::library_view
+}  // namespace photobook::library
 
-QTEST_GUILESS_MAIN(photobook::library_view::TestLibraryView)
+QTEST_GUILESS_MAIN(photobook::library::TestLibraryView)
 
 #include "TestLibraryView.moc"

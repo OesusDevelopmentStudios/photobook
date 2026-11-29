@@ -87,7 +87,7 @@ AppManager::AppManager(QObject* parent)
     , m_library(std::make_unique<library::Library>(m_connection.get()))
     , m_albums(std::make_unique<library::Albums>(m_connection.get(), m_settings.get()))
     , m_albumImages(std::make_unique<library::Library>(m_connection.get(), library::Library::Content::Album))
-    , m_libraryView(std::make_unique<library_view::LibraryView>(m_settings.get()))
+    , m_libraryView(std::make_unique<library::LibraryView>(m_settings.get()))
     , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get()))
     , m_tagPaneLayout(std::make_unique<tag_editor::TagPaneLayout>(m_settings.get()))
     , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get()))
@@ -222,7 +222,7 @@ library::Albums* AppManager::albums() const
     return m_albums.get();
 }
 
-library_view::LibraryView* AppManager::libraryView() const
+library::LibraryView* AppManager::libraryView() const
 {
     return m_libraryView.get();
 }

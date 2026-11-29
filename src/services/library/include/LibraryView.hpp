@@ -9,7 +9,7 @@
 
 #include "Settings.hpp"
 
-namespace photobook::library_view
+namespace photobook::library
 {
 
 // The library page's layout, kept between runs
@@ -86,4 +86,4 @@ private:
     qreal m_partialSteps = 0;  // from a touchpad, not yet a whole step
 };
 
-}  // namespace photobook::library_view
+}  // namespace photobook::library

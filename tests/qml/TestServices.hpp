@@ -65,7 +65,7 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
-    Q_PROPERTY(photobook::library_view::LibraryView* libraryView READ libraryView CONSTANT)
+    Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* paneTagEditor READ paneTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
@@ -195,7 +195,7 @@ public:
         return m_albums.get();
     }
 
-    library_view::LibraryView* libraryView() const
+    library::LibraryView* libraryView() const
     {
         return m_libraryView.get();
     }
@@ -369,7 +369,7 @@ private:
         m_hiddenFilterEditor = std::make_unique<tag_editor::HiddenFilterEditor>(m_accountConnection.get());
         m_searchSuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
         m_albums = std::make_unique<library::Albums>(m_accountConnection.get(), m_accountSettings.get());
-        m_libraryView = std::make_unique<library_view::LibraryView>(m_accountSettings.get());
+        m_libraryView = std::make_unique<library::LibraryView>(m_accountSettings.get());
         m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get());
         m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get());
         m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
@@ -395,7 +395,7 @@ private:
     std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::Albums> m_albums;
-    std::unique_ptr<library_view::LibraryView> m_libraryView;
+    std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_paneTagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
 };

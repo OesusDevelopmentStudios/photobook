@@ -93,7 +93,7 @@ struct ForeignLibrary
 struct ForeignLibraryView
 {
     Q_GADGET
-    QML_FOREIGN(photobook::library_view::LibraryView)
+    QML_FOREIGN(photobook::library::LibraryView)
     QML_NAMED_ELEMENT(LibraryView)
     QML_UNCREATABLE("Provided by AppManager")
 };

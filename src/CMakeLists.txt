@@ -37,7 +37,6 @@ add_subdirectory(services/settings)
 add_subdirectory(services/server_client)
 add_subdirectory(services/connection)
 add_subdirectory(services/library)
-add_subdirectory(services/library_view)
 add_subdirectory(services/tag_editor)
 add_subdirectory(services/uploader)
 add_subdirectory(services/image_actions)
@@ -122,7 +121,6 @@ target_link_libraries(photobook_ui PUBLIC
     photobook_slideshow
     photobook_connection
     photobook_library
-    photobook_library_view
     photobook_tag_editor
     photobook_uploader
     photobook_image_actions
