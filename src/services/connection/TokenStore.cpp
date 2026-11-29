@@ -5,9 +5,9 @@
 
 #include "TokenStore.hpp"
 
-namespace photobook::token_store
+namespace photobook::connection
 {
 
 TokenStore::~TokenStore() = default;
 
-}  // namespace photobook::token_store
+}  // namespace photobook::connection

@@ -5,7 +5,7 @@
 
 #include "hlp/KeychainErrors.hpp"
 
-namespace photobook::token_store
+namespace photobook::connection
 {
 
 TokenStoreError errorFrom(QKeychain::Error error, const QString& errorString)
@@ -30,4 +30,4 @@ TokenStoreError errorFrom(QKeychain::Error error, const QString& errorString)
     return storeError;
 }
 
-}  // namespace photobook::token_store
+}  // namespace photobook::connection

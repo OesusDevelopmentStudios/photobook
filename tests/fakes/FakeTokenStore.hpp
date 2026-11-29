@@ -22,14 +22,14 @@ struct Keyring
     bool available = true;
 };
 
-class FakeTokenStore : public token_store::TokenStore
+class FakeTokenStore : public connection::TokenStore
 {
 public:
     explicit FakeTokenStore(std::shared_ptr<Keyring> keyring)
         : m_keyring(std::move(keyring))
     {}
 
-    QFuture<token_store::StoreResult<QString>> readToken(const QString& serverKey) override
+    QFuture<connection::StoreResult<QString>> readToken(const QString& serverKey) override
     {
         if (!m_keyring->available)
         {
@@ -39,7 +39,7 @@ public:
         return ready<QString>(m_keyring->tokens.value(serverKey));
     }
 
-    QFuture<token_store::StoreResult<void>> writeToken(const QString& serverKey, const QString& token) override
+    QFuture<connection::StoreResult<void>> writeToken(const QString& serverKey, const QString& token) override
     {
         if (!m_keyring->available)
         {
@@ -50,21 +50,21 @@ public:
         return ready<void>({});
     }
 
-    QFuture<token_store::StoreResult<void>> deleteToken(const QString& serverKey) override
+    QFuture<connection::StoreResult<void>> deleteToken(const QString& serverKey) override
     {
         m_keyring->tokens.remove(serverKey);
         return ready<void>({});
     }
 
 private:
-    template <typename T> static QFuture<token_store::StoreResult<T>> ready(token_store::StoreResult<T> result)
+    template <typename T> static QFuture<connection::StoreResult<T>> ready(connection::StoreResult<T> result)
     {
         return QtFuture::makeReadyValueFuture(std::move(result));
     }
 
-    static token_store::TokenStoreError unavailable()
+    static connection::TokenStoreError unavailable()
     {
-        return {token_store::TokenStoreError::Kind::Unavailable, QStringLiteral("No keyring")};
+        return {connection::TokenStoreError::Kind::Unavailable, QStringLiteral("No keyring")};
     }
 
     std::shared_ptr<Keyring> m_keyring;

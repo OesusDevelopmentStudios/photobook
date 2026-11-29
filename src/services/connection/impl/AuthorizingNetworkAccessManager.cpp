@@ -7,7 +7,7 @@
 
 #include <QNetworkRequest>
 
-namespace photobook::network_access
+namespace photobook::connection
 {
 
 AuthorizingNetworkAccessManager::AuthorizingNetworkAccessManager(std::shared_ptr<const ServerCredentials> credentials,
@@ -37,4 +37,4 @@ QNetworkReply* AuthorizingNetworkAccessManager::createRequest(Operation operatio
     return QNetworkAccessManager::createRequest(operation, serverRequest, outgoingData);
 }
 
-}  // namespace photobook::network_access
+}  // namespace photobook::connection

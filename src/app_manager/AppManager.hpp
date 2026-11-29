@@ -137,7 +137,7 @@ private:
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
     std::optional<server_client::Image> m_libraryImageOnScreen;  // none while a local file is shown
-    std::shared_ptr<network_access::ServerCredentials> m_serverCredentials;
+    std::shared_ptr<connection::ServerCredentials> m_serverCredentials;
     std::unique_ptr<QQmlNetworkAccessManagerFactory> m_networkAccessFactory;
 };
 

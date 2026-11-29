@@ -15,8 +15,8 @@ namespace
 
 using namespace photobook::server_client;
 using photobook::connection::serverPage;
-using photobook::token_store::StoreResult;
-using photobook::token_store::TokenStoreError;
+using photobook::connection::StoreResult;
+using photobook::connection::TokenStoreError;
 
 const QString expectedServerName = QStringLiteral("photobook-db");
 constexpr int supportedApiVersion = 1;
@@ -77,7 +77,7 @@ namespace photobook::connection
 {
 
 Connection::Connection(ServerClientFactory serverClientFactory,
-                       std::unique_ptr<token_store::TokenStore> tokenStore,
+                       std::unique_ptr<TokenStore> tokenStore,
                        settings::Settings* settings,
                        QString appSpecificMachineId,
                        QObject* parent)

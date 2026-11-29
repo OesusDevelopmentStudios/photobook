@@ -7,7 +7,7 @@
 
 #include "TokenStore.hpp"
 
-namespace photobook::token_store
+namespace photobook::connection
 {
 
 class KeychainTokenStore : public TokenStore
@@ -23,4 +23,4 @@ private:
     QString m_serviceName;
 };
 
-}  // namespace photobook::token_store
+}  // namespace photobook::connection

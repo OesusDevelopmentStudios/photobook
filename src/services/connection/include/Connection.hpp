@@ -56,7 +56,7 @@ public:
     // appSpecificMachineId: this computer's (utils/MachineId.hpp), to learn whether the server runs here too;
     // empty: never asked.
     Connection(ServerClientFactory serverClientFactory,
-               std::unique_ptr<token_store::TokenStore> tokenStore,
+               std::unique_ptr<TokenStore> tokenStore,
                settings::Settings* settings,
                QString appSpecificMachineId = {},
                QObject* parent = nullptr);
@@ -110,11 +110,11 @@ private:
     void revokeOnServer(const QString& token);
     void setState(State state);
     void setErrorMessage(const QString& message);
-    void setKeyringWarning(const token_store::TokenStoreError& error);
+    void setKeyringWarning(const TokenStoreError& error);
     QString keyringKey() const;
 
     ServerClientFactory m_serverClientFactory;
-    std::unique_ptr<token_store::TokenStore> m_tokenStore;
+    std::unique_ptr<TokenStore> m_tokenStore;
     settings::Settings* m_settings;
 
     State m_state = State::NoServer;

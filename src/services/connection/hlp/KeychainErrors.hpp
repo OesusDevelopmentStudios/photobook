@@ -9,11 +9,11 @@
 
 #include "TokenStore.hpp"
 
-namespace photobook::token_store
+namespace photobook::connection
 {
 
 // What a failed keyring job means for the app. Not for NoError, nor for EntryNotFound, which callers
 // treat as "nothing kept".
 TokenStoreError errorFrom(QKeychain::Error error, const QString& errorString);
 
-}  // namespace photobook::token_store
+}  // namespace photobook::connection

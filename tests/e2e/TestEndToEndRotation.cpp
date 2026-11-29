@@ -72,7 +72,7 @@ private:
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
     QString m_imageActionsError;
     std::unique_ptr<QTemporaryDir> m_cacheFolder;
-    std::shared_ptr<network_access::ServerCredentials> m_credentials;
+    std::shared_ptr<connection::ServerCredentials> m_credentials;
     std::unique_ptr<QNetworkAccessManager> m_networkAccess;
 };
 
@@ -100,9 +100,9 @@ void TestEndToEndRotation::init()
     });
 
     m_cacheFolder = std::make_unique<QTemporaryDir>();
-    m_credentials = std::make_shared<network_access::ServerCredentials>();
+    m_credentials = std::make_shared<connection::ServerCredentials>();
     m_credentials->setLogin(m_server->url, m_session->connection().token());
-    m_networkAccess.reset(network_access::createNetworkAccessManager(m_credentials, m_cacheFolder->path(), nullptr));
+    m_networkAccess.reset(connection::createNetworkAccessManager(m_credentials, m_cacheFolder->path(), nullptr));
 }
 
 void TestEndToEndRotation::savesAQuarterTurnIntoTheFile()

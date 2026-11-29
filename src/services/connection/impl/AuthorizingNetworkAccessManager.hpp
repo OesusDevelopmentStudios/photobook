@@ -11,7 +11,7 @@
 
 #include "NetworkAccess.hpp"
 
-namespace photobook::network_access
+namespace photobook::connection
 {
 
 // Adds the login token to the requests that go to the server, and only to those.
@@ -27,4 +27,4 @@ private:
     std::shared_ptr<const ServerCredentials> m_credentials;
 };
 
-}  // namespace photobook::network_access
+}  // namespace photobook::connection

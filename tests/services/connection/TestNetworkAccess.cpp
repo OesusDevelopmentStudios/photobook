@@ -14,7 +14,7 @@
 
 #include "NetworkAccess.hpp"
 
-namespace photobook::network_access
+namespace photobook::connection
 {
 
 namespace
@@ -200,7 +200,7 @@ QNetworkReply* TestNetworkAccess::get(QNetworkAccessManager& networkAccess, cons
     return reply;
 }
 
-}  // namespace photobook::network_access
+}  // namespace photobook::connection
 
-QTEST_GUILESS_MAIN(photobook::network_access::TestNetworkAccess)
+QTEST_GUILESS_MAIN(photobook::connection::TestNetworkAccess)
 #include "TestNetworkAccess.moc"

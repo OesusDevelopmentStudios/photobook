@@ -97,8 +97,8 @@ AppManager::AppManager(QObject* parent)
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
     , m_imageActions(image_actions::createImageActions(m_connection.get()))
     , m_videoPlayer(video_player::createVideoPlayer(m_connection.get(), m_settings.get()))
-    , m_serverCredentials(std::make_shared<network_access::ServerCredentials>())
-    , m_networkAccessFactory(network_access::createNetworkAccessFactory(
+    , m_serverCredentials(std::make_shared<connection::ServerCredentials>())
+    , m_networkAccessFactory(connection::createNetworkAccessFactory(
           m_serverCredentials,
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/server")))
 {

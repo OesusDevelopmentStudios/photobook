@@ -35,13 +35,11 @@ add_subdirectory(services/navigator)
 add_subdirectory(services/slideshow)
 add_subdirectory(services/settings)
 add_subdirectory(services/server_client)
-add_subdirectory(services/token_store)
 add_subdirectory(services/connection)
 add_subdirectory(services/library)
 add_subdirectory(services/library_view)
 add_subdirectory(services/tag_editor)
 add_subdirectory(services/uploader)
-add_subdirectory(services/network_access)
 add_subdirectory(services/image_actions)
 add_subdirectory(services/video_player)
 add_subdirectory(services/video_preview)
@@ -124,7 +122,6 @@ target_link_libraries(photobook_ui PUBLIC
     photobook_navigator
     photobook_slideshow
     photobook_connection
-    photobook_network_access
     photobook_library
     photobook_library_view
     photobook_tag_editor
