@@ -10,11 +10,11 @@
 
 #include <KLocalizedString>
 #include <QFileInfo>
-#include <QJsonArray>
 #include <QMimeDatabase>
 #include <QPointer>
 #include <QtConcurrentRun>
 
+#include "ErrorMessages.hpp"
 #include "FolderScanner.hpp"
 #include "ImageLoader.hpp"
 #include "utils/FileHash.hpp"
@@ -23,31 +23,6 @@ namespace
 {
 
 using photobook::server_client::ApiError;
-
-QString describeError(const ApiError& error)
-{
-    if (error.code == photobook::server_client::networkErrorCode)
-    {
-        return i18nc("@info %1 is the reason, e.g. Connection refused", "The server does not answer: %1", error.detail);
-    }
-
-    if (error.code == QLatin1String("tag_restricted"))
-    {
-        QStringList tags;
-        for (const QJsonValue& tag : error.problem.value(QStringLiteral("tags")).toArray())
-        {
-            tags.append(tag.toString());
-        }
-
-        return i18nc("@info %1 is a list of tags",
-                     "An admin has restricted these tags for your account: %1",
-                     tags.join(QStringLiteral(", ")));
-    }
-
-    return error.detail.isEmpty()
-               ? error.title
-               : i18nc("@info %1 is a title, %2 an explanation", "%1. %2", error.title, error.detail);
-}
 
 // By its name, else its content: a file chosen in the dialog may have any name.
 bool isVideoFile(const QString& filePath)
@@ -417,7 +392,7 @@ void Uploader::send(int row, const QString& sha256)
                                   error.problem.value(QStringLiteral("sha256")).toString() == sha256;
             if (!sameFile)
             {
-                fail(row, describeError(error));
+                fail(row, server_client::describeError(error));
                 return;
             }
 
@@ -444,7 +419,7 @@ void Uploader::addTagsToDuplicate(int row, int imageId)
                      answer.has_value() ? QString()
                                         : i18nc("@info %1 is the reason",
                                                 "Its tags could not be added: %1",
-                                                describeError(answer.error())));
+                                                server_client::describeError(answer.error())));
             fileIsOnTheServer(row);
         });
 }

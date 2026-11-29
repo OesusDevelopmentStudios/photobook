@@ -174,7 +174,7 @@ void TestAlbums::givesTheGridWhatItShows()
 
     QCOMPARE(m_albums->data(vacation, Albums::NameRole).toString(), QStringLiteral("vacation 2015"));
     QCOMPARE(m_albums->data(vacation, Albums::ImageCountRole).toInt(), 84);
-    QCOMPARE(m_albums->data(vacation, Albums::LastChangedAtRole).toDateTime(),
+    QCOMPARE(m_albums->albumAt(vacation.row())->lastChangedAt,
              QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
     // The cover's thumbnail, at its revision, so a turned cover is not shown from an old cache
     const QUrl cover = m_albums->data(vacation, Albums::CoverUrlRole).toUrl();

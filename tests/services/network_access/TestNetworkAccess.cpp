@@ -142,7 +142,7 @@ void TestNetworkAccess::sendsTheTokenWithTheRequest()
 void TestNetworkAccess::sendsNoTokenAfterLogout()
 {
     m_credentials->setLogin(m_server->url({}), QStringLiteral("pk_secret"));
-    m_credentials->clear();
+    m_credentials->setLogin(m_server->url({}), QString());  // as the app does at log-out
     QNetworkAccessManager* networkAccess = createNetworkAccessManager(m_credentials, m_cacheFolder->path(), this);
 
     get(*networkAccess, m_server->url(QStringLiteral("/api/v1/media/5/thumbnail")));

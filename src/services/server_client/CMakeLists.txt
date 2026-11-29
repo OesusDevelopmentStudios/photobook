@@ -4,6 +4,7 @@
 # The photobook-db REST API (see include/ServerClient.hpp).
 add_library(photobook_server_client STATIC
     include/ApiTypes.hpp
+    include/ErrorMessages.hpp
     include/HttpTransport.hpp
     include/ServerClient.hpp
     include/ServerClientFactory.hpp
@@ -17,6 +18,7 @@ add_library(photobook_server_client STATIC
     hlp/JsonReader.cpp
     hlp/ProblemDetails.hpp
     hlp/ProblemDetails.cpp
+    ErrorMessages.cpp
     HttpTransport.cpp
     ServerClient.cpp
     ServerClientFactory.cpp
@@ -35,4 +37,5 @@ target_link_libraries(photobook_server_client
         Qt6::Core
     PRIVATE
         Qt6::Network
+        KF6::I18n
 )

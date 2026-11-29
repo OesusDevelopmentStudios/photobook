@@ -12,8 +12,8 @@
 #include <KLocalizedString>
 #include <QVariantMap>
 
+#include "ErrorMessages.hpp"
 #include "hlp/Restrictions.hpp"
-#include "hlp/TagMessages.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
@@ -245,7 +245,8 @@ void BulkTagEditor::apply()
             setApplying(false);
             if (!answer.has_value())
             {
-                setErrorMessage(describeError(answer.error()));  // the changes stay, to fix and apply again
+                setErrorMessage(
+                    server_client::describeError(answer.error()));  // the changes stay, to fix and apply again
                 return;
             }
 
@@ -353,7 +354,7 @@ std::optional<QString> BulkTagEditor::restrictionProblem(const QStringList& addi
 
     offending.removeDuplicates();
     offending.sort();
-    return restrictedMessage(offending);
+    return server_client::restrictedTagsMessage(offending);
 }
 
 QStringList BulkTagEditor::withoutNamespace(const QStringList& tags, const QString& namespaceName) const

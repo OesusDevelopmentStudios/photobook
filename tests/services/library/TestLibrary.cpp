@@ -218,7 +218,7 @@ void TestLibrary::searchesAndStartsOver()
     QTRY_COMPARE(m_library->count(), 1);
     QCOMPARE(m_library->searchText(), QStringLiteral("category:photo"));
     QCOMPARE(parameter(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
-    QCOMPARE(m_library->data(m_library->index(0), Library::ImageIdRole).toInt(), 7);
+    QCOMPARE(m_library->imageAt(0)->id, 7);
 }
 
 void TestLibrary::keepsARandomOrderWhilePaging()
@@ -251,7 +251,7 @@ void TestLibrary::ignoresTheAnswerToAnOlderSearch()
     QTRY_COMPARE(m_library->count(), 1);
     QTest::qWait(50);  // give the older answer time to arrive, if it were not ignored
     QCOMPARE(m_library->count(), 1);
-    QCOMPARE(m_library->data(m_library->index(0), Library::ImageIdRole).toInt(), 7);
+    QCOMPARE(m_library->imageAt(0)->id, 7);
 }
 
 // The grid asks for more whenever it changes: when the list is emptied for the new search, when the change
@@ -320,7 +320,7 @@ void TestLibrary::givesTheGridWhatItShows()
 
     const QModelIndex first = m_library->index(0);
 
-    QCOMPARE(m_library->data(first, Library::ImageIdRole).toInt(), 1);
+    QCOMPARE(m_library->imageAt(first.row())->id, 1);
     QCOMPARE(m_library->data(first, Library::FileNameRole).toString(), QStringLiteral("photo_1.jpg"));
     QCOMPARE(m_library->data(first, Library::ThumbnailUrlRole).toUrl(),
              QUrl(serverUrl + QStringLiteral("/api/v1/media/1/thumbnail?size=256")));
@@ -341,7 +341,7 @@ void TestLibrary::marksVideosWithTheirLength()
 
     m_library->search(QStringLiteral("waves"));
 
-    QTRY_COMPARE(m_library->data(m_library->index(0), Library::ImageIdRole).toInt(), 9);
+    QTRY_COMPARE(m_library->imageAt(0)->id, 9);
     QVERIFY(m_library->data(m_library->index(0), Library::IsVideoRole).toBool());
     QCOMPARE(m_library->data(m_library->index(0), Library::DurationTextRole).toString(), QStringLiteral("3:42"));
     QVERIFY(!m_library->data(m_library->index(1), Library::IsVideoRole).toBool());

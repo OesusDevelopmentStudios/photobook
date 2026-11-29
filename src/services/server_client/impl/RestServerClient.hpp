@@ -23,7 +23,6 @@ class RestServerClient : public ServerClient
 public:
     RestServerClient(const QUrl& serverUrl, std::shared_ptr<HttpTransport> transport);
 
-    QUrl serverUrl() const override;
     void setToken(const QString& token) override;
 
     QFuture<Result<ServerInfo>> serverInfo() override;

@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-#include "hlp/ServerErrors.hpp"
+#include "ErrorMessages.hpp"
 
 namespace
 {
@@ -124,7 +124,7 @@ void Albums::reload()
             setLoading(false);
             if (!answer.has_value())
             {
-                setErrorMessage(describeError(answer.error()));
+                setErrorMessage(server_client::describeError(answer.error()));
                 return;  // the albums shown before stay
             }
 
@@ -243,8 +243,6 @@ QVariant Albums::data(const QModelIndex& index, int role) const
         return isLoggedIn()
                    ? m_connection->client()->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Large)
                    : QUrl();
-    case LastChangedAtRole:
-        return album.lastChangedAt;
     default:
         return {};
     }
@@ -257,7 +255,6 @@ QHash<int, QByteArray> Albums::roleNames() const
         {ImageCountRole, "imageCount"},
         {CoverUrlRole, "coverUrl"},
         {LargeCoverUrlRole, "largeCoverUrl"},
-        {LastChangedAtRole, "lastChangedAt"},
     };
 }
 

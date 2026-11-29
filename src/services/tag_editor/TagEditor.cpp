@@ -11,8 +11,8 @@
 #include <QJsonArray>
 #include <QVariantMap>
 
+#include "ErrorMessages.hpp"
 #include "hlp/Restrictions.hpp"
-#include "hlp/TagMessages.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
@@ -276,7 +276,8 @@ void TagEditor::save()
 
             if (!answer.has_value())
             {
-                setErrorMessage(describeError(answer.error()));  // the changes stay, to fix and save again
+                setErrorMessage(
+                    server_client::describeError(answer.error()));  // the changes stay, to fix and save again
                 return;
             }
 
@@ -366,7 +367,7 @@ std::optional<QString> TagEditor::restrictionProblem(const QStringList& addition
         return std::nullopt;
     }
 
-    return restrictedMessage(offending);
+    return server_client::restrictedTagsMessage(offending);
 }
 
 QStringList TagEditor::tagsAfter(const QStringList& additions, const QStringList& removals) const

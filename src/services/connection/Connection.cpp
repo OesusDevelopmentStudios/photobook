@@ -169,7 +169,7 @@ void Connection::checkKeptLogin()
         }
 
         const ApiError& error = currentUser.error();
-        setErrorMessage(describeServerError(error.code, error.title, error.detail));
+        setErrorMessage(describeServerError(error));
         setState(State::Offline);  // the token is kept for when the server answers again
     });
 }
@@ -203,7 +203,7 @@ void Connection::logIn(const QString& username, const QString& password)
     m_client->logIn(username, password, deviceName()).then(this, [this](const Result<Login>& login) {
         if (!login.has_value())
         {
-            setErrorMessage(describeServerError(login.error().code, login.error().title, login.error().detail));
+            setErrorMessage(describeServerError(login.error()));
             setState(State::ServerFound);
             return;
         }
@@ -329,7 +329,7 @@ void Connection::tryServerAddress(const QList<QUrl>& candidates, qsizetype index
             if (!info.has_value())
             {
                 const ApiError& error = info.error();
-                setErrorMessage(noAnswer ? describeServerError(error.code, error.title, error.detail)
+                setErrorMessage(noAnswer ? describeServerError(error)
                                          : i18nc("@info %1 is an address",
                                                  "%1 is not a photobook-db server.",
                                                  serverUrl.toDisplayString()));

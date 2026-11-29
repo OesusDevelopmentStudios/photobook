@@ -6,8 +6,6 @@ add_library(photobook_library STATIC
     include/Albums.hpp
     include/Library.hpp
     include/LibraryFactory.hpp
-    hlp/ServerErrors.hpp
-    hlp/ServerErrors.cpp
     Albums.cpp
     Library.cpp
     LibraryFactory.cpp

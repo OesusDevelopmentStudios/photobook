@@ -9,8 +9,8 @@
 
 #include <QVariantMap>
 
+#include "ErrorMessages.hpp"
 #include "hlp/Restrictions.hpp"
-#include "hlp/TagMessages.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
@@ -178,7 +178,7 @@ bool UploadTagEditor::applyIfAllowed(const QStringList& tags)
         restrictedTagsAmong(m_connection->restrictedTags(), m_namespaces->names(), tagNamesOf(tags), QDateTime());
     if (!restricted.isEmpty())
     {
-        setErrorMessage(restrictedMessage(restricted));
+        setErrorMessage(server_client::restrictedTagsMessage(restricted));
         return false;
     }
 

@@ -47,7 +47,6 @@ public:
         ImageCountRole,
         CoverUrlRole,       // the small thumbnail of the first image; loading it needs the login token
         LargeCoverUrlRole,  // for large tiles
-        LastChangedAtRole,
     };
 
     // Neither is owned; both must outlive the albums.

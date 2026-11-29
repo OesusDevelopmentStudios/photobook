@@ -30,7 +30,7 @@ public:
     void setOpen(bool open);
 
     QStringList foldedNamespaces() const;  // none at first
-    Q_INVOKABLE bool isFolded(const QString& namespaceName) const;
+    bool isFolded(const QString& namespaceName) const;
     Q_INVOKABLE void setFolded(const QString& namespaceName, bool folded);
 
 Q_SIGNALS:

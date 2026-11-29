@@ -9,6 +9,8 @@
 #include <QCoreApplication>
 #include <QSysInfo>
 
+#include "ErrorMessages.hpp"
+
 namespace
 {
 
@@ -65,24 +67,19 @@ QString deviceName()
     return QStringLiteral("%1 (%2)").arg(QSysInfo::machineHostName(), app);
 }
 
-QString describeServerError(const QString& code, const QString& title, const QString& detail)
+QString describeServerError(const server_client::ApiError& error)
 {
-    if (code == QLatin1String("not_authenticated"))
+    if (error.code == QLatin1String("not_authenticated"))
     {
         return i18nc("@info", "Wrong username or password.");
     }
 
-    if (code == QLatin1String("too_many_attempts"))
+    if (error.code == QLatin1String("too_many_attempts"))
     {
         return i18nc("@info", "Too many failed logins. Wait a few minutes, then try again.");
     }
 
-    if (code == QLatin1String("network_error"))
-    {
-        return i18nc("@info %1 is the reason, e.g. Connection refused", "The server does not answer: %1", detail);
-    }
-
-    return detail.isEmpty() ? title : i18nc("@info %1 is a title, %2 an explanation", "%1. %2", title, detail);
+    return server_client::describeError(error);
 }
 
 }  // namespace photobook::connection

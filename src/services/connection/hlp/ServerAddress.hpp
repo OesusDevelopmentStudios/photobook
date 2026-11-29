@@ -9,6 +9,8 @@
 #include <QString>
 #include <QUrl>
 
+#include "ApiTypes.hpp"
+
 namespace photobook::connection
 {
 
@@ -23,6 +25,7 @@ QUrl serverPage(const QUrl& serverUrl, const QString& path);
 // The device name the server lists for this login, e.g. "laptop (Photobook 0.1.0)".
 QString deviceName();
 
-QString describeServerError(const QString& code, const QString& title, const QString& detail);
+// A refused login in its own words; anything else as server_client::describeError() says it
+QString describeServerError(const server_client::ApiError& error);
 
 }  // namespace photobook::connection

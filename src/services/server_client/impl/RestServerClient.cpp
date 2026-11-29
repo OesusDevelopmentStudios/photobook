@@ -166,11 +166,6 @@ RestServerClient::RestServerClient(const QUrl& serverUrl, std::shared_ptr<HttpTr
     , m_transport(std::move(transport))
 {}
 
-QUrl RestServerClient::serverUrl() const
-{
-    return m_serverUrl;
-}
-
 void RestServerClient::setToken(const QString& token)
 {
     m_token = token;

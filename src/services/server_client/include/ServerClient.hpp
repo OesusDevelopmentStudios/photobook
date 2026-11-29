@@ -24,8 +24,6 @@ class ServerClient
 public:
     virtual ~ServerClient();
 
-    virtual QUrl serverUrl() const = 0;
-
     // Sent with every request; empty: not logged in.
     virtual void setToken(const QString& token) = 0;
 

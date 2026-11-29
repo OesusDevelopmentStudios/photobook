@@ -70,11 +70,6 @@ void ServerCredentials::setLogin(const QUrl& serverUrl, const QString& token)
     m_token = token;
 }
 
-void ServerCredentials::clear()
-{
-    setLogin({}, {});
-}
-
 QString ServerCredentials::tokenFor(const QUrl& url) const
 {
     const QMutexLocker locker(&m_mutex);

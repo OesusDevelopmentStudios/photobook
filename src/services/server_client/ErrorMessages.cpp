@@ -3,23 +3,28 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include "hlp/TagMessages.hpp"
+#include "ErrorMessages.hpp"
 
 #include <KLocalizedString>
 #include <QJsonArray>
 
-namespace photobook::tag_editor
+namespace photobook::server_client
 {
 
-QString restrictedMessage(const QStringList& tags)
+QString restrictedTagsMessage(const QStringList& tags)
 {
     return i18nc("@info %1 is a list of tags",
                  "An admin has restricted these tags for your account: %1",
                  tags.join(QStringLiteral(", ")));
 }
 
-QString describeError(const server_client::ApiError& error)
+QString describeError(const ApiError& error)
 {
+    if (error.code == networkErrorCode)
+    {
+        return i18nc("@info %1 is the reason, e.g. Connection refused", "The server does not answer: %1", error.detail);
+    }
+
     if (error.code == QLatin1String("tag_restricted"))
     {
         QStringList tags;
@@ -28,12 +33,7 @@ QString describeError(const server_client::ApiError& error)
             tags.append(tag.toString());
         }
 
-        return restrictedMessage(tags);
-    }
-
-    if (error.code == server_client::networkErrorCode)
-    {
-        return i18nc("@info %1 is the reason, e.g. Connection refused", "The server does not answer: %1", error.detail);
+        return restrictedTagsMessage(tags);
     }
 
     return error.detail.isEmpty()
@@ -41,4 +41,4 @@ QString describeError(const server_client::ApiError& error)
                : i18nc("@info %1 is a title, %2 an explanation", "%1. %2", error.title, error.detail);
 }
 
-}  // namespace photobook::tag_editor
+}  // namespace photobook::server_client

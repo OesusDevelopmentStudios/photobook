@@ -22,7 +22,6 @@ class ServerCredentials
 {
 public:
     void setLogin(const QUrl& serverUrl, const QString& token);
-    void clear();
 
     // Empty for any address but the server's own
     QString tokenFor(const QUrl& url) const;

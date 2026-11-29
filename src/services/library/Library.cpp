@@ -11,7 +11,7 @@
 #include <KLocalizedString>
 #include <QRandomGenerator>
 
-#include "hlp/ServerErrors.hpp"
+#include "ErrorMessages.hpp"
 #include "utils/Duration.hpp"
 
 namespace
@@ -289,8 +289,6 @@ QVariant Library::data(const QModelIndex& index, int role) const
     const server_client::Image& image = m_images.at(index.row());
     switch (role)
     {
-    case ImageIdRole:
-        return image.id;
     case FileNameRole:
     case Qt::DisplayRole:
         return image.originalFilename;
@@ -318,7 +316,6 @@ QVariant Library::data(const QModelIndex& index, int role) const
 QHash<int, QByteArray> Library::roleNames() const
 {
     return {
-        {ImageIdRole, "imageId"},
         {FileNameRole, "fileName"},
         {ThumbnailUrlRole, "thumbnailUrl"},
         {LargeThumbnailUrlRole, "largeThumbnailUrl"},
@@ -364,7 +361,7 @@ void Library::loadPage(const QString& cursor)
 
             if (!page.has_value())
             {
-                setErrorMessage(describeError(page.error()));
+                setErrorMessage(server_client::describeError(page.error()));
                 setLoading(false);
                 return;
             }

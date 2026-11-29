@@ -148,14 +148,14 @@ Item {
 
             mouseClick(partOf(pane, "heading_general"));
 
-            verify(layout.isFolded("general"));
+            verify(layout.foldedNamespaces.includes("general"));
             compare(partOf(pane, "heading_general").text, "General (2)");
             tryVerify(() => partOf(pane, "tag_general:summer") === null);
             verify(partOf(pane, "tag_meta:jpeg") !== null, "the other sections stay open");
 
             mouseClick(partOf(pane, "heading_general"));
 
-            verify(!layout.isFolded("general"));
+            verify(!layout.foldedNamespaces.includes("general"));
             tryVerify(() => partOf(pane, "tag_general:summer") !== null);
         }
 

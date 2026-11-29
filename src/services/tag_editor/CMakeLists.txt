@@ -21,8 +21,6 @@ add_library(photobook_tag_editor STATIC
     hlp/SearchOperand.cpp
     hlp/Restrictions.hpp
     hlp/Restrictions.cpp
-    hlp/TagMessages.hpp
-    hlp/TagMessages.cpp
     impl/Namespaces.hpp
     impl/Namespaces.cpp
     impl/NamespaceRows.hpp

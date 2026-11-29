@@ -43,8 +43,7 @@ public:
 
     enum Role
     {
-        ImageIdRole = Qt::UserRole + 1,
-        FileNameRole,
+        FileNameRole = Qt::UserRole + 1,
         ThumbnailUrlRole,       // the small thumbnail; loading it needs the login token
         LargeThumbnailUrlRole,  // for large tiles, where the small one would look blurry
         TakenAtRole,

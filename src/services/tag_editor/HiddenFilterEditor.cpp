@@ -8,8 +8,8 @@
 #include <KLocalizedString>
 #include <QVariantMap>
 
+#include "ErrorMessages.hpp"
 #include "hlp/SearchTerm.hpp"
-#include "hlp/TagMessages.hpp"
 #include "impl/Namespaces.hpp"
 
 namespace
@@ -71,7 +71,7 @@ void HiddenFilterEditor::load()
                                    setLoading(false);
                                    if (!answer.has_value())
                                    {
-                                       setErrorMessage(describeError(answer.error()));
+                                       setErrorMessage(server_client::describeError(answer.error()));
                                        return;
                                    }
 
@@ -107,7 +107,8 @@ void HiddenFilterEditor::save()
             setSaving(false);
             if (!answer.has_value())
             {
-                setErrorMessage(describeError(answer.error()));  // the changes stay, to fix and save again
+                setErrorMessage(
+                    server_client::describeError(answer.error()));  // the changes stay, to fix and save again
                 return;
             }
 
