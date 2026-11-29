@@ -30,7 +30,7 @@ Kirigami.Page {
     signal serverPageRequested()
     signal libraryRequested()
     signal tagSearchRequested(string text)  // a tag clicked in the tag pane
-    signal uploadImageRequested()
+    signal uploadMediaRequested()
     signal uploadFolderRequested()  // without subfolders
     signal copyImageRequested()
     signal openFolderRequested()
@@ -241,7 +241,7 @@ Kirigami.Page {
                 icon.name: page.showsVideo ? "video-x-generic" : "image-x-generic"
                 text: page.showsVideo ? KI18n.i18nc("@action:inmenu Import to the server", "This Video")
                                       : KI18n.i18nc("@action:inmenu Import to the server", "This Image")
-                onTriggered: page.uploadImageRequested()
+                onTriggered: page.uploadMediaRequested()
             }
             Kirigami.Action {
                 icon.name: "folder-pictures"
@@ -340,13 +340,13 @@ Kirigami.Page {
 
     // Runs zoomAction while keeping the image point under viewportPoint where it is on screen.
     function zoomAround(viewportPoint: point, zoomAction: var) {
-        const relativeX = (flickable.contentX + viewportPoint.x - imageFrame.x) / imageFrame.width;
-        const relativeY = (flickable.contentY + viewportPoint.y - imageFrame.y) / imageFrame.height;
+        const relativeX = (flickable.contentX + viewportPoint.x - mediaFrame.x) / mediaFrame.width;
+        const relativeY = (flickable.contentY + viewportPoint.y - mediaFrame.y) / mediaFrame.height;
 
-        zoomAction();  // updates the bindings below, including imageFrame's position and size
+        zoomAction();  // updates the bindings below, including mediaFrame's position and size
 
-        const wantedX = imageFrame.x + relativeX * imageFrame.width - viewportPoint.x;
-        const wantedY = imageFrame.y + relativeY * imageFrame.height - viewportPoint.y;
+        const wantedX = mediaFrame.x + relativeX * mediaFrame.width - viewportPoint.x;
+        const wantedY = mediaFrame.y + relativeY * mediaFrame.height - viewportPoint.y;
         const maximumX = flickable.contentWidth - flickable.width;
         const maximumY = flickable.contentHeight - flickable.height;
         flickable.contentX = Math.max(0, Math.min(wantedX, maximumX));
@@ -533,7 +533,7 @@ Kirigami.Page {
 
         // The rotated, scaled image as it appears on screen.
         Item {
-            id: imageFrame
+            id: mediaFrame
 
             x: (flickable.contentWidth - width) / 2
             y: (flickable.contentHeight - height) / 2
@@ -541,7 +541,7 @@ Kirigami.Page {
             height: page.viewTransform.displayedSize.height
 
             Loader {
-                id: imageLoader
+                id: mediaLoader
 
                 anchors.centerIn: parent
                 width: page.viewTransform.imageSize.width * page.viewTransform.scale
@@ -557,7 +557,7 @@ Kirigami.Page {
             VideoOutput {
                 id: videoOutput
 
-                anchors.fill: imageLoader
+                anchors.fill: mediaLoader
                 visible: page.showsVideo
                 fillMode: VideoOutput.PreserveAspectFit
             }
@@ -587,7 +587,7 @@ Kirigami.Page {
 
         TapHandler {
             acceptedButtons: Qt.RightButton
-            onTapped: imageMenu.popup()
+            onTapped: mediaMenu.popup()
         }
 
         // Double-click switches between fit and 100 %.
@@ -601,7 +601,7 @@ Kirigami.Page {
 
     // The right-click menu: the page's own actions, so it shows and enables them as the toolbar does.
     Components.ConvergentContextMenu {
-        id: imageMenu
+        id: mediaMenu
 
         actions: [
             copyImageAction,
@@ -633,8 +633,8 @@ Kirigami.Page {
         target: page.viewer
 
         function onImageFileChanged() {
-            imageLoader.active = false;
-            imageLoader.active = true;
+            mediaLoader.active = false;
+            mediaLoader.active = true;
         }
     }
 
@@ -671,7 +671,7 @@ Kirigami.Page {
     // Images from the server can take a moment to arrive.
     Controls.BusyIndicator {
         anchors.centerIn: parent
-        running: (imageLoader.item as Image)?.status === Image.Loading
+        running: (mediaLoader.item as Image)?.status === Image.Loading
                  || (page.showsVideo && (page.videoPlayer.waitingForSource
                                          || mediaPlayer.mediaStatus === MediaPlayer.LoadingMedia
                                          || mediaPlayer.mediaStatus === MediaPlayer.StalledMedia))
@@ -701,7 +701,7 @@ Kirigami.Page {
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: page.viewer.errorMessage.length > 0 || (imageLoader.item as Image)?.status === Image.Error
+        visible: page.viewer.errorMessage.length > 0 || (mediaLoader.item as Image)?.status === Image.Error
 
         icon.name: "data-error"
         text: KI18n.i18nc("@info:placeholder %1 is a file name", "Cannot open %1", page.viewer.fileName)
@@ -709,7 +709,7 @@ Kirigami.Page {
     }
 
     // Beside the tag pane, not over it; while the pane is open the details stay shown, over the image's bottom.
-    ImageDetailsZone {
+    MediaDetailsZone {
         anchors.left: tagPane.visible ? tagPaneSeparator.right : parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom

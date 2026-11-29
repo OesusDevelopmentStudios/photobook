@@ -37,7 +37,7 @@ Item {
         }
 
         // For one image: "–", then the values
-        function test_showsTheImagesValue() {
+        function test_showsTheItemsValue() {
             compare(box({value: "artwork"}).currentText, "artwork");
             compare(box({value: ""}).currentText, "–");
         }
@@ -59,7 +59,7 @@ Item {
         }
 
         // For many images: "Keep as is" first, chosen until something else is
-        function test_keepsAsIsForManyImages() {
+        function test_keepsAsIsForManyItems() {
             const valueBox = box({keepable: true, value: "", changed: false});
             compare(valueBox.currentIndex, 0);
 
@@ -70,7 +70,7 @@ Item {
         }
 
         // Kept as is, but all images share a value: that value is shown
-        function test_showsTheValueManyImagesShare() {
+        function test_showsTheValueManyItemsShare() {
             const valueBox = box({keepable: true, value: "artwork", changed: false});
 
             compare(valueBox.currentText, "artwork");

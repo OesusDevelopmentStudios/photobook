@@ -67,8 +67,8 @@ set(qmlFiles
     qml/AlbumsView.qml
     qml/AlbumsSidebar.qml
     qml/AlbumTile.qml
-    qml/ImageDetailsFooter.qml
-    qml/ImageDetailsZone.qml
+    qml/MediaDetailsFooter.qml
+    qml/MediaDetailsZone.qml
     qml/TagChip.qml
     qml/TagNameField.qml
     qml/TagValueBox.qml

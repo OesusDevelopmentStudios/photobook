@@ -15,7 +15,7 @@ Item {
     property bool pinned: false  // shown without the pointer near, e.g. while the tag pane is open
     property real availableHeight: 0  // up to the toolbar, while the tags are edited
     property Component controls: null  // e.g. a video's controls, in a bar above the details that comes with them
-    readonly property ImageDetailsFooter footer: detailsFooter
+    readonly property MediaDetailsFooter footer: detailsFooter
     readonly property Item controlsBar: controlsLoader.item as Item
 
     height: detailsFooter.implicitHeight + controlsLoader.height + Kirigami.Units.gridUnit * 2
@@ -38,7 +38,7 @@ Item {
         }
     }
 
-    ImageDetailsFooter {
+    MediaDetailsFooter {
         id: detailsFooter
 
         anchors.left: parent.left

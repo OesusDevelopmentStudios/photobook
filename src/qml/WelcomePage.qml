@@ -12,7 +12,7 @@ Kirigami.Page {
 
     required property Connection connection
 
-    signal openImageRequested()
+    signal openFileRequested()
     signal openFolderRequested()
     signal serverPageRequested()
     signal localServerRequested()
@@ -61,7 +61,7 @@ Kirigami.Page {
             Layout.preferredWidth: Kirigami.Units.gridUnit * 14
             icon.name: "document-open"
             text: KI18n.i18nc("@action:button", "Open File…")
-            onClicked: page.openImageRequested()
+            onClicked: page.openFileRequested()
         }
 
         Controls.Button {

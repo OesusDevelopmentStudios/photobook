@@ -252,7 +252,7 @@ Kirigami.ApplicationWindow {
     ]
 
     FileDialog {
-        id: openImageDialog
+        id: openFileDialog
 
         title: KI18n.i18nc("@title:window", "Open File")
         nameFilters: root.mediaNameFilters
@@ -294,7 +294,7 @@ Kirigami.ApplicationWindow {
             videoPlayer: root.appManager.videoPlayer
             onServerPageRequested: root.showServerPage()
             onLibraryRequested: root.showLibrary()
-            onUploadImageRequested: {
+            onUploadMediaRequested: {
                 root.appManager.uploadCurrentMedia();
                 root.showUploadPage();
             }
@@ -315,7 +315,7 @@ Kirigami.ApplicationWindow {
 
         WelcomePage {
             connection: root.appManager.connection
-            onOpenImageRequested: openImageDialog.open()
+            onOpenFileRequested: openFileDialog.open()
             onOpenFolderRequested: openFolderDialog.open()
             onServerPageRequested: root.showServerPage()
             onLocalServerRequested: root.pageStack.push(localServerPage)
@@ -348,17 +348,17 @@ Kirigami.ApplicationWindow {
             navigator: root.appManager.navigator
             connection: root.appManager.connection
             imageActions: root.appManager.imageActions
-            onOpenImageRequested: root.leaveLibrary(() => openImageDialog.open())
+            onOpenFileRequested: root.leaveLibrary(() => openFileDialog.open())
             onOpenFolderRequested: root.leaveLibrary(() => openFolderDialog.open())
             onServerPageRequested: root.leaveLibrary(root.showServerPage)
             onUploadRequested: root.leaveLibrary(root.showUploadPage)
-            onImageOpenRequested: row => {
+            onMediaOpenRequested: row => {
                 root.appManager.openLibraryMedia(row);
                 root.showViewer();
             }
             onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first image is there
             onImageCopyRequested: row => root.appManager.copyLibraryImage(row)
-            onImageFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
+            onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
             onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
                                                                () => root.appManager.library.stopSelecting())
             Component.onCompleted: root.addUploadStatus(this)

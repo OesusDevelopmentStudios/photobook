@@ -15,13 +15,13 @@ Item {
     TestCase {
         id: testCase
 
-        name: "ImageDetailsZone"
+        name: "MediaDetailsZone"
         when: windowShown
 
         Component {
             id: zoneComponent
 
-            ImageDetailsZone {
+            MediaDetailsZone {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -35,7 +35,7 @@ Item {
         Component {
             id: libraryZoneComponent
 
-            ImageDetailsZone {
+            MediaDetailsZone {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -50,7 +50,7 @@ Item {
         Component {
             id: controlsZoneComponent
 
-            ImageDetailsZone {
+            MediaDetailsZone {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -73,7 +73,7 @@ Item {
             TestServices.viewer.openFile("/photos/beach.jpg");
         }
 
-        function shownZone(component = zoneComponent): ImageDetailsZone {
+        function shownZone(component = zoneComponent): MediaDetailsZone {
             const zone = createTemporaryObject(component, root);
             mouseMove(root, root.width / 2, 10);  // over the image
             verify(!zone.footer.shown);
@@ -156,7 +156,7 @@ Item {
         }
 
         // A local file has no tags.
-        function test_hasNoTagPaneButtonWithoutALibraryImage() {
+        function test_hasNoTagPaneButtonWithoutALibraryItem() {
             const zone = shownZone();
 
             verify(!findChild(zone, "tagPaneToggle").visible);

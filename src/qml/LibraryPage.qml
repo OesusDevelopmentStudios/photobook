@@ -23,13 +23,13 @@ Kirigami.Page {
     required property Connection connection
     required property ImageActions imageActions
 
-    signal openImageRequested()
+    signal openFileRequested()
     signal openFolderRequested()
     signal serverPageRequested()
     signal uploadRequested()
-    signal imageOpenRequested(int row)
+    signal mediaOpenRequested(int row)
     signal imageCopyRequested(int row)
-    signal imageFolderRequested(int row)
+    signal mediaFolderRequested(int row)
     signal albumOpenRequested(int row)
     signal stopSelectingRequested()       // Done or Esc; the window asks first about tag changes not applied
 
@@ -152,7 +152,7 @@ Kirigami.Page {
             icon.name: "document-open"
             text: KI18n.i18nc("@action:inmenu", "Open")
             visible: !page.library.selecting
-            onTriggered: page.imageOpenRequested(tileMenu.row)
+            onTriggered: page.mediaOpenRequested(tileMenu.row)
         }
 
         Kirigami.Action {
@@ -168,7 +168,7 @@ Kirigami.Page {
             icon.name: "document-open-folder"
             text: KI18n.i18nc("@action:inmenu", "Open Containing Folder")
             visible: page.connection.localLibraryDir.length > 0
-            onTriggered: page.imageFolderRequested(tileMenu.row)
+            onTriggered: page.mediaFolderRequested(tileMenu.row)
         }
     }
 
@@ -202,7 +202,7 @@ Kirigami.Page {
             icon.name: "document-open"
             text: KI18n.i18nc("@action:inmenu", "Open File…")
             displayHint: Kirigami.DisplayHint.AlwaysHide
-            onTriggered: page.openImageRequested()
+            onTriggered: page.openFileRequested()
         },
         Kirigami.Action {
             icon.name: "folder-open"
@@ -306,7 +306,7 @@ Kirigami.Page {
                     thumbnailSize: grid.thumbnailSize
                     useLargeThumbnail: grid.largeThumbnails
                     selecting: page.library.selecting
-                    onOpenRequested: row => page.imageOpenRequested(row)
+                    onOpenRequested: row => page.mediaOpenRequested(row)
                     onSelectionToggled: row => page.library.toggleSelected(row)
                     onRangeSelected: (row, addToSelection) => page.library.selectRange(row, addToSelection)
                     onMenuRequested: row => {

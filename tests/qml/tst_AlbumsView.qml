@@ -106,7 +106,7 @@ Item {
             compare(placeholder.text, "No album matches");
         }
 
-        function test_listsAlbumsWithHiddenImagesWhenChecked() {
+        function test_listsAlbumsWithHiddenMediaWhenChecked() {
             const view = shownView();
 
             mouseClick(findChild(view, "showHiddenAlbums"));
