@@ -44,7 +44,7 @@ constexpr std::chrono::milliseconds localSpriteInterval{300};
 
 VideoPlayer::VideoPlayer(connection::Connection* connection,
                          settings::Settings* settings,
-                         std::unique_ptr<video_preview::VideoPreview> localPreview,
+                         std::unique_ptr<VideoPreview> localPreview,
                          QObject* parent)
     : QObject(parent)
     , m_connection(connection)
@@ -57,8 +57,7 @@ VideoPlayer::VideoPlayer(connection::Connection* connection,
         ++m_localSpriteVersion;
         Q_EMIT previewsChanged();
     });
-    connect(
-        m_localPreview.get(), &video_preview::VideoPreview::framesChanged, this, &VideoPlayer::localPreviewsChanged);
+    connect(m_localPreview.get(), &VideoPreview::framesChanged, this, &VideoPlayer::localPreviewsChanged);
 
     m_volume = std::clamp(m_settings->videoVolume().value_or(defaultVolume), 0.0, 1.0);
     const double storedSpeed = m_settings->videoSpeed().value_or(defaultSpeed);

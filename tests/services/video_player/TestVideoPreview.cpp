@@ -12,7 +12,7 @@
 #include "VideoPreview.hpp"
 #include "fakes/FakeFrameGrabber.hpp"
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 namespace
@@ -228,7 +228,7 @@ void TestVideoPreview::hasNoFramesForAVideoThatCannotPlay()
     QVERIFY(m_grabber->grabbedTimes.isEmpty());
 }
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player
 
-QTEST_GUILESS_MAIN(photobook::video_preview::TestVideoPreview)
+QTEST_GUILESS_MAIN(photobook::video_player::TestVideoPreview)
 #include "TestVideoPreview.moc"

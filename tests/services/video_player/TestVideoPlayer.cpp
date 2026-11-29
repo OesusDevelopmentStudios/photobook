@@ -120,7 +120,7 @@ void TestVideoPlayer::init()
         serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
     auto grabber = std::make_unique<fakes::FakeFrameGrabber>();
     m_grabber = grabber.get();
-    auto localPreview = std::make_unique<video_preview::VideoPreview>(std::move(grabber));
+    auto localPreview = std::make_unique<video_player::VideoPreview>(std::move(grabber));
     m_player = std::make_unique<VideoPlayer>(m_connection.get(), m_settings.get(), std::move(localPreview));
 }
 
@@ -243,7 +243,7 @@ void TestVideoPlayer::remembersVolumeAndSpeed()
     const VideoPlayer afterRestart(
         m_connection.get(),
         m_settings.get(),
-        std::make_unique<video_preview::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
+        std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
     QCOMPARE(afterRestart.volume(), 0.4);
     QCOMPARE(afterRestart.speed(), 1.5);
 }

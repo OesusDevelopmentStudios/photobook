@@ -13,7 +13,7 @@
 
 #include "FrameGrabber.hpp"
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 // A second player, silent and paused: each seek shows one frame, which its video sink receives.
@@ -43,4 +43,4 @@ private:
     std::optional<qint64> m_wantedMs;
 };
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player

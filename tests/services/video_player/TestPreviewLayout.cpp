@@ -10,7 +10,7 @@
 
 #include "hlp/PreviewLayout.hpp"
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 // As the server lays out a storyboard, so a video's previews are the same on this computer as in the library
@@ -98,7 +98,7 @@ void TestPreviewLayout::fillsEveryFrameOnce()
     QCOMPARE(order, every);
 }
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player
 
-QTEST_GUILESS_MAIN(photobook::video_preview::TestPreviewLayout)
+QTEST_GUILESS_MAIN(photobook::video_player::TestPreviewLayout)
 #include "TestPreviewLayout.moc"

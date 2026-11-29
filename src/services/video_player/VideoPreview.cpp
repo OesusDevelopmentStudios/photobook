@@ -19,7 +19,7 @@ constexpr int spriteColumns = 10;  // as the server's
 
 }  // namespace
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 VideoPreview::VideoPreview(std::unique_ptr<FrameGrabber> grabber, QObject* parent)
@@ -252,4 +252,4 @@ void VideoPreview::stopWork()
     m_grabber->close();
 }
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player

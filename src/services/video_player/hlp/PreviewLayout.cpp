@@ -24,7 +24,7 @@ qint64 divideRoundingUp(qint64 dividend, qint64 divisor)
 
 }  // namespace
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 PreviewLayout previewLayout(qint64 durationMs)
@@ -81,4 +81,4 @@ QList<int> fillOrder(int frameCount)
     return order;
 }
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player

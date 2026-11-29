@@ -9,7 +9,7 @@
 #include <QObject>
 #include <QString>
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 // Takes single frames out of a video file, one at a time. Once open() or close() is called, nothing more comes for the
@@ -32,4 +32,4 @@ Q_SIGNALS:
     void failed();  // the file cannot be played
 };
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player

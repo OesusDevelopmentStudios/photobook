@@ -11,9 +11,9 @@
 #include <QTest>
 
 #include "VideoPreview.hpp"
-#include "VideoPreviewFactory.hpp"
+#include "VideoPlayerFactory.hpp"
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 namespace
@@ -144,7 +144,7 @@ void TestVideoPreviewFrames::turnsTheFramesAsThePlayerDoes()
     QCOMPARE(m_preview->frameSize(), QSize(160, 284));
 }
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player
 
-QTEST_GUILESS_MAIN(photobook::video_preview::TestVideoPreviewFrames)
+QTEST_GUILESS_MAIN(photobook::video_player::TestVideoPreviewFrames)
 #include "TestVideoPreviewFrames.moc"

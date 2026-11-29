@@ -5,14 +5,19 @@
 
 #include "VideoPlayerFactory.hpp"
 
-#include "VideoPreviewFactory.hpp"
+#include "impl/QtFrameGrabber.hpp"
 
 namespace photobook::video_player
 {
 
 std::unique_ptr<VideoPlayer> createVideoPlayer(connection::Connection* connection, settings::Settings* settings)
 {
-    return std::make_unique<VideoPlayer>(connection, settings, video_preview::createVideoPreview());
+    return std::make_unique<VideoPlayer>(connection, settings, createVideoPreview());
+}
+
+std::unique_ptr<VideoPreview> createVideoPreview()
+{
+    return std::make_unique<VideoPreview>(std::make_unique<QtFrameGrabber>());
 }
 
 }  // namespace photobook::video_player

@@ -58,7 +58,7 @@ public:
     // frames.
     VideoPlayer(connection::Connection* connection,
                 settings::Settings* settings,
-                std::unique_ptr<video_preview::VideoPreview> localPreview,
+                std::unique_ptr<VideoPreview> localPreview,
                 QObject* parent = nullptr);
     ~VideoPlayer() override;
 
@@ -132,7 +132,7 @@ private:
     double m_speed = defaultSpeed;
     bool m_startMuted = false;
     std::optional<server_client::Storyboard> m_storyboard;
-    std::unique_ptr<video_preview::VideoPreview> m_localPreview;
+    std::unique_ptr<VideoPreview> m_localPreview;
     bool m_localVideo = false;
     int m_localSpriteVersion = 0;  // part of the sprite's URL, so QML loads it again when frames came
     QTimer m_localSpriteDelay;     // frames come often: the sprite is made again at most this often

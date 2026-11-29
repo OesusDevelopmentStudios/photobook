@@ -9,7 +9,7 @@
 #include <QSize>
 #include <QtTypes>
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 // When the frames of a video's previews show it, as the library server lays out a storyboard: frame i at
@@ -30,4 +30,4 @@ QSize previewFrameSize(QSize videoFrameSize);
 // each quarter… Every frame of 0 to frameCount - 1 once.
 QList<int> fillOrder(int frameCount);
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player

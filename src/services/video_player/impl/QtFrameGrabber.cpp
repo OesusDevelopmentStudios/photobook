@@ -22,7 +22,7 @@ constexpr qint64 toleranceMs = 500;
 
 }  // namespace
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 QtFrameGrabber::QtFrameGrabber()
@@ -118,4 +118,4 @@ void QtFrameGrabber::giveUp()
     }
 }
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player

@@ -17,7 +17,7 @@
 
 #include "FrameGrabber.hpp"
 
-namespace photobook::video_preview
+namespace photobook::video_player
 {
 
 // Frames to show above the scrub bar of a local video, made by the app as the server makes a storyboard for a library
@@ -78,4 +78,4 @@ private:
     bool m_working = false;
 };
 
-}  // namespace photobook::video_preview
+}  // namespace photobook::video_player

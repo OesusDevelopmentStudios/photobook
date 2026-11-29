@@ -18,7 +18,7 @@ namespace photobook::fakes
 {
 
 // Answers only when the test says so; remembers what it was asked.
-class FakeFrameGrabber : public video_preview::FrameGrabber
+class FakeFrameGrabber : public video_player::FrameGrabber
 {
 public:
     void open(const QString& filePath) override
