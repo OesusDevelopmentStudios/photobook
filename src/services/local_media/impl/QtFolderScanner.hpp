@@ -8,7 +8,7 @@
 #include <memory>
 
 #include "FolderScanner.hpp"
-#include "ImageLoader.hpp"
+#include "MediaLoader.hpp"
 
 namespace photobook::local_media
 {
@@ -16,14 +16,14 @@ namespace photobook::local_media
 class QtFolderScanner : public FolderScanner
 {
 public:
-    explicit QtFolderScanner(std::unique_ptr<const ImageLoader> imageLoader);
+    explicit QtFolderScanner(std::unique_ptr<const MediaLoader> mediaLoader);
 
-    QStringList listImages(const QString& folderPath, const Sorting& sorting) const override;
+    QStringList listMedia(const QString& folderPath, const Sorting& sorting) const override;
 
 private:
     void sortByDate(QStringList& imagePaths) const;
 
-    std::unique_ptr<const ImageLoader> m_imageLoader;
+    std::unique_ptr<const MediaLoader> m_mediaLoader;
 };
 
 }  // namespace photobook::local_media

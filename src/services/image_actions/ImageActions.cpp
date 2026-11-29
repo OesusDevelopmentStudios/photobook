@@ -50,7 +50,7 @@ void ImageActions::copyLocalImage(const QString& filePath)
     }
 }
 
-void ImageActions::copyLibraryImage(const server_client::Image& image)
+void ImageActions::copyLibraryImage(const server_client::Media& image)
 {
     server_client::ServerClient* client = m_connection->client();
     if (m_busy || client == nullptr || image.mediaKind == server_client::MediaKind::Video)
@@ -59,7 +59,7 @@ void ImageActions::copyLibraryImage(const server_client::Image& image)
     }
 
     setBusy(true);
-    client->imageFile(image.id).then(
+    client->mediaFile(image.id).then(
         this, [this, mimeType = image.mimeType](const server_client::Result<QByteArray>& file) {
             setBusy(false);
             if (!file.has_value())
@@ -120,7 +120,7 @@ void ImageActions::saveLibraryRotation(int imageId, int clockwiseDegrees)
 
     setBusy(true);
     client->rotateImage(imageId, clockwiseDegrees)
-        .then(this, [this](const server_client::Result<server_client::Image>& image) {
+        .then(this, [this](const server_client::Result<server_client::Media>& image) {
             setBusy(false);
             if (!image.has_value())
             {

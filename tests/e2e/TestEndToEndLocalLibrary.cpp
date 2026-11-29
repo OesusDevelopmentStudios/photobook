@@ -94,7 +94,7 @@ void TestEndToEndLocalLibrary::findsAnUploadedImagesFileInTheLibraryFolder()
                                                   {QStringLiteral("author"), QStringLiteral("Sample Artist")},
                                                   {QStringLiteral("general"), QStringLiteral("windmill")}});
     QVERIFY2(state == FileState::Uploaded, qPrintable(message));
-    const QList<server_client::Image> found = session.search(QStringLiteral("general:windmill"));
+    const QList<server_client::Media> found = session.search(QStringLiteral("general:windmill"));
     QVERIFY2(found.size() == 1, qPrintable(session.libraryError()));
 
     const AppConnection connection(settingsFile(), m_keyring, thisComputersId());

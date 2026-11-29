@@ -22,9 +22,9 @@ Result<Storyboard> storyboardFrom(const QJsonValue& json);  // sprite as the ser
 Result<Login> loginFrom(const QJsonValue& json);
 Result<CurrentUser> currentUserFrom(const QJsonValue& json);
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json);
-Result<Image> imageFrom(const QJsonValue& json);
-Result<ImagePage> imagePageFrom(const QJsonValue& json);
-Result<QList<Image>> imagesFrom(const QJsonValue& json);  // {"items": [...]}
+Result<Media> mediaFrom(const QJsonValue& json);
+Result<MediaPage> mediaPageFrom(const QJsonValue& json);
+Result<QList<Media>> mediaListFrom(const QJsonValue& json);  // {"items": [...]}
 Result<QList<TagCount>> tagCountsFrom(const QJsonValue& json);
 Result<QList<Album>> albumsFrom(const QJsonValue& json);
 Result<QList<Namespace>> namespacesFrom(const QJsonValue& json);

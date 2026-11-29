@@ -6,19 +6,19 @@
 #include "LocalMediaFactory.hpp"
 
 #include "impl/QtFolderScanner.hpp"
-#include "impl/QtImageLoader.hpp"
+#include "impl/QtMediaLoader.hpp"
 
 namespace photobook::local_media
 {
 
-std::unique_ptr<ImageLoader> createImageLoader()
+std::unique_ptr<MediaLoader> createMediaLoader()
 {
-    return std::make_unique<QtImageLoader>();
+    return std::make_unique<QtMediaLoader>();
 }
 
-std::unique_ptr<FolderScanner> createFolderScanner(std::unique_ptr<const ImageLoader> imageLoader)
+std::unique_ptr<FolderScanner> createFolderScanner(std::unique_ptr<const MediaLoader> mediaLoader)
 {
-    return std::make_unique<QtFolderScanner>(std::move(imageLoader));
+    return std::make_unique<QtFolderScanner>(std::move(mediaLoader));
 }
 
 }  // namespace photobook::local_media

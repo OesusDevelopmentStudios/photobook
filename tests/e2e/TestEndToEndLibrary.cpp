@@ -42,7 +42,7 @@ private Q_SLOTS:
 
 private:
     // A new image uploaded as a photo by sample_artist, tagged general:<generalTag>, as the library finds it
-    std::optional<server_client::Image> uploadedPhoto(const QString& stem, const QString& generalTag);
+    std::optional<server_client::Media> uploadedPhoto(const QString& stem, const QString& generalTag);
 
     std::optional<EndToEndServer> m_server;
     std::unique_ptr<AppSession> m_session;
@@ -84,7 +84,7 @@ void TestEndToEndLibrary::findsTheImageBySearch()
 {
     QVERIFY(uploadedPhoto(QStringLiteral("lighthouse"), QStringLiteral("lighthouse")).has_value());
 
-    const QList<server_client::Image> found =
+    const QList<server_client::Media> found =
         m_session->search(QStringLiteral("general:lighthouse author:sample_artist"));
 
     QVERIFY2(found.size() == 1, qPrintable(m_session->libraryError()));
@@ -94,11 +94,11 @@ void TestEndToEndLibrary::findsTheImageBySearch()
 
 void TestEndToEndLibrary::movesTheFileWhenAPathTagChanges()
 {
-    const std::optional<server_client::Image> photo = uploadedPhoto(QStringLiteral("dunes"), QStringLiteral("dunes"));
+    const std::optional<server_client::Media> photo = uploadedPhoto(QStringLiteral("dunes"), QStringLiteral("dunes"));
     QVERIFY(photo.has_value());
     QVERIFY(allStartWith(storedFiles(*m_server, QStringLiteral("dunes")), QStringLiteral("photo/sample_artist/")));
 
-    const std::optional<server_client::Image> saved = m_session->editTags(*photo, [](tag_editor::TagEditor& editor) {
+    const std::optional<server_client::Media> saved = m_session->editTags(*photo, [](tag_editor::TagEditor& editor) {
         return editor.setSingleValue(QStringLiteral("category"), QStringLiteral("artwork"));
     });
 
@@ -110,7 +110,7 @@ void TestEndToEndLibrary::movesTheFileWhenAPathTagChanges()
     QCOMPARE(m_session->search(QStringLiteral("general:dunes category:artwork")).size(), 1);
 }
 
-std::optional<server_client::Image> TestEndToEndLibrary::uploadedPhoto(const QString& stem, const QString& generalTag)
+std::optional<server_client::Media> TestEndToEndLibrary::uploadedPhoto(const QString& stem, const QString& generalTag)
 {
     const auto [state, message] = m_session->upload(m_session->newSampleImage(stem),
                                                     {{QStringLiteral("category"), QStringLiteral("photo")},
@@ -122,7 +122,7 @@ std::optional<server_client::Image> TestEndToEndLibrary::uploadedPhoto(const QSt
         return std::nullopt;
     }
 
-    const QList<server_client::Image> found = m_session->search(QStringLiteral("general:") + generalTag);
+    const QList<server_client::Media> found = m_session->search(QStringLiteral("general:") + generalTag);
     return found.size() == 1 ? std::optional(found.first()) : std::nullopt;
 }
 

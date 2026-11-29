@@ -19,7 +19,7 @@
 
 #include <exiv2/exiv2.hpp>
 
-#include "ImageLoader.hpp"
+#include "MediaLoader.hpp"
 #include "LocalMediaFactory.hpp"
 
 namespace
@@ -164,7 +164,7 @@ namespace photobook::local_media
 {
 
 // All test images are generated here, in a temporary folder, so the tests need no image files in git.
-class TestImageLoader : public QObject
+class TestMediaLoader : public QObject
 {
     Q_OBJECT
 
@@ -205,22 +205,22 @@ private:
     void writeExifTags(const QString& imagePath, const QList<std::pair<QString, QString>>& tags);
 
     QTemporaryDir m_temporaryFolder;
-    std::unique_ptr<ImageLoader> m_imageLoader;
+    std::unique_ptr<MediaLoader> m_mediaLoader;
 };
 
-void TestImageLoader::initTestCase()
+void TestMediaLoader::initTestCase()
 {
     KLocalizedString::setApplicationDomain("photobook");
 
     QVERIFY(m_temporaryFolder.isValid());
-    m_imageLoader = createImageLoader();
+    m_mediaLoader = createMediaLoader();
 }
 
-void TestImageLoader::readsSizeAndTypeOfPng()
+void TestMediaLoader::readsSizeAndTypeOfPng()
 {
     const QString imagePath = writeTestImage(QStringLiteral("landscape.png"), "PNG", QSize(40, 20));
 
-    const auto result = m_imageLoader->loadInfo(imagePath);
+    const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
     QCOMPARE(result->displaySize, QSize(40, 20));
@@ -231,40 +231,40 @@ void TestImageLoader::readsSizeAndTypeOfPng()
     QVERIFY(!result->video);
 }
 
-void TestImageLoader::returnsAbsolutePath()
+void TestMediaLoader::returnsAbsolutePath()
 {
     const QString absolutePath = writeTestImage(QStringLiteral("relative.png"), "PNG", QSize(10, 10));
     const QString relativePath = QDir::current().relativeFilePath(absolutePath);
 
-    const auto result = m_imageLoader->loadInfo(relativePath);
+    const auto result = m_mediaLoader->loadInfo(relativePath);
 
     QVERIFY(result.has_value());
     QCOMPARE(result->filePath, absolutePath);
 }
 
-void TestImageLoader::detectsTypeFromContentWhenExtensionIsWrong()
+void TestMediaLoader::detectsTypeFromContentWhenExtensionIsWrong()
 {
     const QString imagePath = writeTestImage(QStringLiteral("really_a_png.jpg"), "PNG", QSize(30, 10));
 
-    const auto result = m_imageLoader->loadInfo(imagePath);
+    const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
     QCOMPARE(result->mimeType, QStringLiteral("image/png"));
     QCOMPARE(result->displaySize, QSize(30, 10));
 }
 
-void TestImageLoader::detectsTypeFromContentWhenExtensionIsMissing()
+void TestMediaLoader::detectsTypeFromContentWhenExtensionIsMissing()
 {
     const QString imagePath = writeTestImage(QStringLiteral("no_extension"), "JPEG", QSize(16, 8));
 
-    const auto result = m_imageLoader->loadInfo(imagePath);
+    const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
     QCOMPARE(result->mimeType, QStringLiteral("image/jpeg"));
     QCOMPARE(result->displaySize, QSize(16, 8));
 }
 
-void TestImageLoader::appliesExifOrientation_data()
+void TestMediaLoader::appliesExifOrientation_data()
 {
     QTest::addColumn<int>("exifOrientation");
     QTest::addColumn<int>("expectedTransformation");
@@ -278,7 +278,7 @@ void TestImageLoader::appliesExifOrientation_data()
     QTest::newRow("rotate 270") << 8 << int(QImageIOHandler::TransformationRotate270) << QSize(20, 40);
 }
 
-void TestImageLoader::appliesExifOrientation()
+void TestMediaLoader::appliesExifOrientation()
 {
     QFETCH(int, exifOrientation);
     QFETCH(int, expectedTransformation);
@@ -287,14 +287,14 @@ void TestImageLoader::appliesExifOrientation()
     const QString imagePath = writeJpegWithExifOrientation(
         QStringLiteral("orientation_%1.jpg").arg(exifOrientation), QSize(40, 20), quint8(exifOrientation));
 
-    const auto result = m_imageLoader->loadInfo(imagePath);
+    const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
     QCOMPARE(int(result->exifTransformation), expectedTransformation);
     QCOMPARE(result->displaySize, expectedDisplaySize);
 }
 
-void TestImageLoader::detectsAnimation_data()
+void TestMediaLoader::detectsAnimation_data()
 {
     QTest::addColumn<int>("frameCount");
     QTest::addColumn<bool>("expectedAnimated");
@@ -303,13 +303,13 @@ void TestImageLoader::detectsAnimation_data()
     QTest::newRow("two frames") << 2 << true;
 }
 
-void TestImageLoader::detectsAnimation()
+void TestMediaLoader::detectsAnimation()
 {
     QFETCH(int, frameCount);
     QFETCH(bool, expectedAnimated);
     const QString imagePath = writeFile(QStringLiteral("frames.gif"), gifWithFrames(frameCount));
 
-    const auto result = m_imageLoader->loadInfo(imagePath);
+    const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
     QCOMPARE(result->mimeType, QStringLiteral("image/gif"));
@@ -317,7 +317,7 @@ void TestImageLoader::detectsAnimation()
     QCOMPARE(result->animated, expectedAnimated);
 }
 
-void TestImageLoader::readsCaptureDate_data()
+void TestMediaLoader::readsCaptureDate_data()
 {
     // EXIF values; an empty string leaves the tag out
     QTest::addColumn<QString>("originalDate");
@@ -340,7 +340,7 @@ void TestImageLoader::readsCaptureDate_data()
         << QStringLiteral("0000:00:00 00:00:00") << QStringLiteral("2023:01:02 08:00:00") << QString() << winterMorning;
 }
 
-void TestImageLoader::readsCaptureDate()
+void TestMediaLoader::readsCaptureDate()
 {
     QFETCH(QString, originalDate);
     QFETCH(QString, digitizedDate);
@@ -354,14 +354,14 @@ void TestImageLoader::readsCaptureDate()
                       {QStringLiteral("Exif.Image.DateTime"), editDate},
                   });
 
-    const auto result = m_imageLoader->loadInfo(imagePath);
+    const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
     QCOMPARE(result->captureDate, expectedCaptureDate);
-    QCOMPARE(m_imageLoader->readCaptureDate(imagePath), expectedCaptureDate);
+    QCOMPARE(m_mediaLoader->readCaptureDate(imagePath), expectedCaptureDate);
 }
 
-void TestImageLoader::tellsVideosFromTheirContent_data()
+void TestMediaLoader::tellsVideosFromTheirContent_data()
 {
     QTest::addColumn<QString>("fileName");
     QTest::addColumn<QByteArray>("content");
@@ -378,14 +378,14 @@ void TestImageLoader::tellsVideosFromTheirContent_data()
 }
 
 // Most names say nothing here: the content decides, as for images.
-void TestImageLoader::tellsVideosFromTheirContent()
+void TestMediaLoader::tellsVideosFromTheirContent()
 {
     QFETCH(QString, fileName);
     QFETCH(QByteArray, content);
     QFETCH(QString, mimeType);
     const QString videoPath = writeFile(fileName, content);
 
-    const auto result = m_imageLoader->loadInfo(videoPath);
+    const auto result = m_mediaLoader->loadInfo(videoPath);
 
     QVERIFY(result.has_value());
     QVERIFY(result->video);
@@ -394,27 +394,27 @@ void TestImageLoader::tellsVideosFromTheirContent()
     QVERIFY(!result->displaySize.isValid());
 }
 
-void TestImageLoader::doesNotTakeAFileForAVideoByItsName()
+void TestMediaLoader::doesNotTakeAFileForAVideoByItsName()
 {
     const QString textPath = writeFile(QStringLiteral("notes.mp4"), QByteArrayLiteral("Just some text."));
 
-    const auto result = m_imageLoader->loadInfo(textPath);
+    const auto result = m_mediaLoader->loadInfo(textPath);
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), ImageLoadError::UnsupportedFormat);
+    QCOMPARE(result.error(), MediaLoadError::UnsupportedFormat);
 }
 
-void TestImageLoader::doesNotTakeMatroskaSoundForAVideo()
+void TestMediaLoader::doesNotTakeMatroskaSoundForAVideo()
 {
     const QString soundPath = writeFile(QStringLiteral("song.mka"), ebmlStart("matroska"));
 
-    const auto result = m_imageLoader->loadInfo(soundPath);
+    const auto result = m_mediaLoader->loadInfo(soundPath);
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), ImageLoadError::UnsupportedFormat);
+    QCOMPARE(result.error(), MediaLoadError::UnsupportedFormat);
 }
 
-void TestImageLoader::readsTheRecordingTimeOfAVideo_data()
+void TestMediaLoader::readsTheRecordingTimeOfAVideo_data()
 {
     QTest::addColumn<QString>("fileName");
     QTest::addColumn<QByteArray>("content");
@@ -463,14 +463,14 @@ void TestImageLoader::readsTheRecordingTimeOfAVideo_data()
 }
 
 // As the library server reads it, so a video has the same date on this computer as in the library
-void TestImageLoader::readsTheRecordingTimeOfAVideo()
+void TestMediaLoader::readsTheRecordingTimeOfAVideo()
 {
     QFETCH(QString, fileName);
     QFETCH(QByteArray, content);
     QFETCH(QDateTime, expected);
     const QString videoPath = writeFile(fileName, content);
 
-    const QDateTime recordingTime = m_imageLoader->readCaptureDate(videoPath);
+    const QDateTime recordingTime = m_mediaLoader->readCaptureDate(videoPath);
 
     QCOMPARE(recordingTime, expected);
     if (expected.isValid())
@@ -479,35 +479,35 @@ void TestImageLoader::readsTheRecordingTimeOfAVideo()
     }
 }
 
-void TestImageLoader::givesAVideoItsRecordingTime()
+void TestMediaLoader::givesAVideoItsRecordingTime()
 {
     const QString videoPath =
         writeFile(QStringLiteral("clip.mp4"), isoMediaFile(movieHeader(since1904(recordedAtUtc))));
 
-    const auto result = m_imageLoader->loadInfo(videoPath);
+    const auto result = m_mediaLoader->loadInfo(videoPath);
 
     QVERIFY(result.has_value());
     QVERIFY(result->video);
     QCOMPARE(result->captureDate, recordedAtUtc);
 }
 
-void TestImageLoader::reportsMissingFile()
+void TestMediaLoader::reportsMissingFile()
 {
-    const auto result = m_imageLoader->loadInfo(pathInTemporaryFolder(QStringLiteral("does_not_exist.png")));
+    const auto result = m_mediaLoader->loadInfo(pathInTemporaryFolder(QStringLiteral("does_not_exist.png")));
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), ImageLoadError::FileNotFound);
+    QCOMPARE(result.error(), MediaLoadError::FileNotFound);
 }
 
-void TestImageLoader::reportsFolderAsNotAFile()
+void TestMediaLoader::reportsFolderAsNotAFile()
 {
-    const auto result = m_imageLoader->loadInfo(m_temporaryFolder.path());
+    const auto result = m_mediaLoader->loadInfo(m_temporaryFolder.path());
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), ImageLoadError::NotAFile);
+    QCOMPARE(result.error(), MediaLoadError::NotAFile);
 }
 
-void TestImageLoader::reportsUnreadableFile()
+void TestMediaLoader::reportsUnreadableFile()
 {
     const QString imagePath = writeTestImage(QStringLiteral("unreadable.png"), "PNG", QSize(10, 10));
     QFile::setPermissions(imagePath, QFileDevice::WriteOwner);
@@ -516,56 +516,56 @@ void TestImageLoader::reportsUnreadableFile()
         QSKIP("File permissions are not enforced here (e.g. running as root).");
     }
 
-    const auto result = m_imageLoader->loadInfo(imagePath);
+    const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), ImageLoadError::PermissionDenied);
+    QCOMPARE(result.error(), MediaLoadError::PermissionDenied);
 }
 
-void TestImageLoader::reportsNonImageAsUnsupported()
+void TestMediaLoader::reportsNonImageAsUnsupported()
 {
     const QString textPath = writeFile(QStringLiteral("notes.png"), QByteArrayLiteral("Just some text."));
 
-    const auto result = m_imageLoader->loadInfo(textPath);
+    const auto result = m_mediaLoader->loadInfo(textPath);
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), ImageLoadError::UnsupportedFormat);
+    QCOMPARE(result.error(), MediaLoadError::UnsupportedFormat);
 }
 
-void TestImageLoader::reportsDamagedImageAsInvalid()
+void TestMediaLoader::reportsDamagedImageAsInvalid()
 {
     // A valid PNG signature followed by garbage: the format is recognised, but the data cannot be read.
     const QByteArray pngSignature = QByteArray::fromHex("89504E470D0A1A0A");
     const QString damagedPath = writeFile(QStringLiteral("damaged.png"), pngSignature + QByteArray(64, 'x'));
 
-    const auto result = m_imageLoader->loadInfo(damagedPath);
+    const auto result = m_mediaLoader->loadInfo(damagedPath);
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), ImageLoadError::InvalidImageData);
+    QCOMPARE(result.error(), MediaLoadError::InvalidImageData);
 }
 
-void TestImageLoader::describesEveryError()
+void TestMediaLoader::describesEveryError()
 {
-    const ImageLoadError allErrors[] = {
-        ImageLoadError::FileNotFound,
-        ImageLoadError::NotAFile,
-        ImageLoadError::PermissionDenied,
-        ImageLoadError::UnsupportedFormat,
-        ImageLoadError::InvalidImageData,
+    const MediaLoadError allErrors[] = {
+        MediaLoadError::FileNotFound,
+        MediaLoadError::NotAFile,
+        MediaLoadError::PermissionDenied,
+        MediaLoadError::UnsupportedFormat,
+        MediaLoadError::InvalidImageData,
     };
 
-    for (const ImageLoadError error : allErrors)
+    for (const MediaLoadError error : allErrors)
     {
         QVERIFY2(!describeError(error).isEmpty(), "every error needs a message the user can read");
     }
 }
 
-QString TestImageLoader::pathInTemporaryFolder(const QString& fileName) const
+QString TestMediaLoader::pathInTemporaryFolder(const QString& fileName) const
 {
     return m_temporaryFolder.filePath(fileName);
 }
 
-QString TestImageLoader::writeTestImage(const QString& fileName, const char* format, QSize storedSize)
+QString TestMediaLoader::writeTestImage(const QString& fileName, const char* format, QSize storedSize)
 {
     QImage image(storedSize, QImage::Format_RGB32);
     image.fill(Qt::darkCyan);
@@ -580,7 +580,7 @@ QString TestImageLoader::writeTestImage(const QString& fileName, const char* for
     return imagePath;
 }
 
-QString TestImageLoader::writeJpegWithExifOrientation(const QString& fileName, QSize storedSize, quint8 exifOrientation)
+QString TestMediaLoader::writeJpegWithExifOrientation(const QString& fileName, QSize storedSize, quint8 exifOrientation)
 {
     QImage image(storedSize, QImage::Format_RGB32);
     image.fill(Qt::darkCyan);
@@ -601,7 +601,7 @@ QString TestImageLoader::writeJpegWithExifOrientation(const QString& fileName, Q
 }
 
 // Uses exiv2 to add the tags; tags with an empty value are left out.
-void TestImageLoader::writeExifTags(const QString& imagePath, const QList<std::pair<QString, QString>>& tags)
+void TestMediaLoader::writeExifTags(const QString& imagePath, const QList<std::pair<QString, QString>>& tags)
 {
     const auto image = Exiv2::ImageFactory::open(QFile::encodeName(imagePath).toStdString());
     image->readMetadata();
@@ -617,7 +617,7 @@ void TestImageLoader::writeExifTags(const QString& imagePath, const QList<std::p
     image->writeMetadata();
 }
 
-QString TestImageLoader::writeFile(const QString& fileName, const QByteArray& content)
+QString TestMediaLoader::writeFile(const QString& fileName, const QByteArray& content)
 {
     const QString filePath = pathInTemporaryFolder(fileName);
     QFile file(filePath);
@@ -631,6 +631,6 @@ QString TestImageLoader::writeFile(const QString& fileName, const QByteArray& co
 
 }  // namespace photobook::local_media
 
-QTEST_GUILESS_MAIN(photobook::local_media::TestImageLoader)
+QTEST_GUILESS_MAIN(photobook::local_media::TestMediaLoader)
 
-#include "TestImageLoader.moc"
+#include "TestMediaLoader.moc"

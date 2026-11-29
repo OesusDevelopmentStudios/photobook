@@ -42,16 +42,16 @@ using fakes::FakeServer;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString fileUrl = serverUrl + QStringLiteral("/api/v1/media/7/file");
 
-server_client::Image libraryMedia(server_client::MediaKind kind, const QString& mimeType)
+server_client::Media libraryMedia(server_client::MediaKind kind, const QString& mimeType)
 {
-    server_client::Image media;
+    server_client::Media media;
     media.id = 7;
     media.mimeType = mimeType;
     media.mediaKind = kind;
     return media;
 }
 
-const server_client::Image libraryJpeg = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/jpeg"));
+const server_client::Media libraryJpeg = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/jpeg"));
 
 // A small image in the given format, e.g. "PNG"
 QByteArray encodedImage(const char* format, const QSize& size = QSize(4, 3))
@@ -426,7 +426,7 @@ void TestImageActions::savesTheRotationOfALibraryImageOnTheServer()
     m_server->releaseAnswers();
     QTRY_COMPARE(saved.size(), 1);
     QCOMPARE(librarySaved.size(), 1);
-    QCOMPARE(librarySaved.first().first().value<server_client::Image>().revision, 1);
+    QCOMPARE(librarySaved.first().first().value<server_client::Media>().revision, 1);
     QVERIFY(!m_actions->isBusy());
     const QJsonObject body = QJsonDocument::fromJson(m_server->requestsTo("POST", rotationUrl).first().body).object();
     QCOMPARE(body.value(QStringLiteral("degrees")).toInt(), 270);

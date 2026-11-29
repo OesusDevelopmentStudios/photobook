@@ -29,7 +29,7 @@ constexpr int openGate = 1000;
 class FakeFolderScanner : public FolderScanner
 {
 public:
-    QStringList listImages(const QString& folderPath, const Sorting& sorting) const override
+    QStringList listMedia(const QString& folderPath, const Sorting& sorting) const override
     {
         gate.acquire();
         ++listingCount;

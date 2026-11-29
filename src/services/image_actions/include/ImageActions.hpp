@@ -34,7 +34,7 @@ public:
     // pasting into a file manager copies the file.
     void copyLocalImage(const QString& filePath);
     // The same without the URL, once the file has been downloaded from the server; videos are not copied
-    void copyLibraryImage(const server_client::Image& image);
+    void copyLibraryImage(const server_client::Media& image);
 
     void openContainingFolder(const QString& filePath);
 
@@ -51,7 +51,7 @@ Q_SIGNALS:
     void busyChanged();
     void copied();
     void rotationSaved();  // after either kind; a library image's comes after libraryRotationSaved()
-    void libraryRotationSaved(const server_client::Image& image);
+    void libraryRotationSaved(const server_client::Media& image);
     void failed(const QString& message);
 
 private:

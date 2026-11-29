@@ -20,10 +20,10 @@ namespace
 
 using FileState = uploader::Uploader::FileState;
 
-QStringList fileNamesOf(const QList<server_client::Image>& images)
+QStringList fileNamesOf(const QList<server_client::Media>& images)
 {
     QStringList names;
-    for (const server_client::Image& image : images)
+    for (const server_client::Media& image : images)
     {
         names.append(image.originalFilename);
     }

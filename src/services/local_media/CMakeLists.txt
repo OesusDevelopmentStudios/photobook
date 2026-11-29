@@ -2,23 +2,23 @@
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
 # Photos and videos on this computer: an image file's size, orientation and type, a video's size and recording time
-# (see include/ImageLoader.hpp), and the photos and videos in a folder (see include/FolderScanner.hpp).
+# (see include/MediaLoader.hpp), and the photos and videos in a folder (see include/FolderScanner.hpp).
 add_library(photobook_local_media STATIC
     include/FolderScanner.hpp
-    include/ImageLoader.hpp
+    include/MediaLoader.hpp
     include/LocalMediaFactory.hpp
     impl/QtFolderScanner.hpp
     impl/QtFolderScanner.cpp
-    impl/QtImageLoader.hpp
-    impl/QtImageLoader.cpp
+    impl/QtMediaLoader.hpp
+    impl/QtMediaLoader.cpp
     hlp/ExifCaptureDate.hpp
     hlp/ExifCaptureDate.cpp
-    hlp/ImageFiles.hpp
-    hlp/ImageFiles.cpp
+    hlp/MediaFiles.hpp
+    hlp/MediaFiles.cpp
     hlp/VideoRecordingTime.hpp
     hlp/VideoRecordingTime.cpp
     FolderScanner.cpp
-    ImageLoader.cpp
+    MediaLoader.cpp
     LocalMediaFactory.cpp
 )
 

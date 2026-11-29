@@ -46,7 +46,7 @@ public:
     ~TagEditor() override;
 
     // The library image on screen, or none (e.g. a local file). Ends editing; unsaved changes are dropped.
-    void setImage(const std::optional<server_client::Image>& image);
+    void setImage(const std::optional<server_client::Media>& image);
 
     Q_INVOKABLE void startEditing();
     Q_INVOKABLE void save();  // also adds what is typed and not added yet
@@ -71,7 +71,7 @@ Q_SIGNALS:
     void imageChanged();
     void editingChanged();
     void savingChanged();
-    void saved(const server_client::Image& image);  // as the server answered: its tags are now the image's
+    void saved(const server_client::Media& image);  // as the server answered: its tags are now the image's
 
 private:
     // Applies the change if the server would allow the image's tags after it; otherwise says why.
@@ -89,7 +89,7 @@ private:
     std::unique_ptr<TagSuggestions> m_suggestions;
     std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<NamespaceRows> m_rows;
-    std::optional<server_client::Image> m_image;
+    std::optional<server_client::Media> m_image;
     bool m_editing = false;
     bool m_saving = false;
     QStringList m_additions;  // as the server writes tags, e.g. "general:beach"

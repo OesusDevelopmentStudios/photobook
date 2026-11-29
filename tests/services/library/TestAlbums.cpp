@@ -183,7 +183,7 @@ void TestAlbums::givesTheGridWhatItShows()
     QCOMPARE(QUrlQuery(cover).queryItemValue(QStringLiteral("rev")), QStringLiteral("2"));
     const QUrl largeCover = m_albums->data(vacation, Albums::LargeCoverUrlRole).toUrl();
     QCOMPARE(QUrlQuery(largeCover).queryItemValue(QStringLiteral("size")), QStringLiteral("1024"));
-    QCOMPARE(m_albums->albumAt(1)->coverImageId, 1234);
+    QCOMPARE(m_albums->albumAt(1)->coverMediaId, 1234);
     QCOMPARE(m_albums->albumAt(3), std::nullopt);
     QCOMPARE(m_albums->roleNames().value(Albums::CoverUrlRole), QByteArray("coverUrl"));
 }

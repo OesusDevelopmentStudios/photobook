@@ -114,7 +114,7 @@ QString booleanValue(bool value)
     return value ? QStringLiteral("true") : QStringLiteral("false");
 }
 
-void addAlbum(QUrlQuery& parameters, const ImageQuery& query)
+void addAlbum(QUrlQuery& parameters, const MediaQuery& query)
 {
     if (!query.album.isEmpty())
     {
@@ -122,9 +122,9 @@ void addAlbum(QUrlQuery& parameters, const ImageQuery& query)
     }
 }
 
-QString imageFilePath(int imageId)
+QString imageFilePath(int mediaId)
 {
-    return QStringLiteral("/media/%1/file").arg(imageId);
+    return QStringLiteral("/media/%1/file").arg(mediaId);
 }
 
 QJsonObject tagChangesJson(const TagChanges& changes)
@@ -135,7 +135,7 @@ QJsonObject tagChangesJson(const TagChanges& changes)
     };
 }
 
-QByteArray uploadMetadataJson(const ImageUpload& upload)
+QByteArray uploadMetadataJson(const MediaUpload& upload)
 {
     QJsonObject metadata{
         {QStringLiteral("original_filename"), upload.originalFilename},
@@ -211,7 +211,7 @@ QFuture<Result<void>> ServerClient::revokeDevice(int tokenId)
     });
 }
 
-QFuture<Result<ImagePage>> ServerClient::searchImages(const ImageQuery& query)
+QFuture<Result<MediaPage>> ServerClient::searchMedia(const MediaQuery& query)
 {
     QUrlQuery parameters;
     parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
@@ -232,7 +232,7 @@ QFuture<Result<ImagePage>> ServerClient::searchImages(const ImageQuery& query)
 
     parameters.addQueryItem(QStringLiteral("include_hidden"), booleanValue(query.includeHidden));
     return send("GET", QStringLiteral("/media"), std::nullopt, parameters).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, imagePageFrom);
+        return jsonAnswer(response, statusOk, mediaPageFrom);
     });
 }
 
@@ -244,14 +244,14 @@ QFuture<Result<LocalLibrary>> ServerClient::localLibrary(const QString& machineI
         .then([](const HttpResponse& response) { return jsonAnswer(response, statusOk, localLibraryFrom); });
 }
 
-QFuture<Result<Image>> ServerClient::image(int imageId)
+QFuture<Result<Media>> ServerClient::media(int mediaId)
 {
-    return send("GET", QStringLiteral("/media/%1").arg(imageId)).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, imageFrom);
+    return send("GET", QStringLiteral("/media/%1").arg(mediaId)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaFrom);
     });
 }
 
-QFuture<Result<Image>> ServerClient::uploadImage(const ImageUpload& upload)
+QFuture<Result<Media>> ServerClient::uploadMedia(const MediaUpload& upload)
 {
     const QFileInfo file(upload.filePath);
     if (!file.isFile() || !file.isReadable())
@@ -260,7 +260,7 @@ QFuture<Result<Image>> ServerClient::uploadImage(const ImageUpload& upload)
         error.code = fileUnreadableCode;
         error.title = QStringLiteral("Cannot read the file");
         error.detail = upload.filePath;
-        return QtFuture::makeReadyValueFuture(Result<Image>(std::unexpected(error)));
+        return QtFuture::makeReadyValueFuture(Result<Media>(std::unexpected(error)));
     }
 
     MultipartForm form;
@@ -279,47 +279,47 @@ QFuture<Result<Image>> ServerClient::uploadImage(const ImageUpload& upload)
     }
 
     return sendForm(QStringLiteral("/media"), form).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusCreated, imageFrom);
+        return jsonAnswer(response, statusCreated, mediaFrom);
     });
 }
 
-QFuture<Result<Image>> ServerClient::changeImageTags(int imageId, const TagChanges& changes)
+QFuture<Result<Media>> ServerClient::changeMediaTags(int mediaId, const TagChanges& changes)
 {
-    return send("PATCH", QStringLiteral("/media/%1").arg(imageId), tagChangesJson(changes))
-        .then([](const HttpResponse& response) { return jsonAnswer(response, statusOk, imageFrom); });
+    return send("PATCH", QStringLiteral("/media/%1").arg(mediaId), tagChangesJson(changes))
+        .then([](const HttpResponse& response) { return jsonAnswer(response, statusOk, mediaFrom); });
 }
 
-QFuture<Result<QList<Image>>> ServerClient::changeTagsOfImages(const QList<int>& imageIds, const TagChanges& changes)
+QFuture<Result<QList<Media>>> ServerClient::changeTagsOfMedia(const QList<int>& mediaIds, const TagChanges& changes)
 {
     QJsonObject body = tagChangesJson(changes);
     QJsonArray ids;
-    for (const int imageId : imageIds)
+    for (const int mediaId : mediaIds)
     {
-        ids.append(imageId);
+        ids.append(mediaId);
     }
 
     body.insert(QStringLiteral("media_ids"), ids);
     return send("POST", QStringLiteral("/media/bulk-tags"), body).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, imagesFrom);
+        return jsonAnswer(response, statusOk, mediaListFrom);
     });
 }
 
-QFuture<Result<QByteArray>> ServerClient::imageFile(int imageId)
+QFuture<Result<QByteArray>> ServerClient::mediaFile(int mediaId)
 {
-    return send("GET", imageFilePath(imageId)).then([](const HttpResponse& response) {
+    return send("GET", imageFilePath(mediaId)).then([](const HttpResponse& response) {
         return binaryAnswer(response, statusOk);
     });
 }
 
-QFuture<Result<Image>> ServerClient::rotateImage(int imageId, int clockwiseDegrees)
+QFuture<Result<Media>> ServerClient::rotateImage(int mediaId, int clockwiseDegrees)
 {
     const QJsonObject body{{QStringLiteral("degrees"), clockwiseDegrees}};
-    return send("POST", QStringLiteral("/media/%1/rotation").arg(imageId), body).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, imageFrom);
+    return send("POST", QStringLiteral("/media/%1/rotation").arg(mediaId), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaFrom);
     });
 }
 
-QUrl ServerClient::fileUrl(const Image& image) const
+QUrl ServerClient::fileUrl(const Media& image) const
 {
     return absoluteApiUrl(m_serverUrl, image.fileLink);
 }
@@ -348,16 +348,16 @@ QFuture<Result<QList<TagCount>>> ServerClient::tags(const QString& prefix, const
     });
 }
 
-QFuture<Result<QList<TagCount>>> ServerClient::imageTagCounts(int imageId)
+QFuture<Result<QList<TagCount>>> ServerClient::mediaTagCounts(int mediaId)
 {
-    return send("GET", QStringLiteral("/media/%1/tag-counts").arg(imageId)).then([](const HttpResponse& response) {
+    return send("GET", QStringLiteral("/media/%1/tag-counts").arg(mediaId)).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, tagCountsFrom);
     });
 }
 
-QFuture<Result<StreamUrl>> ServerClient::streamUrl(int imageId)
+QFuture<Result<StreamUrl>> ServerClient::streamUrl(int mediaId)
 {
-    return send("POST", QStringLiteral("/media/%1/stream").arg(imageId))
+    return send("POST", QStringLiteral("/media/%1/stream").arg(mediaId))
         .then([serverUrl = m_serverUrl](const HttpResponse& response) -> Result<StreamUrl> {
             Result<StreamUrl> stream = jsonAnswer(response, statusOk, streamUrlFrom);
             if (stream.has_value())
@@ -369,9 +369,9 @@ QFuture<Result<StreamUrl>> ServerClient::streamUrl(int imageId)
         });
 }
 
-QFuture<Result<Storyboard>> ServerClient::storyboard(int imageId)
+QFuture<Result<Storyboard>> ServerClient::storyboard(int mediaId)
 {
-    return send("GET", QStringLiteral("/media/%1/storyboard").arg(imageId))
+    return send("GET", QStringLiteral("/media/%1/storyboard").arg(mediaId))
         .then([serverUrl = m_serverUrl](const HttpResponse& response) -> Result<Storyboard> {
             Result<Storyboard> storyboard = jsonAnswer(response, statusOk, storyboardFrom);
             if (storyboard.has_value())

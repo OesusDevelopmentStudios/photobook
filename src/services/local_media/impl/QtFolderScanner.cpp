@@ -14,7 +14,7 @@
 #include <QSet>
 #include <QtConcurrentMap>
 
-#include "hlp/ImageFiles.hpp"
+#include "hlp/MediaFiles.hpp"
 
 namespace
 {
@@ -36,11 +36,11 @@ void shuffle(QStringList& filePaths, quint32 seed)
 namespace photobook::local_media
 {
 
-QtFolderScanner::QtFolderScanner(std::unique_ptr<const ImageLoader> imageLoader)
-    : m_imageLoader(std::move(imageLoader))
+QtFolderScanner::QtFolderScanner(std::unique_ptr<const MediaLoader> mediaLoader)
+    : m_mediaLoader(std::move(mediaLoader))
 {}
 
-QStringList QtFolderScanner::listImages(const QString& folderPath, const Sorting& sorting) const
+QStringList QtFolderScanner::listMedia(const QString& folderPath, const Sorting& sorting) const
 {
     const QDir folder(folderPath);
     const QFileInfoList entries = folder.entryInfoList(QDir::Files | QDir::Readable);
@@ -77,7 +77,7 @@ void QtFolderScanner::sortByDate(QStringList& imagePaths) const
 {
     // Reading the dates is the slow part (it opens every file), so it runs in parallel.
     const QList<QDateTime> dates = QtConcurrent::blockingMapped(imagePaths, [this](const QString& imagePath) {
-        const QDateTime captureDate = m_imageLoader->readCaptureDate(imagePath);
+        const QDateTime captureDate = m_mediaLoader->readCaptureDate(imagePath);
         return captureDate.isValid() ? captureDate : QFileInfo(imagePath).lastModified();
     });
 

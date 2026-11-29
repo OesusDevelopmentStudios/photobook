@@ -16,7 +16,7 @@
 
 #include "ErrorMessages.hpp"
 #include "FolderScanner.hpp"
-#include "ImageLoader.hpp"
+#include "MediaLoader.hpp"
 #include "utils/FileHash.hpp"
 
 namespace
@@ -63,7 +63,7 @@ void Uploader::addFolder(const QUrl& folderUrl, bool includeSubfolders)
         Q_EMIT findingFilesChanged();
     }
 
-    QtConcurrent::run(local_media::findImages, folderUrl.toLocalFile(), includeSubfolders)
+    QtConcurrent::run(local_media::findMedia, folderUrl.toLocalFile(), includeSubfolders)
         .then(this, [this](const QStringList& imagePaths) {
             appendFiles(imagePaths);
             if (--m_foldersBeingListed == 0)
@@ -365,7 +365,7 @@ void Uploader::send(int row, const QString& sha256)
     }
 
     const QFileInfo file(m_files.at(row).path);
-    server_client::ImageUpload upload;
+    server_client::MediaUpload upload;
     upload.filePath = file.absoluteFilePath();
     upload.originalFilename = file.fileName();
     upload.fileModified = file.lastModified();  // the date of the photo, if it has none of its own
@@ -377,8 +377,8 @@ void Uploader::send(int row, const QString& sha256)
             self->setCurrentFileShare(share);
         }
     };
-    client->uploadImage(upload).then(
-        this, [this, row, sha256](const server_client::Result<server_client::Image>& answer) {
+    client->uploadMedia(upload).then(
+        this, [this, row, sha256](const server_client::Result<server_client::Media>& answer) {
             if (answer.has_value())
             {
                 setState(row, FileState::Uploaded);
@@ -412,8 +412,8 @@ void Uploader::send(int row, const QString& sha256)
 void Uploader::addTagsToDuplicate(int row, int imageId)
 {
     m_connection->client()
-        ->changeImageTags(imageId, server_client::TagChanges{m_tags, {}})
-        .then(this, [this, row](const server_client::Result<server_client::Image>& answer) {
+        ->changeMediaTags(imageId, server_client::TagChanges{m_tags, {}})
+        .then(this, [this, row](const server_client::Result<server_client::Media>& answer) {
             setState(row,
                      FileState::AlreadyThere,
                      answer.has_value() ? QString()

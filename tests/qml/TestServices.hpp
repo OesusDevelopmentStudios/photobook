@@ -19,9 +19,9 @@
 #include "Albums.hpp"
 #include "Connection.hpp"
 #include "HiddenFilterEditor.hpp"
-#include "ImageLoader.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
+#include "MediaLoader.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
@@ -71,13 +71,13 @@ class TestServices : public QObject
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
 
     // Answers every file with the same landscape photo, and an .mp4 file as a local video, without touching the disk.
-    class FakeImageLoader : public local_media::ImageLoader
+    class FakeMediaLoader : public local_media::MediaLoader
     {
     public:
-        std::expected<local_media::ImageInfo, local_media::ImageLoadError>
+        std::expected<local_media::MediaInfo, local_media::MediaLoadError>
         loadInfo(const QString& filePath) const override
         {
-            local_media::ImageInfo imageInfo;
+            local_media::MediaInfo imageInfo;
             imageInfo.filePath = filePath;
             if (filePath.endsWith(QLatin1String(".mp4")))
             {
@@ -106,7 +106,7 @@ public:
               },
               std::make_unique<fakes::FakeTokenStore>(std::make_shared<fakes::Keyring>()),
               m_settings.get()))
-        , m_viewer(std::make_unique<viewer::Viewer>(std::make_unique<FakeImageLoader>()))
+        , m_viewer(std::make_unique<viewer::Viewer>(std::make_unique<FakeMediaLoader>()))
         , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get()))
         , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get()))
         , m_uploader(std::make_unique<uploader::Uploader>(
@@ -116,7 +116,7 @@ public:
               m_settings.get(),
               std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
         , m_navigator(std::make_unique<viewer::Navigator>(
-              local_media::createFolderScanner(std::make_unique<FakeImageLoader>())))
+              local_media::createFolderScanner(std::make_unique<FakeMediaLoader>())))
         , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
     {
         m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
@@ -213,7 +213,7 @@ public:
     // A library photo on screen in the pane's tag editor, not being edited; its tags' counts come from the server.
     Q_INVOKABLE void showSamplePhoto()
     {
-        server_client::Image photo;
+        server_client::Media photo;
         photo.id = 5;
         photo.originalFilename = QStringLiteral("beach.jpg");
         photo.tags = samplePhotoTags();

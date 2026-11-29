@@ -129,7 +129,7 @@ int Library::count() const
     return static_cast<int>(m_images.size());
 }
 
-std::optional<server_client::Image> Library::imageAt(int row) const
+std::optional<server_client::Media> Library::imageAt(int row) const
 {
     if (row < 0 || row >= count())
     {
@@ -149,9 +149,9 @@ bool Library::hasMoreToLoad() const
     return !m_complete;
 }
 
-void Library::replaceImage(const server_client::Image& image)
+void Library::replaceImage(const server_client::Media& image)
 {
-    const auto found = std::ranges::find(m_images, image.id, &server_client::Image::id);
+    const auto found = std::ranges::find(m_images, image.id, &server_client::Media::id);
     if (found == m_images.end())
     {
         return;
@@ -180,7 +180,7 @@ bool Library::isSelecting() const
 
 void Library::toggleSelected(int row)
 {
-    const std::optional<server_client::Image> image = imageAt(row);
+    const std::optional<server_client::Media> image = imageAt(row);
     if (!image.has_value())
     {
         return;
@@ -222,10 +222,10 @@ void Library::clearSelection()
     setSelection({});
 }
 
-QList<server_client::Image> Library::selectedImages() const
+QList<server_client::Media> Library::selectedImages() const
 {
-    QList<server_client::Image> images;
-    for (const server_client::Image& image : m_images)
+    QList<server_client::Media> images;
+    for (const server_client::Media& image : m_images)
     {
         if (m_selectedImageIds.contains(image.id))
         {
@@ -286,7 +286,7 @@ QVariant Library::data(const QModelIndex& index, int role) const
         return {};
     }
 
-    const server_client::Image& image = m_images.at(index.row());
+    const server_client::Media& image = m_images.at(index.row());
     switch (role)
     {
     case FileNameRole:
@@ -352,8 +352,8 @@ void Library::loadPage(const QString& cursor)
     setLoading(true);
     const int searchNumber = m_searchNumber;
     m_connection->client()
-        ->searchImages(queryFor(cursor))
-        .then(this, [this, searchNumber](const Result<ImagePage>& page) {
+        ->searchMedia(queryFor(cursor))
+        .then(this, [this, searchNumber](const Result<MediaPage>& page) {
             if (searchNumber != m_searchNumber)
             {
                 return;  // the user has searched for something else since
@@ -385,7 +385,7 @@ void Library::setTotalCount(int totalCount)
 
 // The next page's cursor is kept before anyone hears of the new images: the grid asks for more as soon as
 // they arrive.
-void Library::addPage(const server_client::ImagePage& page)
+void Library::addPage(const server_client::MediaPage& page)
 {
     m_nextCursor = page.nextCursor;
     m_complete = page.nextCursor.isEmpty();
@@ -446,9 +446,9 @@ void Library::setErrorMessage(const QString& message)
     }
 }
 
-server_client::ImageQuery Library::queryFor(const QString& cursor) const
+server_client::MediaQuery Library::queryFor(const QString& cursor) const
 {
-    server_client::ImageQuery query;
+    server_client::MediaQuery query;
     query.text = m_searchText;
     query.limit = pageSize;
     query.cursor = cursor;

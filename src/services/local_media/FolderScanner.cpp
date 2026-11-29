@@ -8,7 +8,7 @@
 #include <QDir>
 #include <QFileInfo>
 
-#include "hlp/ImageFiles.hpp"
+#include "hlp/MediaFiles.hpp"
 
 namespace
 {
@@ -17,10 +17,10 @@ using photobook::local_media::isReadableImage;
 using photobook::local_media::isVideo;
 
 // Without QDir::Hidden, hidden files and folders are left out; QDir::NoSymLinks leaves out links.
-void collectImages(const QString& folderPath,
-                   bool includeSubfolders,
-                   const QSet<QString>& readableMimeTypes,
-                   QStringList& imagePaths)
+void collectMedia(const QString& folderPath,
+                  bool includeSubfolders,
+                  const QSet<QString>& readableMimeTypes,
+                  QStringList& imagePaths)
 {
     const QDir folder(folderPath);
     for (const QFileInfo& entry : folder.entryInfoList(QDir::Files | QDir::Readable | QDir::NoSymLinks))
@@ -35,7 +35,7 @@ void collectImages(const QString& folderPath,
     {
         for (const QFileInfo& subfolder : folder.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks))
         {
-            collectImages(subfolder.absoluteFilePath(), true, readableMimeTypes, imagePaths);
+            collectMedia(subfolder.absoluteFilePath(), true, readableMimeTypes, imagePaths);
         }
     }
 }
@@ -47,10 +47,10 @@ namespace photobook::local_media
 
 FolderScanner::~FolderScanner() = default;
 
-QStringList findImages(const QString& folderPath, bool includeSubfolders)
+QStringList findMedia(const QString& folderPath, bool includeSubfolders)
 {
     QStringList imagePaths;
-    collectImages(folderPath, includeSubfolders, readableImageMimeTypes(), imagePaths);
+    collectMedia(folderPath, includeSubfolders, readableImageMimeTypes(), imagePaths);
     sortNaturally(imagePaths);
     return imagePaths;
 }

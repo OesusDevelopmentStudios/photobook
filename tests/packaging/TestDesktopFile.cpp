@@ -14,8 +14,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-#include "ImageLoader.hpp"
 #include "LocalMediaFactory.hpp"
+#include "MediaLoader.hpp"
 
 namespace
 {
@@ -86,7 +86,7 @@ private Q_SLOTS:
     void listsEveryVideoTypeTheAppPlays();
 
 private:
-    std::unique_ptr<ImageLoader> m_imageLoader;
+    std::unique_ptr<MediaLoader> m_mediaLoader;
     QTemporaryDir m_temporaryDir;
 };
 
@@ -94,7 +94,7 @@ void TestDesktopFile::initTestCase()
 {
     KLocalizedString::setApplicationDomain("photobook");
     QVERIFY(m_temporaryDir.isValid());
-    m_imageLoader = createImageLoader();
+    m_mediaLoader = createMediaLoader();
 }
 
 void TestDesktopFile::listsImageTypes()
@@ -131,7 +131,7 @@ void TestDesktopFile::opensEveryListedImageType()
 
     QVERIFY2(isReadable(mimeType), "No Qt image plugin reads this type");
 
-    // Round trip through ImageLoader, for types Qt can also write.
+    // Round trip through MediaLoader, for types Qt can also write.
     const QList<QByteArray> writerFormats = QImageWriter::imageFormatsForMimeType(mimeType.toUtf8());
     if (writerFormats.isEmpty())
     {
@@ -144,7 +144,7 @@ void TestDesktopFile::opensEveryListedImageType()
     image.fill(Qt::darkCyan);
     QVERIFY2(writer.write(image), qPrintable(writer.errorString()));
 
-    const auto result = m_imageLoader->loadInfo(writer.fileName());
+    const auto result = m_mediaLoader->loadInfo(writer.fileName());
 
     if (!result.has_value())
     {

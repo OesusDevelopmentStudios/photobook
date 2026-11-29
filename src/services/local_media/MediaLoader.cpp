@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include "ImageLoader.hpp"
+#include "MediaLoader.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,21 +14,21 @@ namespace photobook::local_media
 {
 
 // Defined here rather than in the header, so the class's virtual table is created in one place only.
-ImageLoader::~ImageLoader() = default;
+MediaLoader::~MediaLoader() = default;
 
-QString describeError(ImageLoadError error)
+QString describeError(MediaLoadError error)
 {
     switch (error)
     {
-    case ImageLoadError::FileNotFound:
+    case MediaLoadError::FileNotFound:
         return i18nc("@info", "The file does not exist.");
-    case ImageLoadError::NotAFile:
+    case MediaLoadError::NotAFile:
         return i18nc("@info", "This is not a file.");
-    case ImageLoadError::PermissionDenied:
+    case MediaLoadError::PermissionDenied:
         return i18nc("@info", "You do not have permission to read this file.");
-    case ImageLoadError::UnsupportedFormat:
+    case MediaLoadError::UnsupportedFormat:
         return i18nc("@info", "This file is not an image or video in a supported format.");
-    case ImageLoadError::InvalidImageData:
+    case MediaLoadError::InvalidImageData:
         return i18nc("@info", "The image file is damaged.");
     }
 

@@ -157,10 +157,10 @@ public:
     }
 
     // As typed into the library's search field: every image found, in the library's order
-    QList<server_client::Image> search(const QString& text)
+    QList<server_client::Media> search(const QString& text)
     {
         m_library->search(text);
-        QList<server_client::Image> images;
+        QList<server_client::Media> images;
         if (!QTest::qWaitFor([this]() { return !m_library->isLoading(); }, answerTimeout))
         {
             return images;
@@ -199,10 +199,10 @@ public:
     }
 
     // As a click on an album: its images, in the order the viewer steps through them
-    QList<server_client::Image> openAlbum(const QString& albumName)
+    QList<server_client::Media> openAlbum(const QString& albumName)
     {
         m_albumImages->openAlbum(albumName);
-        QList<server_client::Image> images;
+        QList<server_client::Media> images;
         if (!QTest::qWaitFor([this]() { return !m_albumImages->isLoading(); }, answerTimeout))
         {
             return images;
@@ -229,13 +229,13 @@ public:
 
     // As in the viewer's footer: Edit Tags, then the change, then Save. The image as the server saved it.
     template <typename Change>
-    std::optional<server_client::Image> editTags(const server_client::Image& image, Change change)
+    std::optional<server_client::Media> editTags(const server_client::Media& image, Change change)
     {
-        std::optional<server_client::Image> saved;
+        std::optional<server_client::Media> saved;
         const QMetaObject::Connection onSaved =
             QObject::connect(m_tagEditor.get(),
                              &tag_editor::TagEditor::saved,
-                             [&saved](const server_client::Image& answer) { saved = answer; });
+                             [&saved](const server_client::Media& answer) { saved = answer; });
         m_tagEditor->setImage(image);
         m_tagEditor->startEditing();
         if (change(*m_tagEditor))

@@ -45,7 +45,7 @@ public:
     ~BulkTagEditor() override;
 
     // The selected images, in the order of the results. The changes so far stay.
-    void setImages(const QList<server_client::Image>& images);
+    void setImages(const QList<server_client::Media>& images);
 
     Q_INVOKABLE void apply();  // also adds what is typed and not added yet
     Q_INVOKABLE void clear();
@@ -69,7 +69,7 @@ Q_SIGNALS:
     void imagesChanged();
     void applyingChanged();
     void applied();
-    void imageUpdated(const server_client::Image& image);  // one of them, as the server has it now
+    void imageUpdated(const server_client::Media& image);  // one of them, as the server has it now
 
 private:
     int maximumImageCountForQml() const;  // QML cannot read static members
@@ -88,7 +88,7 @@ private:
     std::unique_ptr<TagSuggestions> m_suggestions;
     std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<NamespaceRows> m_rows;
-    QList<server_client::Image> m_images;
+    QList<server_client::Media> m_images;
     bool m_applying = false;
     QStringList m_additions;  // as the server writes tags, e.g. "general:beach"
     QStringList m_removals;

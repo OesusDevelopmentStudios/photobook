@@ -46,7 +46,7 @@ private:
     // A one-second video in the test's folder, with FFmpeg's extra arguments, e.g. its metadata; empty if it failed
     QString newVideo(const QString& fileName, const QStringList& metadataArguments = {});
     // Uploaded with a tag of its own, general:<tag>; the video as the server has it then
-    std::optional<server_client::Image> upload(const QString& filePath, const QString& tag);
+    std::optional<server_client::Media> upload(const QString& filePath, const QString& tag);
 
     std::optional<EndToEndServer> m_server;
     std::unique_ptr<AppSession> m_session;
@@ -101,7 +101,7 @@ QString TestEndToEndVideos::newVideo(const QString& fileName, const QStringList&
     return made ? filePath : QString();
 }
 
-std::optional<server_client::Image> TestEndToEndVideos::upload(const QString& filePath, const QString& tag)
+std::optional<server_client::Media> TestEndToEndVideos::upload(const QString& filePath, const QString& tag)
 {
     const auto [state, message] = m_session->upload(filePath, {{QStringLiteral("general"), tag}});
     if (state != FileState::Uploaded)
@@ -110,7 +110,7 @@ std::optional<server_client::Image> TestEndToEndVideos::upload(const QString& fi
         return std::nullopt;
     }
 
-    const QList<server_client::Image> found = m_session->search(QStringLiteral("general:") + tag);
+    const QList<server_client::Media> found = m_session->search(QStringLiteral("general:") + tag);
     return found.size() == 1 ? std::optional(found.first()) : std::nullopt;
 }
 
@@ -119,12 +119,12 @@ void TestEndToEndVideos::uploadsAVideoAndFindsItAsOne()
     const QString video = newVideo(QStringLiteral("waves.mp4"));
     QVERIFY(!video.isEmpty());
 
-    const std::optional<server_client::Image> uploaded = upload(video, QStringLiteral("waves_video"));
+    const std::optional<server_client::Media> uploaded = upload(video, QStringLiteral("waves_video"));
 
     QVERIFY(uploaded.has_value());
     QCOMPARE(uploaded->mediaKind, server_client::MediaKind::Video);
     QCOMPARE(uploaded->durationMs, Q_INT64_C(1000));
-    const QList<server_client::Image> videos = m_session->search(QStringLiteral("general:waves_video meta:video"));
+    const QList<server_client::Media> videos = m_session->search(QStringLiteral("general:waves_video meta:video"));
     QCOMPARE(videos.size(), 1);
     QCOMPARE(videos.first().id, uploaded->id);
 }
@@ -162,8 +162,8 @@ void TestEndToEndVideos::readsTheSameRecordingTimeAsTheServer()
     const QString video = newVideo(fileName, metadata);
     QVERIFY(!video.isEmpty());
 
-    const std::optional<server_client::Image> uploaded = upload(video, tag);
-    const QDateTime local = local_media::createImageLoader()->readCaptureDate(video);
+    const std::optional<server_client::Media> uploaded = upload(video, tag);
+    const QDateTime local = local_media::createMediaLoader()->readCaptureDate(video);
 
     QVERIFY(uploaded.has_value());
     QCOMPARE(uploaded->takenAtSource, server_client::TakenAtSource::Container);

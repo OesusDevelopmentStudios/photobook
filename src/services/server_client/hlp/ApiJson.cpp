@@ -95,9 +95,9 @@ TakenAtSource takenAtSourceFrom(JsonReader& reader)
     return TakenAtSource::ImportTime;
 }
 
-Image imageFieldsFrom(JsonReader& reader)
+Media mediaFieldsFrom(JsonReader& reader)
 {
-    Image image;
+    Media image;
     image.id = reader.integer(QStringLiteral("id"));
     image.sha256 = reader.string(QStringLiteral("sha256"));
     image.originalFilename = reader.string(QStringLiteral("original_filename"));
@@ -138,7 +138,7 @@ TagCount tagCountFrom(JsonReader& reader)
 {
     TagCount tagCount;
     tagCount.tag = reader.string(QStringLiteral("tag"));
-    tagCount.imageCount = reader.integer(QStringLiteral("media_count"));
+    tagCount.mediaCount = reader.integer(QStringLiteral("media_count"));
     return tagCount;
 }
 
@@ -146,9 +146,9 @@ Album albumFrom(JsonReader& reader)
 {
     Album album;
     album.name = reader.string(QStringLiteral("name"));
-    album.imageCount = reader.integer(QStringLiteral("media_count"));
+    album.mediaCount = reader.integer(QStringLiteral("media_count"));
     JsonReader coverReader(reader.object(QStringLiteral("cover")));
-    album.coverImageId = coverReader.integer(QStringLiteral("id"));
+    album.coverMediaId = coverReader.integer(QStringLiteral("id"));
     album.coverThumbnailLink = QUrl(coverReader.string(QStringLiteral("thumbnail")));
     if (!coverReader.isValid())
     {
@@ -263,23 +263,23 @@ Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json)
     return itemsFrom(json, deviceTokenFrom);
 }
 
-Result<Image> imageFrom(const QJsonValue& json)
+Result<Media> mediaFrom(const QJsonValue& json)
 {
     JsonReader reader(json.toObject());
-    const Image image = imageFieldsFrom(reader);
+    const Media image = mediaFieldsFrom(reader);
     return checked(reader, image);
 }
 
-Result<ImagePage> imagePageFrom(const QJsonValue& json)
+Result<MediaPage> mediaPageFrom(const QJsonValue& json)
 {
-    const Result<QList<Image>> items = itemsFrom(json, imageFieldsFrom);
+    const Result<QList<Media>> items = itemsFrom(json, mediaFieldsFrom);
     if (!items.has_value())
     {
         return std::unexpected(items.error());
     }
 
     JsonReader reader(json.toObject());
-    ImagePage page;
+    MediaPage page;
     page.items = *items;
     page.nextCursor = reader.optionalString(QStringLiteral("next_cursor"));  // null on the last page
     page.effectiveQuery = reader.string(QStringLiteral("effective_query"));
@@ -322,9 +322,9 @@ Result<Storyboard> storyboardFrom(const QJsonValue& json)
     return checked(reader, storyboard);
 }
 
-Result<QList<Image>> imagesFrom(const QJsonValue& json)
+Result<QList<Media>> mediaListFrom(const QJsonValue& json)
 {
-    return itemsFrom(json, imageFieldsFrom);
+    return itemsFrom(json, mediaFieldsFrom);
 }
 
 Result<QList<TagCount>> tagCountsFrom(const QJsonValue& json)

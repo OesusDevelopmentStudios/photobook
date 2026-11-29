@@ -106,7 +106,7 @@ enum class MediaKind
     Video,
 };
 
-struct Image
+struct Media
 {
     int id = 0;
     QString sha256;
@@ -133,7 +133,7 @@ enum class SortBy
     TakenAt,
     ImportedAt,
     Random,  // the same order for the same seed, so paging works
-    Album,   // the order images were added to ImageQuery::album, which it needs; ignores the sort order
+    Album,   // the order images were added to MediaQuery::album, which it needs; ignores the sort order
 };
 
 enum class SortOrder
@@ -142,7 +142,7 @@ enum class SortOrder
     Ascending,
 };
 
-struct ImageQuery
+struct MediaQuery
 {
     QString text;  // the search syntax, e.g. "category:photo -rating:private"; empty: all images
     QString album;  // an album's name, without "album:": only its images; empty: any image
@@ -154,9 +154,9 @@ struct ImageQuery
     bool includeHidden = false;               // also what the user's hidden-by-default filters match
 };
 
-struct ImagePage
+struct MediaPage
 {
-    QList<Image> items;
+    QList<Media> items;
     QString nextCursor;      // empty on the last page
     QString effectiveQuery;  // the query with the hidden filters that were added
     std::optional<int> total;  // over all pages; on the first page only
@@ -191,7 +191,7 @@ struct TagChanges
     QStringList removeTags;
 };
 
-struct ImageUpload
+struct MediaUpload
 {
     QString filePath;  // read from disk while it is sent
     QString originalFilename;
@@ -212,10 +212,10 @@ enum class ThumbnailSize
 // The images with one album: tag
 struct Album
 {
-    QString name;             // of its album: tag, e.g. "vacation_2015"; for ImageQuery::album
-    int imageCount = 0;       // the images the user may see
-    int coverImageId = 0;     // the album's first image, in the order images were added to it
-    QUrl coverThumbnailLink;  // as Image::thumbnailLink
+    QString name;             // of its album: tag, e.g. "vacation_2015"; for MediaQuery::album
+    int mediaCount = 0;       // the photos and videos the user may see
+    int coverMediaId = 0;     // the album's first image, in the order images were added to it
+    QUrl coverThumbnailLink;  // as Media::thumbnailLink
     QDateTime lastChangedAt;  // UTC; when an image was last added to it
 
     bool operator==(const Album&) const = default;
@@ -224,7 +224,7 @@ struct Album
 struct TagCount
 {
     QString tag;         // e.g. "author:sample_artist"
-    int imageCount = 0;  // all images with it, also ones the user cannot see
+    int mediaCount = 0;  // all photos and videos with it, also ones the user cannot see
 };
 
 struct Namespace

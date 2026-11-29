@@ -364,7 +364,7 @@ void TestServerClient::turnsProblemDetailsIntoErrors()
     m_transport->nextResponse = answer(404, R"({"type":"https://photobook.invalid/problems/not-found",
         "title":"Image not found","status":404,"code":"not_found","detail":"One of the images does not exist."})");
 
-    const Result<Image> result = valueOf(m_client->image(7));
+    const Result<Media> result = valueOf(m_client->media(7));
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().httpStatus, 404);
@@ -378,7 +378,7 @@ void TestServerClient::keepsFieldErrorsAndExtraFields()
     m_transport->nextResponse = answer(422, R"({"type":"t","title":"Invalid request","status":422,
         "code":"validation_error","errors":[{"field":"query.limit","message":"1 to 500"}],"tag":"a|b"})");
 
-    const Result<ImagePage> result = valueOf(m_client->searchImages(ImageQuery{}));
+    const Result<MediaPage> result = valueOf(m_client->searchMedia(MediaQuery{}));
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().fieldErrors.size(), 1);
@@ -445,7 +445,7 @@ void TestServerClient::refusesAnUnknownRole()
 void TestServerClient::searchesWithEveryParameter()
 {
     m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
-    ImageQuery query;
+    MediaQuery query;
     query.text = QStringLiteral("category:photo c++ q&a?#1");  // + & ? # are all allowed in tag names
     query.album = QStringLiteral("c++_trip");
     query.sortBy = SortBy::Random;
@@ -455,7 +455,7 @@ void TestServerClient::searchesWithEveryParameter()
     query.cursor = QStringLiteral("eyJ0IjoiMjAyNSJ9+x");
     query.includeHidden = true;
 
-    QVERIFY(valueOf(m_client->searchImages(query)).has_value());
+    QVERIFY(valueOf(m_client->searchMedia(query)).has_value());
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(url.path(), QStringLiteral("/api/v1/media"));
@@ -475,14 +475,14 @@ void TestServerClient::readsAPageOfImages()
     m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + R"(],
         "next_cursor":"eyJ0IjoiMjAyNSJ9","effective_query":"category:photo -rating:private","total":11230})");
 
-    const Result<ImagePage> page = valueOf(m_client->searchImages(ImageQuery()));
+    const Result<MediaPage> page = valueOf(m_client->searchMedia(MediaQuery()));
 
     QVERIFY(page.has_value());
     QCOMPARE(page->nextCursor, QStringLiteral("eyJ0IjoiMjAyNSJ9"));
     QCOMPARE(page->effectiveQuery, QStringLiteral("category:photo -rating:private"));
     QCOMPARE(page->total, 11230);
     QCOMPARE(page->items.size(), 1);
-    const Image beach = page->items.at(0);
+    const Media beach = page->items.at(0);
     QCOMPARE(beach.id, 5);
     QCOMPARE(beach.sha256, QString::fromLatin1(beachSha256));
     QCOMPARE(beach.originalFilename, QStringLiteral("beach.jpg"));
@@ -504,7 +504,7 @@ void TestServerClient::hasNoCursorOnTheLastPage()
 {
     m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":null})");
 
-    const Result<ImagePage> page = valueOf(m_client->searchImages(ImageQuery()));
+    const Result<MediaPage> page = valueOf(m_client->searchMedia(MediaQuery()));
 
     QVERIFY(page.has_value());
     QVERIFY(page->nextCursor.isEmpty());
@@ -517,11 +517,11 @@ void TestServerClient::hasNoCursorOnTheLastPage()
 void TestServerClient::searchesAnAlbumInItsOrder()
 {
     m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
-    ImageQuery query;
+    MediaQuery query;
     query.album = QStringLiteral("vacation_2015");
     query.sortBy = SortBy::Album;
 
-    QVERIFY(valueOf(m_client->searchImages(query)).has_value());
+    QVERIFY(valueOf(m_client->searchMedia(query)).has_value());
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(serverSideValue(url, "album"), QStringLiteral("vacation_2015"));
@@ -532,7 +532,7 @@ void TestServerClient::readsOneImage()
 {
     m_transport->nextResponse = answer(200, beachImageJson());
 
-    const Result<Image> image = valueOf(m_client->image(5));
+    const Result<Media> image = valueOf(m_client->media(5));
 
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5"));
     QVERIFY(image.has_value());
@@ -562,7 +562,7 @@ void TestServerClient::readsAVideo()
 {
     m_transport->nextResponse = answer(200, wavesVideoJson());
 
-    const Result<Image> video = valueOf(m_client->image(5));
+    const Result<Media> video = valueOf(m_client->media(5));
 
     QVERIFY2(video.has_value(), qPrintable(video.has_value() ? QString() : video.error().detail));
     QCOMPARE(video->mediaKind, MediaKind::Video);
@@ -576,7 +576,7 @@ void TestServerClient::refusesAnUnknownKind()
     sound.insert(QStringLiteral("media_kind"), QStringLiteral("sound"));
     m_transport->nextResponse = answer(200, QJsonDocument(sound).toJson(QJsonDocument::Compact));
 
-    const Result<Image> image = valueOf(m_client->image(5));
+    const Result<Media> image = valueOf(m_client->media(5));
 
     QVERIFY(!image.has_value());
     QCOMPARE(image.error().detail, QStringLiteral("media_kind: unknown kind sound"));
@@ -586,14 +586,14 @@ void TestServerClient::uploadsAFileWithItsMetadata()
 {
     QTemporaryDir folder;
     m_transport->nextResponse = answer(201, beachImageJson());
-    ImageUpload upload;
+    MediaUpload upload;
     upload.filePath = writeFile(folder, QStringLiteral("beach.jpg"), "fake jpeg bytes");
     upload.originalFilename = QStringLiteral("beach.jpg");
     upload.fileModified = QDateTime(QDate(2025, 7, 14), QTime(18, 3, 12));  // local time on this computer
     upload.sha256 = QString::fromLatin1(beachSha256);
     upload.tags = {QStringLiteral("category:photo"), QStringLiteral("summer")};
 
-    const Result<Image> image = valueOf(m_client->uploadImage(upload));
+    const Result<Media> image = valueOf(m_client->uploadMedia(upload));
 
     const HttpRequest request = m_transport->lastRequest();
     QCOMPARE(request.method, QByteArray("POST"));
@@ -615,11 +615,11 @@ void TestServerClient::uploadsAFileWithItsMetadata()
 
 void TestServerClient::refusesToUploadAFileItCannotRead()
 {
-    ImageUpload upload;
+    MediaUpload upload;
     upload.filePath = QStringLiteral("/nowhere/beach.jpg");
     upload.originalFilename = QStringLiteral("beach.jpg");
 
-    const Result<Image> result = valueOf(m_client->uploadImage(upload));
+    const Result<Media> result = valueOf(m_client->uploadMedia(upload));
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().code, fileUnreadableCode);
@@ -631,13 +631,13 @@ void TestServerClient::tellsHowMuchOfAnUploadIsSent()
 {
     QTemporaryDir folder;
     m_transport->nextResponse = answer(201, beachImageJson());
-    ImageUpload upload;
+    MediaUpload upload;
     upload.filePath = writeFile(folder, QStringLiteral("beach.jpg"), "fake jpeg bytes");
     upload.originalFilename = QStringLiteral("beach.jpg");
     QList<double> shares;
     upload.onProgress = [&shares](double share) { shares.append(share); };
 
-    QVERIFY(valueOf(m_client->uploadImage(upload)).has_value());
+    QVERIFY(valueOf(m_client->uploadMedia(upload)).has_value());
     const MultipartForm form = *m_transport->lastRequest().form;
     form.onProgress(0, 0);
     form.onProgress(50, 200);
@@ -654,11 +654,11 @@ void TestServerClient::keepsTheDuplicateImageInTheError()
                R"({"type":"t","title":"Already in the library","status":409,"code":"duplicate_media",
                         "existing_media_id":5,"sha256":)" +
                    ('"' + beachSha256 + '"') + "}");
-    ImageUpload upload;
+    MediaUpload upload;
     upload.filePath = writeFile(folder, QStringLiteral("beach.jpg"), "fake jpeg bytes");
     upload.originalFilename = QStringLiteral("beach.jpg");
 
-    const Result<Image> result = valueOf(m_client->uploadImage(upload));
+    const Result<Media> result = valueOf(m_client->uploadMedia(upload));
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().code, QStringLiteral("duplicate_media"));
@@ -671,7 +671,7 @@ void TestServerClient::changesTheTagsOfAnImage()
     m_transport->nextResponse = answer(200, beachImageJson());
     const TagChanges changes{{QStringLiteral("author:sample_artist")}, {QStringLiteral("general:summer")}};
 
-    const Result<Image> image = valueOf(m_client->changeImageTags(5, changes));
+    const Result<Media> image = valueOf(m_client->changeMediaTags(5, changes));
 
     const HttpRequest request = m_transport->lastRequest();
     QCOMPARE(request.method, QByteArray("PATCH"));
@@ -687,7 +687,7 @@ void TestServerClient::changesTheTagsOfManyImages()
     m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + "]}");
     const TagChanges changes{{QStringLiteral("album:vacation_2025")}, {}};
 
-    const Result<QList<Image>> changed = valueOf(m_client->changeTagsOfImages({5}, changes));
+    const Result<QList<Media>> changed = valueOf(m_client->changeTagsOfMedia({5}, changes));
 
     const HttpRequest request = m_transport->lastRequest();
     QCOMPARE(request.method, QByteArray("POST"));
@@ -701,7 +701,7 @@ void TestServerClient::rotatesAnImage()
 {
     m_transport->nextResponse = answer(200, withRevision(beachImageJson(), 1));
 
-    const Result<Image> image = valueOf(m_client->rotateImage(5, 90));
+    const Result<Media> image = valueOf(m_client->rotateImage(5, 90));
 
     const HttpRequest request = m_transport->lastRequest();
     QCOMPARE(request.method, QByteArray("POST"));
@@ -715,7 +715,7 @@ void TestServerClient::rotatesAnImage()
 void TestServerClient::givesAChangedFileANewAddress()
 {
     m_transport->nextResponse = answer(200, withRevision(beachImageJson(), 2));
-    const Image image = valueOf(m_client->image(5)).value();
+    const Media image = valueOf(m_client->media(5)).value();
 
     const QUrl file = m_client->fileUrl(image);
     const QUrl thumbnail = m_client->thumbnailUrl(image.thumbnailLink, ThumbnailSize::Small);
@@ -730,13 +730,13 @@ void TestServerClient::givesAChangedFileANewAddress()
 void TestServerClient::downloadsTheFile()
 {
     m_transport->nextResponse = answer(200, "jpeg bytes");
-    const Result<QByteArray> file = valueOf(m_client->imageFile(5));
+    const Result<QByteArray> file = valueOf(m_client->mediaFile(5));
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5/file"));
     QCOMPARE(file.value(), QByteArray("jpeg bytes"));
 
     m_transport->nextResponse =
         answer(404, R"({"type":"t","title":"Image not found","status":404,"code":"not_found"})");
-    const Result<QByteArray> missing = valueOf(m_client->imageFile(99));
+    const Result<QByteArray> missing = valueOf(m_client->mediaFile(99));
     QCOMPARE(missing.error().code, QStringLiteral("not_found"));
 }
 
@@ -755,7 +755,7 @@ void TestServerClient::suggestsTags()
     QVERIFY(tags.has_value());
     QCOMPARE(tags->size(), 2);
     QCOMPARE(tags->at(0).tag, QStringLiteral("author:sample_artist"));
-    QCOMPARE(tags->at(0).imageCount, 412);
+    QCOMPARE(tags->at(0).mediaCount, 412);
 }
 
 void TestServerClient::countsTheImagesOfAnImagesTags()
@@ -763,14 +763,14 @@ void TestServerClient::countsTheImagesOfAnImagesTags()
     m_transport->nextResponse = answer(200, R"({"items":[{"tag":"category:photo","media_count":9000},
                                                          {"tag":"general:summer","media_count":412}]})");
 
-    const Result<QList<TagCount>> counts = valueOf(m_client->imageTagCounts(5));
+    const Result<QList<TagCount>> counts = valueOf(m_client->mediaTagCounts(5));
 
     QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5/tag-counts"));
     QVERIFY(counts.has_value());
     QCOMPARE(counts->size(), 2);
     QCOMPARE(counts->at(1).tag, QStringLiteral("general:summer"));
-    QCOMPARE(counts->at(1).imageCount, 412);
+    QCOMPARE(counts->at(1).mediaCount, 412);
 }
 
 void TestServerClient::readsTheAlbums()
@@ -790,11 +790,11 @@ void TestServerClient::readsTheAlbums()
     QCOMPARE(albums->size(), 2);
     const Album vacation = albums->at(0);
     QCOMPARE(vacation.name, QStringLiteral("vacation_2015"));
-    QCOMPARE(vacation.imageCount, 84);
-    QCOMPARE(vacation.coverImageId, 1234);
+    QCOMPARE(vacation.mediaCount, 84);
+    QCOMPARE(vacation.coverMediaId, 1234);
     QCOMPARE(vacation.coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/1234/thumbnail?rev=2")));
     QCOMPARE(vacation.lastChangedAt, QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
-    QCOMPARE(albums->at(1).coverImageId, 7);
+    QCOMPARE(albums->at(1).coverMediaId, 7);
 }
 
 // As the server answers POST /media/{id}/stream
@@ -1007,13 +1007,13 @@ void TestServerClient::realTransportUploadsTheFileAsMultipart()
         });
     });
     const auto client = createServerClient(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())));
-    ImageUpload upload;
+    MediaUpload upload;
     upload.filePath = writeFile(folder, QStringLiteral("upload.jpg"), "fake jpeg bytes");
     upload.originalFilename = QStringLiteral("ławka.jpg");  // a non-ASCII name must arrive intact
     double sent = 0;
     upload.onProgress = [&sent](double share) { sent = share; };
 
-    const QFuture<Result<Image>> future = client->uploadImage(upload);
+    const QFuture<Result<Media>> future = client->uploadMedia(upload);
 
     QTRY_VERIFY(future.isFinished());
     QVERIFY(future.result().has_value());

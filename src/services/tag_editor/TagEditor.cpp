@@ -68,7 +68,7 @@ TagEditor::TagEditor(connection::Connection* connection, QObject* parent)
 
 TagEditor::~TagEditor() = default;
 
-void TagEditor::setImage(const std::optional<server_client::Image>& image)
+void TagEditor::setImage(const std::optional<server_client::Media>& image)
 {
     m_image = image;
     if (m_editing)
@@ -266,8 +266,8 @@ void TagEditor::save()
     setErrorMessage({});
     setSaving(true);
     const int imageId = m_image->id;
-    client->changeImageTags(imageId, server_client::TagChanges{m_additions, m_removals})
-        .then(this, [this, imageId](const server_client::Result<server_client::Image>& answer) {
+    client->changeMediaTags(imageId, server_client::TagChanges{m_additions, m_removals})
+        .then(this, [this, imageId](const server_client::Result<server_client::Media>& answer) {
             setSaving(false);
             if (!m_image.has_value() || m_image->id != imageId)
             {
@@ -548,7 +548,7 @@ void TagEditor::loadCounts(int imageId)
         return;
     }
 
-    client->imageTagCounts(imageId).then(
+    client->mediaTagCounts(imageId).then(
         this, [this, imageId](const server_client::Result<QList<server_client::TagCount>>& answer) {
             if (!answer.has_value())
             {
@@ -558,7 +558,7 @@ void TagEditor::loadCounts(int imageId)
             auto* counts = new QHash<QString, int>();
             for (const server_client::TagCount& tagCount : *answer)
             {
-                counts->insert(tagCount.tag, tagCount.imageCount);
+                counts->insert(tagCount.tag, tagCount.mediaCount);
             }
 
             m_counts.insert(imageId, counts);  // the cache owns it now

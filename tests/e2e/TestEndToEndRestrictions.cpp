@@ -77,7 +77,7 @@ void TestEndToEndRestrictions::initTestCase()
         QVERIFY2(state == FileState::Uploaded, qPrintable(message));
     }
 
-    const QList<server_client::Image> night = owner.search(QStringLiteral("general:night_sky"));
+    const QList<server_client::Media> night = owner.search(QStringLiteral("general:night_sky"));
     QCOMPARE(night.size(), 1);  // sample_user sees it
     m_nightImageId = night.first().id;
 }
@@ -100,8 +100,8 @@ void TestEndToEndRestrictions::refusesUploadingARestrictedTag()
     QCOMPARE(m_restrictedUser->uploader().count(), 0);                                          // refused before any file was sent
 
     // The same upload sent past the app's check
-    const server_client::Result<server_client::Image> sent =
-        answerTo(m_restrictedUser->connection().client()->uploadImage({filePath,
+    const server_client::Result<server_client::Media> sent =
+        answerTo(m_restrictedUser->connection().client()->uploadMedia({filePath,
                                                                        QFileInfo(filePath).fileName(),
                                                                        std::nullopt,
                                                                        *utils::sha256Of(filePath),
@@ -114,10 +114,10 @@ void TestEndToEndRestrictions::refusesUploadingARestrictedTag()
 
 void TestEndToEndRestrictions::refusesTaggingAnImageWithARestrictedTag()
 {
-    const QList<server_client::Image> meadow = m_restrictedUser->search(QStringLiteral("general:meadow"));
+    const QList<server_client::Media> meadow = m_restrictedUser->search(QStringLiteral("general:meadow"));
     QCOMPARE(meadow.size(), 1);  // a public image: restrictedUser sees it
 
-    const std::optional<server_client::Image> saved =
+    const std::optional<server_client::Media> saved =
         m_restrictedUser->editTags(meadow.first(), [](tag_editor::TagEditor& editor) {
             return editor.setSingleValue(QStringLiteral("rating"), QStringLiteral("private"));
         });
@@ -126,8 +126,9 @@ void TestEndToEndRestrictions::refusesTaggingAnImageWithARestrictedTag()
     QVERIFY2(m_restrictedUser->tagEditorError().contains(QStringLiteral("rating:private")), qPrintable(m_restrictedUser->tagEditorError()));
 
     // The same change sent past the app's check
-    const server_client::Result<server_client::Image> sent = answerTo(m_restrictedUser->connection().client()->changeImageTags(
-        meadow.first().id, server_client::TagChanges{{QStringLiteral("rating:private")}, {}}));
+    const server_client::Result<server_client::Media> sent =
+        answerTo(m_restrictedUser->connection().client()->changeMediaTags(
+            meadow.first().id, server_client::TagChanges{{QStringLiteral("rating:private")}, {}}));
     QVERIFY(!sent.has_value());
     QCOMPARE(sent.error().httpStatus, 403);
     QCOMPARE(m_restrictedUser->search(QStringLiteral("general:meadow")).first().tags,
@@ -141,8 +142,8 @@ void TestEndToEndRestrictions::neverShowsARestrictedImage()
     QVERIFY(m_restrictedUser->search(QString()).size() > 0);                     // restrictedUser sees the other images
 
     // Not by its id either; as if it did not exist
-    const server_client::Result<server_client::Image> byId =
-        answerTo(m_restrictedUser->connection().client()->image(m_nightImageId));
+    const server_client::Result<server_client::Media> byId =
+        answerTo(m_restrictedUser->connection().client()->media(m_nightImageId));
     QVERIFY(!byId.has_value());
     QCOMPARE(byId.error().httpStatus, 404);
 }

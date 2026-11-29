@@ -38,7 +38,7 @@ constexpr int resultCount = 7;
 class NoFolders : public local_media::FolderScanner
 {
 public:
-    QStringList listImages(const QString& /*folderPath*/, const local_media::Sorting& /*sorting*/) const override
+    QStringList listMedia(const QString& /*folderPath*/, const local_media::Sorting& /*sorting*/) const override
     {
         return {};
     }

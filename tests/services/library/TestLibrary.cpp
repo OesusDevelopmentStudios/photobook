@@ -49,7 +49,7 @@ QString parameter(const HttpRequest& request, const QString& name)
 QList<int> selectedIds(const Library& library)
 {
     QList<int> imageIds;
-    for (const server_client::Image& image : library.selectedImages())
+    for (const server_client::Media& image : library.selectedImages())
     {
         imageIds.append(image.id);
     }
@@ -384,7 +384,7 @@ void TestLibrary::replacesAnImageAfterItChanged()
     logIn();
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy dataChanged(m_library.get(), &Library::dataChanged);
-    server_client::Image retagged = *m_library->imageAt(1);
+    server_client::Media retagged = *m_library->imageAt(1);
     retagged.tags = {QStringLiteral("general:sunset")};
 
     m_library->replaceImage(retagged);
@@ -393,7 +393,7 @@ void TestLibrary::replacesAnImageAfterItChanged()
     QCOMPARE(dataChanged.count(), 1);
     QCOMPARE(dataChanged.first().first().toModelIndex().row(), 1);
 
-    server_client::Image notShown = retagged;
+    server_client::Media notShown = retagged;
     notShown.id = 99;
     m_library->replaceImage(notShown);
     QCOMPARE(dataChanged.count(), 1);  // not in the results: nothing changes
@@ -466,7 +466,7 @@ void TestLibrary::keepsTheSelectionWhilePagesLoad()
 
     m_library->loadMore();
     QTRY_COMPARE(m_library->count(), 3);
-    server_client::Image retagged = *m_library->imageAt(0);
+    server_client::Media retagged = *m_library->imageAt(0);
     retagged.tags = {QStringLiteral("general:sunset")};
     m_library->replaceImage(retagged);
 

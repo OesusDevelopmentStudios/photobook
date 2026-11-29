@@ -24,10 +24,10 @@ const QString albumName = QStringLiteral("e2e_trip");
 const QString albumTag = QStringLiteral("album:") + albumName;
 const QString hiddenTag = QStringLiteral("general:e2e_misty");
 
-QStringList fileNamesOf(const QList<server_client::Image>& images)
+QStringList fileNamesOf(const QList<server_client::Media>& images)
 {
     QStringList names;
-    for (const server_client::Image& image : images)
+    for (const server_client::Media& image : images)
     {
         names.append(image.originalFilename);
     }
@@ -99,14 +99,14 @@ void TestEndToEndAlbums::initTestCase()
         QVERIFY2(state == FileState::Uploaded, qPrintable(message));
     }
 
-    const QList<server_client::Image> uploaded = session.search(QStringLiteral("general:e2e_album_sample"));
+    const QList<server_client::Media> uploaded = session.search(QStringLiteral("general:e2e_album_sample"));
     QCOMPARE(uploaded.size(), 3);
     for (const QString& fileName :
          {QStringLiteral("b_forest.png"), QStringLiteral("c_lake.png"), QStringLiteral("a_harbour.png")})
     {
-        const auto image = std::ranges::find(uploaded, fileName, &server_client::Image::originalFilename);
+        const auto image = std::ranges::find(uploaded, fileName, &server_client::Media::originalFilename);
         QVERIFY(image != uploaded.end());
-        const std::optional<server_client::Image> saved = session.editTags(
+        const std::optional<server_client::Media> saved = session.editTags(
             *image, [](tag_editor::TagEditor& editor) { return editor.addTag(QStringLiteral("album"), albumName); });
         QVERIFY2(saved.has_value(), qPrintable(session.tagEditorError()));
     }
@@ -136,10 +136,10 @@ void TestEndToEndAlbums::listsTheAlbumWithItsFirstImageAsCover()
     const std::optional<server_client::Album> album = albumIn(m_session->albums(false), albumTag);
 
     QVERIFY(album.has_value());
-    QCOMPARE(album->imageCount, 3);
-    const QList<server_client::Image> images = m_session->openAlbum(albumName);
+    QCOMPARE(album->mediaCount, 3);
+    const QList<server_client::Media> images = m_session->openAlbum(albumName);
     QVERIFY(!images.isEmpty());
-    QCOMPARE(album->coverImageId, images.first().id);  // the forest, added first
+    QCOMPARE(album->coverMediaId, images.first().id);  // the forest, added first
 }
 
 // Opened on purpose, an album shows all its images; only the list leaves out an album with hidden ones.

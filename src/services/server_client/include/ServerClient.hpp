@@ -53,32 +53,32 @@ public:
     QFuture<Result<void>> revokeDevice(int tokenId);
 
     // GET /media: one page of the images the user may see; the first page with the total
-    QFuture<Result<ImagePage>> searchImages(const ImageQuery& query);
+    QFuture<Result<MediaPage>> searchMedia(const MediaQuery& query);
 
     // GET /media/{id}
-    QFuture<Result<Image>> image(int imageId);
+    QFuture<Result<Media>> media(int mediaId);
 
     // POST /media. A file the server has already gives the error duplicate_media; its Problem Details
     // carry the server's sha256 and, if the user may see that image, existing_media_id.
-    QFuture<Result<Image>> uploadImage(const ImageUpload& upload);
+    QFuture<Result<Media>> uploadMedia(const MediaUpload& upload);
 
     // PATCH /media/{id}; the server moves the file if a folder-forming tag changed
-    QFuture<Result<Image>> changeImageTags(int imageId, const TagChanges& changes);
+    QFuture<Result<Media>> changeMediaTags(int mediaId, const TagChanges& changes);
 
-    // POST /media/bulk-tags: all or nothing; gives every image as it is then, in the order of imageIds
-    QFuture<Result<QList<Image>>> changeTagsOfImages(const QList<int>& imageIds, const TagChanges& changes);
+    // POST /media/bulk-tags: all or nothing; gives every image as it is then, in the order of mediaIds
+    QFuture<Result<QList<Media>>> changeTagsOfMedia(const QList<int>& mediaIds, const TagChanges& changes);
 
     // POST /media/{id}/rotation: turned clockwise by 90, 180 or 270 degrees, saved into the file; the image as
     // the server has it then, with its next revision. A type that cannot be turned without losing quality
     // gives rotation_not_supported.
-    QFuture<Result<Image>> rotateImage(int imageId, int clockwiseDegrees);
+    QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
 
     // GET /media/{id}/file: the original file
-    QFuture<Result<QByteArray>> imageFile(int imageId);
+    QFuture<Result<QByteArray>> mediaFile(int mediaId);
 
     // Where the file is, for a view that loads it itself; it must send the token too. The server's link carries
     // the revision, so a changed file is a new address and no cache shows the old one.
-    QUrl fileUrl(const Image& image) const;
+    QUrl fileUrl(const Media& image) const;
 
     // Where a thumbnail is, from the image's or an album cover's thumbnail link; as for the file
     QUrl thumbnailUrl(const QUrl& thumbnailLink, ThumbnailSize size) const;
@@ -88,15 +88,15 @@ public:
     QFuture<Result<QList<TagCount>>> tags(const QString& prefix, const QString& namespaceName = {}, int limit = 20);
 
     // GET /media/{id}/tag-counts: every tag of the image, in the image's order, with how many images have it
-    QFuture<Result<QList<TagCount>>> imageTagCounts(int imageId);
+    QFuture<Result<QList<TagCount>>> mediaTagCounts(int mediaId);
 
     // POST /media/{id}/stream: a URL to play a video from without the token (Qt Multimedia cannot send it). It works
     // for that video only, until it expires and while this login lasts.
-    QFuture<Result<StreamUrl>> streamUrl(int imageId);
+    QFuture<Result<StreamUrl>> streamUrl(int mediaId);
 
     // GET /media/{id}/storyboard: the video's frames for previews while scrubbing. The first request may take a
     // few seconds while the server makes them; 503 storyboard_unavailable if it cannot.
-    QFuture<Result<Storyboard>> storyboard(int imageId);
+    QFuture<Result<Storyboard>> storyboard(int mediaId);
 
     // GET /albums: the albums with an image the user may see, most recently changed first. Albums with an image
     // the user's hidden filters match are left out, unless includeHidden.

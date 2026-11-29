@@ -73,9 +73,9 @@ bool comesBefore(const Album& first, const Album& second, Albums::Sort sort)
         }
         break;
     case Albums::Sort::Size:
-        if (first.imageCount != second.imageCount)
+        if (first.mediaCount != second.mediaCount)
         {
-            return first.imageCount > second.imageCount;
+            return first.mediaCount > second.mediaCount;
         }
         break;
     case Albums::Sort::Name:
@@ -234,7 +234,7 @@ QVariant Albums::data(const QModelIndex& index, int role) const
     case Qt::DisplayRole:
         return shownName(album);
     case ImageCountRole:
-        return album.imageCount;
+        return album.mediaCount;
     case CoverUrlRole:
         return isLoggedIn()
                    ? m_connection->client()->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Small)

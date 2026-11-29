@@ -46,9 +46,9 @@ QJsonObject namespaceJson(const QString& name, bool singleValue, const QJsonValu
 }
 
 // A photo of the library, as the search gave it
-server_client::Image beachPhoto()
+server_client::Media beachPhoto()
 {
-    server_client::Image image;
+    server_client::Media image;
     image.id = 5;
     image.originalFilename = QStringLiteral("beach.jpg");
     image.takenAt = QDateTime(QDate(2025, 7, 14), QTime(18, 3));
@@ -319,7 +319,7 @@ void TestTagEditor::putsTheServersOwnNamespacesLast()
 // e.g. one added on the server since the list was read: still shown, before meta
 void TestTagEditor::showsANamespaceTheServerHasNotListed()
 {
-    server_client::Image image = beachPhoto();
+    server_client::Media image = beachPhoto();
     image.tags.append(QStringLiteral("mood:calm"));
 
     m_editor->setImage(image);
@@ -348,7 +348,7 @@ void TestTagEditor::asksForTheCountsOncePerImage()
 {
     m_editor->setImage(beachPhoto());
     QTRY_COMPARE(countShown(*m_editor, QStringLiteral("category:photo")), 1200);
-    server_client::Image another = beachPhoto();
+    server_client::Media another = beachPhoto();
     another.id = 6;
     m_editor->setImage(another);
 
@@ -443,7 +443,7 @@ void TestTagEditor::savesAllChangesInOnePatch()
     const QJsonObject body = QJsonDocument::fromJson(patches.first().body).object();
     QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray{QStringLiteral("general:sunset")});
     QCOMPARE(body.value(QStringLiteral("remove_tags")).toArray(), QJsonArray{QStringLiteral("general:summer")});
-    const auto image = saved.first().first().value<server_client::Image>();
+    const auto image = saved.first().first().value<server_client::Media>();
     QCOMPARE(image.tags, QStringList({QStringLiteral("category:photo"), QStringLiteral("general:sunset")}));
     QVERIFY(!m_editor->isEditing());
     QVERIFY(!m_editor->hasChanges());
@@ -699,7 +699,7 @@ void TestTagEditor::anotherImageEndsEditing()
 {
     startEditingTheBeachPhoto();
     m_editor->addTag(QStringLiteral("general"), QStringLiteral("beach"));
-    server_client::Image another = beachPhoto();
+    server_client::Media another = beachPhoto();
     another.id = 6;
 
     m_editor->setImage(another);

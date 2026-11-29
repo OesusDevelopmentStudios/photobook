@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include "impl/QtImageLoader.hpp"
+#include "impl/QtMediaLoader.hpp"
 
 #include <optional>
 
@@ -18,23 +18,23 @@
 namespace
 {
 
-using photobook::local_media::ImageLoadError;
+using photobook::local_media::MediaLoadError;
 
-std::optional<ImageLoadError> findFileAccessProblem(const QFileInfo& fileInfo)
+std::optional<MediaLoadError> findFileAccessProblem(const QFileInfo& fileInfo)
 {
     if (!fileInfo.exists())
     {
-        return ImageLoadError::FileNotFound;
+        return MediaLoadError::FileNotFound;
     }
 
     if (!fileInfo.isFile())
     {
-        return ImageLoadError::NotAFile;
+        return MediaLoadError::NotAFile;
     }
 
     if (!fileInfo.isReadable())
     {
-        return ImageLoadError::PermissionDenied;
+        return MediaLoadError::PermissionDenied;
     }
 
     return std::nullopt;
@@ -79,7 +79,7 @@ QSize applyTransformationToSize(const QSize& storedSize, QImageIOHandler::Transf
 namespace photobook::local_media
 {
 
-std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& filePath) const
+std::expected<MediaInfo, MediaLoadError> QtMediaLoader::loadInfo(const QString& filePath) const
 {
     const QFileInfo fileInfo(filePath);
     if (const auto accessProblem = findFileAccessProblem(fileInfo))
@@ -87,7 +87,7 @@ std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& 
         return std::unexpected(*accessProblem);
     }
 
-    ImageInfo imageInfo;
+    MediaInfo imageInfo;
     imageInfo.filePath = fileInfo.absoluteFilePath();
 
     const QMimeType mimeType = detectMimeType(imageInfo.filePath);
@@ -105,13 +105,13 @@ std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& 
 
     if (!reader.canRead())
     {
-        return std::unexpected(ImageLoadError::UnsupportedFormat);
+        return std::unexpected(MediaLoadError::UnsupportedFormat);
     }
 
     const QSize storedSize = readStoredSize(reader);
     if (storedSize.isEmpty())
     {
-        return std::unexpected(ImageLoadError::InvalidImageData);
+        return std::unexpected(MediaLoadError::InvalidImageData);
     }
 
     imageInfo.exifTransformation = reader.transformation();
@@ -123,7 +123,7 @@ std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& 
     return imageInfo;
 }
 
-QDateTime QtImageLoader::readCaptureDate(const QString& filePath) const
+QDateTime QtMediaLoader::readCaptureDate(const QString& filePath) const
 {
     return isVideoType(detectMimeType(filePath)) ? readVideoRecordingTime(filePath) : readExifCaptureDate(filePath);
 }

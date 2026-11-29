@@ -15,7 +15,7 @@
 #include <QStringList>
 #include <QUrl>
 
-#include "ImageLoader.hpp"
+#include "MediaLoader.hpp"
 
 namespace photobook::viewer
 {
@@ -65,7 +65,7 @@ public:
         bool video = false;
     };
 
-    explicit Viewer(std::unique_ptr<local_media::ImageLoader> imageLoader, QObject* parent = nullptr);
+    explicit Viewer(std::unique_ptr<local_media::MediaLoader> mediaLoader, QObject* parent = nullptr);
     ~Viewer() override;
 
     // An image or a video file
@@ -111,7 +111,7 @@ private:
         ImageDetails details;
     };
 
-    std::unique_ptr<local_media::ImageLoader> m_imageLoader;
+    std::unique_ptr<local_media::MediaLoader> m_mediaLoader;
     std::optional<ShownImage> m_currentImage;
     QString m_fileName;
     QString m_errorMessage;

@@ -17,17 +17,17 @@
 namespace
 {
 
-using photobook::local_media::ImageInfo;
-using photobook::local_media::ImageLoader;
-using photobook::local_media::ImageLoadError;
+using photobook::local_media::MediaInfo;
+using photobook::local_media::MediaLoader;
+using photobook::local_media::MediaLoadError;
 
 // Capture dates by file name, set up by the test. Read-only during a listing, so thread-safe.
-class FakeImageLoader : public ImageLoader
+class FakeMediaLoader : public MediaLoader
 {
 public:
-    std::expected<ImageInfo, ImageLoadError> loadInfo(const QString& /*filePath*/) const override
+    std::expected<MediaInfo, MediaLoadError> loadInfo(const QString& /*filePath*/) const override
     {
-        return std::unexpected(ImageLoadError::UnsupportedFormat);
+        return std::unexpected(MediaLoadError::UnsupportedFormat);
     }
 
     QDateTime readCaptureDate(const QString& filePath) const override
@@ -86,16 +86,16 @@ private:
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<FolderScanner> m_folderScanner;
-    FakeImageLoader* m_imageLoader = nullptr;  // owned by m_folderScanner
+    FakeMediaLoader* m_mediaLoader = nullptr;  // owned by m_folderScanner
 };
 
 void TestFolderScanner::init()
 {
     m_folder = std::make_unique<QTemporaryDir>();
     QVERIFY(m_folder->isValid());
-    auto imageLoader = std::make_unique<FakeImageLoader>();
-    m_imageLoader = imageLoader.get();
-    m_folderScanner = createFolderScanner(std::move(imageLoader));
+    auto mediaLoader = std::make_unique<FakeMediaLoader>();
+    m_mediaLoader = mediaLoader.get();
+    m_folderScanner = createFolderScanner(std::move(mediaLoader));
 }
 
 void TestFolderScanner::listsOnlyImages()
@@ -167,20 +167,20 @@ void TestFolderScanner::returnsAbsolutePaths()
 {
     createFiles({QStringLiteral("photo.jpg")});
 
-    const QStringList imagePaths = m_folderScanner->listImages(m_folder->path(), {});
+    const QStringList imagePaths = m_folderScanner->listMedia(m_folder->path(), {});
 
     QCOMPARE(imagePaths, QStringList{QDir(m_folder->path()).absoluteFilePath(QStringLiteral("photo.jpg"))});
 }
 
 void TestFolderScanner::returnsNothingForMissingFolder()
 {
-    QVERIFY(m_folderScanner->listImages(m_folder->filePath(QStringLiteral("missing")), {}).isEmpty());
+    QVERIFY(m_folderScanner->listMedia(m_folder->filePath(QStringLiteral("missing")), {}).isEmpty());
 }
 
 void TestFolderScanner::sortsByCaptureDate()
 {
     createFiles({QStringLiteral("a.jpg"), QStringLiteral("b.jpg"), QStringLiteral("c.jpg")});
-    m_imageLoader->captureDates = {
+    m_mediaLoader->captureDates = {
         {QStringLiteral("a.jpg"), dayInYear(2024)},
         {QStringLiteral("b.jpg"), dayInYear(2022)},
         {QStringLiteral("c.jpg"), dayInYear(2023)},
@@ -193,7 +193,7 @@ void TestFolderScanner::sortsByCaptureDate()
 void TestFolderScanner::usesModificationTimeWithoutCaptureDate()
 {
     createFiles({QStringLiteral("photo.jpg"), QStringLiteral("old-drawing.png"), QStringLiteral("new-drawing.png")});
-    m_imageLoader->captureDates = {{QStringLiteral("photo.jpg"), dayInYear(2023)}};
+    m_mediaLoader->captureDates = {{QStringLiteral("photo.jpg"), dayInYear(2023)}};
     setModificationTime(QStringLiteral("photo.jpg"), dayInYear(2030));  // ignored: it has a capture date
     setModificationTime(QStringLiteral("old-drawing.png"), dayInYear(2021));
     setModificationTime(QStringLiteral("new-drawing.png"), dayInYear(2025));
@@ -206,7 +206,7 @@ void TestFolderScanner::usesModificationTimeWithoutCaptureDate()
 void TestFolderScanner::sortsEqualDatesByName()
 {
     createFiles({QStringLiteral("img10.jpg"), QStringLiteral("img2.jpg"), QStringLiteral("img1.jpg")});
-    m_imageLoader->captureDates = {
+    m_mediaLoader->captureDates = {
         {QStringLiteral("img10.jpg"), dayInYear(2024)},
         {QStringLiteral("img2.jpg"), dayInYear(2024)},
         {QStringLiteral("img1.jpg"), dayInYear(2024)},
@@ -242,7 +242,7 @@ void TestFolderScanner::shufflesDifferentlyForAnotherSeed()
 QStringList TestFolderScanner::foundImages(bool includeSubfolders) const
 {
     QStringList relativePaths;
-    for (const QString& path : findImages(m_folder->path(), includeSubfolders))
+    for (const QString& path : findMedia(m_folder->path(), includeSubfolders))
     {
         relativePaths.append(QDir(m_folder->path()).relativeFilePath(path));
     }
@@ -303,7 +303,7 @@ void TestFolderScanner::doesNotFollowLinks()
 
 void TestFolderScanner::findsNothingInAMissingFolder()
 {
-    QVERIFY(findImages(m_folder->filePath(QStringLiteral("missing")), true).isEmpty());
+    QVERIFY(findMedia(m_folder->filePath(QStringLiteral("missing")), true).isEmpty());
 }
 
 void TestFolderScanner::createFiles(const QStringList& relativePaths)
@@ -345,7 +345,7 @@ QStringList TestFolderScanner::createNumberedFiles(int count)
 QStringList TestFolderScanner::listedFileNames(const Sorting& sorting) const
 {
     QStringList fileNames;
-    for (const QString& imagePath : m_folderScanner->listImages(m_folder->path(), sorting))
+    for (const QString& imagePath : m_folderScanner->listMedia(m_folder->path(), sorting))
     {
         fileNames.append(QFileInfo(imagePath).fileName());
     }

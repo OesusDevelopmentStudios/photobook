@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include "hlp/ImageFiles.hpp"
+#include "hlp/MediaFiles.hpp"
 
 #include <algorithm>
 
@@ -11,7 +11,7 @@
 #include <QImageReader>
 #include <QMimeDatabase>
 
-#include "ImageLoader.hpp"
+#include "MediaLoader.hpp"
 
 namespace photobook::local_media
 {

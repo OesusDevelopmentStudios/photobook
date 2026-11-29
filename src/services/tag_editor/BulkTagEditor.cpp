@@ -50,7 +50,7 @@ BulkTagEditor::BulkTagEditor(connection::Connection* connection, QObject* parent
 
 BulkTagEditor::~BulkTagEditor() = default;
 
-void BulkTagEditor::setImages(const QList<server_client::Image>& images)
+void BulkTagEditor::setImages(const QList<server_client::Media>& images)
 {
     if (m_images.isEmpty() && !images.isEmpty())
     {
@@ -120,7 +120,7 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
     if (typedName.trimmed().isEmpty())
     {
         QStringList removals = withoutNamespace(m_removals, namespaceName);
-        for (const server_client::Image& image : std::as_const(m_images))
+        for (const server_client::Media& image : std::as_const(m_images))
         {
             for (const QString& tag : image.tags)
             {
@@ -233,15 +233,15 @@ void BulkTagEditor::apply()
     }
 
     QList<int> imageIds;
-    for (const server_client::Image& image : std::as_const(m_images))
+    for (const server_client::Media& image : std::as_const(m_images))
     {
         imageIds.append(image.id);
     }
 
     setErrorMessage({});
     setApplying(true);
-    client->changeTagsOfImages(imageIds, server_client::TagChanges{m_additions, m_removals})
-        .then(this, [this](const server_client::Result<QList<server_client::Image>>& answer) {
+    client->changeTagsOfMedia(imageIds, server_client::TagChanges{m_additions, m_removals})
+        .then(this, [this](const server_client::Result<QList<server_client::Media>>& answer) {
             setApplying(false);
             if (!answer.has_value())
             {
@@ -250,9 +250,9 @@ void BulkTagEditor::apply()
                 return;
             }
 
-            for (const server_client::Image& changed : *answer)
+            for (const server_client::Media& changed : *answer)
             {
-                const auto shown = std::ranges::find(m_images, changed.id, &server_client::Image::id);
+                const auto shown = std::ranges::find(m_images, changed.id, &server_client::Media::id);
                 if (shown != m_images.end())
                 {
                     *shown = changed;
@@ -262,7 +262,7 @@ void BulkTagEditor::apply()
             dropChanges();
             updateRows();
             Q_EMIT applied();
-            for (const server_client::Image& changed : *answer)
+            for (const server_client::Media& changed : *answer)
             {
                 Q_EMIT imageUpdated(changed);
             }
@@ -340,7 +340,7 @@ std::optional<QString> BulkTagEditor::restrictionProblem(const QStringList& addi
     const QList<TagName> added = tagNamesOf(additions);
     const QList<TagName> removed = tagNamesOf(removals);
     QStringList offending;
-    for (const server_client::Image& image : m_images)
+    for (const server_client::Media& image : m_images)
     {
         const QList<TagName> after =
             tagsAfterChange(tagNamesOf(image.tags), added, removed, m_namespaces->singleValueNames());
@@ -367,7 +367,7 @@ QStringList BulkTagEditor::withoutNamespace(const QStringList& tags, const QStri
 int BulkTagEditor::countWith(const QString& tag) const
 {
     return static_cast<int>(
-        std::ranges::count_if(m_images, [&](const server_client::Image& image) { return image.tags.contains(tag); }));
+        std::ranges::count_if(m_images, [&](const server_client::Media& image) { return image.tags.contains(tag); }));
 }
 
 void BulkTagEditor::updateRows()
@@ -389,7 +389,7 @@ void BulkTagEditor::updateRows()
         const bool replacing = addingHere && singleValue.contains(info.name);
         std::map<QString, Change> changes;
         QStringList presentNames;  // of any selected image, for the dropdown
-        for (const server_client::Image& image : m_images)
+        for (const server_client::Media& image : m_images)
         {
             for (const QString& text : image.tags)
             {

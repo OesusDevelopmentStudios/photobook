@@ -142,7 +142,7 @@ services/<service_name>/                    folder: snake_case, e.g. local_media
 ├── include/
 │   ├── <ServiceName>.hpp                   public interface: the only header other code may include
 │   └── <ServiceName>Factory.hpp            only if it picks an implementation from impl/
-├── impl/                                   implementation files (.cpp/.hpp), e.g. QtImageLoader.hpp
+├── impl/                                   implementation files (.cpp/.hpp), e.g. QtMediaLoader.hpp
 ├── hlp/                                    helpers used only by this service (.cpp/.hpp)
 ├── <ServiceName>.cpp
 └── <ServiceName>Factory.cpp
@@ -166,8 +166,8 @@ columns, one argument per line when a call does not fit on one line.
 | Classes, structs, enums | `PascalCase` | `FolderScanner` |
 | Functions, variables | `camelCase` | `registerApplicationIdentity()` |
 | Private member variables | `m_` + `camelCase` | `m_currentIndex` |
-| Public fields of plain structs | `camelCase` | `ImageInfo::displaySize` |
-| C++ files | `PascalCase`, usually named after the main class (exception: `main.cpp`) | `QtImageLoader.hpp`, `AppIdentity.cpp` |
+| Public fields of plain structs | `camelCase` | `MediaInfo::displaySize` |
+| C++ files | `PascalCase`, usually named after the main class (exception: `main.cpp`) | `QtMediaLoader.hpp`, `AppIdentity.cpp` |
 | Folders | `snake_case` | `services/local_media/` |
 | Namespaces | `photobook::snake_case` | `photobook::local_media` |
 | Test files | `Test<file under test>.cpp` | `TestAppIdentity.cpp` |
@@ -183,12 +183,12 @@ A closing brace `}` is always followed by an empty line, unless the next line is
 ```cpp
 if (!fileInfo.exists())
 {
-    return ImageLoadError::FileNotFound;
+    return MediaLoadError::FileNotFound;
 }
 
 if (!fileInfo.isFile())
 {
-    return ImageLoadError::NotAFile;
+    return MediaLoadError::NotAFile;
 }
 
 return std::nullopt;
@@ -200,9 +200,9 @@ in review.
 An empty function body stays on one line: `{}`.
 
 ```cpp
-Viewer::Viewer(std::unique_ptr<local_media::ImageLoader> imageLoader, QObject* parent)
+Viewer::Viewer(std::unique_ptr<local_media::MediaLoader> mediaLoader, QObject* parent)
     : QObject(parent)
-    , m_imageLoader(std::move(imageLoader))
+    , m_mediaLoader(std::move(mediaLoader))
 {}
 ```
 

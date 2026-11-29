@@ -5,15 +5,15 @@
 
 #pragma once
 
-#include "ImageLoader.hpp"
+#include "MediaLoader.hpp"
 
 namespace photobook::local_media
 {
 
-class QtImageLoader : public ImageLoader
+class QtMediaLoader : public MediaLoader
 {
 public:
-    std::expected<ImageInfo, ImageLoadError> loadInfo(const QString& filePath) const override;
+    std::expected<MediaInfo, MediaLoadError> loadInfo(const QString& filePath) const override;
     QDateTime readCaptureDate(const QString& filePath) const override;
 };
 

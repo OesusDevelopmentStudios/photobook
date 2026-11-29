@@ -112,7 +112,7 @@ Q_SIGNALS:
 private:
     void showLibraryImage(int row);
     void albumLoadSettled();
-    void openFolderOf(const server_client::Image& image);  // only when the server runs on this computer
+    void openFolderOf(const server_client::Media& image);  // only when the server runs on this computer
 
     // Each service after those it uses: created after them, destroyed before them
     std::unique_ptr<settings::Settings> m_settings;
@@ -136,7 +136,7 @@ private:
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
-    std::optional<server_client::Image> m_libraryImageOnScreen;  // none while a local file is shown
+    std::optional<server_client::Media> m_libraryImageOnScreen;  // none while a local file is shown
     std::shared_ptr<connection::ServerCredentials> m_serverCredentials;
     std::unique_ptr<QQmlNetworkAccessManagerFactory> m_networkAccessFactory;
 };

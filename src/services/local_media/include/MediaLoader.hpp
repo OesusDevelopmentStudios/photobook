@@ -17,7 +17,7 @@
 namespace photobook::local_media
 {
 
-struct ImageInfo
+struct MediaInfo
 {
     QString filePath;   // absolute, cleaned up
     QSize displaySize;  // after the EXIF orientation: a portrait photo stored sideways is portrait here
@@ -31,7 +31,7 @@ struct ImageInfo
 };
 
 // describeError() gives a message for the user.
-enum class ImageLoadError
+enum class MediaLoadError
 {
     FileNotFound,
     NotAFile,  // e.g. a folder
@@ -41,18 +41,18 @@ enum class ImageLoadError
 };
 
 // Does not decode the pixels. Also tells a video file, which the viewer plays instead.
-class ImageLoader
+class MediaLoader
 {
 public:
-    virtual ~ImageLoader();
+    virtual ~MediaLoader();
 
-    virtual std::expected<ImageInfo, ImageLoadError> loadInfo(const QString& filePath) const = 0;
+    virtual std::expected<MediaInfo, MediaLoadError> loadInfo(const QString& filePath) const = 0;
 
-    // Only ImageInfo::captureDate; much faster than loadInfo(). Thread-safe.
+    // Only MediaInfo::captureDate; much faster than loadInfo(). Thread-safe.
     virtual QDateTime readCaptureDate(const QString& filePath) const = 0;
 };
 
-QString describeError(ImageLoadError error);
+QString describeError(MediaLoadError error);
 
 // The video files the app plays: the containers the library server imports (MP4 and M4V, QuickTime, WebM, Matroska,
 // AVI). Matched by name or alias, as MIME databases name some of them differently (video/x-matroska,

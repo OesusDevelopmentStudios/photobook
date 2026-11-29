@@ -60,12 +60,12 @@ private:
     // A new landscape JPEG in the session's folder, e.g. "beach" for beach.jpg
     QString newPhoto(const QString& stem);
     // The file uploaded with a tag of its own, general:<stem>; the image as the server has it then
-    std::optional<server_client::Image> upload(const QString& filePath, const QString& stem);
+    std::optional<server_client::Media> upload(const QString& filePath, const QString& stem);
     // As in the viewer: turned, then Save Rotation. The image as the server saved it.
-    std::optional<server_client::Image> saveRotation(const server_client::Image& image, int clockwiseDegrees);
+    std::optional<server_client::Media> saveRotation(const server_client::Media& image, int clockwiseDegrees);
     // As the library shows it: loaded from the address of the image's revision, through the app's network access
     // with its disk cache. A null image if it did not load.
-    QImage thumbnail(const server_client::Image& image);
+    QImage thumbnail(const server_client::Media& image);
 
     std::optional<EndToEndServer> m_server;
     std::unique_ptr<AppSession> m_session;
@@ -107,7 +107,7 @@ void TestEndToEndRotation::init()
 
 void TestEndToEndRotation::savesAQuarterTurnIntoTheFile()
 {
-    const std::optional<server_client::Image> photo = upload(newPhoto(QStringLiteral("mesa")), QStringLiteral("mesa"));
+    const std::optional<server_client::Media> photo = upload(newPhoto(QStringLiteral("mesa")), QStringLiteral("mesa"));
     QVERIFY(photo.has_value());
     QCOMPARE(photo->revision, 0);
     QCOMPARE(QSize(photo->width, photo->height), landscape);
@@ -117,12 +117,12 @@ void TestEndToEndRotation::savesAQuarterTurnIntoTheFile()
     const QImage pixelsBefore = storedPixels(storedPath);
     QVERIFY(!pixelsBefore.isNull());
 
-    const std::optional<server_client::Image> turned = saveRotation(*photo, 90);
+    const std::optional<server_client::Media> turned = saveRotation(*photo, 90);
 
     QVERIFY2(turned.has_value(), qPrintable(m_imageActionsError));
     QCOMPARE(turned->revision, 1);
     QCOMPARE(QSize(turned->width, turned->height), landscape.transposed());
-    const QList<server_client::Image> found = m_session->search(QStringLiteral("general:mesa"));
+    const QList<server_client::Media> found = m_session->search(QStringLiteral("general:mesa"));
     QCOMPARE(found.size(), 1);
     QCOMPARE(found.first().revision, 1);
     QCOMPARE(QSize(found.first().width, found.first().height), landscape.transposed());
@@ -136,9 +136,9 @@ void TestEndToEndRotation::savesAQuarterTurnIntoTheFile()
 void TestEndToEndRotation::staysTheSameImage()
 {
     const QString filePath = newPhoto(QStringLiteral("gorge"));
-    const std::optional<server_client::Image> photo = upload(filePath, QStringLiteral("gorge"));
+    const std::optional<server_client::Media> photo = upload(filePath, QStringLiteral("gorge"));
     QVERIFY(photo.has_value());
-    const std::optional<server_client::Image> turned = saveRotation(*photo, 270);
+    const std::optional<server_client::Media> turned = saveRotation(*photo, 270);
     QVERIFY2(turned.has_value(), qPrintable(m_imageActionsError));
 
     QCOMPARE(turned->id, photo->id);
@@ -147,7 +147,7 @@ void TestEndToEndRotation::staysTheSameImage()
     // The original again: the server knows it, as the same image
     const auto [state, message] = m_session->upload(filePath, {{QStringLiteral("general"), QStringLiteral("ravine")}});
     QVERIFY2(state == FileState::AlreadyThere, qPrintable(message));
-    const QList<server_client::Image> found = m_session->search(QStringLiteral("general:ravine"));
+    const QList<server_client::Media> found = m_session->search(QStringLiteral("general:ravine"));
     QCOMPARE(found.size(), 1);
     QCOMPARE(found.first().id, photo->id);
     QCOMPARE(found.first().revision, 1);
@@ -156,14 +156,14 @@ void TestEndToEndRotation::staysTheSameImage()
 
 void TestEndToEndRotation::showsTheTurnedThumbnailWhereTheOldOneIsCached()
 {
-    const std::optional<server_client::Image> photo =
+    const std::optional<server_client::Media> photo =
         upload(newPhoto(QStringLiteral("canyon")), QStringLiteral("canyon"));
     QVERIFY(photo.has_value());
     const QImage before = thumbnail(*photo);
     QVERIFY(!before.isNull());
     QVERIFY(before.width() > before.height());
 
-    const std::optional<server_client::Image> turned = saveRotation(*photo, 90);
+    const std::optional<server_client::Media> turned = saveRotation(*photo, 90);
     QVERIFY2(turned.has_value(), qPrintable(m_imageActionsError));
 
     const QImage after = thumbnail(*turned);
@@ -176,7 +176,7 @@ QString TestEndToEndRotation::newPhoto(const QString& stem)
     return m_session->newSampleImage(stem, QStringLiteral("jpg"), landscape);
 }
 
-std::optional<server_client::Image> TestEndToEndRotation::upload(const QString& filePath, const QString& stem)
+std::optional<server_client::Media> TestEndToEndRotation::upload(const QString& filePath, const QString& stem)
 {
     const auto [state, message] = m_session->upload(filePath, {{QStringLiteral("general"), stem}});
     if (state != FileState::Uploaded)
@@ -185,7 +185,7 @@ std::optional<server_client::Image> TestEndToEndRotation::upload(const QString& 
         return std::nullopt;
     }
 
-    const QList<server_client::Image> found = m_session->search(QStringLiteral("general:") + stem);
+    const QList<server_client::Media> found = m_session->search(QStringLiteral("general:") + stem);
     if (found.size() != 1)
     {
         qWarning() << "Search failed:" << m_session->libraryError();
@@ -195,14 +195,14 @@ std::optional<server_client::Image> TestEndToEndRotation::upload(const QString& 
     return found.first();
 }
 
-std::optional<server_client::Image> TestEndToEndRotation::saveRotation(const server_client::Image& image,
+std::optional<server_client::Media> TestEndToEndRotation::saveRotation(const server_client::Media& image,
                                                                        int clockwiseDegrees)
 {
-    std::optional<server_client::Image> saved;
+    std::optional<server_client::Media> saved;
     const QMetaObject::Connection onSaved = connect(m_imageActions.get(),
                                                     &image_actions::ImageActions::libraryRotationSaved,
                                                     this,
-                                                    [&saved](const server_client::Image& answer) { saved = answer; });
+                                                    [&saved](const server_client::Media& answer) { saved = answer; });
     m_imageActions->saveLibraryRotation(image.id, clockwiseDegrees);
     if (!QTest::qWaitFor([this]() { return !m_imageActions->isBusy(); }, answerTimeout))
     {
@@ -213,7 +213,7 @@ std::optional<server_client::Image> TestEndToEndRotation::saveRotation(const ser
     return saved;
 }
 
-QImage TestEndToEndRotation::thumbnail(const server_client::Image& image)
+QImage TestEndToEndRotation::thumbnail(const server_client::Media& image)
 {
     const QUrl url =
         m_session->connection().client()->thumbnailUrl(image.thumbnailLink, server_client::ThumbnailSize::Small);

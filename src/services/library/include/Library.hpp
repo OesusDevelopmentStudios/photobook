@@ -86,9 +86,9 @@ public:
     int count() const;               // loaded so far
     int totalCount() const;          // over all pages; -1 until the server has said, or if it could not
     bool hasMoreToLoad() const;      // the server has more results than the pages loaded so far
-    std::optional<server_client::Image> imageAt(int row) const;  // nothing for a row that is not there
+    std::optional<server_client::Media> imageAt(int row) const;  // nothing for a row that is not there
     // The image with the same id gets this one's data, e.g. after its tags changed on the server.
-    void replaceImage(const server_client::Image& image);
+    void replaceImage(const server_client::Media& image);
 
     // Selecting images for changing their tags at once. There is a selection only while selecting: selecting an
     // image starts it, stopping empties the selection, and so does logging out. The selection is kept by image,
@@ -101,7 +101,7 @@ public:
     // instead of it.
     Q_INVOKABLE void selectRange(int row, bool addToSelection);
     Q_INVOKABLE void clearSelection();
-    QList<server_client::Image> selectedImages() const;  // in the order of the results
+    QList<server_client::Media> selectedImages() const;  // in the order of the results
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
@@ -124,16 +124,16 @@ private:
     void setTotalCount(int totalCount);
     void setSelection(const QSet<int>& imageIds);
     void setSelecting(bool selecting);
-    void addPage(const server_client::ImagePage& page);
+    void addPage(const server_client::MediaPage& page);
     void clearImages();
     void setLoading(bool loading);
     void setErrorMessage(const QString& message);
-    server_client::ImageQuery queryFor(const QString& cursor) const;
+    server_client::MediaQuery queryFor(const QString& cursor) const;
 
     connection::Connection* m_connection;
     Content m_content;
     QString m_albumName;  // none yet: nothing to show
-    QList<server_client::Image> m_images;
+    QList<server_client::Media> m_images;
     QString m_searchText;
     Order m_order = Order::NewestFirst;
     qint64 m_randomSeed = 0;  // a random order stays the same while paging

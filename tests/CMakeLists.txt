@@ -31,10 +31,10 @@ ecm_add_test(utils/TestMachineId.cpp
     LINK_LIBRARIES photobook_utils Qt6::Test
 )
 
-ecm_add_test(services/local_media/TestImageLoader.cpp
+ecm_add_test(services/local_media/TestMediaLoader.cpp
     LINK_LIBRARIES photobook_local_media Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )
-kde_target_enable_exceptions(TestImageLoader PRIVATE)  # exiv2 writes the test EXIF data
+kde_target_enable_exceptions(TestMediaLoader PRIVATE)  # exiv2 writes the test EXIF data
 
 ecm_add_test(services/viewer/TestViewer.cpp
     LINK_LIBRARIES photobook_viewer Qt6::Test KF6::I18n

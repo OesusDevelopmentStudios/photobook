@@ -54,7 +54,7 @@ Viewer::TakenAtSource takenAtSourceFor(TakenAtSource source)
     return Viewer::TakenAtSource::ImportTime;
 }
 
-Viewer::ImageDetails detailsOf(const photobook::server_client::Image& image)
+Viewer::ImageDetails detailsOf(const photobook::server_client::Media& image)
 {
     Viewer::ImageDetails details;
     details.fileName = image.originalFilename;
@@ -77,10 +77,10 @@ namespace photobook::app_manager
 AppManager::AppManager(QObject* parent)
     : QObject(parent)
     , m_settings(settings::createSettings())
-    , m_viewer(std::make_unique<viewer::Viewer>(local_media::createImageLoader()))
+    , m_viewer(std::make_unique<viewer::Viewer>(local_media::createMediaLoader()))
     , m_viewTransform(std::make_unique<viewer::ViewTransform>())
     , m_navigator(
-          std::make_unique<viewer::Navigator>(local_media::createFolderScanner(local_media::createImageLoader())))
+          std::make_unique<viewer::Navigator>(local_media::createFolderScanner(local_media::createMediaLoader())))
     , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
     , m_connection(connection::createConnection(m_settings.get()))
     , m_library(std::make_unique<library::Library>(m_connection.get()))
@@ -141,7 +141,7 @@ AppManager::AppManager(QObject* parent)
     connect(
         m_hiddenFilterEditor.get(), &tag_editor::HiddenFilterEditor::saved, m_library.get(), &library::Library::reload);
 
-    connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Image& image) {
+    connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& image) {
         m_library->replaceImage(image);
         m_albumImages->replaceImage(image);
         m_libraryImageOnScreen = image;  // a tag that forms the path may have moved its file
@@ -157,7 +157,7 @@ AppManager::AppManager(QObject* parent)
     connect(m_imageActions.get(),
             &image_actions::ImageActions::libraryRotationSaved,
             this,
-            [this](const server_client::Image& image) {
+            [this](const server_client::Media& image) {
                 m_library->replaceImage(image);
                 m_albumImages->replaceImage(image);
                 if (m_libraryImageOnScreen.has_value() && m_libraryImageOnScreen->id == image.id &&
@@ -384,7 +384,7 @@ void AppManager::saveCurrentRotation()
 
 void AppManager::copyLibraryImage(int row)
 {
-    if (const std::optional<server_client::Image> image = m_library->imageAt(row))
+    if (const std::optional<server_client::Media> image = m_library->imageAt(row))
     {
         m_imageActions->copyLibraryImage(*image);
     }
@@ -392,13 +392,13 @@ void AppManager::copyLibraryImage(int row)
 
 void AppManager::openLibraryImageFolder(int row)
 {
-    if (const std::optional<server_client::Image> image = m_library->imageAt(row))
+    if (const std::optional<server_client::Media> image = m_library->imageAt(row))
     {
         openFolderOf(*image);
     }
 }
 
-void AppManager::openFolderOf(const server_client::Image& image)
+void AppManager::openFolderOf(const server_client::Media& image)
 {
     if (!m_connection->localLibraryDir().isEmpty())
     {
@@ -408,7 +408,7 @@ void AppManager::openFolderOf(const server_client::Image& image)
 
 void AppManager::showLibraryImage(int row)
 {
-    const std::optional<server_client::Image> image =
+    const std::optional<server_client::Media> image =
         m_browsedLibrary != nullptr ? m_browsedLibrary->imageAt(row) : std::nullopt;
     m_tagEditor->setImage(image);
     m_libraryImageOnScreen = image;

@@ -110,7 +110,7 @@ QVariant TagSuggestions::data(const QModelIndex& index, int role) const
     case NameRole:
         return suggestion.tag.mid(suggestion.tag.indexOf(QLatin1Char(':')) + 1);
     case ImageCountRole:
-        return suggestion.imageCount;
+        return suggestion.mediaCount;
     default:
         return {};
     }

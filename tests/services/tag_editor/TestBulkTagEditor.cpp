@@ -28,7 +28,7 @@ namespace
 using connection::Connection;
 using fakes::FakeServer;
 using server_client::HttpRequest;
-using server_client::Image;
+using server_client::Media;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString bulkUrl = serverUrl + QStringLiteral("/api/v1/media/bulk-tags");
@@ -45,9 +45,9 @@ QJsonObject namespaceJson(const QString& name, bool singleValue, const QJsonValu
     };
 }
 
-Image imageWith(int id, const QStringList& tags)
+Media imageWith(int id, const QStringList& tags)
 {
-    Image image;
+    Media image;
     image.id = id;
     image.originalFilename = QStringLiteral("photo_%1.jpg").arg(id);
     image.takenAt = QDateTime(QDate(2025, 7, 14), QTime(18, 3));
@@ -56,7 +56,7 @@ Image imageWith(int id, const QStringList& tags)
 }
 
 // Two photos at the beach, one also tagged "photo", and an artwork
-QList<Image> threeImages()
+QList<Media> threeImages()
 {
     return {
         imageWith(1,
@@ -144,7 +144,7 @@ private Q_SLOTS:
     void keepsTheChangesWhenTheServerRefuses();
 
 private:
-    void selectImages(const QList<Image>& images);
+    void selectImages(const QList<Media>& images);
     void selectThreeImages();
 
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -193,7 +193,7 @@ void TestBulkTagEditor::init()
                      fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray()}}));
     m_server->answerWith("POST", bulkUrl, [](const HttpRequest&) {
         QJsonArray changed;
-        for (const Image& image : threeImages())
+        for (const Media& image : threeImages())
         {
             QJsonObject json = fakes::imageJson(image.id);
             json[QStringLiteral("tags")] =
@@ -217,7 +217,7 @@ void TestBulkTagEditor::init()
 }
 
 // The fake server answers at once, so the namespaces are in when this returns.
-void TestBulkTagEditor::selectImages(const QList<Image>& images)
+void TestBulkTagEditor::selectImages(const QList<Media>& images)
 {
     m_editor->setImages(images);
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
@@ -312,7 +312,7 @@ void TestBulkTagEditor::appliesToAllImagesInOneChange()
              QJsonArray{QStringLiteral("general:sunset")});
     QCOMPARE(bodyOf(changes.first()).value(QStringLiteral("remove_tags")).toArray(),
              QJsonArray{QStringLiteral("general:beach")});
-    QVERIFY(imageUpdated.first().first().value<Image>().tags.contains(QStringLiteral("general:sunset")));
+    QVERIFY(imageUpdated.first().first().value<Media>().tags.contains(QStringLiteral("general:sunset")));
     QVERIFY(!m_editor->hasChanges());
     // The images as they are now: all have it
     QCOMPARE(tagsShown(*m_editor).value(QStringLiteral("general:sunset")), TagEditor::Change::Kept);
@@ -376,7 +376,7 @@ void TestBulkTagEditor::refusesATagThatWouldRestrictAnyImage()
 
 void TestBulkTagEditor::refusesMoreImagesThanTheServerTakes()
 {
-    QList<Image> tooMany;
+    QList<Media> tooMany;
     for (int id = 1; id <= BulkTagEditor::maximumImageCount + 1; ++id)
     {
         tooMany.append(imageWith(id, {QStringLiteral("general:beach")}));

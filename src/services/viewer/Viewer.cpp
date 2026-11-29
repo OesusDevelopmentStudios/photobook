@@ -19,7 +19,7 @@ bool mayBeAnimated(const QString& mimeType)
     return mimeType == QLatin1String("image/gif") || mimeType == QLatin1String("image/webp");
 }
 
-Viewer::ImageDetails detailsOf(const photobook::local_media::ImageInfo& imageInfo)
+Viewer::ImageDetails detailsOf(const photobook::local_media::MediaInfo& imageInfo)
 {
     const QFileInfo file(imageInfo.filePath);
     Viewer::ImageDetails details;
@@ -40,16 +40,16 @@ Viewer::ImageDetails detailsOf(const photobook::local_media::ImageInfo& imageInf
 namespace photobook::viewer
 {
 
-Viewer::Viewer(std::unique_ptr<local_media::ImageLoader> imageLoader, QObject* parent)
+Viewer::Viewer(std::unique_ptr<local_media::MediaLoader> mediaLoader, QObject* parent)
     : QObject(parent)
-    , m_imageLoader(std::move(imageLoader))
+    , m_mediaLoader(std::move(mediaLoader))
 {}
 
 Viewer::~Viewer() = default;
 
 void Viewer::openImage(const QString& filePath)
 {
-    const auto result = m_imageLoader->loadInfo(filePath);
+    const auto result = m_mediaLoader->loadInfo(filePath);
 
     m_fileName = QFileInfo(filePath).fileName();
     if (result.has_value())

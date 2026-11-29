@@ -70,7 +70,7 @@ void TestEndToEndDuplicates::addsTheTagsOfADuplicateToTheImage()
                                                      {QStringLiteral("author"), QStringLiteral("Sample Artist")}});
 
     QVERIFY2(state == FileState::AlreadyThere, qPrintable(message));
-    const QList<server_client::Image> found = m_session->search(QStringLiteral("general:tide"));
+    const QList<server_client::Media> found = m_session->search(QStringLiteral("general:tide"));
     QCOMPARE(found.size(), 1);
     for (const QString& tag :
          {QStringLiteral("general:tide"), QStringLiteral("general:low_tide"), QStringLiteral("author:sample_artist")})

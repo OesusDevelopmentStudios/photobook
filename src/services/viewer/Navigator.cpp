@@ -202,7 +202,7 @@ bool Navigator::isBrowsingLibrary() const
 void Navigator::startListingFolder(const QString& folderPath)
 {
     m_listingWatcher.setFuture(QtConcurrent::run([folderScanner = m_folderScanner, folderPath, sorting = m_sorting]() {
-        return FolderListing{folderPath, sorting, folderScanner->listImages(folderPath, sorting)};
+        return FolderListing{folderPath, sorting, folderScanner->listMedia(folderPath, sorting)};
     }));
 }
 
