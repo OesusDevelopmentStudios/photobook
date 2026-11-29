@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QImage>
 #include <QImageWriter>
+#include <QMimeDatabase>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -63,6 +64,25 @@ QByteArray gifWithFrames(int frameCount)
     return gif;
 }
 
+// The first bytes of a video file in each container the app plays: enough for the MIME database to tell the type
+// from the content. No video data follows; the loader does not read any.
+QByteArray isoMediaStart(const char* brand)
+{
+    return QByteArray::fromHex("00000018") + "ftyp" + brand + QByteArray::fromHex("00000200") + brand + "iso2";
+}
+
+QByteArray ebmlStart(const char* docType)
+{
+    const QByteArray type(docType);
+    return QByteArray::fromHex("1A45DFA3") + static_cast<char>(0x80 + 3 + type.size()) + QByteArray::fromHex("4282") +
+           static_cast<char>(0x80 + type.size()) + type;
+}
+
+QByteArray aviStart()
+{
+    return QByteArrayLiteral("RIFF") + QByteArray::fromHex("24000000") + "AVI LIST";
+}
+
 }  // namespace
 
 namespace photobook::image_loader
@@ -86,6 +106,10 @@ private Q_SLOTS:
     void detectsAnimation();
     void readsCaptureDate_data();
     void readsCaptureDate();
+    void tellsVideosFromTheirContent_data();
+    void tellsVideosFromTheirContent();
+    void doesNotTakeAFileForAVideoByItsName();
+    void doesNotTakeMatroskaSoundForAVideo();
 
     void reportsMissingFile();
     void reportsFolderAsNotAFile();
@@ -126,6 +150,7 @@ void TestImageLoader::readsSizeAndTypeOfPng()
     QCOMPARE(result->exifTransformation, QImageIOHandler::TransformationNone);
     QVERIFY(!result->animated);
     QVERIFY(!result->captureDate.isValid());
+    QVERIFY(!result->video);
 }
 
 void TestImageLoader::returnsAbsolutePath()
@@ -256,6 +281,59 @@ void TestImageLoader::readsCaptureDate()
     QVERIFY(result.has_value());
     QCOMPARE(result->captureDate, expectedCaptureDate);
     QCOMPARE(m_imageLoader->readCaptureDate(imagePath), expectedCaptureDate);
+}
+
+void TestImageLoader::tellsVideosFromTheirContent_data()
+{
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<QString>("mimeType");  // as the MIME database names it
+    QTest::newRow("mp4") << QStringLiteral("clip.bin") << isoMediaStart("isom") << QStringLiteral("video/mp4");
+    QTest::newRow("m4v") << QStringLiteral("clip.bin") << isoMediaStart("M4V ") << QStringLiteral("video/mp4");
+    QTest::newRow("quicktime") << QStringLiteral("clip.bin") << isoMediaStart("qt  ")
+                               << QStringLiteral("video/quicktime");
+    QTest::newRow("webm") << QStringLiteral("clip.bin") << ebmlStart("webm") << QStringLiteral("video/webm");
+    // A Matroska file may hold only sound: its name says it is a video.
+    QTest::newRow("matroska") << QStringLiteral("clip.mkv") << ebmlStart("matroska")
+                              << QStringLiteral("video/x-matroska");
+    QTest::newRow("avi") << QStringLiteral("clip.bin") << aviStart() << QStringLiteral("video/x-msvideo");
+}
+
+// Most names say nothing here: the content decides, as for images.
+void TestImageLoader::tellsVideosFromTheirContent()
+{
+    QFETCH(QString, fileName);
+    QFETCH(QByteArray, content);
+    QFETCH(QString, mimeType);
+    const QString videoPath = writeFile(fileName, content);
+
+    const auto result = m_imageLoader->loadInfo(videoPath);
+
+    QVERIFY(result.has_value());
+    QVERIFY(result->video);
+    QCOMPARE(result->filePath, videoPath);
+    QCOMPARE(result->mimeType, QMimeDatabase().mimeTypeForName(mimeType).name());
+    QVERIFY(!result->displaySize.isValid());
+}
+
+void TestImageLoader::doesNotTakeAFileForAVideoByItsName()
+{
+    const QString textPath = writeFile(QStringLiteral("notes.mp4"), QByteArrayLiteral("Just some text."));
+
+    const auto result = m_imageLoader->loadInfo(textPath);
+
+    QVERIFY(!result.has_value());
+    QCOMPARE(result.error(), ImageLoadError::UnsupportedFormat);
+}
+
+void TestImageLoader::doesNotTakeMatroskaSoundForAVideo()
+{
+    const QString soundPath = writeFile(QStringLiteral("song.mka"), ebmlStart("matroska"));
+
+    const auto result = m_imageLoader->loadInfo(soundPath);
+
+    QVERIFY(!result.has_value());
+    QCOMPARE(result.error(), ImageLoadError::UnsupportedFormat);
 }
 
 void TestImageLoader::reportsMissingFile()

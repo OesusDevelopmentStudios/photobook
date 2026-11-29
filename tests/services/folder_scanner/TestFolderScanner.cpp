@@ -48,7 +48,7 @@ QDateTime dayInYear(int year)
 namespace photobook::folder_scanner
 {
 
-// Images are recognized by extension, so the test files can be empty.
+// Images and videos are recognized by extension, so the test files can be empty.
 class TestFolderScanner : public QObject
 {
     Q_OBJECT
@@ -57,6 +57,7 @@ private Q_SLOTS:
     void init();
 
     void listsOnlyImages();
+    void listsVideosWithTheImages();
     void recognizesUppercaseExtensions();
     void sortsNumbersNaturally();
     void ignoresCaseWhenSorting();
@@ -71,6 +72,7 @@ private Q_SLOTS:
 
     void findsTheImagesDirectlyInAFolder();
     void findsTheImagesInSubfoldersWhenAsked();
+    void leavesVideosOutOfUploads();
     void skipsHiddenFilesAndFolders();
     void doesNotFollowLinks();
     void findsNothingInAMissingFolder();
@@ -108,6 +110,34 @@ void TestFolderScanner::listsOnlyImages()
     });
 
     QCOMPARE(listedFileNames(), (QStringList{QStringLiteral("drawing.png"), QStringLiteral("photo.jpg")}));
+}
+
+// The containers the library server imports, in one order with the photos
+void TestFolderScanner::listsVideosWithTheImages()
+{
+    createFiles({
+        QStringLiteral("a.mp4"),
+        QStringLiteral("b.jpg"),
+        QStringLiteral("c.m4v"),
+        QStringLiteral("d.mov"),
+        QStringLiteral("e.webm"),
+        QStringLiteral("f.mkv"),
+        QStringLiteral("g.avi"),
+        QStringLiteral("h.MP4"),
+        QStringLiteral("song.mp3"),
+        QStringLiteral("recording.mpg"),  // a video type the server does not import
+        QStringLiteral(".hidden.mp4"),
+    });
+
+    QCOMPARE(listedFileNames(),
+             (QStringList{QStringLiteral("a.mp4"),
+                          QStringLiteral("b.jpg"),
+                          QStringLiteral("c.m4v"),
+                          QStringLiteral("d.mov"),
+                          QStringLiteral("e.webm"),
+                          QStringLiteral("f.mkv"),
+                          QStringLiteral("g.avi"),
+                          QStringLiteral("h.MP4")}));
 }
 
 void TestFolderScanner::recognizesUppercaseExtensions()
@@ -241,6 +271,14 @@ void TestFolderScanner::findsTheImagesInSubfoldersWhenAsked()
              QStringList({QStringLiteral("cover.png"),
                           QStringLiteral("holiday/beach.jpg"),
                           QStringLiteral("holiday/day2/sunset.jpg")}));
+}
+
+// Not yet uploaded
+void TestFolderScanner::leavesVideosOutOfUploads()
+{
+    createFiles({QStringLiteral("photo.jpg"), QStringLiteral("clip.mp4")});
+
+    QCOMPARE(foundImages(true), QStringList{QStringLiteral("photo.jpg")});
 }
 
 // e.g. a thumbnail cache of another program

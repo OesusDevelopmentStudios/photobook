@@ -30,8 +30,10 @@ Rectangle {
         if (!isNaN(viewer.takenAt.getTime())) {
             parts.push(viewer.takenAt.toLocaleDateString(Qt.locale(), Locale.ShortFormat));
         }
-        parts.push(KI18n.i18nc("@info %1 × %2 is a size in pixels", "%1 × %2",
-                               viewer.imageDisplaySize.width, viewer.imageDisplaySize.height));
+        if (viewer.imageDisplaySize.width > 0) {  // a local video's once it has loaded
+            parts.push(KI18n.i18nc("@info %1 × %2 is a size in pixels", "%1 × %2",
+                                   viewer.imageDisplaySize.width, viewer.imageDisplaySize.height));
+        }
         if (viewer.fileSize > 0) {
             parts.push(Qt.locale().formattedDataSize(viewer.fileSize));
         }

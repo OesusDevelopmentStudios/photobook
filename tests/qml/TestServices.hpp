@@ -72,7 +72,7 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
 
-    // Answers every file with the same landscape photo, without touching the disk.
+    // Answers every file with the same landscape photo, and an .mp4 file as a local video, without touching the disk.
     class FakeImageLoader : public image_loader::ImageLoader
     {
     public:
@@ -81,6 +81,13 @@ class TestServices : public QObject
         {
             image_loader::ImageInfo imageInfo;
             imageInfo.filePath = filePath;
+            if (filePath.endsWith(QLatin1String(".mp4")))
+            {
+                imageInfo.mimeType = QStringLiteral("video/mp4");
+                imageInfo.video = true;
+                return imageInfo;
+            }
+
             imageInfo.displaySize = QSize(4000, 3000);
             imageInfo.mimeType = QStringLiteral("image/jpeg");
             return imageInfo;

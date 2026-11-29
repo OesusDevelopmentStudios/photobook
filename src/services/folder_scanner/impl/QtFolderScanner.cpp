@@ -49,7 +49,7 @@ QStringList QtFolderScanner::listImages(const QString& folderPath, const Sorting
     QStringList imagePaths;
     for (const QFileInfo& entry : entries)
     {
-        if (isReadableImage(entry, readableMimeTypes))
+        if (isReadableImage(entry, readableMimeTypes) || isVideo(entry))
         {
             imagePaths.append(entry.absoluteFilePath());
         }

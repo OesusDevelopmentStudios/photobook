@@ -70,6 +70,7 @@ Item {
 
         function cleanup() {
             TestServices.tagPaneLayout.open = true;
+            TestServices.viewer.openImage("/photos/beach.jpg");
         }
 
         function shownZone(component = zoneComponent): ImageDetailsZone {
@@ -159,6 +160,17 @@ Item {
             const zone = shownZone();
 
             verify(!findChild(zone, "tagPaneToggle").visible);
+        }
+
+        // Its size is known once the player has opened it; no "0 × 0" before.
+        function test_showsTheSizeOfALocalVideoOnceKnown() {
+            TestServices.viewer.openImage("/videos/waves.mp4");
+            const zone = shownZone();
+            verify(!zone.footer.summary.includes("×"), zone.footer.summary);
+
+            TestServices.viewer.setVideoDisplaySize(Qt.size(360, 640));
+
+            verify(zone.footer.summary.includes("360 × 640"), zone.footer.summary);
         }
 
         function test_hidesWhenThePointerLeaves() {

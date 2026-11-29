@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# Reads size, orientation and type of an image file (see include/ImageLoader.hpp).
+# Reads size, orientation and type of an image file, and tells video files (see include/ImageLoader.hpp).
 add_library(photobook_image_loader STATIC
     include/ImageLoader.hpp
     include/ImageLoaderFactory.hpp

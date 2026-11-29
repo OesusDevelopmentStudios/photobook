@@ -50,12 +50,25 @@ bool isReadable(const QString& mimeType)
     return QImageReader::supportedMimeTypes().contains(mimeType.toUtf8());
 }
 
+// Names as the MIME database knows them best, aliases resolved
+QStringList canonicalNames(const QStringList& mimeTypes)
+{
+    const QMimeDatabase mimeDatabase;
+    QStringList names;
+    for (const QString& mimeType : mimeTypes)
+    {
+        names.append(mimeDatabase.mimeTypeForName(mimeType).name());
+    }
+
+    return names;
+}
+
 }  // namespace
 
 namespace photobook::image_loader
 {
 
-// Checks that the app can open every image type it registers for in the .desktop file.
+// Checks that the app can open every image and video type it registers for in the .desktop file.
 class TestDesktopFile : public QObject
 {
     Q_OBJECT
@@ -67,6 +80,10 @@ private Q_SLOTS:
     void listsFolders();
     void opensEveryListedImageType_data();
     void opensEveryListedImageType();
+    void playsEveryListedVideoType_data();
+    void playsEveryListedVideoType();
+    void listsEveryVideoTypeTheAppPlays_data();
+    void listsEveryVideoTypeTheAppPlays();
 
 private:
     std::unique_ptr<ImageLoader> m_imageLoader;
@@ -136,6 +153,44 @@ void TestDesktopFile::opensEveryListedImageType()
 
     QCOMPARE(result->displaySize, QSize(8, 6));
     QCOMPARE(result->mimeType, mimeType);
+}
+
+void TestDesktopFile::playsEveryListedVideoType_data()
+{
+    QTest::addColumn<QString>("mimeType");
+    for (const QString& mimeType : mimeTypesInDesktopFile())
+    {
+        if (mimeType.startsWith(QLatin1String("video/")))
+        {
+            QTest::newRow(qPrintable(mimeType)) << mimeType;
+        }
+    }
+}
+
+void TestDesktopFile::playsEveryListedVideoType()
+{
+    QFETCH(QString, mimeType);
+    const QMimeType type = QMimeDatabase().mimeTypeForName(mimeType);
+    QVERIFY2(type.isValid(), "The MIME database does not know this type");
+    QVERIFY2(isVideoType(type), "The app does not play this type");
+}
+
+// The containers the library server imports
+void TestDesktopFile::listsEveryVideoTypeTheAppPlays_data()
+{
+    QTest::addColumn<QString>("fileName");
+    for (const char* extension : {"mp4", "m4v", "mov", "webm", "mkv", "avi"})
+    {
+        QTest::newRow(extension) << QStringLiteral("clip.") + QLatin1StringView(extension);
+    }
+}
+
+void TestDesktopFile::listsEveryVideoTypeTheAppPlays()
+{
+    QFETCH(QString, fileName);
+    const QMimeType type = QMimeDatabase().mimeTypeForFile(fileName, QMimeDatabase::MatchExtension);
+    QVERIFY2(isVideoType(type), qPrintable(type.name()));
+    QVERIFY2(canonicalNames(mimeTypesInDesktopFile()).contains(type.name()), qPrintable(type.name()));
 }
 
 }  // namespace photobook::image_loader

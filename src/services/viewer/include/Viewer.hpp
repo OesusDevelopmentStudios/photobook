@@ -60,12 +60,15 @@ public:
         TakenAtSource takenAtSource = TakenAtSource::Unknown;
         QDateTime importedAt;  // into the library; invalid for local files
         QString location;      // the folder, or the place in the server's library
-        bool video = false;    // the image shown is its poster frame; the video plays over it
+        // The video plays over its poster frame, the image shown. A local video has no poster, and its size is
+        // known once the player has opened it.
+        bool video = false;
     };
 
     explicit Viewer(std::unique_ptr<image_loader::ImageLoader> imageLoader, QObject* parent = nullptr);
     ~Viewer() override;
 
+    // An image or a video file
     Q_INVOKABLE void openImage(const QString& filePath);
     // Loaded from fileUrl by the page; the MIME type tells whether it may be animated.
     void openServerImage(const QUrl& fileUrl, const ImageDetails& details);
@@ -74,11 +77,14 @@ public:
     void reloadImage();
     // The image itself stays, so the view keeps its zoom.
     void updateDetails(const ImageDetails& details);
+    // The player opened the local video on screen and found its size, rotation applied. currentImageChanged() tells
+    // the view to fit it.
+    Q_INVOKABLE void setVideoDisplaySize(QSize displaySize);
 
     bool hasImage() const;
     QString fileName() const;  // also set when opening failed, for the error message
-    QUrl imageSource() const;
-    QSize imageDisplaySize() const;
+    QUrl imageSource() const;  // the file; for a library video its poster
+    QSize imageDisplaySize() const;  // empty for a local video until its size is known
     bool imageAnimated() const;
     QString errorMessage() const;  // empty when the image opened
 
@@ -92,7 +98,7 @@ public:
     QString location() const;
 
 Q_SIGNALS:
-    void currentImageChanged();  // also changes the details
+    void currentImageChanged();  // also changes the details; also when a local video's size becomes known
     void imageFileChanged();     // the same file, changed
     void detailsChanged();
 

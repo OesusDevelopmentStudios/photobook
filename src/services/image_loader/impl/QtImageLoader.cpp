@@ -56,6 +56,16 @@ QSize readStoredSize(QImageReader& reader)
     return decodedImage.size();
 }
 
+// From the content, as a file name may be missing or wrong. The content does not always tell the exact type, though: a
+// Matroska file may hold a video or only sound. The name's type is taken when it is a kind of what the content says.
+QMimeType detectMimeType(const QString& filePath)
+{
+    const QMimeDatabase mimeDatabase;
+    const QMimeType byContent = mimeDatabase.mimeTypeForFile(filePath, QMimeDatabase::MatchContent);
+    const QMimeType byName = mimeDatabase.mimeTypeForFile(filePath, QMimeDatabase::MatchExtension);
+    return !byContent.isDefault() && byName.inherits(byContent.name()) ? byName : byContent;
+}
+
 // Rotating by 90° or 270° swaps width and height. Both rotations include the Rotate90 flag.
 QSize applyTransformationToSize(const QSize& storedSize, QImageIOHandler::Transformations transformation)
 {
@@ -79,6 +89,14 @@ std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& 
     ImageInfo imageInfo;
     imageInfo.filePath = fileInfo.absoluteFilePath();
 
+    const QMimeType mimeType = detectMimeType(imageInfo.filePath);
+    if (isVideoType(mimeType))
+    {
+        imageInfo.mimeType = mimeType.name();
+        imageInfo.video = true;
+        return imageInfo;
+    }
+
     QImageReader reader(imageInfo.filePath);
     reader.setDecideFormatFromContent(true);  // file names can be missing or have the wrong extension
     reader.setAutoTransform(false);           // we want the size as stored; the orientation is applied below
@@ -96,7 +114,7 @@ std::expected<ImageInfo, ImageLoadError> QtImageLoader::loadInfo(const QString& 
 
     imageInfo.exifTransformation = reader.transformation();
     imageInfo.displaySize = applyTransformationToSize(storedSize, imageInfo.exifTransformation);
-    imageInfo.mimeType = QMimeDatabase().mimeTypeForFile(imageInfo.filePath, QMimeDatabase::MatchContent).name();
+    imageInfo.mimeType = mimeType.name();
     imageInfo.animated = reader.supportsAnimation() && reader.imageCount() > 1;
     imageInfo.captureDate = readCaptureDate(imageInfo.filePath);
 

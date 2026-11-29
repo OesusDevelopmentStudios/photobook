@@ -47,6 +47,8 @@ Kirigami.Page {
     readonly property bool presenting: slideshow.running
     // A video is shown: its poster as the image, the video playing over it while this page is in front
     readonly property bool showsVideo: viewer.video
+    // A video file on this computer: no poster, a dark area until the first frame
+    readonly property bool showsLocalVideo: showsVideo && !viewer.fromLibrary
     // Unsaved tag changes are saved or dropped first; stepping on would lose them.
     readonly property bool canStep: !tagEditor.hasChanges
     readonly property bool canStartSlideshow: canStep && viewer.hasImage
@@ -238,6 +240,7 @@ Kirigami.Page {
             Kirigami.Action {
                 icon.name: "image-x-generic"
                 text: KI18n.i18nc("@action:inmenu Import to the server", "This Image")
+                enabled: !page.showsVideo  // the upload page takes images only
                 onTriggered: page.uploadImageRequested()
             }
             Kirigami.Action {
@@ -401,6 +404,16 @@ Kirigami.Page {
         mediaPlayer.playing ? mediaPlayer.pause() : mediaPlayer.play();
     }
 
+    // The size of the loaded video as it plays, i.e. turned as the file says (phones store portrait videos sideways)
+    function loadedVideoDisplaySize(): size {
+        const resolution = mediaPlayer.metaData.value(MediaMetaData.Resolution);
+        if (!resolution) {
+            return Qt.size(0, 0);
+        }
+        const turned = (mediaPlayer.metaData.value(MediaMetaData.Orientation) ?? 0) % 180 !== 0;
+        return turned ? Qt.size(resolution.height, resolution.width) : resolution;
+    }
+
     function seekBy(milliseconds: int): void {
         mediaPlayer.position = Math.max(0, Math.min(mediaPlayer.duration, mediaPlayer.position + milliseconds));
     }
@@ -429,6 +442,9 @@ Kirigami.Page {
             }
         }
         onMediaStatusChanged: {
+            if (mediaStatus === MediaPlayer.LoadedMedia && page.showsLocalVideo) {
+                page.viewer.setVideoDisplaySize(page.loadedVideoDisplaySize());  // only the file tells it
+            }
             if (startPending && (mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia)) {
                 startPending = false;
                 position = page.videoPlayer.startPositionMs;
@@ -533,7 +549,8 @@ Kirigami.Page {
                 rotation: page.viewTransform.rotationAngle
 
                 // Image shows only the first frame of an animation.
-                sourceComponent: page.viewer.imageAnimated ? animatedImage : stillImage
+                sourceComponent: page.showsLocalVideo ? videoBackground
+                                                      : page.viewer.imageAnimated ? animatedImage : stillImage
             }
 
             // Over the poster, which shows until the first frame arrives
@@ -631,6 +648,14 @@ Kirigami.Page {
             asynchronous: true
             smooth: true
             mipmap: true
+        }
+    }
+
+    Component {
+        id: videoBackground
+
+        Rectangle {
+            color: "black"
         }
     }
 

@@ -96,11 +96,18 @@ AppManager::AppManager(QObject* parent)
     connect(m_navigator.get(), &navigator::Navigator::imageRequested, m_viewer.get(), &viewer::Viewer::openImage);
     connect(m_navigator.get(), &navigator::Navigator::libraryImageRequested, this, &AppManager::showLibraryImage);
 
-    // Only library images have tags to edit. Local videos play from I10 on; until then nothing plays.
-    connect(m_navigator.get(), &navigator::Navigator::imageRequested, this, [this]() {
+    // Only library images have tags to edit. Runs after the viewer has opened the file, so it knows a video.
+    connect(m_navigator.get(), &navigator::Navigator::imageRequested, this, [this](const QString& filePath) {
         m_tagEditor->setImage(std::nullopt);
         m_libraryImageOnScreen.reset();
-        m_videoPlayer->close();
+        if (m_viewer->isVideo())
+        {
+            m_videoPlayer->openLocalVideo(filePath);
+        }
+        else
+        {
+            m_videoPlayer->close();
+        }
     });
 
     // The first page's rows arrive just after loading ends: their count is known once the event loop runs.

@@ -10,7 +10,7 @@ Icon=io.github.oesusdevelopmentstudios.photobook
 Exec=photobook %F
 Terminal=false
 Categories=Qt;KDE;Graphics;Viewer;Photography;
-Keywords=image;photo;picture;viewer;slideshow;gallery;
-# Image types the app opens.
-# tests/packaging/TestDesktopFile.cpp checks each image type.
-MimeType=inode/directory;image/jpeg;image/png;image/gif;image/webp;image/bmp;image/tiff;image/avif;image/heif;image/jxl;
+Keywords=image;photo;picture;video;viewer;slideshow;gallery;
+# Image and video types the app opens.
+# tests/packaging/TestDesktopFile.cpp checks each image type, and that the video types are those the app plays.
+MimeType=inode/directory;image/jpeg;image/png;image/gif;image/webp;image/bmp;image/tiff;image/avif;image/heif;image/jxl;video/mp4;video/quicktime;video/webm;video/matroska;video/vnd.avi;

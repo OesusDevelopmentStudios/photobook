@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# Lists the images in a folder (see include/FolderScanner.hpp).
+# Lists the images and videos in a folder (see include/FolderScanner.hpp).
 add_library(photobook_folder_scanner STATIC
     include/FolderScanner.hpp
     include/FolderScannerFactory.hpp

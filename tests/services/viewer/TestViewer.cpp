@@ -47,6 +47,15 @@ ImageInfo landscapePhoto()
     return imageInfo;
 }
 
+ImageInfo localVideo()
+{
+    ImageInfo videoInfo;
+    videoInfo.filePath = QStringLiteral("/videos/waves.mp4");
+    videoInfo.mimeType = QStringLiteral("video/mp4");
+    videoInfo.video = true;
+    return videoInfo;
+}
+
 const QUrl serverFileUrl(QStringLiteral("https://photos.example.org/api/v1/media/5/file"));
 
 // As the library gives it: portrait, with tags sorted by namespace
@@ -90,6 +99,10 @@ private Q_SLOTS:
     void mayAnimateServerImages_data();
     void mayAnimateServerImages();
     void clearsErrorWhenServerImageOpens();
+
+    void opensALocalVideo();
+    void learnsTheSizeOfALocalVideoFromThePlayer();
+    void keepsTheSizeOfEverythingElse();
 
     void givesTheDetailsOfALocalFile();
     void knowsWhenALocalFileHasNoDate();
@@ -266,6 +279,61 @@ void TestViewer::clearsErrorWhenServerImageOpens()
 
     QVERIFY(m_viewer->hasImage());
     QVERIFY(m_viewer->errorMessage().isEmpty());
+}
+
+// Played from the file, without a poster
+void TestViewer::opensALocalVideo()
+{
+    m_imageLoader->nextResult = localVideo();
+
+    m_viewer->openImage(QStringLiteral("/videos/waves.mp4"));
+
+    QVERIFY(m_viewer->hasImage());
+    QVERIFY(m_viewer->isVideo());
+    QVERIFY(!m_viewer->isFromLibrary());
+    QCOMPARE(m_viewer->imageSource(), QUrl::fromLocalFile(QStringLiteral("/videos/waves.mp4")));
+    QCOMPARE(m_viewer->fileName(), QStringLiteral("waves.mp4"));
+    QCOMPARE(m_viewer->mimeType(), QStringLiteral("video/mp4"));
+    QVERIFY(m_viewer->imageDisplaySize().isEmpty());
+    QVERIFY(m_viewer->errorMessage().isEmpty());
+}
+
+void TestViewer::learnsTheSizeOfALocalVideoFromThePlayer()
+{
+    m_imageLoader->nextResult = localVideo();
+    m_viewer->openImage(QStringLiteral("/videos/waves.mp4"));
+    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentImageChanged);
+    QSignalSpy detailsChanged(m_viewer.get(), &Viewer::detailsChanged);
+
+    m_viewer->setVideoDisplaySize(QSize(1080, 1920));
+
+    QCOMPARE(m_viewer->imageDisplaySize(), QSize(1080, 1920));
+    QCOMPARE(imageChanged.count(), 1);  // the view fits the video
+    QCOMPARE(detailsChanged.count(), 1);
+    m_viewer->setVideoDisplaySize(QSize(1080, 1920));  // the player opened it again, e.g. back on the page
+    QCOMPARE(imageChanged.count(), 1);                 // the user's zoom stays
+}
+
+// Their sizes are known: the player's answer for a video left behind must not change them.
+void TestViewer::keepsTheSizeOfEverythingElse()
+{
+    Viewer::ImageDetails libraryVideo = libraryPhoto();
+    libraryVideo.video = true;
+    m_viewer->openServerImage(serverFileUrl, libraryVideo);
+    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentImageChanged);
+    m_viewer->setVideoDisplaySize(QSize(640, 360));
+    QCOMPARE(m_viewer->imageDisplaySize(), QSize(3000, 4000));
+
+    m_imageLoader->nextResult = landscapePhoto();
+    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->setVideoDisplaySize(QSize(640, 360));
+    QCOMPARE(m_viewer->imageDisplaySize(), QSize(4000, 3000));
+
+    m_imageLoader->nextResult = localVideo();
+    m_viewer->openImage(QStringLiteral("/videos/waves.mp4"));
+    m_viewer->setVideoDisplaySize(QSize());
+    QVERIFY(m_viewer->imageDisplaySize().isEmpty());
+    QCOMPARE(imageChanged.count(), 2);  // the two opens only
 }
 
 void TestViewer::givesTheDetailsOfALocalFile()

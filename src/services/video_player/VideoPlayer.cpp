@@ -71,7 +71,7 @@ void VideoPlayer::openLocalVideo(const QString& filePath)
     m_waitingForSource = false;
     setErrorMessage({});
     setMuted(m_startMuted);
-    setStoryboard(std::nullopt);  // previews for local videos come with I11
+    setStoryboard(std::nullopt);  // local videos have no previews
     setSource(QUrl::fromLocalFile(filePath), 0);
 }
 

@@ -10,6 +10,7 @@
 #include <QByteArray>
 #include <QDateTime>
 #include <QImageIOHandler>
+#include <QMimeType>
 #include <QSize>
 #include <QString>
 
@@ -24,6 +25,8 @@ struct ImageInfo
     QString mimeType;  // from the file content, not its name
     bool animated = false;
     QDateTime captureDate;  // invalid if the EXIF data does not say
+    // A video file: only filePath and mimeType are read. The player learns its size once it has opened it.
+    bool video = false;
 };
 
 // describeError() gives a message for the user.
@@ -32,11 +35,11 @@ enum class ImageLoadError
     FileNotFound,
     NotAFile,  // e.g. a folder
     PermissionDenied,
-    UnsupportedFormat,  // not an image, or an image format this system cannot decode
+    UnsupportedFormat,  // neither an image nor a video, or an image format this system cannot decode
     InvalidImageData,   // the format is known but the file is damaged
 };
 
-// Does not decode the pixels.
+// Does not decode the pixels. Also tells a video file, which the viewer plays instead.
 class ImageLoader
 {
 public:
@@ -49,5 +52,10 @@ public:
 };
 
 QString describeError(ImageLoadError error);
+
+// The video files the app plays: the containers the library server imports (MP4 and M4V, QuickTime, WebM, Matroska,
+// AVI). Matched by name or alias, as MIME databases name some of them differently (video/x-matroska,
+// video/matroska).
+bool isVideoType(const QMimeType& mimeType);
 
 }  // namespace photobook::image_loader

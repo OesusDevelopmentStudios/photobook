@@ -11,6 +11,8 @@
 #include <QImageReader>
 #include <QMimeDatabase>
 
+#include "ImageLoader.hpp"
+
 namespace photobook::folder_scanner
 {
 
@@ -39,6 +41,12 @@ bool isReadableImage(const QFileInfo& fileInfo, const QSet<QString>& readableMim
 
     const QStringList aliases = mimeType.aliases();
     return std::ranges::any_of(aliases, [&](const QString& alias) { return readableMimeTypes.contains(alias); });
+}
+
+bool isVideo(const QFileInfo& fileInfo)
+{
+    static const QMimeDatabase mimeDatabase;
+    return image_loader::isVideoType(mimeDatabase.mimeTypeForFile(fileInfo, QMimeDatabase::MatchExtension));
 }
 
 void sortNaturally(QStringList& filePaths)

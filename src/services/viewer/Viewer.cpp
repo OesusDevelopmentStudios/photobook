@@ -31,6 +31,7 @@ Viewer::ImageDetails detailsOf(const photobook::image_loader::ImageInfo& imageIn
     details.takenAtSource =
         imageInfo.captureDate.isValid() ? Viewer::TakenAtSource::Taken : Viewer::TakenAtSource::Unknown;
     details.location = file.path();
+    details.video = imageInfo.video;
     return details;
 }
 
@@ -93,6 +94,18 @@ void Viewer::updateDetails(const ImageDetails& details)
         m_currentImage->details = details;
         Q_EMIT detailsChanged();
     }
+}
+
+void Viewer::setVideoDisplaySize(QSize displaySize)
+{
+    if (!isVideo() || isFromLibrary() || displaySize.isEmpty() || displaySize == imageDisplaySize())
+    {
+        return;
+    }
+
+    m_currentImage->details.displaySize = displaySize;
+    Q_EMIT currentImageChanged();
+    Q_EMIT detailsChanged();
 }
 
 bool Viewer::hasImage() const

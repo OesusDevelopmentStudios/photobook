@@ -18,6 +18,8 @@ QSet<QString> readableImageMimeTypes();
 
 // By extension only: reading the content of every file would be slow in large folders.
 bool isReadableImage(const QFileInfo& fileInfo, const QSet<QString>& readableMimeTypes);
+// A video the viewer plays, by extension as well
+bool isVideo(const QFileInfo& fileInfo);
 
 // Natural order, case ignored: "img2" before "img10"
 void sortNaturally(QStringList& filePaths);
