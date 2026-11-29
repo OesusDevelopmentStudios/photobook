@@ -136,8 +136,8 @@ QHash<QString, TagEditor::Change> changesShown(const TagEditor& editor)
 
 }  // namespace
 
-// The user "restrictedUser" is restricted from rating:private, and from images that are both nude and a photo. The server
-// has a custom one-tag namespace "weather", and the ratings public and private.
+// The user "restrictedUser" is restricted from rating:private, and from images that are tagged both draft and photo.
+// The server has a custom one-tag namespace "weather", and the ratings public and private.
 class TestTagEditor : public QObject
 {
     Q_OBJECT
@@ -212,7 +212,7 @@ void TestTagEditor::init()
                              {QStringLiteral("username"), QStringLiteral("restrictedUser")},
                              {QStringLiteral("role"), QStringLiteral("user")},
                              {QStringLiteral("restricted_tags"),
-                              QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:nude,photo")}}}));
+                              QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")}}}));
     m_server->answer(
         "GET",
         serverUrl + QStringLiteral("/api/v1/namespaces"),
@@ -496,16 +496,16 @@ void TestTagEditor::refusesARestrictedTag()
     QVERIFY(m_server->requestsTo("PATCH", imageUrl).isEmpty());
 }
 
-// "general:nude,photo": each tag alone is allowed, both together are not.
+// "general:draft,photo": each tag alone is allowed, both together are not.
 void TestTagEditor::refusesARestrictedCombination()
 {
     startEditingTheBeachPhoto();
 
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("photo")));
-    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("nude")));
+    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("draft")));
 
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:nude, general:photo")));
-    QVERIFY(!changesShown(*m_editor).contains(QStringLiteral("general:nude")));
+    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:draft, general:photo")));
+    QVERIFY(!changesShown(*m_editor).contains(QStringLiteral("general:draft")));
 }
 
 void TestTagEditor::dropsAnAddedTagWhenRemoved()

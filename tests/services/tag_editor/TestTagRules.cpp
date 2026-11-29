@@ -221,8 +221,8 @@ void TestTagRules::matchesTerms_data()
     row("namespace is not a name", "character:*", {QStringLiteral("general:character")}, false);
     row("name starting with", "author:sample*", {QStringLiteral("author:sample_artist")}, true);
     row("name not starting with", "author:sample*", {QStringLiteral("author:other_artist")}, false);
-    row("one of both", "general:nude,photo", {QStringLiteral("general:nude")}, false);
-    row("both", "general:nude,photo", {QStringLiteral("general:nude"), QStringLiteral("general:photo")}, true);
+    row("one of both", "general:draft,photo", {QStringLiteral("general:draft")}, false);
+    row("both", "general:draft,photo", {QStringLiteral("general:draft"), QStringLiteral("general:photo")}, true);
 
     // Groups, negation and the default namespace
     row("general by default", "tag1,tag2", {QStringLiteral("general:tag1"), QStringLiteral("general:tag2")}, true);
@@ -322,13 +322,13 @@ void TestTagRules::refusesInvalidTerms()
 // So a refusal can say which of the image's tags an admin restricted
 void TestTagRules::namesTheTagsATermMentions()
 {
-    const QList<TagName> tags =
-        tagsFrom({QStringLiteral("general:nude"), QStringLiteral("general:photo"), QStringLiteral("category:artwork")});
+    const QList<TagName> tags = tagsFrom(
+        {QStringLiteral("general:draft"), QStringLiteral("general:photo"), QStringLiteral("category:artwork")});
 
-    const std::optional<SearchTerm> both = SearchTerm::parse(QStringLiteral("general:nude,photo"), namespaces);
+    const std::optional<SearchTerm> both = SearchTerm::parse(QStringLiteral("general:draft,photo"), namespaces);
     const std::optional<SearchTerm> anyCharacter = SearchTerm::parse(QStringLiteral("character:*"), namespaces);
 
-    QCOMPARE(both->mentionedAmong(tags), tagsFrom({QStringLiteral("general:nude"), QStringLiteral("general:photo")}));
+    QCOMPARE(both->mentionedAmong(tags), tagsFrom({QStringLiteral("general:draft"), QStringLiteral("general:photo")}));
     QVERIFY(anyCharacter->mentionedAmong(tags).isEmpty());
 }
 
@@ -336,13 +336,13 @@ void TestTagRules::namesTheTagsATermMentions()
 void TestTagRules::namesTheRestrictedTagsOfAnImage()
 {
     const QStringList restrictions{
-        QStringLiteral("rating:private"), QStringLiteral("general:nude,photo"), QStringLiteral("character:*")};
+        QStringLiteral("rating:private"), QStringLiteral("general:draft,photo"), QStringLiteral("character:*")};
     const QList<TagName> image =
-        tagsFrom({QStringLiteral("rating:private"), QStringLiteral("general:photo"), QStringLiteral("general:nude")});
+        tagsFrom({QStringLiteral("rating:private"), QStringLiteral("general:photo"), QStringLiteral("general:draft")});
 
-    QCOMPARE(
-        restrictedTagsAmong(restrictions, namespaces, image, QDateTime()),
-        QStringList({QStringLiteral("general:nude"), QStringLiteral("general:photo"), QStringLiteral("rating:private")}));
+    QCOMPARE(restrictedTagsAmong(restrictions, namespaces, image, QDateTime()),
+             QStringList(
+                 {QStringLiteral("general:draft"), QStringLiteral("general:photo"), QStringLiteral("rating:private")}));
     QVERIFY(restrictedTagsAmong(restrictions, namespaces, tagsFrom({QStringLiteral("general:photo")}), QDateTime())
                 .isEmpty());
 }

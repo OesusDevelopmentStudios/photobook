@@ -69,8 +69,8 @@ QVariantMap rowOf(const UploadTagEditor& editor, const QString& namespaceName)
 
 }  // namespace
 
-// The tags of an upload. The user "restrictedUser" is restricted from rating:private, and from images that are both nude and a
-// photo.
+// The tags of an upload. The user "restrictedUser" is restricted from rating:private, and from images that are tagged
+// both draft and photo.
 class TestUploadTagEditor : public QObject
 {
     Q_OBJECT
@@ -121,7 +121,7 @@ void TestUploadTagEditor::init()
                              {QStringLiteral("username"), QStringLiteral("restrictedUser")},
                              {QStringLiteral("role"), QStringLiteral("user")},
                              {QStringLiteral("restricted_tags"),
-                              QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:nude,photo")}}}));
+                              QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")}}}));
     m_server->answer(
         "GET",
         serverUrl + QStringLiteral("/api/v1/namespaces"),
@@ -219,13 +219,13 @@ void TestUploadTagEditor::refusesARestrictedTag()
     QCOMPARE(m_editor->tagsToUpload(), QStringList());
 }
 
-// "general:nude,photo": each tag alone is allowed, both together are not.
+// "general:draft,photo": each tag alone is allowed, both together are not.
 void TestUploadTagEditor::refusesARestrictedCombination()
 {
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("photo")));
-    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("nude")));
+    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("draft")));
 
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:nude, general:photo")));
+    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:draft, general:photo")));
 }
 
 void TestUploadTagEditor::refusesAValueThatIsNotAllowed()

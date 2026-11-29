@@ -118,8 +118,8 @@ QJsonObject bodyOf(const HttpRequest& request)
 
 }  // namespace
 
-// Tags of many images at once. The user "restrictedUser" is restricted from rating:private, and from images that are both
-// nude and a photo.
+// Tags of many images at once. The user "restrictedUser" is restricted from rating:private, and from images that are
+// tagged both draft and photo.
 class TestBulkTagEditor : public QObject
 {
     Q_OBJECT
@@ -176,7 +176,7 @@ void TestBulkTagEditor::init()
                              {QStringLiteral("username"), QStringLiteral("restrictedUser")},
                              {QStringLiteral("role"), QStringLiteral("user")},
                              {QStringLiteral("restricted_tags"),
-                              QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:nude,photo")}}}));
+                              QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")}}}));
     m_server->answer(
         "GET",
         serverUrl + QStringLiteral("/api/v1/namespaces"),
@@ -363,14 +363,14 @@ void TestBulkTagEditor::addsNothingEveryImageHas()
     QVERIFY(!m_editor->hasChanges());
 }
 
-// "general:nude,photo": only the first image is a photo, and that is enough to refuse.
+// "general:draft,photo": only the first image is a photo, and that is enough to refuse.
 void TestBulkTagEditor::refusesATagThatWouldRestrictAnyImage()
 {
     selectThreeImages();
 
-    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("nude")));
+    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("draft")));
 
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:nude, general:photo")));
+    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:draft, general:photo")));
     QVERIFY(!m_editor->hasChanges());
 }
 

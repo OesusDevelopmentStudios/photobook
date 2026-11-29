@@ -181,7 +181,7 @@ void TestHiddenFilterEditor::acceptsAnyOneSearchTerm()
 {
     const QStringList terms{QStringLiteral("rating:private|restricted"),
                             QStringLiteral("character:*"),
-                            QStringLiteral("general:nude,photo"),
+                            QStringLiteral("general:draft,photo"),
                             QStringLiteral("(rating:private,general:photo)|category:refs")};
     for (const QString& term : terms)
     {

@@ -106,7 +106,7 @@ void TestEndToEndHiddenFilters::leavesAHiddenImageOutOfTheLibrary()
              qPrintable(m_session->effectiveQuery()));
 }
 
-// Searching for a hidden tag is the explicit wish to see those images.
+// Searching for a hidden tag means wanting to see those images.
 void TestEndToEndHiddenFilters::findsTheHiddenImageWhenSearchedFor()
 {
     QVERIFY(m_session->saveHiddenFilters({QStringLiteral("general:fog")}));
