@@ -14,6 +14,8 @@
 #include "ServerClientFactory.hpp"
 #include "SettingsFactory.hpp"
 #include "VideoPlayer.hpp"
+#include "VideoPreview.hpp"
+#include "fakes/FakeFrameGrabber.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
@@ -65,6 +67,9 @@ private Q_SLOTS:
     void hasNoPreviewsWhenTheServerCannotMakeThem();
     void previewsGoWithTheirVideo();
     void ignoresTheStoryboardOfAVideoLeftBehind();
+    void showsALocalVideosFramesAsTheyCome();
+    void makesTheSpriteAgainAfterAMoment();
+    void stopsMakingFramesWhenTheVideoIsLeft();
 
 private:
     void logIn();
@@ -74,6 +79,7 @@ private:
     std::unique_ptr<settings::Settings> m_settings;
     std::shared_ptr<FakeServer> m_server;
     std::unique_ptr<Connection> m_connection;
+    fakes::FakeFrameGrabber* m_grabber = nullptr;  // owned by m_player's preview
     std::unique_ptr<VideoPlayer> m_player;
     QMap<int, int> m_answers;  // stream URLs given so far, per video
 };
@@ -112,7 +118,10 @@ void TestVideoPlayer::init()
     };
     m_connection = std::make_unique<Connection>(
         serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
-    m_player = std::make_unique<VideoPlayer>(m_connection.get(), m_settings.get());
+    auto grabber = std::make_unique<fakes::FakeFrameGrabber>();
+    m_grabber = grabber.get();
+    auto localPreview = std::make_unique<video_preview::VideoPreview>(std::move(grabber));
+    m_player = std::make_unique<VideoPlayer>(m_connection.get(), m_settings.get(), std::move(localPreview));
 }
 
 void TestVideoPlayer::logIn()
@@ -231,7 +240,10 @@ void TestVideoPlayer::remembersVolumeAndSpeed()
     QCOMPARE(m_player->speed(), 1.5);
     QCOMPARE(m_player->volume(), 1.0);
     m_player->setVolume(0.4);
-    const VideoPlayer afterRestart(m_connection.get(), m_settings.get());
+    const VideoPlayer afterRestart(
+        m_connection.get(),
+        m_settings.get(),
+        std::make_unique<video_preview::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
     QCOMPARE(afterRestart.volume(), 0.4);
     QCOMPARE(afterRestart.speed(), 1.5);
 }
@@ -322,6 +334,73 @@ void TestVideoPlayer::previewsGoWithTheirVideo()
     m_player->close();
     QVERIFY(!m_player->hasPreviews());
     QCOMPARE(m_player->previewSprite(), QUrl());
+}
+
+// The first at once, from the middle of the video, in a sprite laid out as the server's
+void TestVideoPlayer::showsALocalVideosFramesAsTheyCome()
+{
+    const QString video = QStringLiteral("/home/apo/Videos/waves.mp4");
+    m_player->openLocalVideo(video);
+    QCOMPARE(m_grabber->openedFiles, QStringList{video});
+    QVERIFY(!m_player->hasPreviews());
+    QSignalSpy previewsChanged(m_player.get(), &VideoPlayer::previewsChanged);
+
+    m_grabber->answerOpened(10000);
+    m_grabber->answerFrame(Qt::red);  // at 5 s
+
+    QCOMPARE(previewsChanged.count(), 1);
+    QVERIFY(m_player->hasPreviews());
+    QCOMPARE(m_player->previewSprite().scheme(), QStringLiteral("image"));
+    QCOMPARE(m_player->previewSprite().host(), QLatin1StringView(video_player::previewImageProviderId));
+    QCOMPARE(m_player->previewFrameSize(), QSize(160, 90));
+    const QImage sprite = m_player->previewSpriteImage();
+    QCOMPARE(sprite.size(), QSize(1600, 90));                   // ten frames in a row
+    QCOMPARE(m_player->previewFrameOffset(0), QPoint(800, 0));  // the nearest made so far
+    QCOMPARE(sprite.pixelColor(801, 1), QColor(Qt::red));
+    QCOMPARE(sprite.pixelColor(1, 1).alpha(), 0);  // not made yet
+}
+
+// Frames come often: the sprite's address changes once for several of them, so QML loads it again.
+void TestVideoPlayer::makesTheSpriteAgainAfterAMoment()
+{
+    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_grabber->answerOpened(10000);
+    m_grabber->answerFrame(Qt::red);
+    const QUrl firstSprite = m_player->previewSprite();
+    QSignalSpy previewsChanged(m_player.get(), &VideoPlayer::previewsChanged);
+
+    m_grabber->answerFrame(Qt::green);  // at 2 s
+    m_grabber->answerFrame(Qt::blue);   // at 8 s
+
+    QCOMPARE(previewsChanged.count(), 0);
+    QTRY_COMPARE(previewsChanged.count(), 1);
+    QTest::qWait(400);
+    QCOMPARE(previewsChanged.count(), 1);
+    QVERIFY(m_player->previewSprite() != firstSprite);
+    QCOMPARE(m_player->previewFrameOffset(2000), QPoint(320, 0));
+    QCOMPARE(m_player->previewSpriteImage().pixelColor(1281, 1), QColor(Qt::blue));
+}
+
+void TestVideoPlayer::stopsMakingFramesWhenTheVideoIsLeft()
+{
+    logIn();
+    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_grabber->answerOpened(10000);
+    m_grabber->answerFrame();
+
+    m_player->openLibraryVideo(5);
+
+    QVERIFY(!m_grabber->isOpen);
+    QVERIFY(m_player->previewSpriteImage().isNull());
+    QTRY_VERIFY(m_player->hasPreviews());  // the server's
+    QCOMPARE(m_player->previewSprite().scheme(), QStringLiteral("https"));
+
+    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));  // back: the frame made is still there
+    QVERIFY(m_player->hasPreviews());
+    QVERIFY(m_grabber->isOpen);  // and the rest are made
+    m_player->close();
+    QVERIFY(!m_grabber->isOpen);
+    QVERIFY(!m_player->hasPreviews());
 }
 
 void TestVideoPlayer::ignoresTheStoryboardOfAVideoLeftBehind()

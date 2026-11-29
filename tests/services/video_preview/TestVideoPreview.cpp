@@ -9,8 +9,8 @@
 #include <QSignalSpy>
 #include <QTest>
 
-#include "FrameGrabber.hpp"
 #include "VideoPreview.hpp"
+#include "fakes/FakeFrameGrabber.hpp"
 
 namespace photobook::video_preview
 {
@@ -18,62 +18,7 @@ namespace photobook::video_preview
 namespace
 {
 
-// Answers only when the test says so; remembers what it was asked.
-class FakeGrabber : public FrameGrabber
-{
-    Q_OBJECT
-
-public:
-    void open(const QString& filePath) override
-    {
-        openedFiles.append(filePath);
-        isOpen = true;
-        wanted.reset();
-    }
-
-    void close() override
-    {
-        isOpen = false;
-        wanted.reset();
-    }
-
-    void grab(qint64 positionMs) override
-    {
-        grabbedTimes.append(positionMs);
-        wanted = positionMs;
-    }
-
-    void answerOpened(qint64 durationMs)
-    {
-        Q_EMIT opened(durationMs);
-    }
-
-    // A frame of that colour, 1280 × 720 as a video shows it; a null one if not valid
-    void answerFrame(const QColor& colour = Qt::darkCyan)
-    {
-        QImage frame;
-        if (colour.isValid())
-        {
-            frame = QImage(1280, 720, QImage::Format_RGB32);
-            frame.fill(colour);
-        }
-
-        const qint64 positionMs = wanted.value_or(-1);
-        wanted.reset();
-        Q_EMIT grabbed(positionMs, frame);
-    }
-
-    void answerFailed()
-    {
-        isOpen = false;
-        Q_EMIT failed();
-    }
-
-    QStringList openedFiles;
-    QList<qint64> grabbedTimes;
-    std::optional<qint64> wanted;
-    bool isOpen = false;
-};
+using fakes::FakeFrameGrabber;
 
 const QString beachVideo = QStringLiteral("/videos/beach.mp4");
 const QString harbourVideo = QStringLiteral("/videos/harbour.mp4");
@@ -105,13 +50,13 @@ private:
     // Opened, with the length known, so the first frame is asked for
     void openTenSecondVideo(const QString& filePath = beachVideo);
 
-    FakeGrabber* m_grabber = nullptr;  // owned by m_preview
+    FakeFrameGrabber* m_grabber = nullptr;  // owned by m_preview
     std::unique_ptr<VideoPreview> m_preview;
 };
 
 void TestVideoPreview::init()
 {
-    auto grabber = std::make_unique<FakeGrabber>();
+    auto grabber = std::make_unique<FakeFrameGrabber>();
     m_grabber = grabber.get();
     m_preview = std::make_unique<VideoPreview>(std::move(grabber));
 }

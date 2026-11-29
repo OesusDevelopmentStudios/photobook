@@ -16,6 +16,7 @@
 #include <QQuickStyle>
 
 #include "app_manager/AppManager.hpp"
+#include "app_manager/VideoPreviewImageProvider.hpp"
 #include "utils/AppIdentity.hpp"
 #include "utils/CommandLine.hpp"
 
@@ -70,6 +71,8 @@ int main(int argc, char* argv[])
     QQmlApplicationEngine qmlEngine;
     KLocalization::setupLocalizedContext(&qmlEngine);                             // makes KI18n.i18n*() work in QML
     qmlEngine.setNetworkAccessManagerFactory(appManager.networkAccessFactory());  // owned by the AppManager
+    qmlEngine.addImageProvider(QLatin1StringView(photobook::video_player::previewImageProviderId),
+                               new photobook::app_manager::VideoPreviewImageProvider(appManager.videoPlayer()));
 
     qmlEngine.setInitialProperties({
         {QStringLiteral("appManager"), QVariant::fromValue(&appManager)},

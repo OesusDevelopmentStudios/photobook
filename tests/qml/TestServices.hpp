@@ -35,8 +35,10 @@
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
 #include "VideoPlayer.hpp"
+#include "VideoPreview.hpp"
 #include "Viewer.hpp"
 #include "ViewerFactory.hpp"
+#include "fakes/FakeFrameGrabber.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
 #include "fakes/FakeTrash.hpp"
@@ -113,7 +115,10 @@ public:
         , m_uploadTagEditor(tag_editor::createUploadTagEditor(m_connection.get()))
         , m_uploader(std::make_unique<uploader::Uploader>(
               m_connection.get(), m_uploadTagEditor.get(), std::make_unique<fakes::FakeTrash>(m_trashCan)))
-        , m_videoPlayer(std::make_unique<video_player::VideoPlayer>(m_connection.get(), m_settings.get()))
+        , m_videoPlayer(std::make_unique<video_player::VideoPlayer>(
+              m_connection.get(),
+              m_settings.get(),
+              std::make_unique<video_preview::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
         , m_navigator(
               navigator::createNavigator(folder_scanner::createFolderScanner(std::make_unique<FakeImageLoader>())))
         , m_slideshow(slideshow::createSlideshow(m_navigator.get(), m_settings.get()))
@@ -370,8 +375,10 @@ private:
         m_libraryView = library_view::createLibraryView(m_accountSettings.get());
         m_paneTagEditor = tag_editor::createTagEditor(m_accountConnection.get());
         m_tagPaneLayout = tag_editor::createTagPaneLayout(m_accountSettings.get());
-        m_previewPlayer =
-            std::make_unique<video_player::VideoPlayer>(m_accountConnection.get(), m_accountSettings.get());
+        m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
+            m_accountConnection.get(),
+            m_accountSettings.get(),
+            std::make_unique<video_preview::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
     }
 
     QTemporaryDir m_folder;  // the settings, never the user's own, and the images to upload

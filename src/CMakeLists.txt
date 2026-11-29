@@ -101,6 +101,8 @@ qt_add_qml_module(photobook_ui
         app_manager/AppManager.hpp
         app_manager/AppManager.cpp
         app_manager/QmlForeignTypes.hpp
+        app_manager/VideoPreviewImageProvider.hpp
+        app_manager/VideoPreviewImageProvider.cpp
     QML_FILES ${qmlFiles}
 )
 

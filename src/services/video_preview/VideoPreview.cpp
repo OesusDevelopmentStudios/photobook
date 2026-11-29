@@ -8,7 +8,16 @@
 #include <algorithm>
 #include <cmath>
 
+#include <QPainter>
+
 #include "hlp/PreviewLayout.hpp"
+
+namespace
+{
+
+constexpr int spriteColumns = 10;  // as the server's
+
+}  // namespace
 
 namespace photobook::video_preview
 {
@@ -92,9 +101,15 @@ QSize VideoPreview::frameSize() const
 
 QImage VideoPreview::frameNear(qint64 positionMs) const
 {
+    const int index = frameIndexNear(positionMs);
+    return index < 0 ? QImage() : m_current->images.at(index);
+}
+
+int VideoPreview::frameIndexNear(qint64 positionMs) const
+{
     if (!m_current.has_value() || m_current->images.isEmpty())
     {
-        return {};
+        return -1;
     }
 
     const QList<QImage>& images = m_current->images;
@@ -109,12 +124,47 @@ QImage VideoPreview::frameNear(qint64 positionMs) const
         {
             if (index >= 0 && index <= last && !images.at(index).isNull())
             {
-                return images.at(index);
+                return index;
             }
         }
     }
 
-    return {};
+    return -1;
+}
+
+QImage VideoPreview::sprite() const
+{
+    if (!m_current.has_value() || m_current->frameSize.isEmpty())
+    {
+        return {};
+    }
+
+    const auto count = static_cast<int>(m_current->images.size());
+    const int columns = std::min(spriteColumns, count);
+    const int rows = (count + columns - 1) / columns;
+    QImage sprite(columns * m_current->frameSize.width(), rows * m_current->frameSize.height(), QImage::Format_ARGB32);
+    sprite.fill(Qt::transparent);
+    QPainter painter(&sprite);
+    for (int index = 0; index < count; ++index)
+    {
+        if (!m_current->images.at(index).isNull())
+        {
+            painter.drawImage(frameOffset(index), m_current->images.at(index));
+        }
+    }
+
+    return sprite;
+}
+
+QPoint VideoPreview::frameOffset(int index) const
+{
+    if (!m_current.has_value() || index < 0)
+    {
+        return {};
+    }
+
+    const int columns = std::min(spriteColumns, static_cast<int>(m_current->images.size()));
+    return {index % columns * m_current->frameSize.width(), index / columns * m_current->frameSize.height()};
 }
 
 // The grabber opens the file every time: it keeps nothing open while the work is stopped.

@@ -53,7 +53,7 @@ Rectangle {
         color: Kirigami.Theme.backgroundColor
         border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.2)
 
-        // One frame of the sprite, which loads once per video
+        // One frame of the sprite, which loads once per video (a local video's again as its frames come)
         Item {
             id: previewFrame
 
@@ -70,7 +70,9 @@ Rectangle {
                 x: -offset.x
                 y: -offset.y
                 source: controls.videoPlayer.previewSprite
-                asynchronous: true
+                // A local video's sprite is made on the GUI thread, so it is asked for there; the server's comes over
+                // the network, which is never synchronous.
+                asynchronous: false
             }
         }
 

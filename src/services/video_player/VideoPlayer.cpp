@@ -6,6 +6,7 @@
 #include "VideoPlayer.hpp"
 
 #include <algorithm>
+#include <chrono>
 
 #include <KLocalizedString>
 
@@ -37,13 +38,28 @@ QString reasonOf(const server_client::ApiError& error)
     return error.detail.isEmpty() ? error.title : error.detail;
 }
 
+constexpr std::chrono::milliseconds localSpriteInterval{300};
+
 }  // namespace
 
-VideoPlayer::VideoPlayer(connection::Connection* connection, settings::Settings* settings, QObject* parent)
+VideoPlayer::VideoPlayer(connection::Connection* connection,
+                         settings::Settings* settings,
+                         std::unique_ptr<video_preview::VideoPreview> localPreview,
+                         QObject* parent)
     : QObject(parent)
     , m_connection(connection)
     , m_settings(settings)
+    , m_localPreview(std::move(localPreview))
 {
+    m_localSpriteDelay.setSingleShot(true);
+    m_localSpriteDelay.setInterval(localSpriteInterval);
+    connect(&m_localSpriteDelay, &QTimer::timeout, this, [this]() {
+        ++m_localSpriteVersion;
+        Q_EMIT previewsChanged();
+    });
+    connect(
+        m_localPreview.get(), &video_preview::VideoPreview::framesChanged, this, &VideoPlayer::localPreviewsChanged);
+
     m_volume = std::clamp(m_settings->videoVolume().value_or(defaultVolume), 0.0, 1.0);
     const double storedSpeed = m_settings->videoSpeed().value_or(defaultSpeed);
     m_speed = playbackSpeeds.contains(storedSpeed) ? storedSpeed : defaultSpeed;
@@ -58,6 +74,7 @@ void VideoPlayer::openLibraryVideo(int imageId)
     ++m_openCount;
     m_libraryImageId = imageId;
     m_askedAgain = false;
+    closeLocalPreview();
     setErrorMessage({});
     setMuted(m_startMuted);
     requestStreamUrl(0);
@@ -71,7 +88,12 @@ void VideoPlayer::openLocalVideo(const QString& filePath)
     m_waitingForSource = false;
     setErrorMessage({});
     setMuted(m_startMuted);
-    setStoryboard(std::nullopt);  // local videos have no previews
+    setStoryboard(std::nullopt);
+    m_localVideo = true;
+    m_localPreview->open(filePath);
+    m_localSpriteDelay.stop();
+    ++m_localSpriteVersion;
+    Q_EMIT previewsChanged();  // at once: the previous video's frames, if any, are not this one's
     setSource(QUrl::fromLocalFile(filePath), 0);
 }
 
@@ -82,6 +104,7 @@ void VideoPlayer::close()
     m_waitingForSource = false;
     setErrorMessage({});
     setStoryboard(std::nullopt);
+    closeLocalPreview();
     setSource({}, 0);
 }
 
@@ -110,6 +133,11 @@ QString VideoPlayer::timeText(qint64 milliseconds) const
 
 QPoint VideoPlayer::previewFrameOffset(qint64 positionMs) const
 {
+    if (showsLocalPreviews())
+    {
+        return m_localPreview->frameOffset(m_localPreview->frameIndexNear(positionMs));
+    }
+
     if (!m_storyboard.has_value())
     {
         return {};
@@ -122,19 +150,71 @@ QPoint VideoPlayer::previewFrameOffset(qint64 positionMs) const
             index / m_storyboard->columns * m_storyboard->frameSize.height()};
 }
 
+QImage VideoPlayer::previewSpriteImage() const
+{
+    return m_localVideo ? m_localPreview->sprite() : QImage();
+}
+
 bool VideoPlayer::hasPreviews() const
 {
-    return m_storyboard.has_value();
+    return m_storyboard.has_value() || showsLocalPreviews();
 }
 
 QUrl VideoPlayer::previewSprite() const
 {
+    if (showsLocalPreviews())
+    {
+        return QUrl(
+            QStringLiteral("image://%1/%2").arg(QLatin1StringView(previewImageProviderId)).arg(m_localSpriteVersion));
+    }
+
     return m_storyboard.has_value() ? m_storyboard->spriteUrl : QUrl();
 }
 
 QSize VideoPlayer::previewFrameSize() const
 {
+    if (showsLocalPreviews())
+    {
+        return m_localPreview->frameSize();
+    }
+
     return m_storyboard.has_value() ? m_storyboard->frameSize : QSize();
+}
+
+bool VideoPlayer::showsLocalPreviews() const
+{
+    return m_localVideo && m_localPreview->madeCount() > 0;
+}
+
+// The first frame shows at once; later ones together, after a moment.
+void VideoPlayer::localPreviewsChanged()
+{
+    if (!m_localVideo)
+    {
+        return;
+    }
+
+    if (m_localPreview->madeCount() == 1)
+    {
+        m_localSpriteDelay.stop();
+        ++m_localSpriteVersion;
+        Q_EMIT previewsChanged();
+    }
+    else if (!m_localSpriteDelay.isActive())
+    {
+        m_localSpriteDelay.start();
+    }
+}
+
+void VideoPlayer::closeLocalPreview()
+{
+    m_localPreview->close();  // its frames are kept for when the video is opened again
+    m_localSpriteDelay.stop();
+    if (m_localVideo)
+    {
+        m_localVideo = false;
+        Q_EMIT previewsChanged();
+    }
 }
 
 QUrl VideoPlayer::source() const

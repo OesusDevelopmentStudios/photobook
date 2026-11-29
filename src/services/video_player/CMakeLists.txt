@@ -17,6 +17,7 @@ target_link_libraries(photobook_video_player
     PUBLIC
         photobook_connection
         photobook_settings
+        photobook_video_preview  # local videos' previews
         Qt6::Core
     PRIVATE
         photobook_utils

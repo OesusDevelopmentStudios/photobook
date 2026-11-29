@@ -11,6 +11,7 @@
 #include <QImage>
 #include <QList>
 #include <QObject>
+#include <QPoint>
 #include <QSize>
 #include <QString>
 
@@ -43,6 +44,11 @@ public:
     QSize frameSize() const;  // known once a frame is made
     // The frame made so far nearest to that time; a null image if none
     QImage frameNear(qint64 positionMs) const;
+    int frameIndexNear(qint64 positionMs) const;  // -1 if none is made
+    // The frames made so far in one image, row by row as the server's storyboard sprite; frames not made yet are left
+    // transparent.
+    QImage sprite() const;
+    QPoint frameOffset(int index) const;  // where frame index begins in the sprite
 
 Q_SIGNALS:
     void framesChanged();  // a frame was made, or another video opened
