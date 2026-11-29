@@ -27,7 +27,7 @@ Item {
                 anchors.fill: parent
                 uploader: TestServices.uploader
                 tagEditor: TestServices.uploadTagEditor
-                imageNameFilters: []
+                mediaNameFilters: []
             }
         }
 

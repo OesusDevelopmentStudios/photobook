@@ -141,6 +141,7 @@ private Q_SLOTS:
     void sendsTheTokenOnceItIsSet();
 
     void readsTheServerInfo();
+    void readsTheInfoOfAServerOlderThan020();
     void asksWhereTheLibraryIsOnThisComputer();
     void logsInAndReadsTheToken();
     void readsTheCurrentUser();
@@ -242,17 +243,31 @@ void TestServerClient::sendsTheTokenOnceItIsSet()
 
 void TestServerClient::readsTheServerInfo()
 {
-    m_transport->nextResponse = answer(200, R"({"name":"photobook-db","version":"0.1.0","api_version":1,
-                                                "setup_required":true})");
+    m_transport->nextResponse = answer(200, R"({"name":"photobook-db","version":"0.2.0","api_version":1,
+                                                "setup_required":true,"video_support":true})");
 
     const Result<ServerInfo> info = valueOf(m_client->serverInfo());
 
     QVERIFY(info.has_value());
     QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
     QCOMPARE(info->name, QStringLiteral("photobook-db"));
-    QCOMPARE(info->version, QStringLiteral("0.1.0"));
+    QCOMPARE(info->version, QStringLiteral("0.2.0"));
     QCOMPARE(info->apiVersion, 1);
     QVERIFY(info->setupRequired);
+    QVERIFY(info->videoSupport);
+}
+
+// It does not say whether it takes videos; the app reads its version to tell the user it is too old.
+void TestServerClient::readsTheInfoOfAServerOlderThan020()
+{
+    m_transport->nextResponse = answer(200, R"({"name":"photobook-db","version":"0.1.0","api_version":1,
+                                                "setup_required":false})");
+
+    const Result<ServerInfo> info = valueOf(m_client->serverInfo());
+
+    QVERIFY(info.has_value());
+    QCOMPARE(info->version, QStringLiteral("0.1.0"));
+    QVERIFY(!info->videoSupport);
 }
 
 void TestServerClient::asksWhereTheLibraryIsOnThisComputer()

@@ -175,6 +175,11 @@ ecm_add_test(e2e/TestEndToEndLocalLibrary.cpp
     LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_utils Qt6::Gui Qt6::Test KF6::I18n
 )
 
+ecm_add_test(e2e/TestEndToEndVideos.cpp
+    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_image_loader Qt6::Gui Qt6::Test
+        KF6::I18n
+)
+
 ecm_add_test(e2e/TestEndToEndRotation.cpp
     LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_image_actions
         photobook_network_access Qt6::Gui Qt6::Network Qt6::Test KF6::I18n

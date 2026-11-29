@@ -215,6 +215,8 @@ Result<ServerInfo> serverInfoFrom(const QJsonValue& json)
     info.version = reader.string(QStringLiteral("version"));
     info.apiVersion = reader.integer(QStringLiteral("api_version"));
     info.setupRequired = reader.boolean(QStringLiteral("setup_required"));
+    // Not sent by servers older than 0.2.0, which the app tells the user it cannot use once it has read this.
+    info.videoSupport = json.toObject().value(QStringLiteral("video_support")).toBool();
     return checked(reader, info);
 }
 

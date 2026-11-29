@@ -101,6 +101,7 @@ void Connection::restoreLogin()
 
     m_serverUrl = *serverUrl;
     m_serverDescription.clear();
+    m_videoSupport = false;
     m_client = m_serverClientFactory(m_serverUrl);
     m_username = m_settings->serverUsername().value_or(QString());
     Q_EMIT serverChanged();
@@ -135,6 +136,7 @@ void Connection::restoreLogin()
                 }
 
                 m_serverDescription = QStringLiteral("%1 %2").arg(info->name, info->version);
+                m_videoSupport = info->videoSupport;
                 Q_EMIT serverChanged();
             }
 
@@ -261,6 +263,11 @@ QString Connection::serverDescription() const
     return m_serverDescription;
 }
 
+bool Connection::hasVideoSupport() const
+{
+    return m_videoSupport;
+}
+
 bool Connection::isPlainHttp() const
 {
     return m_serverUrl.scheme() == QLatin1String("http");
@@ -349,6 +356,7 @@ void Connection::acceptServer(const QUrl& serverUrl,
     m_serverUrl = serverUrl;
     m_client = std::move(client);
     m_serverDescription = QStringLiteral("%1 %2").arg(info.name, info.version);
+    m_videoSupport = info.videoSupport;
     Q_EMIT serverChanged();
     setState(State::ServerFound);
 }

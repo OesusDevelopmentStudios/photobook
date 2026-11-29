@@ -24,7 +24,8 @@ namespace photobook::uploader
 // The files of an upload and their way to the server: one file at a time, with the tags of the upload. A file
 // is on the server after 201 Created, or after a 409 duplicate with the same SHA-256; for a duplicate the
 // upload's tags are added to the image the server has. Only then, and only if asked, does the original go to the
-// trash. Any other answer leaves the file as it is, with the reason, and the next file goes on.
+// trash. Any other answer leaves the file as it is, with the reason, and the next file goes on. A video fails at
+// once, unsent, when the server does not take videos.
 //
 // When the upload ends, the files that made it without a problem leave the list; failed ones stay to be sent
 // again, and so do files with a problem to tell (e.g. the trash failed) until the next upload. If none is left,
@@ -82,7 +83,7 @@ public:
 
     // Files chosen in a file dialog; ones on the list already are left out.
     Q_INVOKABLE void addFiles(const QList<QUrl>& fileUrls);
-    // The folder's images, with includeSubfolders also those below it; listed in the background.
+    // The folder's images and videos, with includeSubfolders also those below it; listed in the background.
     Q_INVOKABLE void addFolder(const QUrl& folderUrl, bool includeSubfolders);
     Q_INVOKABLE void removeFile(int row);  // not while running
     Q_INVOKABLE void clear();              // not while running

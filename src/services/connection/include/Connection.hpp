@@ -29,6 +29,7 @@ class Connection : public QObject
     Q_PROPERTY(QUrl webAdminUrl READ webAdminUrl NOTIFY serverChanged)
     Q_PROPERTY(QString serverDescription READ serverDescription NOTIFY serverChanged)
     Q_PROPERTY(bool plainHttp READ isPlainHttp NOTIFY serverChanged)
+    Q_PROPERTY(bool videoSupport READ hasVideoSupport NOTIFY serverChanged)
     Q_PROPERTY(QString username READ username NOTIFY userChanged)
     // The library folder on this computer, when the server runs here; otherwise empty
     Q_PROPERTY(QString localLibraryDir READ localLibraryDir NOTIFY localLibraryDirChanged)
@@ -76,6 +77,7 @@ public:
     QUrl webAdminUrl() const;           // the web admin's login page; empty without a server
     QString serverDescription() const;  // e.g. "photobook-db 0.1.0"
     bool isPlainHttp() const;           // passwords and images travel unencrypted
+    bool hasVideoSupport() const;       // the server takes videos; false until its info has arrived
     QString username() const;
     QStringList restrictedTags() const;  // what the logged-in user may not see or use
     QString localLibraryDir() const;
@@ -118,6 +120,7 @@ private:
     State m_state = State::NoServer;
     QUrl m_serverUrl;
     QString m_serverDescription;
+    bool m_videoSupport = false;
     std::unique_ptr<server_client::ServerClient> m_client;
     std::unique_ptr<server_client::ServerClient> m_candidateClient;  // the address being checked
     int m_checkNumber = 0;                                           // answers to an older check are ignored

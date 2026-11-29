@@ -30,6 +30,7 @@ target_link_libraries(photobook_uploader
         Qt6::Core
     PRIVATE
         photobook_folder_scanner
+        photobook_image_loader  # tells videos
         photobook_utils
         Qt6::Concurrent  # hashes files and lists folders in the background
         KF6::I18n

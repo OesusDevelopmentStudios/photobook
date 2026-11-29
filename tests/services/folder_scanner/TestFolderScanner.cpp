@@ -72,7 +72,7 @@ private Q_SLOTS:
 
     void findsTheImagesDirectlyInAFolder();
     void findsTheImagesInSubfoldersWhenAsked();
-    void leavesVideosOutOfUploads();
+    void findsTheVideosToo();
     void skipsHiddenFilesAndFolders();
     void doesNotFollowLinks();
     void findsNothingInAMissingFolder();
@@ -273,12 +273,13 @@ void TestFolderScanner::findsTheImagesInSubfoldersWhenAsked()
                           QStringLiteral("holiday/day2/sunset.jpg")}));
 }
 
-// Not yet uploaded
-void TestFolderScanner::leavesVideosOutOfUploads()
+void TestFolderScanner::findsTheVideosToo()
 {
-    createFiles({QStringLiteral("photo.jpg"), QStringLiteral("clip.mp4")});
+    createFiles({QStringLiteral("photo.jpg"), QStringLiteral("clip.mp4"), QStringLiteral("holiday/waves.webm")});
 
-    QCOMPARE(foundImages(true), QStringList{QStringLiteral("photo.jpg")});
+    QCOMPARE(
+        foundImages(true),
+        QStringList({QStringLiteral("clip.mp4"), QStringLiteral("holiday/waves.webm"), QStringLiteral("photo.jpg")}));
 }
 
 // e.g. a thumbnail cache of another program

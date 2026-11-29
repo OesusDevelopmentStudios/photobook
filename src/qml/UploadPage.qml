@@ -16,7 +16,7 @@ Kirigami.Page {
 
     required property Uploader uploader
     required property UploadTagEditor tagEditor
-    required property list<string> imageNameFilters  // for the file dialog, as the app's other one
+    required property list<string> mediaNameFilters  // for the file dialog, as the app's other one
 
     property bool cancelling: false  // the file being sent goes on; the rest waits
 
@@ -435,7 +435,7 @@ Kirigami.Page {
 
         title: KI18n.i18nc("@title:window", "Add Images to Upload")
         fileMode: FileDialog.OpenFiles
-        nameFilters: page.imageNameFilters
+        nameFilters: page.mediaNameFilters
         onAccepted: page.uploader.addFiles(selectedFiles)
     }
 

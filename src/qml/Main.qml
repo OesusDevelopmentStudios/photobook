@@ -240,10 +240,14 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // The file dialogs' choice of types: images, or anything
-    readonly property list<string> imageNameFilters: [
-        KI18n.i18nc("@item:inlistbox File type filter",
-                    "Images (*.jpg *.jpeg *.png *.webp *.gif *.avif *.heic *.heif *.jxl *.tif *.tiff *.bmp)"),
+    // The file dialogs' choice of types: images and videos, either of them, or anything
+    readonly property string imagePatterns: "*.jpg *.jpeg *.png *.webp *.gif *.avif *.heic *.heif *.jxl *.tif *.tiff *.bmp"
+    readonly property string videoPatterns: "*.mp4 *.m4v *.mov *.webm *.mkv *.avi"
+    readonly property list<string> mediaNameFilters: [
+        KI18n.i18nc("@item:inlistbox File type filter, %1 and %2 are lists of file patterns", "Images and videos (%1 %2)",
+                    imagePatterns, videoPatterns),
+        KI18n.i18nc("@item:inlistbox File type filter, %1 is a list of file patterns", "Images (%1)", imagePatterns),
+        KI18n.i18nc("@item:inlistbox File type filter, %1 is a list of file patterns", "Videos (%1)", videoPatterns),
         KI18n.i18nc("@item:inlistbox File type filter", "All files (*)")
     ]
 
@@ -251,7 +255,7 @@ Kirigami.ApplicationWindow {
         id: openImageDialog
 
         title: KI18n.i18nc("@title:window", "Open Image")
-        nameFilters: root.imageNameFilters
+        nameFilters: root.mediaNameFilters
         onAccepted: {
             root.appManager.openImage(selectedFile);
             root.showViewer();
@@ -367,7 +371,7 @@ Kirigami.ApplicationWindow {
         UploadPage {
             uploader: root.appManager.uploader
             tagEditor: root.appManager.uploadTagEditor
-            imageNameFilters: root.imageNameFilters
+            mediaNameFilters: root.mediaNameFilters
         }
     }
 

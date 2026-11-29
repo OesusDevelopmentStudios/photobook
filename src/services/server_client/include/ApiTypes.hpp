@@ -56,6 +56,7 @@ struct ServerInfo
     QString version;
     int apiVersion = 0;
     bool setupRequired = false;  // no admin account yet: the server must be set up in a browser first
+    bool videoSupport = false;   // it has FFmpeg, so it takes videos
 };
 
 struct UserSummary

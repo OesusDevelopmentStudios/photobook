@@ -35,6 +35,17 @@ using FileState = Uploader::FileState;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
+const QString serverInfoUrl = serverUrl + QStringLiteral("/api/v1/server/info");
+
+server_client::HttpResponse serverInfo(bool videoSupport)
+{
+    return fakes::jsonResponse(200,
+                               {{QStringLiteral("name"), QStringLiteral("photobook-db")},
+                                {QStringLiteral("version"), QStringLiteral("0.2.0")},
+                                {QStringLiteral("api_version"), 1},
+                                {QStringLiteral("setup_required"), false},
+                                {QStringLiteral("video_support"), videoSupport}});
+}
 
 QJsonObject metadataOf(const HttpRequest& request)
 {
@@ -103,6 +114,8 @@ private Q_SLOTS:
     void addsAFolderWithOrWithoutSubfolders();
     void sendsOneFileAtATimeWithTheTags();
     void tellsHowEachFileWent();
+    void sendsVideosToAServerThatTakesThem();
+    void failsVideosAtOnceWhenTheServerTakesNone();
     void addsTheTagsToADuplicate();
     void reportsADuplicateItCannotSee();
     void failsADuplicateOfAnotherFile();
@@ -141,7 +154,7 @@ void TestUploader::initTestCase()
     KLocalizedString::setApplicationDomain("photobook");
 }
 
-// Logged in from the last run; the upload's tag is general:beach.
+// Logged in from the last run, to a server that takes videos; the upload's tag is general:beach.
 void TestUploader::init()
 {
     m_uploader.reset();
@@ -150,6 +163,7 @@ void TestUploader::init()
     m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
+    m_server->answer("GET", serverInfoUrl, serverInfo(true));
     m_server->answer(
         "GET",
         serverUrl + QStringLiteral("/api/v1/auth/me"),
@@ -354,6 +368,38 @@ void TestUploader::tellsHowEachFileWent()
     QVERIFY(!m_uploader->index(0).data(Uploader::MessageRole).toString().isEmpty());
     m_server->releaseAnswers();
     QTRY_VERIFY(!m_uploader->isRunning());
+    QCOMPARE(m_uploader->outcomeUploaded(), 1);
+    QCOMPARE(m_uploader->outcomeFailed(), 1);
+}
+
+void TestUploader::sendsVideosToAServerThatTakesThem()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("clip.mp4")), fileNamed(QStringLiteral("beach.jpg"))});
+
+    uploadAndWait();
+
+    QCOMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);
+    QCOMPARE(m_uploader->outcomeUploaded(), 2);
+}
+
+// Not sent: it would be refused, after perhaps gigabytes. It stays in the list as failed, as for other reasons.
+void TestUploader::failsVideosAtOnceWhenTheServerTakesNone()
+{
+    m_server->answer("GET", serverInfoUrl, serverInfo(false));
+    m_connection->restoreLogin();
+    QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
+    QVERIFY(!m_connection->hasVideoSupport());
+    m_uploader->addFiles({fileNamed(QStringLiteral("clip.mp4")), fileNamed(QStringLiteral("beach.jpg"))});
+
+    uploadAndWait();
+
+    const QList<HttpRequest> sent = m_server->requestsTo("POST", imagesUrl);
+    QCOMPARE(sent.size(), 1);
+    QCOMPARE(sent.first().form->fileName, QStringLiteral("beach.jpg"));
+    QCOMPARE(states(), QList<FileState>({FileState::Failed}));
+    QCOMPARE(m_uploader->index(0).data(Uploader::FileNameRole).toString(), QStringLiteral("clip.mp4"));
+    QCOMPARE(m_uploader->index(0).data(Uploader::MessageRole).toString(),
+             QStringLiteral("This server does not take videos."));
     QCOMPARE(m_uploader->outcomeUploaded(), 1);
     QCOMPARE(m_uploader->outcomeFailed(), 1);
 }

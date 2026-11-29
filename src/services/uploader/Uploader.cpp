@@ -11,10 +11,12 @@
 #include <KLocalizedString>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QMimeDatabase>
 #include <QPointer>
 #include <QtConcurrentRun>
 
 #include "FolderScanner.hpp"
+#include "ImageLoader.hpp"
 #include "utils/FileHash.hpp"
 
 namespace
@@ -45,6 +47,12 @@ QString describeError(const ApiError& error)
     return error.detail.isEmpty()
                ? error.title
                : i18nc("@info %1 is a title, %2 an explanation", "%1. %2", error.title, error.detail);
+}
+
+// By its name, else its content: a file chosen in the dialog may have any name.
+bool isVideoFile(const QString& filePath)
+{
+    return photobook::image_loader::isVideoType(QMimeDatabase().mimeTypeForFile(filePath));
 }
 
 }  // namespace
@@ -354,6 +362,13 @@ void Uploader::uploadNext()
     m_currentFileBytes = QFileInfo(waiting->path).size();
     Q_EMIT runProgressChanged();
     setState(row, FileState::Uploading);
+    if (!m_connection->hasVideoSupport() && isVideoFile(waiting->path))
+    {
+        // Not sent: it may be gigabytes, only to be refused.
+        fail(row, i18nc("@info", "This server does not take videos."));
+        return;
+    }
+
     QtConcurrent::run(utils::sha256Of, waiting->path).then(this, [this, row](const std::optional<QString>& sha256) {
         if (!sha256.has_value())
         {

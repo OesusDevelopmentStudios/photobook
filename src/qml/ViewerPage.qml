@@ -226,7 +226,7 @@ Kirigami.Page {
             visible: page.viewer.hasImage && (!page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
             onTriggered: page.openFolderRequested()
         },
-        // Not while an upload runs: its list is fixed then.
+        // Not for a video the server would refuse; not while an upload runs, as its list is fixed then.
         Kirigami.Action {
             id: importAction
 
@@ -234,13 +234,13 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Import to Server")
             displayHint: toolbarPriority.displayHint(importAction)
             visible: page.connection.state === Connection.State.LoggedIn && page.viewer.hasImage
-                     && !page.viewer.fromLibrary
+                     && !page.viewer.fromLibrary && (!page.showsVideo || page.connection.videoSupport)
             enabled: !page.uploader.running
 
             Kirigami.Action {
-                icon.name: "image-x-generic"
-                text: KI18n.i18nc("@action:inmenu Import to the server", "This Image")
-                enabled: !page.showsVideo  // the upload page takes images only
+                icon.name: page.showsVideo ? "video-x-generic" : "image-x-generic"
+                text: page.showsVideo ? KI18n.i18nc("@action:inmenu Import to the server", "This Video")
+                                      : KI18n.i18nc("@action:inmenu Import to the server", "This Image")
                 onTriggered: page.uploadImageRequested()
             }
             Kirigami.Action {

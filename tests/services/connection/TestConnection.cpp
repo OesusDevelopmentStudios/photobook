@@ -32,7 +32,8 @@ using server_client::HttpRequest;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString localUrl = serverUrl + QStringLiteral("/api/v1/server/local");
 
-const QByteArray serverInfoJson = R"({"name":"photobook-db","version":"0.2.0","api_version":1,"setup_required":false})";
+const QByteArray serverInfoJson =
+    R"({"name":"photobook-db","version":"0.2.0","api_version":1,"setup_required":false,"video_support":true})";
 const QByteArray loginJson =
     R"({"token_id":3,"token":"pk_new","user":{"id":2,"username":"restrictedUser","role":"user"}})";
 const QByteArray currentUserJson =
@@ -58,6 +59,7 @@ private Q_SLOTS:
     void refusesAServerOfANewerLine();
     void acceptsALaterReleaseOfItsLine();
     void acceptsAPreReleaseOf020();
+    void knowsWhetherTheServerTakesVideos();
     void linksToTheWebAdmin();
     void linksToTheWebAdminUnderTheServersPath();
 
@@ -135,7 +137,24 @@ void TestConnection::findsTheServer()
     QCOMPARE(connection->serverAddress(), serverUrl);
     QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.2.0"));
     QVERIFY(!connection->isPlainHttp());
+    QVERIFY(connection->hasVideoSupport());
     QVERIFY(connection->errorMessage().isEmpty());
+}
+
+// A server without FFmpeg
+void TestConnection::knowsWhetherTheServerTakesVideos()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/server/info"),
+                     response(200,
+                              R"({"name":"photobook-db","version":"0.2.0","api_version":1,"setup_required":false,
+                                  "video_support":false})"));
+    const auto connection = createConnection();
+
+    connection->checkServer(serverUrl);
+
+    QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
+    QVERIFY(!connection->hasVideoSupport());
 }
 
 void TestConnection::triesPlainHttpWhenHttpsDoesNotAnswer()
@@ -336,6 +355,7 @@ void TestConnection::restoresTheLoginAtStart()
     QTRY_COMPARE(connection->state(), Connection::State::LoggedIn);
     QCOMPARE(connection->restrictedTags(), QStringList({QStringLiteral("rating:private")}));
     QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.2.0"));
+    QVERIFY(connection->hasVideoSupport());
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/auth/tokens")).isEmpty());  // no password
     const QList<HttpRequest> meRequests = m_server->requestsTo("GET", serverUrl + QStringLiteral("/api/v1/auth/me"));
     QCOMPARE(fakes::authorizationOf(meRequests.last()), QByteArray("Bearer pk_kept"));

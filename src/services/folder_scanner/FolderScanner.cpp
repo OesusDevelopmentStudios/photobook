@@ -14,6 +14,7 @@ namespace
 {
 
 using photobook::folder_scanner::isReadableImage;
+using photobook::folder_scanner::isVideo;
 
 // Without QDir::Hidden, hidden files and folders are left out; QDir::NoSymLinks leaves out links.
 void collectImages(const QString& folderPath,
@@ -24,7 +25,7 @@ void collectImages(const QString& folderPath,
     const QDir folder(folderPath);
     for (const QFileInfo& entry : folder.entryInfoList(QDir::Files | QDir::Readable | QDir::NoSymLinks))
     {
-        if (isReadableImage(entry, readableMimeTypes))
+        if (isReadableImage(entry, readableMimeTypes) || isVideo(entry))
         {
             imagePaths.append(entry.absoluteFilePath());
         }
