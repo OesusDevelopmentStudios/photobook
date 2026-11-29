@@ -19,7 +19,7 @@ Item {
     required property url coverUrl
     required property url largeCoverUrl
     required property string name
-    required property int imageCount
+    required property int mediaCount
 
     // As for a library tile: the cover is decoded at the chosen tile size, not at the stretched one.
     property real thumbnailSize: 0
@@ -74,7 +74,7 @@ Item {
 
         Controls.Label {
             Layout.fillWidth: true
-            text: KI18n.i18ncp("@info", "%1 image", "%1 images", tile.imageCount)
+            text: KI18n.i18ncp("@info", "%1 image", "%1 images", tile.mediaCount)
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
             elide: Text.ElideRight

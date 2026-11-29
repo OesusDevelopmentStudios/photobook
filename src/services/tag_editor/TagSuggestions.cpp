@@ -109,7 +109,7 @@ QVariant TagSuggestions::data(const QModelIndex& index, int role) const
         return suggestion.tag;
     case NameRole:
         return suggestion.tag.mid(suggestion.tag.indexOf(QLatin1Char(':')) + 1);
-    case ImageCountRole:
+    case MediaCountRole:
         return suggestion.mediaCount;
     default:
         return {};
@@ -118,7 +118,7 @@ QVariant TagSuggestions::data(const QModelIndex& index, int role) const
 
 QHash<int, QByteArray> TagSuggestions::roleNames() const
 {
-    return {{TagRole, "tag"}, {NameRole, "name"}, {ImageCountRole, "imageCount"}};
+    return {{TagRole, "tag"}, {NameRole, "name"}, {MediaCountRole, "mediaCount"}};
 }
 
 // Without an answer there are no suggestions; typing on works as before.

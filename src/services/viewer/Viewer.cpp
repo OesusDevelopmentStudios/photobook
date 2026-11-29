@@ -19,10 +19,10 @@ bool mayBeAnimated(const QString& mimeType)
     return mimeType == QLatin1String("image/gif") || mimeType == QLatin1String("image/webp");
 }
 
-Viewer::ImageDetails detailsOf(const photobook::local_media::MediaInfo& imageInfo)
+Viewer::MediaDetails detailsOf(const photobook::local_media::MediaInfo& imageInfo)
 {
     const QFileInfo file(imageInfo.filePath);
-    Viewer::ImageDetails details;
+    Viewer::MediaDetails details;
     details.fileName = file.fileName();
     details.displaySize = imageInfo.displaySize;
     details.mimeType = imageInfo.mimeType;
@@ -47,7 +47,7 @@ Viewer::Viewer(std::unique_ptr<local_media::MediaLoader> mediaLoader, QObject* p
 
 Viewer::~Viewer() = default;
 
-void Viewer::openImage(const QString& filePath)
+void Viewer::openFile(const QString& filePath)
 {
     const auto result = m_mediaLoader->loadInfo(filePath);
 
@@ -63,33 +63,33 @@ void Viewer::openImage(const QString& filePath)
         m_errorMessage = local_media::describeError(result.error());
     }
 
-    Q_EMIT currentImageChanged();
+    Q_EMIT currentMediaChanged();
     Q_EMIT detailsChanged();
 }
 
-void Viewer::openServerImage(const QUrl& fileUrl, const ImageDetails& details)
+void Viewer::openServerMedia(const QUrl& fileUrl, const MediaDetails& details)
 {
     m_fileName = details.fileName;
     m_currentImage = ShownImage{fileUrl, mayBeAnimated(details.mimeType), true, details};
     m_errorMessage.clear();
-    Q_EMIT currentImageChanged();
+    Q_EMIT currentMediaChanged();
     Q_EMIT detailsChanged();
 }
 
 void Viewer::reloadImage()
 {
-    if (!hasImage() || m_currentImage->fromLibrary)
+    if (!hasMedia() || m_currentImage->fromLibrary)
     {
         return;
     }
 
-    openImage(m_currentImage->source.toLocalFile());
+    openFile(m_currentImage->source.toLocalFile());
     Q_EMIT imageFileChanged();
 }
 
-void Viewer::updateDetails(const ImageDetails& details)
+void Viewer::updateDetails(const MediaDetails& details)
 {
-    if (hasImage() && m_currentImage->fromLibrary)
+    if (hasMedia() && m_currentImage->fromLibrary)
     {
         m_currentImage->details = details;
         Q_EMIT detailsChanged();
@@ -98,17 +98,17 @@ void Viewer::updateDetails(const ImageDetails& details)
 
 void Viewer::setVideoDisplaySize(QSize displaySize)
 {
-    if (!isVideo() || isFromLibrary() || displaySize.isEmpty() || displaySize == imageDisplaySize())
+    if (!isVideo() || isFromLibrary() || displaySize.isEmpty() || displaySize == mediaDisplaySize())
     {
         return;
     }
 
     m_currentImage->details.displaySize = displaySize;
-    Q_EMIT currentImageChanged();
+    Q_EMIT currentMediaChanged();
     Q_EMIT detailsChanged();
 }
 
-bool Viewer::hasImage() const
+bool Viewer::hasMedia() const
 {
     return m_currentImage.has_value();
 }
@@ -118,19 +118,19 @@ QString Viewer::fileName() const
     return m_fileName;
 }
 
-QUrl Viewer::imageSource() const
+QUrl Viewer::mediaSource() const
 {
-    return hasImage() ? m_currentImage->source : QUrl();
+    return hasMedia() ? m_currentImage->source : QUrl();
 }
 
-QSize Viewer::imageDisplaySize() const
+QSize Viewer::mediaDisplaySize() const
 {
-    return hasImage() ? m_currentImage->details.displaySize : QSize();
+    return hasMedia() ? m_currentImage->details.displaySize : QSize();
 }
 
 bool Viewer::imageAnimated() const
 {
-    return hasImage() && m_currentImage->animated;
+    return hasMedia() && m_currentImage->animated;
 }
 
 QString Viewer::errorMessage() const
@@ -140,42 +140,42 @@ QString Viewer::errorMessage() const
 
 bool Viewer::isFromLibrary() const
 {
-    return hasImage() && m_currentImage->fromLibrary;
+    return hasMedia() && m_currentImage->fromLibrary;
 }
 
 bool Viewer::isVideo() const
 {
-    return hasImage() && m_currentImage->details.video;
+    return hasMedia() && m_currentImage->details.video;
 }
 
 QString Viewer::mimeType() const
 {
-    return hasImage() ? m_currentImage->details.mimeType : QString();
+    return hasMedia() ? m_currentImage->details.mimeType : QString();
 }
 
 qint64 Viewer::fileSize() const
 {
-    return hasImage() ? m_currentImage->details.fileSize : 0;
+    return hasMedia() ? m_currentImage->details.fileSize : 0;
 }
 
 QDateTime Viewer::takenAt() const
 {
-    return hasImage() ? m_currentImage->details.takenAt : QDateTime();
+    return hasMedia() ? m_currentImage->details.takenAt : QDateTime();
 }
 
 Viewer::TakenAtSource Viewer::takenAtSource() const
 {
-    return hasImage() ? m_currentImage->details.takenAtSource : TakenAtSource::Unknown;
+    return hasMedia() ? m_currentImage->details.takenAtSource : TakenAtSource::Unknown;
 }
 
 QDateTime Viewer::importedAt() const
 {
-    return hasImage() ? m_currentImage->details.importedAt : QDateTime();
+    return hasMedia() ? m_currentImage->details.importedAt : QDateTime();
 }
 
 QString Viewer::location() const
 {
-    return hasImage() ? m_currentImage->details.location : QString();
+    return hasMedia() ? m_currentImage->details.location : QString();
 }
 
 }  // namespace photobook::viewer

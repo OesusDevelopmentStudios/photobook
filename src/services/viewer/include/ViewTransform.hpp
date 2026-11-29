@@ -62,7 +62,7 @@ Q_SIGNALS:
     void transformChanged();
 
 private:
-    bool hasImage() const;
+    bool hasMedia() const;
     QSizeF rotatedImageSize() const;
     qreal fitScale() const;
     void setUserScale(qreal scale);

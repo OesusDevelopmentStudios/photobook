@@ -68,8 +68,8 @@ Slideshow::Slideshow(Navigator* navigator, settings::Settings* settings, QObject
 {
     applyIntervalSeconds(m_settings->slideshowIntervalSeconds().value_or(defaultIntervalSeconds));
     connect(&m_timer, &QTimer::timeout, this, &Slideshow::showNextImage);
-    connect(m_navigator, &Navigator::imageRequested, this, &Slideshow::restartIntervalIfShowing);
-    connect(m_navigator, &Navigator::libraryImageRequested, this, &Slideshow::restartIntervalIfShowing);
+    connect(m_navigator, &Navigator::fileRequested, this, &Slideshow::restartIntervalIfShowing);
+    connect(m_navigator, &Navigator::libraryMediaRequested, this, &Slideshow::restartIntervalIfShowing);
 }
 
 Slideshow::~Slideshow() = default;

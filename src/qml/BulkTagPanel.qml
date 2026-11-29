@@ -17,7 +17,7 @@ ColumnLayout {
     required property BulkTagEditor editor
     required property Library library
 
-    readonly property bool tooMany: editor.imageCount > editor.maximumImageCount
+    readonly property bool tooMany: editor.mediaCount > editor.maximumMediaCount
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -27,7 +27,7 @@ ColumnLayout {
         Kirigami.Heading {
             Layout.fillWidth: true
             level: 4
-            text: KI18n.i18ncp("@title:group", "%1 image selected", "%1 images selected", panel.editor.imageCount)
+            text: KI18n.i18ncp("@title:group", "%1 image selected", "%1 images selected", panel.editor.mediaCount)
             wrapMode: Text.Wrap
         }
 
@@ -35,7 +35,7 @@ ColumnLayout {
             icon.name: "edit-select-none"
             text: KI18n.i18nc("@action:button", "Clear Selection")
             display: Controls.AbstractButton.IconOnly
-            enabled: panel.editor.imageCount > 0
+            enabled: panel.editor.mediaCount > 0
             onClicked: panel.library.clearSelection()
 
             Controls.ToolTip.text: text
@@ -46,7 +46,7 @@ ColumnLayout {
 
     Controls.Label {
         Layout.fillWidth: true
-        visible: panel.editor.imageCount === 0
+        visible: panel.editor.mediaCount === 0
         text: KI18n.i18nc("@info", "Click images to select them. Shift+click selects a range.")
         wrapMode: Text.Wrap
         color: Kirigami.Theme.disabledTextColor
@@ -115,7 +115,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: panel.tooMany
         text: KI18n.i18nc("@info %1 is the most images", "At most %1 images can be changed at once.",
-                          panel.editor.maximumImageCount)
+                          panel.editor.maximumMediaCount)
         wrapMode: Text.Wrap
         color: Kirigami.Theme.disabledTextColor
     }
@@ -126,9 +126,9 @@ ColumnLayout {
         Controls.Button {
             Layout.fillWidth: true
             icon.name: "dialog-ok-apply"
-            text: KI18n.i18ncp("@action:button", "Apply to %1 Image", "Apply to %1 Images", panel.editor.imageCount)
+            text: KI18n.i18ncp("@action:button", "Apply to %1 Image", "Apply to %1 Images", panel.editor.mediaCount)
             enabled: panel.editor.hasChanges && !panel.editor.applying && !panel.tooMany
-                     && panel.editor.imageCount > 0
+                     && panel.editor.mediaCount > 0
             onClicked: panel.editor.apply()
         }
 

@@ -79,7 +79,7 @@ void ViewTransform::zoomBySteps(qreal steps)
 void ViewTransform::zoomBy(qreal factor)
 {
     const bool validFactor = std::isfinite(factor) && factor > 0;
-    if (!hasImage() || !validFactor)
+    if (!hasMedia() || !validFactor)
     {
         return;
     }
@@ -89,7 +89,7 @@ void ViewTransform::zoomBy(qreal factor)
 
 void ViewTransform::showActualSize()
 {
-    if (!hasImage())
+    if (!hasMedia())
     {
         return;
     }
@@ -143,15 +143,15 @@ QSizeF ViewTransform::displayedSize() const
 
 bool ViewTransform::canZoomIn() const
 {
-    return hasImage() && scale() < maximumScale;
+    return hasMedia() && scale() < maximumScale;
 }
 
 bool ViewTransform::canZoomOut() const
 {
-    return hasImage() && !m_fitToWindow;
+    return hasMedia() && !m_fitToWindow;
 }
 
-bool ViewTransform::hasImage() const
+bool ViewTransform::hasMedia() const
 {
     return !m_imageSize.isEmpty();
 }
@@ -164,7 +164,7 @@ QSizeF ViewTransform::rotatedImageSize() const
 
 qreal ViewTransform::fitScale() const
 {
-    if (!hasImage() || m_viewportSize.isEmpty())
+    if (!hasMedia() || m_viewportSize.isEmpty())
     {
         return 1.0;
     }

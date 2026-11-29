@@ -28,8 +28,8 @@ Item {
                 largeThumbnailUrl: ""
                 fileName: "beach.jpg"
                 takenAt: new Date(2025, 6, 14)
-                imageWidth: 400
-                imageHeight: 300
+                mediaWidth: 400
+                mediaHeight: 300
                 selected: false
                 isVideo: false
                 durationText: ""

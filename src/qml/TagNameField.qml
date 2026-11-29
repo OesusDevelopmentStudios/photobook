@@ -70,7 +70,7 @@ Controls.TextField {
                 required property string tag
                 required property string name
                 readonly property string shown: field.wholeTags ? tag : name
-                required property int imageCount
+                required property int mediaCount
 
                 width: ListView.view.width
                 highlighted: ListView.isCurrentItem
@@ -86,7 +86,7 @@ Controls.TextField {
                     }
 
                     Controls.Label {
-                        text: suggestion.imageCount  // images with the tag
+                        text: suggestion.mediaCount  // images with the tag
                         color: Kirigami.Theme.disabledTextColor
                     }
                 }

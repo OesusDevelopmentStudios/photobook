@@ -129,7 +129,7 @@ void TestNavigator::cleanup()
 void TestNavigator::startsWithoutPosition()
 {
     QCOMPARE(m_navigator->currentIndex(), -1);
-    QCOMPARE(m_navigator->imageCount(), 0);
+    QCOMPARE(m_navigator->mediaCount(), 0);
     QVERIFY(!m_navigator->canGoToPrevious());
     QVERIFY(!m_navigator->canGoToNext());
 }
@@ -137,9 +137,9 @@ void TestNavigator::startsWithoutPosition()
 void TestNavigator::requestsOpenedImageAtOnce()
 {
     m_folderScanner->gate.acquire(openGate);  // the listing does not finish
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
-    m_navigator->openImage(QStringLiteral("/photos/holiday/./hotel.jpg"));
+    m_navigator->openFile(QStringLiteral("/photos/holiday/./hotel.jpg"));
 
     QCOMPARE(requestSpy.count(), 1);
     QCOMPARE(requestSpy.first().first().toString(), QStringLiteral("/photos/holiday/hotel.jpg"));
@@ -152,7 +152,7 @@ void TestNavigator::findsPositionWhenFolderIsListed()
     openAndWaitForListing(QStringLiteral("/photos/holiday/hotel.jpg"));
 
     QCOMPARE(m_navigator->currentIndex(), 1);
-    QCOMPARE(m_navigator->imageCount(), 3);
+    QCOMPARE(m_navigator->mediaCount(), 3);
     QVERIFY(m_navigator->canGoToPrevious());
     QVERIFY(m_navigator->canGoToNext());
 }
@@ -160,7 +160,7 @@ void TestNavigator::findsPositionWhenFolderIsListed()
 void TestNavigator::goesToNextAndPrevious()
 {
     openAndWaitForListing(QStringLiteral("/photos/holiday/hotel.jpg"));
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->goToNext();
     m_navigator->goToPrevious();
@@ -176,7 +176,7 @@ void TestNavigator::goesToNextAndPrevious()
 void TestNavigator::stopsAtEnds()
 {
     openAndWaitForListing(holidayImages.first());
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->goToPrevious();
     QVERIFY(!m_navigator->canGoToPrevious());
@@ -194,7 +194,7 @@ void TestNavigator::disablesNavigationForImageNotInListing()
     openAndWaitForListing(QStringLiteral("/photos/holiday/scan"));  // no extension, so not listed
 
     QCOMPARE(m_navigator->currentIndex(), -1);
-    QCOMPARE(m_navigator->imageCount(), 3);
+    QCOMPARE(m_navigator->mediaCount(), 3);
     QVERIFY(!m_navigator->canGoToPrevious());
     QVERIFY(!m_navigator->canGoToNext());
 }
@@ -203,7 +203,7 @@ void TestNavigator::doesNotListSameFolderAgain()
 {
     openAndWaitForListing(holidayImages.first());
 
-    m_navigator->openImage(holidayImages.last());
+    m_navigator->openFile(holidayImages.last());
 
     QCOMPARE(m_navigator->currentIndex(), 2);
     QCOMPARE(m_folderScanner->listingCount.load(), 1);
@@ -212,14 +212,14 @@ void TestNavigator::doesNotListSameFolderAgain()
 void TestNavigator::ignoresListingOfPreviousFolder()
 {
     m_folderScanner->gate.acquire(openGate);
-    m_navigator->openImage(holidayImages.first());
-    m_navigator->openImage(petImages.last());
+    m_navigator->openFile(holidayImages.first());
+    m_navigator->openFile(petImages.last());
     QSignalSpy positionSpy(m_navigator.get(), &Navigator::positionChanged);
 
     m_folderScanner->gate.release(2);  // both listings finish, in either order
 
     QTRY_COMPARE(m_folderScanner->listingCount.load(), 2);
-    QTRY_COMPARE(m_navigator->imageCount(), 2);
+    QTRY_COMPARE(m_navigator->mediaCount(), 2);
     QCOMPARE(m_navigator->currentIndex(), 1);
     QCOMPARE(positionSpy.count(), 1);
 }
@@ -237,7 +237,7 @@ void TestNavigator::listsInChosenOrder()
 void TestNavigator::changingOrderListsAgainAndKeepsImage()
 {
     openAndWaitForListing(holidayImages.first());
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->setSorting({SortOrder::Date});
     waitForListing();
@@ -261,7 +261,7 @@ void TestNavigator::wrapsAroundWhenEnabled()
 {
     openAndWaitForListing(holidayImages.last());
     m_navigator->setWrapAround(true);
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->goToNext();
     QCOMPARE(m_navigator->currentIndex(), 0);
@@ -286,21 +286,21 @@ void TestNavigator::singleImageDoesNotWrapAround()
 
 void TestNavigator::opensAFolderAtItsFirstImage()
 {
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->openFolder(holidayFolder);
 
     QTRY_COMPARE(requestSpy.count(), 1);
     QCOMPARE(requestSpy.first().first().toString(), holidayImages.first());
     QCOMPARE(m_navigator->currentIndex(), 0);
-    QCOMPARE(m_navigator->imageCount(), 3);
+    QCOMPARE(m_navigator->mediaCount(), 3);
     QVERIFY(m_navigator->canGoToNext());
 }
 
 void TestNavigator::opensAFolderInTheChosenOrder()
 {
     m_navigator->setSorting({SortOrder::Date});
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->openFolder(holidayFolder);
 
@@ -310,8 +310,8 @@ void TestNavigator::opensAFolderInTheChosenOrder()
 
 void TestNavigator::reportsAFolderWithoutImages()
 {
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
-    QSignalSpy emptySpy(m_navigator.get(), &Navigator::folderHasNoImages);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+    QSignalSpy emptySpy(m_navigator.get(), &Navigator::folderHasNoMedia);
 
     m_navigator->openFolder(emptyFolder);
 
@@ -324,14 +324,14 @@ void TestNavigator::reportsAFolderWithoutImages()
 void TestNavigator::anImageOpenedMeanwhileWinsOverTheFolder()
 {
     m_folderScanner->gate.acquire(openGate);
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
     m_navigator->openFolder(holidayFolder);
-    m_navigator->openImage(petImages.last());
+    m_navigator->openFile(petImages.last());
 
     m_folderScanner->gate.release(2);  // both listings finish, in either order
 
     QTRY_COMPARE(m_folderScanner->listingCount.load(), 2);
-    QTRY_COMPARE(m_navigator->imageCount(), 2);
+    QTRY_COMPARE(m_navigator->mediaCount(), 2);
     QCOMPARE(m_navigator->currentIndex(), 1);
     QCOMPARE(requestSpy.count(), 1);  // only the image; the folder's first image is not shown
     QCOMPARE(requestSpy.first().first().toString(), petImages.last());
@@ -341,7 +341,7 @@ void TestNavigator::clearForgetsTheFolder()
 {
     openAndWaitForListing(QStringLiteral("/photos/holiday/hotel.jpg"));
     QSignalSpy positionSpy(m_navigator.get(), &Navigator::positionChanged);
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->clear();
     m_navigator->goToNext();
@@ -349,7 +349,7 @@ void TestNavigator::clearForgetsTheFolder()
     QCOMPARE(positionSpy.count(), 1);
     QCOMPARE(requestSpy.count(), 0);
     QCOMPARE(m_navigator->currentIndex(), -1);
-    QCOMPARE(m_navigator->imageCount(), 0);
+    QCOMPARE(m_navigator->mediaCount(), 0);
     QVERIFY(!m_navigator->canGoToPrevious());
     QVERIFY(!m_navigator->canGoToNext());
 }
@@ -357,7 +357,7 @@ void TestNavigator::clearForgetsTheFolder()
 void TestNavigator::clearIgnoresAListingOnItsWay()
 {
     m_folderScanner->gate.acquire(openGate);
-    QSignalSpy requestSpy(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
     m_navigator->openFolder(holidayFolder);
 
     m_navigator->clear();
@@ -366,7 +366,7 @@ void TestNavigator::clearIgnoresAListingOnItsWay()
     QTRY_COMPARE(m_folderScanner->listingCount.load(), 1);
     QTest::qWait(50);                 // give the listing time to arrive, if it were not ignored
     QCOMPARE(requestSpy.count(), 0);  // the folder's first image does not replace the server image
-    QCOMPARE(m_navigator->imageCount(), 0);
+    QCOMPARE(m_navigator->mediaCount(), 0);
 }
 
 void TestNavigator::clearedSortingChangeListsNothing()
@@ -378,7 +378,7 @@ void TestNavigator::clearedSortingChangeListsNothing()
 
     QTest::qWait(50);
     QCOMPARE(m_folderScanner->listingCount.load(), 1);
-    QCOMPARE(m_navigator->imageCount(), 0);
+    QCOMPARE(m_navigator->mediaCount(), 0);
 }
 
 void TestNavigator::opensTheSameFolderAgainAfterClear()
@@ -396,7 +396,7 @@ void TestNavigator::opensTheSameFolderAgainAfterClear()
 void TestNavigator::openAndWaitForListing(const QString& filePath)
 {
     QSignalSpy positionSpy(m_navigator.get(), &Navigator::positionChanged);
-    m_navigator->openImage(filePath);
+    m_navigator->openFile(filePath);
     QVERIFY(positionSpy.wait());
 }
 

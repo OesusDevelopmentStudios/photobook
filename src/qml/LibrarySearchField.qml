@@ -130,7 +130,7 @@ Kirigami.SearchField {
 
                 required property int index
                 required property string tag  // with its namespace: the search may need it
-                required property int imageCount
+                required property int mediaCount
 
                 width: ListView.view.width
                 highlighted: ListView.isCurrentItem
@@ -146,7 +146,7 @@ Kirigami.SearchField {
                     }
 
                     Controls.Label {
-                        text: suggestion.imageCount  // images with the tag
+                        text: suggestion.mediaCount  // images with the tag
                         color: Kirigami.Theme.disabledTextColor
                     }
                 }

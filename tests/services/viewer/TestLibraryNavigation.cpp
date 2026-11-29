@@ -149,10 +149,10 @@ QList<int> TestLibraryNavigation::requestedRows(const QSignalSpy& spy) const
 void TestLibraryNavigation::stepsThroughTheResultsInTheLibrarysOrder()
 {
     logInAndWaitForTheFirstPage();
-    QSignalSpy requested(m_navigator.get(), &Navigator::libraryImageRequested);
-    QSignalSpy filesRequested(m_navigator.get(), &Navigator::imageRequested);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+    QSignalSpy filesRequested(m_navigator.get(), &Navigator::fileRequested);
 
-    m_navigator->openLibraryImage(m_library.get(), 1);
+    m_navigator->openLibraryMedia(m_library.get(), 1);
     m_navigator->goToNext();
     m_navigator->goToPrevious();
     m_navigator->goToPrevious();
@@ -169,9 +169,9 @@ void TestLibraryNavigation::countsAgainstTheTotalOfTheResults()
     logInAndWaitForTheFirstPage();
     QTRY_COMPARE(m_library->totalCount(), resultCount);
 
-    m_navigator->openLibraryImage(m_library.get(), 1);
+    m_navigator->openLibraryMedia(m_library.get(), 1);
 
-    QCOMPARE(m_navigator->imageCount(), resultCount);  // not only the loaded ones
+    QCOMPARE(m_navigator->mediaCount(), resultCount);  // not only the loaded ones
 }
 
 // Close to the end of the loaded results, the next page is asked for before anyone steps there.
@@ -179,7 +179,7 @@ void TestLibraryNavigation::loadsTheNextPageAhead()
 {
     logInAndWaitForTheFirstPage();
 
-    m_navigator->openLibraryImage(m_library.get(), 0);
+    m_navigator->openLibraryMedia(m_library.get(), 0);
 
     QTRY_COMPARE(m_library->count(), resultCount);
 }
@@ -188,8 +188,8 @@ void TestLibraryNavigation::waitsForThePageWhenSteppingPastTheLoadedResults()
 {
     logInAndWaitForTheFirstPage();
     m_server->holdAnswers = true;
-    m_navigator->openLibraryImage(m_library.get(), 2);  // the last loaded one; the next page is on its way
-    QSignalSpy requested(m_navigator.get(), &Navigator::libraryImageRequested);
+    m_navigator->openLibraryMedia(m_library.get(), 2);  // the last loaded one; the next page is on its way
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
 
     QVERIFY(m_navigator->canGoToNext());
     m_navigator->goToNext();
@@ -206,7 +206,7 @@ void TestLibraryNavigation::stopsAtTheLastResult()
     logInAndWaitForTheFirstPage();
     loadAllResults();
 
-    m_navigator->openLibraryImage(m_library.get(), resultCount - 1);
+    m_navigator->openLibraryMedia(m_library.get(), resultCount - 1);
 
     QVERIFY(!m_navigator->canGoToNext());
     QVERIFY(m_navigator->canGoToPrevious());
@@ -218,8 +218,8 @@ void TestLibraryNavigation::wrapsAroundAtTheEndOfAllResults()
     logInAndWaitForTheFirstPage();
     loadAllResults();
     m_navigator->setWrapAround(true);
-    m_navigator->openLibraryImage(m_library.get(), resultCount - 1);
-    QSignalSpy requested(m_navigator.get(), &Navigator::libraryImageRequested);
+    m_navigator->openLibraryMedia(m_library.get(), resultCount - 1);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
 
     m_navigator->goToNext();
     m_navigator->goToPrevious();
@@ -234,7 +234,7 @@ void TestLibraryNavigation::wrapsBackOnlyWhenAllResultsAreLoaded()
     m_server->holdAnswers = true;
     m_navigator->setWrapAround(true);
 
-    m_navigator->openLibraryImage(m_library.get(), 0);
+    m_navigator->openLibraryMedia(m_library.get(), 0);
 
     QVERIFY(!m_navigator->canGoToPrevious());
     QVERIFY(m_navigator->canGoToNext());
@@ -243,8 +243,8 @@ void TestLibraryNavigation::wrapsBackOnlyWhenAllResultsAreLoaded()
 void TestLibraryNavigation::stopsWhenTheResultsChange()
 {
     logInAndWaitForTheFirstPage();
-    m_navigator->openLibraryImage(m_library.get(), 1);
-    QSignalSpy requested(m_navigator.get(), &Navigator::libraryImageRequested);
+    m_navigator->openLibraryMedia(m_library.get(), 1);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
     QSignalSpy positionChanged(m_navigator.get(), &Navigator::positionChanged);
 
     m_library->search(QStringLiteral("summer"));
@@ -262,11 +262,11 @@ void TestLibraryNavigation::leavesTheLibraryForAFile()
 {
     logInAndWaitForTheFirstPage();
     m_server->holdAnswers = true;
-    m_navigator->openLibraryImage(m_library.get(), 2);  // the next page is on its way
+    m_navigator->openLibraryMedia(m_library.get(), 2);  // the next page is on its way
     m_navigator->goToNext();                            // and awaited
-    QSignalSpy requested(m_navigator.get(), &Navigator::libraryImageRequested);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
 
-    m_navigator->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_navigator->openFile(QStringLiteral("/photos/beach.jpg"));
     m_server->releaseAnswers();
 
     QTRY_COMPARE(m_library->count(), 6);

@@ -293,7 +293,7 @@ void TestSlideshow::savesOrderWhenStarted()
 void TestSlideshow::openImageAndWaitForListing(const QString& filePath)
 {
     QSignalSpy positionSpy(m_navigator.get(), &viewer::Navigator::positionChanged);
-    m_navigator->openImage(filePath);
+    m_navigator->openFile(filePath);
     QVERIFY(positionSpy.wait());
 }
 

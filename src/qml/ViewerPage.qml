@@ -51,15 +51,15 @@ Kirigami.Page {
     readonly property bool showsLocalVideo: showsVideo && !viewer.fromLibrary
     // Unsaved tag changes are saved or dropped first; stepping on would lose them.
     readonly property bool canStep: !tagEditor.hasChanges
-    readonly property bool canStartSlideshow: canStep && viewer.hasImage
+    readonly property bool canStartSlideshow: canStep && viewer.hasMedia
                                               && (navigator.canGoToNext || navigator.canGoToPrevious)
 
     // Only the position, which keeps its width; a long file name would push the controls around. The name is
     // in the details footer and the window title.
-    title: navigator.currentIndex < 0 || navigator.imageCount < 1
+    title: navigator.currentIndex < 0 || navigator.mediaCount < 1
            ? ""
            : KI18n.i18nc("@title %1 is the image's position among the images, %2 their number", "%1 of %2",
-                         navigator.currentIndex + 1, navigator.imageCount)
+                         navigator.currentIndex + 1, navigator.mediaCount)
     padding: 0
 
     background: Rectangle {
@@ -157,7 +157,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Zoom so that the whole image is visible", "Fit")
             displayHint: toolbarPriority.displayHint(fitAction)
             shortcut: "F"
-            enabled: page.viewer.hasImage && !page.viewTransform.fitToWindow
+            enabled: page.viewer.hasMedia && !page.viewTransform.fitToWindow
             onTriggered: page.viewTransform.fitToWindow = true
         },
         Kirigami.Action {
@@ -167,7 +167,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Zoom to 100 %", "Actual Size")
             displayHint: toolbarPriority.displayHint(actualSizeAction)
             shortcut: "Ctrl+0"
-            enabled: page.viewer.hasImage && page.viewTransform.scale !== 1
+            enabled: page.viewer.hasMedia && page.viewTransform.scale !== 1
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.showActualSize())
         },
         // While the image is turned, if its type can be saved turned without losing quality; the server
@@ -180,7 +180,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Save Rotation")
             displayHint: toolbarPriority.displayHint(saveRotationAction)
             shortcut: StandardKey.Save
-            visible: page.viewer.hasImage && !page.showsVideo && page.viewTransform.rotationAngle !== 0
+            visible: page.viewer.hasMedia && !page.showsVideo && page.viewTransform.rotationAngle !== 0
                      && page.imageActions.canSaveRotation(page.viewer.mimeType)
             enabled: !page.imageActions.busy
             onTriggered: page.saveRotationRequested()
@@ -192,7 +192,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Rotate Left")
             displayHint: toolbarPriority.displayHint(rotateLeftAction)
             shortcut: "Ctrl+L"
-            enabled: page.viewer.hasImage && !page.showsVideo  // the server turns images only
+            enabled: page.viewer.hasMedia && !page.showsVideo  // the server turns images only
             onTriggered: page.viewTransform.rotateCounterclockwise()
         },
         Kirigami.Action {
@@ -202,7 +202,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Rotate Right")
             displayHint: toolbarPriority.displayHint(rotateRightAction)
             shortcut: "Ctrl+R"
-            enabled: page.viewer.hasImage && !page.showsVideo
+            enabled: page.viewer.hasMedia && !page.showsVideo
             onTriggered: page.viewTransform.rotateClockwise()
         },
         // In the menu; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it first.
@@ -213,7 +213,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:inmenu", "Copy Image")
             displayHint: Kirigami.DisplayHint.AlwaysHide
             shortcut: StandardKey.Copy
-            enabled: page.viewer.hasImage && !page.showsVideo && !page.imageActions.busy
+            enabled: page.viewer.hasMedia && !page.showsVideo && !page.imageActions.busy
             onTriggered: page.copyImageRequested()
         },
         Kirigami.Action {
@@ -223,7 +223,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:inmenu", "Open Containing Folder")
             displayHint: Kirigami.DisplayHint.AlwaysHide
             // A library image's file is only reachable when the server runs on this computer.
-            visible: page.viewer.hasImage && (!page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
+            visible: page.viewer.hasMedia && (!page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
             onTriggered: page.openFolderRequested()
         },
         // Not for a video the server would refuse; not while an upload runs, as its list is fixed then.
@@ -233,7 +233,7 @@ Kirigami.Page {
             icon.name: "cloud-upload"
             text: KI18n.i18nc("@action:intoolbar", "Import to Server")
             displayHint: toolbarPriority.displayHint(importAction)
-            visible: page.connection.state === Connection.State.LoggedIn && page.viewer.hasImage
+            visible: page.connection.state === Connection.State.LoggedIn && page.viewer.hasMedia
                      && !page.viewer.fromLibrary && (!page.showsVideo || page.connection.videoSupport)
             enabled: !page.uploader.running
 
@@ -524,7 +524,7 @@ Kirigami.Page {
 
         anchors.fill: parent
         anchors.leftMargin: tagPane.visible ? tagPane.width + tagPaneSeparator.width : 0
-        visible: page.viewer.hasImage
+        visible: page.viewer.hasMedia
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
@@ -642,7 +642,7 @@ Kirigami.Page {
         id: stillImage
 
         Image {
-            source: page.viewer.imageSource
+            source: page.viewer.mediaSource
             cache: false  // a file can change under the same address, e.g. a rotation saved into it
             autoTransform: true
             asynchronous: true
@@ -663,7 +663,7 @@ Kirigami.Page {
         id: animatedImage
 
         AnimatedImage {
-            source: page.viewer.imageSource
+            source: page.viewer.mediaSource
             smooth: true
         }
     }
@@ -692,7 +692,7 @@ Kirigami.Page {
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: !page.viewer.hasImage && page.viewer.errorMessage.length === 0
+        visible: !page.viewer.hasMedia && page.viewer.errorMessage.length === 0
 
         icon.name: "image-x-generic"
         text: KI18n.i18nc("@info:placeholder", "No image open")
@@ -713,7 +713,7 @@ Kirigami.Page {
         anchors.left: tagPane.visible ? tagPaneSeparator.right : parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        visible: page.viewer.hasImage && !page.presenting
+        visible: page.viewer.hasMedia && !page.presenting
         viewer: page.viewer
         tagEditor: page.tagEditor
         tagPaneLayout: page.tagPaneLayout

@@ -219,9 +219,9 @@ void TestBulkTagEditor::init()
 // The fake server answers at once, so the namespaces are in when this returns.
 void TestBulkTagEditor::selectImages(const QList<Media>& images)
 {
-    m_editor->setImages(images);
+    m_editor->setMedia(images);
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
-    QCOMPARE(m_editor->imageCount(), images.size());
+    QCOMPARE(m_editor->mediaCount(), images.size());
 }
 
 void TestBulkTagEditor::selectThreeImages()
@@ -298,11 +298,11 @@ void TestBulkTagEditor::appliesToAllImagesInOneChange()
     m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset"));
     m_editor->removeTag(QStringLiteral("general:beach"));
     QSignalSpy applied(m_editor.get(), &BulkTagEditor::applied);
-    QSignalSpy imageUpdated(m_editor.get(), &BulkTagEditor::imageUpdated);
+    QSignalSpy mediaUpdated(m_editor.get(), &BulkTagEditor::mediaUpdated);
 
     m_editor->apply();
 
-    QTRY_COMPARE(imageUpdated.count(), 3);
+    QTRY_COMPARE(mediaUpdated.count(), 3);
     QCOMPARE(applied.count(), 1);
     const QList<HttpRequest> changes = m_server->requestsTo("POST", bulkUrl);
     QCOMPARE(changes.size(), 1);
@@ -312,7 +312,7 @@ void TestBulkTagEditor::appliesToAllImagesInOneChange()
              QJsonArray{QStringLiteral("general:sunset")});
     QCOMPARE(bodyOf(changes.first()).value(QStringLiteral("remove_tags")).toArray(),
              QJsonArray{QStringLiteral("general:beach")});
-    QVERIFY(imageUpdated.first().first().value<Media>().tags.contains(QStringLiteral("general:sunset")));
+    QVERIFY(mediaUpdated.first().first().value<Media>().tags.contains(QStringLiteral("general:sunset")));
     QVERIFY(!m_editor->hasChanges());
     // The images as they are now: all have it
     QCOMPARE(tagsShown(*m_editor).value(QStringLiteral("general:sunset")), TagEditor::Change::Kept);
@@ -356,7 +356,7 @@ void TestBulkTagEditor::keepsAValueAsIs()
 
 void TestBulkTagEditor::addsNothingEveryImageHas()
 {
-    m_editor->setImages(threeImages().mid(0, 2));  // both have beach
+    m_editor->setMedia(threeImages().mid(0, 2));  // both have beach
 
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("beach")));
 
@@ -377,12 +377,12 @@ void TestBulkTagEditor::refusesATagThatWouldRestrictAnyImage()
 void TestBulkTagEditor::refusesMoreImagesThanTheServerTakes()
 {
     QList<Media> tooMany;
-    for (int id = 1; id <= BulkTagEditor::maximumImageCount + 1; ++id)
+    for (int id = 1; id <= BulkTagEditor::maximumMediaCount + 1; ++id)
     {
         tooMany.append(imageWith(id, {QStringLiteral("general:beach")}));
     }
 
-    m_editor->setImages(tooMany);
+    m_editor->setMedia(tooMany);
     m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset"));
     m_editor->apply();
 
@@ -397,7 +397,7 @@ void TestBulkTagEditor::keepsTheChangesWhenTheSelectionChanges()
     selectThreeImages();
     m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset"));
 
-    m_editor->setImages(threeImages().mid(2));
+    m_editor->setMedia(threeImages().mid(2));
     m_editor->apply();
 
     QTRY_COMPARE(m_server->requestsTo("POST", bulkUrl).size(), 1);

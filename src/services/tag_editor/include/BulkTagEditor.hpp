@@ -34,18 +34,18 @@ class BulkTagEditor : public TagRowsEditor
 {
     Q_OBJECT
 
-    Q_PROPERTY(int imageCount READ imageCount NOTIFY imagesChanged)
-    Q_PROPERTY(int maximumImageCount READ maximumImageCountForQml CONSTANT)
+    Q_PROPERTY(int mediaCount READ mediaCount NOTIFY mediaChanged)
+    Q_PROPERTY(int maximumMediaCount READ maximumMediaCountForQml CONSTANT)
     Q_PROPERTY(bool applying READ isApplying NOTIFY applyingChanged)
 
 public:
-    static constexpr int maximumImageCount = 1000;  // the most the server changes at once
+    static constexpr int maximumMediaCount = 1000;  // the most the server changes at once
 
     explicit BulkTagEditor(connection::Connection* connection, QObject* parent = nullptr);
     ~BulkTagEditor() override;
 
     // The selected images, in the order of the results. The changes so far stay.
-    void setImages(const QList<server_client::Media>& images);
+    void setMedia(const QList<server_client::Media>& images);
 
     Q_INVOKABLE void apply();  // also adds what is typed and not added yet
     Q_INVOKABLE void clear();
@@ -57,7 +57,7 @@ public:
     bool removeTag(const QString& tag) override;            // from every image that has it
     bool restoreTag(const QString& tag) override;
 
-    int imageCount() const;
+    int mediaCount() const;
     bool isApplying() const;
     bool isBusy() const override;
     bool hasChanges() const override;
@@ -66,13 +66,13 @@ public:
     TagSuggestions* suggestions() const override;
 
 Q_SIGNALS:
-    void imagesChanged();
+    void mediaChanged();
     void applyingChanged();
     void applied();
-    void imageUpdated(const server_client::Media& image);  // one of them, as the server has it now
+    void mediaUpdated(const server_client::Media& image);  // one of them, as the server has it now
 
 private:
-    int maximumImageCountForQml() const;  // QML cannot read static members
+    int maximumMediaCountForQml() const;  // QML cannot read static members
 
     // Applies the change if every selected image stays allowed with its tags after it; otherwise says why.
     bool applyIfAllowed(const QStringList& additions, const QStringList& removals);

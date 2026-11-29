@@ -77,10 +77,10 @@ server_client::HttpResponse tagsStartingWith(const QString& prefix)
     }
 
     QJsonArray items;
-    int imageCount = 100;
+    int mediaCount = 100;
     for (const QString& name : names)
     {
-        items.append(QJsonObject{{QStringLiteral("tag"), name}, {QStringLiteral("media_count"), imageCount--}});
+        items.append(QJsonObject{{QStringLiteral("tag"), name}, {QStringLiteral("media_count"), mediaCount--}});
     }
 
     return fakes::jsonResponse(200, {{QStringLiteral("items"), items}});
@@ -211,7 +211,7 @@ void TestTagSuggestions::givesTheTagsMostUsedFirst()
     m_suggestions->setTypedText(QStringLiteral("sum"));
 
     QTRY_COMPARE(shownTags(), QStringList({QStringLiteral("general:summer"), QStringLiteral("album:summer_2025")}));
-    QCOMPARE(m_suggestions->data(m_suggestions->index(0), TagSuggestions::ImageCountRole).toInt(), 100);
+    QCOMPARE(m_suggestions->data(m_suggestions->index(0), TagSuggestions::MediaCountRole).toInt(), 100);
     QCOMPARE(m_suggestions->roleNames().value(TagSuggestions::TagRole), QByteArray("tag"));
     QCOMPARE(m_suggestions->nameAt(1), QStringLiteral("summer_2025"));
     QCOMPARE(m_suggestions->data(m_suggestions->index(1), TagSuggestions::NameRole).toString(),

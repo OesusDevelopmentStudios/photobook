@@ -50,7 +50,7 @@ BulkTagEditor::BulkTagEditor(connection::Connection* connection, QObject* parent
 
 BulkTagEditor::~BulkTagEditor() = default;
 
-void BulkTagEditor::setImages(const QList<server_client::Media>& images)
+void BulkTagEditor::setMedia(const QList<server_client::Media>& images)
 {
     if (m_images.isEmpty() && !images.isEmpty())
     {
@@ -58,7 +58,7 @@ void BulkTagEditor::setImages(const QList<server_client::Media>& images)
     }
 
     m_images = images;
-    Q_EMIT imagesChanged();
+    Q_EMIT mediaChanged();
     updateRows();
 }
 
@@ -88,7 +88,7 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
     {
         added = restoreTag(text);
     }
-    else if (m_additions.contains(text) || countWith(text) == imageCount())
+    else if (m_additions.contains(text) || countWith(text) == mediaCount())
     {
         setErrorMessage({});
         added = true;  // every image has it already
@@ -149,7 +149,7 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
 
     // The same for every image; one that has it already keeps it.
     QStringList additions = withoutNamespace(m_additions, namespaceName);
-    if (countWith(tag->text()) < imageCount())
+    if (countWith(tag->text()) < mediaCount())
     {
         additions.append(tag->text());
     }
@@ -210,12 +210,12 @@ void BulkTagEditor::apply()
         return;
     }
 
-    if (imageCount() > maximumImageCount)
+    if (mediaCount() > maximumMediaCount)
     {
         setErrorMessage(i18nc("@info %1 is the most images, %2 how many are selected",
                               "At most %1 images can be changed at once; %2 are selected.",
-                              maximumImageCount,
-                              imageCount()));
+                              maximumMediaCount,
+                              mediaCount()));
         return;
     }
 
@@ -264,7 +264,7 @@ void BulkTagEditor::apply()
             Q_EMIT applied();
             for (const server_client::Media& changed : *answer)
             {
-                Q_EMIT imageUpdated(changed);
+                Q_EMIT mediaUpdated(changed);
             }
         });
 }
@@ -277,7 +277,7 @@ void BulkTagEditor::clear()
     }
 }
 
-int BulkTagEditor::imageCount() const
+int BulkTagEditor::mediaCount() const
 {
     return static_cast<int>(m_images.size());
 }
@@ -312,9 +312,9 @@ TagSuggestions* BulkTagEditor::suggestions() const
     return m_suggestions.get();
 }
 
-int BulkTagEditor::maximumImageCountForQml() const
+int BulkTagEditor::maximumMediaCountForQml() const
 {
-    return maximumImageCount;
+    return maximumMediaCount;
 }
 
 bool BulkTagEditor::applyIfAllowed(const QStringList& additions, const QStringList& removals)
@@ -404,7 +404,7 @@ void BulkTagEditor::updateRows()
                     presentNames.append(tag.name);
                 }
 
-                if (countWith(text) == imageCount() || m_removals.contains(text))
+                if (countWith(text) == mediaCount() || m_removals.contains(text))
                 {
                     const bool replaced = replacing && !m_additions.contains(text);
                     changes[text] = m_removals.contains(text) || replaced ? Change::Removed : Change::Kept;

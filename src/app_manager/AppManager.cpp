@@ -54,9 +54,9 @@ Viewer::TakenAtSource takenAtSourceFor(TakenAtSource source)
     return Viewer::TakenAtSource::ImportTime;
 }
 
-Viewer::ImageDetails detailsOf(const photobook::server_client::Media& image)
+Viewer::MediaDetails detailsOf(const photobook::server_client::Media& image)
 {
-    Viewer::ImageDetails details;
+    Viewer::MediaDetails details;
     details.fileName = image.originalFilename;
     details.displaySize = QSize(image.width, image.height);
     details.mimeType = image.mimeType;
@@ -101,13 +101,13 @@ AppManager::AppManager(QObject* parent)
           m_serverCredentials,
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/server")))
 {
-    connect(m_navigator.get(), &viewer::Navigator::imageRequested, m_viewer.get(), &viewer::Viewer::openImage);
-    connect(m_navigator.get(), &viewer::Navigator::libraryImageRequested, this, &AppManager::showLibraryImage);
+    connect(m_navigator.get(), &viewer::Navigator::fileRequested, m_viewer.get(), &viewer::Viewer::openFile);
+    connect(m_navigator.get(), &viewer::Navigator::libraryMediaRequested, this, &AppManager::showLibraryMedia);
 
     // Only library images have tags to edit. Runs after the viewer has opened the file, so it knows a video.
-    connect(m_navigator.get(), &viewer::Navigator::imageRequested, this, [this](const QString& filePath) {
-        m_tagEditor->setImage(std::nullopt);
-        m_libraryImageOnScreen.reset();
+    connect(m_navigator.get(), &viewer::Navigator::fileRequested, this, [this](const QString& filePath) {
+        m_tagEditor->setMedia(std::nullopt);
+        m_libraryMediaOnScreen.reset();
         if (m_viewer->isVideo())
         {
             m_videoPlayer->openLocalVideo(filePath);
@@ -126,12 +126,12 @@ AppManager::AppManager(QObject* parent)
             Qt::QueuedConnection);
 
     connect(m_library.get(), &library::Library::selectionChanged, this, [this]() {
-        m_bulkTagEditor->setImages(m_library->selectedImages());
+        m_bulkTagEditor->setMedia(m_library->selectedImages());
     });
     connect(m_bulkTagEditor.get(),
-            &tag_editor::BulkTagEditor::imageUpdated,
+            &tag_editor::BulkTagEditor::mediaUpdated,
             m_library.get(),
-            &library::Library::replaceImage);
+            &library::Library::replaceMedia);
 
     connect(m_uploader.get(), &uploader::Uploader::finished, m_library.get(), &library::Library::reload);
     // Uploads go on in the background, also while the Albums tab is shown; it reloads itself when shown.
@@ -142,9 +142,9 @@ AppManager::AppManager(QObject* parent)
         m_hiddenFilterEditor.get(), &tag_editor::HiddenFilterEditor::saved, m_library.get(), &library::Library::reload);
 
     connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& image) {
-        m_library->replaceImage(image);
-        m_albumImages->replaceImage(image);
-        m_libraryImageOnScreen = image;  // a tag that forms the path may have moved its file
+        m_library->replaceMedia(image);
+        m_albumImages->replaceMedia(image);
+        m_libraryMediaOnScreen = image;  // a tag that forms the path may have moved its file
         m_viewer->updateDetails(detailsOf(image));
     });
 
@@ -158,18 +158,18 @@ AppManager::AppManager(QObject* parent)
             &image_actions::ImageActions::libraryRotationSaved,
             this,
             [this](const server_client::Media& image) {
-                m_library->replaceImage(image);
-                m_albumImages->replaceImage(image);
-                if (m_libraryImageOnScreen.has_value() && m_libraryImageOnScreen->id == image.id &&
+                m_library->replaceMedia(image);
+                m_albumImages->replaceMedia(image);
+                if (m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == image.id &&
                     m_connection->client() != nullptr)
                 {
-                    m_libraryImageOnScreen = image;
-                    m_viewer->openServerImage(m_connection->client()->fileUrl(image), detailsOf(image));
+                    m_libraryMediaOnScreen = image;
+                    m_viewer->openServerMedia(m_connection->client()->fileUrl(image), detailsOf(image));
                 }
             });
 
-    connect(m_viewer.get(), &viewer::Viewer::currentImageChanged, m_viewTransform.get(), [this]() {
-        m_viewTransform->showImage(m_viewer->imageDisplaySize());
+    connect(m_viewer.get(), &viewer::Viewer::currentMediaChanged, m_viewTransform.get(), [this]() {
+        m_viewTransform->showImage(m_viewer->mediaDisplaySize());
     });
 
     connect(m_connection.get(), &connection::Connection::stateChanged, this, [this]() {
@@ -271,9 +271,9 @@ QQmlNetworkAccessManagerFactory* AppManager::networkAccessFactory() const
     return m_networkAccessFactory.get();
 }
 
-void AppManager::openImage(const QUrl& fileUrl)
+void AppManager::openFile(const QUrl& fileUrl)
 {
-    m_navigator->openImage(fileUrl.toLocalFile());
+    m_navigator->openFile(fileUrl.toLocalFile());
 }
 
 void AppManager::openFolder(const QUrl& folderUrl)
@@ -281,11 +281,11 @@ void AppManager::openFolder(const QUrl& folderUrl)
     m_navigator->openFolder(folderUrl.toLocalFile());
 }
 
-void AppManager::openLibraryImage(int row)
+void AppManager::openLibraryMedia(int row)
 {
     m_openingAlbum = false;
     m_browsedLibrary = m_library.get();
-    m_navigator->openLibraryImage(m_library.get(), row);
+    m_navigator->openLibraryMedia(m_library.get(), row);
 }
 
 void AppManager::openAlbum(int row)
@@ -315,13 +315,13 @@ void AppManager::albumLoadSettled()
     }
 
     m_browsedLibrary = m_albumImages.get();
-    m_navigator->openLibraryImage(m_albumImages.get(), 0);
+    m_navigator->openLibraryMedia(m_albumImages.get(), 0);
     Q_EMIT albumOpened();
 }
 
-void AppManager::uploadCurrentImage()
+void AppManager::uploadCurrentMedia()
 {
-    const QUrl image = m_viewer->imageSource();
+    const QUrl image = m_viewer->mediaSource();
     if (image.isLocalFile())
     {
         m_uploader->addFiles({image});
@@ -330,7 +330,7 @@ void AppManager::uploadCurrentImage()
 
 void AppManager::uploadCurrentFolder()
 {
-    const QUrl image = m_viewer->imageSource();
+    const QUrl image = m_viewer->mediaSource();
     if (image.isLocalFile())
     {
         m_uploader->addFolder(QUrl::fromLocalFile(QFileInfo(image.toLocalFile()).path()), false);
@@ -339,34 +339,34 @@ void AppManager::uploadCurrentFolder()
 
 void AppManager::copyCurrentImage()
 {
-    const QUrl image = m_viewer->imageSource();
+    const QUrl image = m_viewer->mediaSource();
     if (image.isLocalFile())
     {
         m_imageActions->copyLocalImage(image.toLocalFile());
     }
-    else if (m_libraryImageOnScreen.has_value())
+    else if (m_libraryMediaOnScreen.has_value())
     {
-        m_imageActions->copyLibraryImage(*m_libraryImageOnScreen);
+        m_imageActions->copyLibraryImage(*m_libraryMediaOnScreen);
     }
 }
 
-void AppManager::openCurrentImageFolder()
+void AppManager::openCurrentMediaFolder()
 {
-    const QUrl image = m_viewer->imageSource();
+    const QUrl image = m_viewer->mediaSource();
     if (image.isLocalFile())
     {
         m_imageActions->openContainingFolder(image.toLocalFile());
     }
-    else if (m_libraryImageOnScreen.has_value())
+    else if (m_libraryMediaOnScreen.has_value())
     {
-        openFolderOf(*m_libraryImageOnScreen);
+        openFolderOf(*m_libraryMediaOnScreen);
     }
 }
 
 void AppManager::saveCurrentRotation()
 {
     const int angle = m_viewTransform->rotationAngle();
-    const QUrl image = m_viewer->imageSource();
+    const QUrl image = m_viewer->mediaSource();
     if (angle == 0)
     {
         return;
@@ -376,23 +376,23 @@ void AppManager::saveCurrentRotation()
     {
         m_imageActions->saveLocalRotation(image.toLocalFile(), angle);
     }
-    else if (m_libraryImageOnScreen.has_value())
+    else if (m_libraryMediaOnScreen.has_value())
     {
-        m_imageActions->saveLibraryRotation(m_libraryImageOnScreen->id, angle);
+        m_imageActions->saveLibraryRotation(m_libraryMediaOnScreen->id, angle);
     }
 }
 
 void AppManager::copyLibraryImage(int row)
 {
-    if (const std::optional<server_client::Media> image = m_library->imageAt(row))
+    if (const std::optional<server_client::Media> image = m_library->mediaAt(row))
     {
         m_imageActions->copyLibraryImage(*image);
     }
 }
 
-void AppManager::openLibraryImageFolder(int row)
+void AppManager::openLibraryMediaFolder(int row)
 {
-    if (const std::optional<server_client::Media> image = m_library->imageAt(row))
+    if (const std::optional<server_client::Media> image = m_library->mediaAt(row))
     {
         openFolderOf(*image);
     }
@@ -406,12 +406,12 @@ void AppManager::openFolderOf(const server_client::Media& image)
     }
 }
 
-void AppManager::showLibraryImage(int row)
+void AppManager::showLibraryMedia(int row)
 {
     const std::optional<server_client::Media> image =
-        m_browsedLibrary != nullptr ? m_browsedLibrary->imageAt(row) : std::nullopt;
-    m_tagEditor->setImage(image);
-    m_libraryImageOnScreen = image;
+        m_browsedLibrary != nullptr ? m_browsedLibrary->mediaAt(row) : std::nullopt;
+    m_tagEditor->setMedia(image);
+    m_libraryMediaOnScreen = image;
     if (!image.has_value() || m_connection->client() == nullptr)
     {
         m_videoPlayer->close();
@@ -421,7 +421,7 @@ void AppManager::showLibraryImage(int row)
     if (image->mediaKind == server_client::MediaKind::Video)
     {
         // The viewer shows the poster frame until the video plays over it.
-        m_viewer->openServerImage(
+        m_viewer->openServerMedia(
             m_connection->client()->thumbnailUrl(image->thumbnailLink, server_client::ThumbnailSize::Large),
             detailsOf(*image));
         m_videoPlayer->openLibraryVideo(image->id);
@@ -429,7 +429,7 @@ void AppManager::showLibraryImage(int row)
     }
 
     m_videoPlayer->close();
-    m_viewer->openServerImage(m_connection->client()->fileUrl(*image), detailsOf(*image));
+    m_viewer->openServerMedia(m_connection->client()->fileUrl(*image), detailsOf(*image));
 }
 
 }  // namespace photobook::app_manager

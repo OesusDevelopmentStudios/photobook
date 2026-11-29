@@ -218,7 +218,7 @@ void TestLibrary::searchesAndStartsOver()
     QTRY_COMPARE(m_library->count(), 1);
     QCOMPARE(m_library->searchText(), QStringLiteral("category:photo"));
     QCOMPARE(parameter(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
-    QCOMPARE(m_library->imageAt(0)->id, 7);
+    QCOMPARE(m_library->mediaAt(0)->id, 7);
 }
 
 void TestLibrary::keepsARandomOrderWhilePaging()
@@ -251,7 +251,7 @@ void TestLibrary::ignoresTheAnswerToAnOlderSearch()
     QTRY_COMPARE(m_library->count(), 1);
     QTest::qWait(50);  // give the older answer time to arrive, if it were not ignored
     QCOMPARE(m_library->count(), 1);
-    QCOMPARE(m_library->imageAt(0)->id, 7);
+    QCOMPARE(m_library->mediaAt(0)->id, 7);
 }
 
 // The grid asks for more whenever it changes: when the list is emptied for the new search, when the change
@@ -320,7 +320,7 @@ void TestLibrary::givesTheGridWhatItShows()
 
     const QModelIndex first = m_library->index(0);
 
-    QCOMPARE(m_library->imageAt(first.row())->id, 1);
+    QCOMPARE(m_library->mediaAt(first.row())->id, 1);
     QCOMPARE(m_library->data(first, Library::FileNameRole).toString(), QStringLiteral("photo_1.jpg"));
     QCOMPARE(m_library->data(first, Library::ThumbnailUrlRole).toUrl(),
              QUrl(serverUrl + QStringLiteral("/api/v1/media/1/thumbnail?size=256")));
@@ -329,9 +329,9 @@ void TestLibrary::givesTheGridWhatItShows()
     QCOMPARE(m_library->data(first, Library::TakenAtRole).toDateTime().date(), QDate(2025, 7, 14));
     QCOMPARE(m_library->roleNames().value(Library::ThumbnailUrlRole), QByteArray("thumbnailUrl"));
 
-    QCOMPARE(m_library->imageAt(1)->id, 2);  // all of an image, for the viewer
-    QCOMPARE(m_library->imageAt(2), std::nullopt);
-    QCOMPARE(m_library->imageAt(-1), std::nullopt);
+    QCOMPARE(m_library->mediaAt(1)->id, 2);  // all of an image, for the viewer
+    QCOMPARE(m_library->mediaAt(2), std::nullopt);
+    QCOMPARE(m_library->mediaAt(-1), std::nullopt);
 }
 
 void TestLibrary::marksVideosWithTheirLength()
@@ -341,7 +341,7 @@ void TestLibrary::marksVideosWithTheirLength()
 
     m_library->search(QStringLiteral("waves"));
 
-    QTRY_COMPARE(m_library->imageAt(0)->id, 9);
+    QTRY_COMPARE(m_library->mediaAt(0)->id, 9);
     QVERIFY(m_library->data(m_library->index(0), Library::IsVideoRole).toBool());
     QCOMPARE(m_library->data(m_library->index(0), Library::DurationTextRole).toString(), QStringLiteral("3:42"));
     QVERIFY(!m_library->data(m_library->index(1), Library::IsVideoRole).toBool());
@@ -384,18 +384,18 @@ void TestLibrary::replacesAnImageAfterItChanged()
     logIn();
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy dataChanged(m_library.get(), &Library::dataChanged);
-    server_client::Media retagged = *m_library->imageAt(1);
+    server_client::Media retagged = *m_library->mediaAt(1);
     retagged.tags = {QStringLiteral("general:sunset")};
 
-    m_library->replaceImage(retagged);
+    m_library->replaceMedia(retagged);
 
-    QCOMPARE(m_library->imageAt(1)->tags, QStringList{QStringLiteral("general:sunset")});
+    QCOMPARE(m_library->mediaAt(1)->tags, QStringList{QStringLiteral("general:sunset")});
     QCOMPARE(dataChanged.count(), 1);
     QCOMPARE(dataChanged.first().first().toModelIndex().row(), 1);
 
     server_client::Media notShown = retagged;
     notShown.id = 99;
-    m_library->replaceImage(notShown);
+    m_library->replaceMedia(notShown);
     QCOMPARE(dataChanged.count(), 1);  // not in the results: nothing changes
 }
 
@@ -466,9 +466,9 @@ void TestLibrary::keepsTheSelectionWhilePagesLoad()
 
     m_library->loadMore();
     QTRY_COMPARE(m_library->count(), 3);
-    server_client::Media retagged = *m_library->imageAt(0);
+    server_client::Media retagged = *m_library->mediaAt(0);
     retagged.tags = {QStringLiteral("general:sunset")};
-    m_library->replaceImage(retagged);
+    m_library->replaceMedia(retagged);
 
     QCOMPARE(selectedIds(*m_library), QList<int>{1});
 }
@@ -585,8 +585,8 @@ void TestLibrary::opensAnAlbumInTheOrderItsImagesWereAdded()
     album.openAlbum(QStringLiteral("vacation_2015"));
 
     QTRY_COMPARE(album.count(), 2);
-    QCOMPARE(album.imageAt(0)->id, 5);
-    QCOMPARE(album.imageAt(1)->id, 4);
+    QCOMPARE(album.mediaAt(0)->id, 5);
+    QCOMPARE(album.mediaAt(1)->id, 4);
     QCOMPARE(album.albumName(), QStringLiteral("vacation_2015"));
     QVERIFY(album.errorMessage().isEmpty());
     const HttpRequest request = searches().first();

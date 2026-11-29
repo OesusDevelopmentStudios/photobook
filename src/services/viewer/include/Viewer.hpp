@@ -24,15 +24,15 @@ class Viewer : public QObject
 {
     Q_OBJECT
 
-    Q_PROPERTY(bool hasImage READ hasImage NOTIFY currentImageChanged)
-    Q_PROPERTY(QString fileName READ fileName NOTIFY currentImageChanged)
-    Q_PROPERTY(QUrl imageSource READ imageSource NOTIFY currentImageChanged)
-    Q_PROPERTY(QSize imageDisplaySize READ imageDisplaySize NOTIFY currentImageChanged)
-    Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY currentImageChanged)
-    Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY currentImageChanged)
+    Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY currentMediaChanged)
+    Q_PROPERTY(QString fileName READ fileName NOTIFY currentMediaChanged)
+    Q_PROPERTY(QUrl mediaSource READ mediaSource NOTIFY currentMediaChanged)
+    Q_PROPERTY(QSize mediaDisplaySize READ mediaDisplaySize NOTIFY currentMediaChanged)
+    Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY currentMediaChanged)
+    Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY currentMediaChanged)
 
     Q_PROPERTY(bool fromLibrary READ isFromLibrary NOTIFY detailsChanged)
-    Q_PROPERTY(bool video READ isVideo NOTIFY currentImageChanged)
+    Q_PROPERTY(bool video READ isVideo NOTIFY currentMediaChanged)
     Q_PROPERTY(QString mimeType READ mimeType NOTIFY detailsChanged)
     Q_PROPERTY(qint64 fileSize READ fileSize NOTIFY detailsChanged)
     Q_PROPERTY(QDateTime takenAt READ takenAt NOTIFY detailsChanged)
@@ -50,7 +50,7 @@ public:
     };
     Q_ENUM(TakenAtSource)
 
-    struct ImageDetails
+    struct MediaDetails
     {
         QString fileName;
         QSize displaySize;  // after the EXIF orientation
@@ -69,22 +69,22 @@ public:
     ~Viewer() override;
 
     // An image or a video file
-    Q_INVOKABLE void openImage(const QString& filePath);
+    Q_INVOKABLE void openFile(const QString& filePath);
     // Loaded from fileUrl by the page; the MIME type tells whether it may be animated.
-    void openServerImage(const QUrl& fileUrl, const ImageDetails& details);
+    void openServerMedia(const QUrl& fileUrl, const MediaDetails& details);
     // After the file changed, e.g. a saved rotation: imageFileChanged() tells the page to load it again, not from
     // its cache.
     void reloadImage();
     // The image itself stays, so the view keeps its zoom.
-    void updateDetails(const ImageDetails& details);
-    // The player opened the local video on screen and found its size, rotation applied. currentImageChanged() tells
+    void updateDetails(const MediaDetails& details);
+    // The player opened the local video on screen and found its size, rotation applied. currentMediaChanged() tells
     // the view to fit it.
     Q_INVOKABLE void setVideoDisplaySize(QSize displaySize);
 
-    bool hasImage() const;
+    bool hasMedia() const;
     QString fileName() const;  // also set when opening failed, for the error message
-    QUrl imageSource() const;  // the file; for a library video its poster
-    QSize imageDisplaySize() const;  // empty for a local video until its size is known
+    QUrl mediaSource() const;  // the file; for a library video its poster
+    QSize mediaDisplaySize() const;  // empty for a local video until its size is known
     bool imageAnimated() const;
     QString errorMessage() const;  // empty when the image opened
 
@@ -98,7 +98,7 @@ public:
     QString location() const;
 
 Q_SIGNALS:
-    void currentImageChanged();  // also changes the details; also when a local video's size becomes known
+    void currentMediaChanged();  // also changes the details; also when a local video's size becomes known
     void imageFileChanged();     // the same file, changed
     void detailsChanged();
 
@@ -108,7 +108,7 @@ private:
         QUrl source;
         bool animated = false;
         bool fromLibrary = false;
-        ImageDetails details;
+        MediaDetails details;
     };
 
     std::unique_ptr<local_media::MediaLoader> m_mediaLoader;

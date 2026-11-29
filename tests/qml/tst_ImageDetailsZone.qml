@@ -70,7 +70,7 @@ Item {
 
         function cleanup() {
             TestServices.tagPaneLayout.open = true;
-            TestServices.viewer.openImage("/photos/beach.jpg");
+            TestServices.viewer.openFile("/photos/beach.jpg");
         }
 
         function shownZone(component = zoneComponent): ImageDetailsZone {
@@ -164,7 +164,7 @@ Item {
 
         // Its size is known once the player has opened it; no "0 × 0" before.
         function test_showsTheSizeOfALocalVideoOnceKnown() {
-            TestServices.viewer.openImage("/videos/waves.mp4");
+            TestServices.viewer.openFile("/videos/waves.mp4");
             const zone = shownZone();
             verify(!zone.footer.summary.includes("×"), zone.footer.summary);
 

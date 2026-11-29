@@ -105,7 +105,7 @@ Item {
             Controls.Label {
                 visible: controls.navigator.currentIndex >= 0
                 text: KI18n.i18nc("@info %1 is the position of the image, %2 the number of images", "%1 of %2",
-                                  controls.navigator.currentIndex + 1, controls.navigator.imageCount)
+                                  controls.navigator.currentIndex + 1, controls.navigator.mediaCount)
             }
 
             Kirigami.Separator {

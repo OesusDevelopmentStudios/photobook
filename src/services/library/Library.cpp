@@ -60,7 +60,7 @@ QString Library::albumName() const
 void Library::reload()
 {
     ++m_searchNumber;
-    clearImages();
+    clearMedia();
     setTotalCount(-1);
     setErrorMessage({});
     setLoading(false);
@@ -129,7 +129,7 @@ int Library::count() const
     return static_cast<int>(m_images.size());
 }
 
-std::optional<server_client::Media> Library::imageAt(int row) const
+std::optional<server_client::Media> Library::mediaAt(int row) const
 {
     if (row < 0 || row >= count())
     {
@@ -149,7 +149,7 @@ bool Library::hasMoreToLoad() const
     return !m_complete;
 }
 
-void Library::replaceImage(const server_client::Media& image)
+void Library::replaceMedia(const server_client::Media& image)
 {
     const auto found = std::ranges::find(m_images, image.id, &server_client::Media::id);
     if (found == m_images.end())
@@ -180,7 +180,7 @@ bool Library::isSelecting() const
 
 void Library::toggleSelected(int row)
 {
-    const std::optional<server_client::Media> image = imageAt(row);
+    const std::optional<server_client::Media> image = mediaAt(row);
     if (!image.has_value())
     {
         return;
@@ -320,8 +320,8 @@ QHash<int, QByteArray> Library::roleNames() const
         {ThumbnailUrlRole, "thumbnailUrl"},
         {LargeThumbnailUrlRole, "largeThumbnailUrl"},
         {TakenAtRole, "takenAt"},
-        {WidthRole, "imageWidth"},
-        {HeightRole, "imageHeight"},
+        {WidthRole, "mediaWidth"},
+        {HeightRole, "mediaHeight"},
         {SelectedRole, "selected"},
         {IsVideoRole, "isVideo"},
         {DurationTextRole, "durationText"},
@@ -407,7 +407,7 @@ void Library::addPage(const server_client::MediaPage& page)
 
 // The old search's next page is forgotten before the grid hears of the reset: the grid asks for more as soon
 // as it is empty, and must not get the old search's next page then.
-void Library::clearImages()
+void Library::clearMedia()
 {
     m_nextCursor.clear();
     m_complete = true;

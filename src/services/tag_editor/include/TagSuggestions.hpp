@@ -32,7 +32,7 @@ public:
     {
         TagRole = Qt::UserRole + 1,  // e.g. "author:sample_artist"
         NameRole,                    // without the namespace, e.g. "sample_artist"
-        ImageCountRole,
+        MediaCountRole,
     };
 
     static constexpr int maximumCount = 10;

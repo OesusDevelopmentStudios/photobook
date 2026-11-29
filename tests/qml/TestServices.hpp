@@ -119,7 +119,7 @@ public:
               local_media::createFolderScanner(std::make_unique<FakeMediaLoader>())))
         , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
     {
-        m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+        m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();
         for (const QString& image : {QStringLiteral("holiday/beach.jpg"), QStringLiteral("holiday/day2/sunset.jpg")})
         {
@@ -217,7 +217,7 @@ public:
         photo.id = 5;
         photo.originalFilename = QStringLiteral("beach.jpg");
         photo.tags = samplePhotoTags();
-        m_paneTagEditor->setImage(photo);
+        m_paneTagEditor->setMedia(photo);
     }
 
     static QStringList samplePhotoTags()
@@ -285,10 +285,10 @@ private:
             fakes::jsonResponse(200,
                                 {{QStringLiteral("hidden_filters"),
                                   QJsonArray{QStringLiteral("rating:private"), QStringLiteral("category:refs")}}}));
-        const auto albumJson = [](const QString& name, int imageCount, int coverId, const QString& lastChanged) {
+        const auto albumJson = [](const QString& name, int mediaCount, int coverId, const QString& lastChanged) {
             return QJsonObject{
                 {QStringLiteral("name"), name},
-                {QStringLiteral("media_count"), imageCount},
+                {QStringLiteral("media_count"), mediaCount},
                 {QStringLiteral("cover"),
                  QJsonObject{
                      {QStringLiteral("id"), coverId},
@@ -305,9 +305,9 @@ private:
                   QJsonArray{
                       albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
                       albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
-        const auto tagCount = [](const char* tag, int imageCount) {
+        const auto tagCount = [](const char* tag, int mediaCount) {
             return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},
-                               {QStringLiteral("media_count"), imageCount}};
+                               {QStringLiteral("media_count"), mediaCount}};
         };
         server->answer("GET",
                        api + QStringLiteral("/media/5/tag-counts"),

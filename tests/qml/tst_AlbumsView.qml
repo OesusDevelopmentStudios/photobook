@@ -69,7 +69,7 @@ Item {
             const view = shownView();
 
             compare(tileAt(view, 0).name, "vacation 2015");
-            compare(tileAt(view, 0).imageCount, 84);
+            compare(tileAt(view, 0).mediaCount, 84);
             compare(tileAt(view, 1).name, "garden");
             verify(!findChild(view, "noAlbums").visible);
         }

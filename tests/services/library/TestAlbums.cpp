@@ -35,11 +35,11 @@ using server_client::HttpRequest;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
 
-QJsonObject albumJson(const QString& name, int imageCount, int coverId, int coverRevision, const QString& lastChanged)
+QJsonObject albumJson(const QString& name, int mediaCount, int coverId, int coverRevision, const QString& lastChanged)
 {
     return {
         {QStringLiteral("name"), name},
-        {QStringLiteral("media_count"), imageCount},
+        {QStringLiteral("media_count"), mediaCount},
         {QStringLiteral("cover"),
          QJsonObject{{QStringLiteral("id"), coverId},
                      {QStringLiteral("thumbnail"),
@@ -173,7 +173,7 @@ void TestAlbums::givesTheGridWhatItShows()
     const QModelIndex vacation = m_albums->index(1);
 
     QCOMPARE(m_albums->data(vacation, Albums::NameRole).toString(), QStringLiteral("vacation 2015"));
-    QCOMPARE(m_albums->data(vacation, Albums::ImageCountRole).toInt(), 84);
+    QCOMPARE(m_albums->data(vacation, Albums::MediaCountRole).toInt(), 84);
     QCOMPARE(m_albums->albumAt(vacation.row())->lastChangedAt,
              QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
     // The cover's thumbnail, at its revision, so a turned cover is not shown from an old cache

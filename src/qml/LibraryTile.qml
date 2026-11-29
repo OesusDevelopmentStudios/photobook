@@ -20,8 +20,8 @@ Item {
     required property url largeThumbnailUrl
     required property string fileName
     required property date takenAt
-    required property int imageWidth
-    required property int imageHeight
+    required property int mediaWidth
+    required property int mediaHeight
     required property bool selected
     required property bool isVideo
     required property string durationText  // a video's length, e.g. "3:42"
@@ -191,7 +191,7 @@ Item {
                     Layout.fillWidth: true
                     text: KI18n.i18nc("@info %1 is the date taken, %2 × %3 the size in pixels", "%1 · %2 × %3",
                                       tile.takenAt.toLocaleDateString(Qt.locale(), Locale.ShortFormat),
-                                      tile.imageWidth, tile.imageHeight)
+                                      tile.mediaWidth, tile.mediaHeight)
                     font: Kirigami.Theme.smallFont
                     elide: Text.ElideRight
                 }

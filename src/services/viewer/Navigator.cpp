@@ -36,11 +36,11 @@ Navigator::Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner, 
 
 Navigator::~Navigator() = default;
 
-void Navigator::openImage(const QString& filePath)
+void Navigator::openFile(const QString& filePath)
 {
     stopBrowsingLibrary();
     m_currentPath = normalizedPath(filePath);
-    Q_EMIT imageRequested(m_currentPath);
+    Q_EMIT fileRequested(m_currentPath);
 
     const QString folderPath = QFileInfo(m_currentPath).path();
     m_requestedFolderPath = folderPath;
@@ -76,7 +76,7 @@ void Navigator::clear()
     Q_EMIT positionChanged();
 }
 
-void Navigator::openLibraryImage(library::Library* library, int row)
+void Navigator::openLibraryMedia(library::Library* library, int row)
 {
     stopBrowsingLibrary();
     m_currentPath.clear();
@@ -133,7 +133,7 @@ void Navigator::goToPrevious()
         return;
     }
 
-    goToIndex((m_currentIndex + imageCount() - 1) % imageCount());
+    goToIndex((m_currentIndex + mediaCount() - 1) % mediaCount());
 }
 
 void Navigator::goToNext()
@@ -149,7 +149,7 @@ void Navigator::goToNext()
         return;
     }
 
-    goToIndex((m_currentIndex + 1) % imageCount());
+    goToIndex((m_currentIndex + 1) % mediaCount());
 }
 
 int Navigator::currentIndex() const
@@ -157,7 +157,7 @@ int Navigator::currentIndex() const
     return m_currentIndex;
 }
 
-int Navigator::imageCount() const
+int Navigator::mediaCount() const
 {
     return isBrowsingLibrary() ? m_library->totalCount() : static_cast<int>(m_imagePaths.size());
 }
@@ -170,7 +170,7 @@ bool Navigator::canGoToPrevious() const
         return m_currentIndex > 0 || (m_wrapAround && allLoaded && loadedLibraryRows() > 1);
     }
 
-    if (m_currentIndex < 0 || imageCount() < 2)
+    if (m_currentIndex < 0 || mediaCount() < 2)
     {
         return false;
     }
@@ -186,12 +186,12 @@ bool Navigator::canGoToNext() const
         return moreAfter || (m_wrapAround && loadedLibraryRows() > 1);
     }
 
-    if (m_currentIndex < 0 || imageCount() < 2)
+    if (m_currentIndex < 0 || mediaCount() < 2)
     {
         return false;
     }
 
-    return m_wrapAround || m_currentIndex < imageCount() - 1;
+    return m_wrapAround || m_currentIndex < mediaCount() - 1;
 }
 
 bool Navigator::isBrowsingLibrary() const
@@ -236,7 +236,7 @@ void Navigator::takeFolderListing()
     if (m_imagePaths.isEmpty())
     {
         Q_EMIT positionChanged();
-        Q_EMIT folderHasNoImages(m_folderPath);
+        Q_EMIT folderHasNoMedia(m_folderPath);
         return;
     }
 
@@ -247,7 +247,7 @@ void Navigator::goToIndex(int index)
 {
     m_currentIndex = index;
     m_currentPath = m_imagePaths.at(index);
-    Q_EMIT imageRequested(m_currentPath);
+    Q_EMIT fileRequested(m_currentPath);
     Q_EMIT positionChanged();
 }
 
@@ -268,7 +268,7 @@ void Navigator::goToLibraryRow(int row)
 {
     m_waitingForRow = -1;
     m_currentIndex = row;
-    Q_EMIT libraryImageRequested(row);
+    Q_EMIT libraryMediaRequested(row);
     Q_EMIT positionChanged();
     loadMoreIfNearTheEnd();
 }

@@ -58,9 +58,9 @@ MediaInfo localVideo()
 const QUrl serverFileUrl(QStringLiteral("https://photos.example.org/api/v1/media/5/file"));
 
 // As the library gives it: portrait, with tags sorted by namespace
-photobook::viewer::Viewer::ImageDetails libraryPhoto()
+photobook::viewer::Viewer::MediaDetails libraryPhoto()
 {
-    photobook::viewer::Viewer::ImageDetails details;
+    photobook::viewer::Viewer::MediaDetails details;
     details.fileName = QStringLiteral("beach.jpg");
     details.displaySize = QSize(3000, 4000);
     details.mimeType = QStringLiteral("image/jpeg");
@@ -128,8 +128,8 @@ void TestViewer::init()
 
 void TestViewer::startsWithoutImage()
 {
-    QVERIFY(!m_viewer->hasImage());
-    QVERIFY(m_viewer->imageSource().isEmpty());
+    QVERIFY(!m_viewer->hasMedia());
+    QVERIFY(m_viewer->mediaSource().isEmpty());
     QVERIFY(m_viewer->errorMessage().isEmpty());
 }
 
@@ -137,13 +137,13 @@ void TestViewer::opensImage()
 {
     m_mediaLoader->nextResult = landscapePhoto();
 
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
 
     QCOMPARE(m_mediaLoader->requestedPaths, QStringList{QStringLiteral("/photos/beach.jpg")});
-    QVERIFY(m_viewer->hasImage());
+    QVERIFY(m_viewer->hasMedia());
     QCOMPARE(m_viewer->fileName(), QStringLiteral("beach.jpg"));
-    QCOMPARE(m_viewer->imageSource(), QUrl(QStringLiteral("file:///photos/beach.jpg")));
-    QCOMPARE(m_viewer->imageDisplaySize(), QSize(4000, 3000));
+    QCOMPARE(m_viewer->mediaSource(), QUrl(QStringLiteral("file:///photos/beach.jpg")));
+    QCOMPARE(m_viewer->mediaDisplaySize(), QSize(4000, 3000));
     QVERIFY(!m_viewer->imageAnimated());
     QVERIFY(m_viewer->errorMessage().isEmpty());
 }
@@ -152,17 +152,17 @@ void TestViewer::opensImage()
 void TestViewer::readsTheFileAgain()
 {
     m_mediaLoader->nextResult = landscapePhoto();
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
     MediaInfo turned = landscapePhoto();
     turned.displaySize = QSize(3000, 4000);
     m_mediaLoader->nextResult = turned;
     QSignalSpy fileChanged(m_viewer.get(), &Viewer::imageFileChanged);
-    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentImageChanged);
+    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentMediaChanged);
 
     m_viewer->reloadImage();
 
-    QCOMPARE(m_viewer->imageDisplaySize(), QSize(3000, 4000));
-    QCOMPARE(m_viewer->imageSource(), QUrl(QStringLiteral("file:///photos/beach.jpg")));
+    QCOMPARE(m_viewer->mediaDisplaySize(), QSize(3000, 4000));
+    QCOMPARE(m_viewer->mediaSource(), QUrl(QStringLiteral("file:///photos/beach.jpg")));
     QCOMPARE(imageChanged.size(), 1);  // the view starts anew: fitted, not rotated
     QCOMPARE(fileChanged.size(), 1);
     QCOMPARE(m_mediaLoader->requestedPaths.size(), 2);
@@ -174,7 +174,7 @@ void TestViewer::reportsAnimatedImage()
     animation.animated = true;
     m_mediaLoader->nextResult = animation;
 
-    m_viewer->openImage(QStringLiteral("/photos/waves.gif"));
+    m_viewer->openFile(QStringLiteral("/photos/waves.gif"));
 
     QVERIFY(m_viewer->imageAnimated());
 }
@@ -183,32 +183,32 @@ void TestViewer::showsErrorWhenImageCannotBeOpened()
 {
     m_mediaLoader->nextResult = std::unexpected(MediaLoadError::UnsupportedFormat);
 
-    m_viewer->openImage(QStringLiteral("/documents/notes.txt"));
+    m_viewer->openFile(QStringLiteral("/documents/notes.txt"));
 
-    QVERIFY(!m_viewer->hasImage());
+    QVERIFY(!m_viewer->hasMedia());
     QCOMPARE(m_viewer->fileName(), QStringLiteral("notes.txt"));
-    QVERIFY(m_viewer->imageSource().isEmpty());
+    QVERIFY(m_viewer->mediaSource().isEmpty());
     QCOMPARE(m_viewer->errorMessage(), local_media::describeError(MediaLoadError::UnsupportedFormat));
 }
 
 void TestViewer::clearsErrorWhenNextImageOpens()
 {
     m_mediaLoader->nextResult = std::unexpected(MediaLoadError::FileNotFound);
-    m_viewer->openImage(QStringLiteral("/photos/missing.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/missing.jpg"));
     m_mediaLoader->nextResult = landscapePhoto();
 
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
 
-    QVERIFY(m_viewer->hasImage());
+    QVERIFY(m_viewer->hasMedia());
     QVERIFY(m_viewer->errorMessage().isEmpty());
 }
 
 void TestViewer::notifiesOncePerOpen()
 {
-    QSignalSpy changeSpy(m_viewer.get(), &Viewer::currentImageChanged);
+    QSignalSpy changeSpy(m_viewer.get(), &Viewer::currentMediaChanged);
     m_mediaLoader->nextResult = landscapePhoto();
 
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
 
     QCOMPARE(changeSpy.count(), 1);
 }
@@ -216,32 +216,32 @@ void TestViewer::notifiesOncePerOpen()
 // A video shows as its poster frame; the viewer page plays the video over it.
 void TestViewer::knowsWhenItShowsAVideosPoster()
 {
-    Viewer::ImageDetails video = libraryPhoto();
+    Viewer::MediaDetails video = libraryPhoto();
     video.fileName = QStringLiteral("waves.mp4");
     video.video = true;
-    QSignalSpy changes(m_viewer.get(), &Viewer::currentImageChanged);
+    QSignalSpy changes(m_viewer.get(), &Viewer::currentMediaChanged);
 
-    m_viewer->openServerImage(serverFileUrl, video);
+    m_viewer->openServerMedia(serverFileUrl, video);
 
     QVERIFY(m_viewer->isVideo());
     QCOMPARE(changes.count(), 1);
-    m_viewer->openServerImage(serverFileUrl, libraryPhoto());
+    m_viewer->openServerMedia(serverFileUrl, libraryPhoto());
     QVERIFY(!m_viewer->isVideo());
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
     QVERIFY(!m_viewer->isVideo());
 }
 
 void TestViewer::opensServerImage()
 {
-    QSignalSpy changeSpy(m_viewer.get(), &Viewer::currentImageChanged);
+    QSignalSpy changeSpy(m_viewer.get(), &Viewer::currentMediaChanged);
 
-    m_viewer->openServerImage(serverFileUrl, libraryPhoto());
+    m_viewer->openServerMedia(serverFileUrl, libraryPhoto());
 
     QVERIFY(m_mediaLoader->requestedPaths.isEmpty());  // nothing on this computer
-    QVERIFY(m_viewer->hasImage());
+    QVERIFY(m_viewer->hasMedia());
     QCOMPARE(m_viewer->fileName(), QStringLiteral("beach.jpg"));
-    QCOMPARE(m_viewer->imageSource(), serverFileUrl);
-    QCOMPARE(m_viewer->imageDisplaySize(), QSize(3000, 4000));
+    QCOMPARE(m_viewer->mediaSource(), serverFileUrl);
+    QCOMPARE(m_viewer->mediaDisplaySize(), QSize(3000, 4000));
     QVERIFY(!m_viewer->imageAnimated());
     QCOMPARE(changeSpy.count(), 1);
 }
@@ -261,10 +261,10 @@ void TestViewer::mayAnimateServerImages()
 {
     QFETCH(QString, mimeType);
     QFETCH(bool, animated);
-    Viewer::ImageDetails details = libraryPhoto();
+    Viewer::MediaDetails details = libraryPhoto();
     details.mimeType = mimeType;
 
-    m_viewer->openServerImage(serverFileUrl, details);
+    m_viewer->openServerMedia(serverFileUrl, details);
 
     QCOMPARE(m_viewer->imageAnimated(), animated);
 }
@@ -272,11 +272,11 @@ void TestViewer::mayAnimateServerImages()
 void TestViewer::clearsErrorWhenServerImageOpens()
 {
     m_mediaLoader->nextResult = std::unexpected(MediaLoadError::FileNotFound);
-    m_viewer->openImage(QStringLiteral("/photos/missing.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/missing.jpg"));
 
-    m_viewer->openServerImage(serverFileUrl, libraryPhoto());
+    m_viewer->openServerMedia(serverFileUrl, libraryPhoto());
 
-    QVERIFY(m_viewer->hasImage());
+    QVERIFY(m_viewer->hasMedia());
     QVERIFY(m_viewer->errorMessage().isEmpty());
 }
 
@@ -285,28 +285,28 @@ void TestViewer::opensALocalVideo()
 {
     m_mediaLoader->nextResult = localVideo();
 
-    m_viewer->openImage(QStringLiteral("/videos/waves.mp4"));
+    m_viewer->openFile(QStringLiteral("/videos/waves.mp4"));
 
-    QVERIFY(m_viewer->hasImage());
+    QVERIFY(m_viewer->hasMedia());
     QVERIFY(m_viewer->isVideo());
     QVERIFY(!m_viewer->isFromLibrary());
-    QCOMPARE(m_viewer->imageSource(), QUrl::fromLocalFile(QStringLiteral("/videos/waves.mp4")));
+    QCOMPARE(m_viewer->mediaSource(), QUrl::fromLocalFile(QStringLiteral("/videos/waves.mp4")));
     QCOMPARE(m_viewer->fileName(), QStringLiteral("waves.mp4"));
     QCOMPARE(m_viewer->mimeType(), QStringLiteral("video/mp4"));
-    QVERIFY(m_viewer->imageDisplaySize().isEmpty());
+    QVERIFY(m_viewer->mediaDisplaySize().isEmpty());
     QVERIFY(m_viewer->errorMessage().isEmpty());
 }
 
 void TestViewer::learnsTheSizeOfALocalVideoFromThePlayer()
 {
     m_mediaLoader->nextResult = localVideo();
-    m_viewer->openImage(QStringLiteral("/videos/waves.mp4"));
-    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentImageChanged);
+    m_viewer->openFile(QStringLiteral("/videos/waves.mp4"));
+    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentMediaChanged);
     QSignalSpy detailsChanged(m_viewer.get(), &Viewer::detailsChanged);
 
     m_viewer->setVideoDisplaySize(QSize(1080, 1920));
 
-    QCOMPARE(m_viewer->imageDisplaySize(), QSize(1080, 1920));
+    QCOMPARE(m_viewer->mediaDisplaySize(), QSize(1080, 1920));
     QCOMPARE(imageChanged.count(), 1);  // the view fits the video
     QCOMPARE(detailsChanged.count(), 1);
     m_viewer->setVideoDisplaySize(QSize(1080, 1920));  // the player opened it again, e.g. back on the page
@@ -316,22 +316,22 @@ void TestViewer::learnsTheSizeOfALocalVideoFromThePlayer()
 // Their sizes are known: the player's answer for a video left behind must not change them.
 void TestViewer::keepsTheSizeOfEverythingElse()
 {
-    Viewer::ImageDetails libraryVideo = libraryPhoto();
+    Viewer::MediaDetails libraryVideo = libraryPhoto();
     libraryVideo.video = true;
-    m_viewer->openServerImage(serverFileUrl, libraryVideo);
-    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentImageChanged);
+    m_viewer->openServerMedia(serverFileUrl, libraryVideo);
+    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentMediaChanged);
     m_viewer->setVideoDisplaySize(QSize(640, 360));
-    QCOMPARE(m_viewer->imageDisplaySize(), QSize(3000, 4000));
+    QCOMPARE(m_viewer->mediaDisplaySize(), QSize(3000, 4000));
 
     m_mediaLoader->nextResult = landscapePhoto();
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
     m_viewer->setVideoDisplaySize(QSize(640, 360));
-    QCOMPARE(m_viewer->imageDisplaySize(), QSize(4000, 3000));
+    QCOMPARE(m_viewer->mediaDisplaySize(), QSize(4000, 3000));
 
     m_mediaLoader->nextResult = localVideo();
-    m_viewer->openImage(QStringLiteral("/videos/waves.mp4"));
+    m_viewer->openFile(QStringLiteral("/videos/waves.mp4"));
     m_viewer->setVideoDisplaySize(QSize());
-    QVERIFY(m_viewer->imageDisplaySize().isEmpty());
+    QVERIFY(m_viewer->mediaDisplaySize().isEmpty());
     QCOMPARE(imageChanged.count(), 2);  // the two opens only
 }
 
@@ -341,7 +341,7 @@ void TestViewer::givesTheDetailsOfALocalFile()
     photo.captureDate = QDateTime(QDate(2025, 7, 14), QTime(18, 3));
     m_mediaLoader->nextResult = photo;
 
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
 
     QVERIFY(!m_viewer->isFromLibrary());
     QCOMPARE(m_viewer->mimeType(), QStringLiteral("image/jpeg"));
@@ -355,7 +355,7 @@ void TestViewer::knowsWhenALocalFileHasNoDate()
 {
     m_mediaLoader->nextResult = landscapePhoto();
 
-    m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
 
     QVERIFY(!m_viewer->takenAt().isValid());
     QCOMPARE(m_viewer->takenAtSource(), Viewer::TakenAtSource::Unknown);
@@ -363,7 +363,7 @@ void TestViewer::knowsWhenALocalFileHasNoDate()
 
 void TestViewer::givesTheDetailsOfALibraryImage()
 {
-    m_viewer->openServerImage(serverFileUrl, libraryPhoto());
+    m_viewer->openServerMedia(serverFileUrl, libraryPhoto());
 
     QVERIFY(m_viewer->isFromLibrary());
     QCOMPARE(m_viewer->fileSize(), Q_INT64_C(3100000));
@@ -374,10 +374,10 @@ void TestViewer::givesTheDetailsOfALibraryImage()
 
 void TestViewer::forgetsTheDetailsWhenAnImageCannotBeOpened()
 {
-    m_viewer->openServerImage(serverFileUrl, libraryPhoto());
+    m_viewer->openServerMedia(serverFileUrl, libraryPhoto());
     m_mediaLoader->nextResult = std::unexpected(MediaLoadError::FileNotFound);
 
-    m_viewer->openImage(QStringLiteral("/photos/missing.jpg"));
+    m_viewer->openFile(QStringLiteral("/photos/missing.jpg"));
 
     QVERIFY(!m_viewer->isFromLibrary());
     QVERIFY(m_viewer->location().isEmpty());
@@ -386,10 +386,10 @@ void TestViewer::forgetsTheDetailsWhenAnImageCannotBeOpened()
 // After a tag change the image stays as it is on screen; only its details change.
 void TestViewer::updatesTheDetailsWithoutReopening()
 {
-    m_viewer->openServerImage(serverFileUrl, libraryPhoto());
-    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentImageChanged);
+    m_viewer->openServerMedia(serverFileUrl, libraryPhoto());
+    QSignalSpy imageChanged(m_viewer.get(), &Viewer::currentMediaChanged);
     QSignalSpy detailsChanged(m_viewer.get(), &Viewer::detailsChanged);
-    Viewer::ImageDetails retagged = libraryPhoto();
+    Viewer::MediaDetails retagged = libraryPhoto();
     retagged.location = QStringLiteral("photo/sunset_aaaaaaaa.jpg");
 
     m_viewer->updateDetails(retagged);

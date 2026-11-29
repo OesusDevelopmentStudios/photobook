@@ -238,9 +238,9 @@ void TestTagEditor::init()
 
         return fakes::jsonResponse(200, {{QStringLiteral("items"), items}});
     });
-    const auto tagCount = [](const char* tag, int imageCount) {
+    const auto tagCount = [](const char* tag, int mediaCount) {
         return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},
-                           {QStringLiteral("media_count"), imageCount}};
+                           {QStringLiteral("media_count"), mediaCount}};
     };
     m_server->answer("GET",
                      countsUrl,
@@ -270,7 +270,7 @@ void TestTagEditor::init()
 // The fake server answers at once, so the namespaces and known values are in when this returns.
 void TestTagEditor::startEditingTheBeachPhoto()
 {
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
     m_editor->startEditing();
     QVERIFY(m_editor->isEditing());
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
@@ -278,7 +278,7 @@ void TestTagEditor::startEditingTheBeachPhoto()
 
 void TestTagEditor::needsALibraryImage()
 {
-    m_editor->setImage(std::nullopt);  // e.g. a local file
+    m_editor->setMedia(std::nullopt);  // e.g. a local file
 
     m_editor->startEditing();
 
@@ -290,7 +290,7 @@ void TestTagEditor::needsALibraryImage()
 // For the tag pane: the namespaces the image has tags in, in the server's order
 void TestTagEditor::showsTheImagesTagsByNamespace()
 {
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
 
     QTRY_COMPARE(namespacesShown(*m_editor),
                  QStringList({QStringLiteral("category"), QStringLiteral("general"), QStringLiteral("meta")}));
@@ -310,7 +310,7 @@ void TestTagEditor::putsTheServersOwnNamespacesLast()
                                                       namespaceJson(QStringLiteral("category"), true)}}}));
     m_editor = std::make_unique<TagEditor>(m_connection.get());
 
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
 
     QTRY_COMPARE(namespacesShown(*m_editor),
                  QStringList({QStringLiteral("general"), QStringLiteral("category"), QStringLiteral("meta")}));
@@ -322,7 +322,7 @@ void TestTagEditor::showsANamespaceTheServerHasNotListed()
     server_client::Media image = beachPhoto();
     image.tags.append(QStringLiteral("mood:calm"));
 
-    m_editor->setImage(image);
+    m_editor->setMedia(image);
 
     QTRY_COMPARE(
         namespacesShown(*m_editor),
@@ -333,7 +333,7 @@ void TestTagEditor::showsANamespaceTheServerHasNotListed()
 void TestTagEditor::showsEachTagsImageCountOnceKnown()
 {
     m_server->holdAnswers = true;
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
     QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 1);
     QCOMPARE(countShown(*m_editor, QStringLiteral("general:summer")), -1);  // the names come first
 
@@ -346,13 +346,13 @@ void TestTagEditor::showsEachTagsImageCountOnceKnown()
 // Stepping back to an image shows its counts at once.
 void TestTagEditor::asksForTheCountsOncePerImage()
 {
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
     QTRY_COMPARE(countShown(*m_editor, QStringLiteral("category:photo")), 1200);
     server_client::Media another = beachPhoto();
     another.id = 6;
-    m_editor->setImage(another);
+    m_editor->setMedia(another);
 
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
 
     QCOMPARE(countShown(*m_editor, QStringLiteral("category:photo")), 1200);
     QCOMPARE(m_server->requestsTo("GET", countsUrl).size(), 1);
@@ -361,7 +361,7 @@ void TestTagEditor::asksForTheCountsOncePerImage()
 // A tag added or removed changes the counts.
 void TestTagEditor::asksForNewCountsAfterASave()
 {
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
     QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 1);
     m_editor->startEditing();
     m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset"));
@@ -375,7 +375,7 @@ void TestTagEditor::asksForNewCountsAfterASave()
 // The image's own tags keep their counts; an added one has none yet.
 void TestTagEditor::keepsTheCountsWhileEditing()
 {
-    m_editor->setImage(beachPhoto());
+    m_editor->setMedia(beachPhoto());
     QTRY_COMPARE(countShown(*m_editor, QStringLiteral("general:summer")), 412);
 
     startEditingTheBeachPhoto();
@@ -702,7 +702,7 @@ void TestTagEditor::anotherImageEndsEditing()
     server_client::Media another = beachPhoto();
     another.id = 6;
 
-    m_editor->setImage(another);
+    m_editor->setMedia(another);
 
     QVERIFY(!m_editor->isEditing());
     QVERIFY(!m_editor->hasChanges());

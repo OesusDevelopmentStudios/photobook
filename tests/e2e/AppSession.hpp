@@ -168,7 +168,7 @@ public:
 
         for (int row = 0; row < m_library->count(); ++row)
         {
-            images.append(*m_library->imageAt(row));
+            images.append(*m_library->mediaAt(row));
         }
 
         return images;
@@ -210,7 +210,7 @@ public:
 
         for (int row = 0; row < m_albumImages->count(); ++row)
         {
-            images.append(*m_albumImages->imageAt(row));
+            images.append(*m_albumImages->mediaAt(row));
         }
 
         return images;
@@ -236,7 +236,7 @@ public:
             QObject::connect(m_tagEditor.get(),
                              &tag_editor::TagEditor::saved,
                              [&saved](const server_client::Media& answer) { saved = answer; });
-        m_tagEditor->setImage(image);
+        m_tagEditor->setMedia(image);
         m_tagEditor->startEditing();
         if (change(*m_tagEditor))
         {

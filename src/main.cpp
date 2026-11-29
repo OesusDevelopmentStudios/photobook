@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
         }
         else
         {
-            appManager.navigator()->openImage(path);
+            appManager.navigator()->openFile(path);
         }
     }
 

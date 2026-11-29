@@ -233,7 +233,7 @@ QVariant Albums::data(const QModelIndex& index, int role) const
     case NameRole:
     case Qt::DisplayRole:
         return shownName(album);
-    case ImageCountRole:
+    case MediaCountRole:
         return album.mediaCount;
     case CoverUrlRole:
         return isLoggedIn()
@@ -252,7 +252,7 @@ QHash<int, QByteArray> Albums::roleNames() const
 {
     return {
         {NameRole, "name"},
-        {ImageCountRole, "imageCount"},
+        {MediaCountRole, "mediaCount"},
         {CoverUrlRole, "coverUrl"},
         {LargeCoverUrlRole, "largeCoverUrl"},
     };

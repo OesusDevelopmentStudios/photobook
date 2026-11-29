@@ -68,7 +68,7 @@ TagEditor::TagEditor(connection::Connection* connection, QObject* parent)
 
 TagEditor::~TagEditor() = default;
 
-void TagEditor::setImage(const std::optional<server_client::Media>& image)
+void TagEditor::setMedia(const std::optional<server_client::Media>& image)
 {
     m_image = image;
     if (m_editing)

@@ -35,7 +35,7 @@ class Navigator : public QObject
     };
 
     Q_PROPERTY(int currentIndex READ currentIndex NOTIFY positionChanged)
-    Q_PROPERTY(int imageCount READ imageCount NOTIFY positionChanged)
+    Q_PROPERTY(int mediaCount READ mediaCount NOTIFY positionChanged)
     Q_PROPERTY(bool canGoToPrevious READ canGoToPrevious NOTIFY positionChanged)
     Q_PROPERTY(bool canGoToNext READ canGoToNext NOTIFY positionChanged)
     Q_PROPERTY(bool browsingLibrary READ isBrowsingLibrary NOTIFY positionChanged)
@@ -44,30 +44,30 @@ public:
     explicit Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner, QObject* parent = nullptr);
     ~Navigator() override;
 
-    void openImage(const QString& filePath);
+    void openFile(const QString& filePath);
     // Its first image in the current order, once listed
     void openFolder(const QString& folderPath);
     // Previous and next do nothing until an image or folder is opened again; a listing on its way is ignored.
     void clear();
     // The library is not owned. Its results changing, e.g. by a new search, ends the browsing; the image on
     // screen stays.
-    void openLibraryImage(library::Library* library, int row);
+    void openLibraryMedia(library::Library* library, int row);
     void setSorting(const local_media::Sorting& sorting);  // lists the folder again if it changed
     void setWrapAround(bool wrapAround);  // after the last image comes the first, and the other way round
     Q_INVOKABLE void goToPrevious();
     Q_INVOKABLE void goToNext();
 
     int currentIndex() const;  // -1 while the folder is being listed, or if the image is not in the list
-    int imageCount() const;    // in the library, the total of its results; -1 until the server has counted
+    int mediaCount() const;    // in the library, the total of its results; -1 until the server has counted
     bool canGoToPrevious() const;
     bool canGoToNext() const;
     bool isBrowsingLibrary() const;
 
 Q_SIGNALS:
-    void imageRequested(const QString& filePath);
-    void libraryImageRequested(int row);
+    void fileRequested(const QString& filePath);
+    void libraryMediaRequested(int row);
     void positionChanged();
-    void folderHasNoImages(const QString& folderPath);  // after openFolder()
+    void folderHasNoMedia(const QString& folderPath);  // after openFolder()
 
 private:
     void startListingFolder(const QString& folderPath);

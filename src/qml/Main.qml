@@ -15,7 +15,7 @@ Kirigami.ApplicationWindow {
     required property AppManager appManager
     required property bool openedAtStart  // an image or a folder was given on the command line
 
-    title: appManager.viewer.hasImage
+    title: appManager.viewer.hasMedia
         ? KI18n.i18nc("@title:window %1 is a file name", "%1 — Photobook", appManager.viewer.fileName)
         : KI18n.i18nc("@title:window", "Photobook")
 
@@ -168,7 +168,7 @@ Kirigami.ApplicationWindow {
         readonly property bool filters: root.editorToSettle === root.appManager.hiddenFilterEditor
         readonly property bool bulk: root.editorToSettle === root.appManager.bulkTagEditor
         // With no image selected, bulk changes have nothing to apply to.
-        readonly property bool canApply: bulk && root.appManager.bulkTagEditor.imageCount > 0
+        readonly property bool canApply: bulk && root.appManager.bulkTagEditor.mediaCount > 0
 
         title: filters ? KI18n.i18nc("@title:window", "Unsaved Hidden Filters")
                        : bulk ? KI18n.i18nc("@title:window", "Tag Changes Not Applied")
@@ -184,7 +184,7 @@ Kirigami.ApplicationWindow {
 
             return canApply ? KI18n.i18ncp("@info", "Apply the tag changes to the selected image?",
                                            "Apply the tag changes to the %1 selected images?",
-                                           root.appManager.bulkTagEditor.imageCount)
+                                           root.appManager.bulkTagEditor.mediaCount)
                             : KI18n.i18nc("@info", "No image is selected to apply the tag changes to.");
         }
         standardButtons: {
@@ -257,7 +257,7 @@ Kirigami.ApplicationWindow {
         title: KI18n.i18nc("@title:window", "Open File")
         nameFilters: root.mediaNameFilters
         onAccepted: {
-            root.appManager.openImage(selectedFile);
+            root.appManager.openFile(selectedFile);
             root.showViewer();
         }
     }
@@ -295,11 +295,11 @@ Kirigami.ApplicationWindow {
             onServerPageRequested: root.showServerPage()
             onLibraryRequested: root.showLibrary()
             onUploadImageRequested: {
-                root.appManager.uploadCurrentImage();
+                root.appManager.uploadCurrentMedia();
                 root.showUploadPage();
             }
             onCopyImageRequested: root.appManager.copyCurrentImage()
-            onOpenFolderRequested: root.appManager.openCurrentImageFolder()
+            onOpenFolderRequested: root.appManager.openCurrentMediaFolder()
             onSaveRotationRequested: root.appManager.saveCurrentRotation()
             onUploadFolderRequested: {
                 root.appManager.uploadCurrentFolder();  // listed in the background, while the page opens
@@ -353,12 +353,12 @@ Kirigami.ApplicationWindow {
             onServerPageRequested: root.leaveLibrary(root.showServerPage)
             onUploadRequested: root.leaveLibrary(root.showUploadPage)
             onImageOpenRequested: row => {
-                root.appManager.openLibraryImage(row);
+                root.appManager.openLibraryMedia(row);
                 root.showViewer();
             }
             onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first image is there
             onImageCopyRequested: row => root.appManager.copyLibraryImage(row)
-            onImageFolderRequested: row => root.appManager.openLibraryImageFolder(row)
+            onImageFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
             onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
                                                                () => root.appManager.library.stopSelecting())
             Component.onCompleted: root.addUploadStatus(this)
@@ -434,7 +434,7 @@ Kirigami.ApplicationWindow {
     Connections {
         target: root.appManager.navigator
 
-        function onFolderHasNoImages(folderPath: string) {
+        function onFolderHasNoMedia(folderPath: string) {
             root.showPassiveNotification(KI18n.i18nc("@info %1 is a folder", "No images in %1", folderPath));
         }
     }

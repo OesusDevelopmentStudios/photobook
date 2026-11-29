@@ -46,7 +46,7 @@ public:
     ~TagEditor() override;
 
     // The library image on screen, or none (e.g. a local file). Ends editing; unsaved changes are dropped.
-    void setImage(const std::optional<server_client::Media>& image);
+    void setMedia(const std::optional<server_client::Media>& image);
 
     Q_INVOKABLE void startEditing();
     Q_INVOKABLE void save();  // also adds what is typed and not added yet

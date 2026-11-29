@@ -86,31 +86,31 @@ public:
     // For the QML engine: images it loads from the server get the login token, and are cached on disk.
     QQmlNetworkAccessManagerFactory* networkAccessFactory() const;
 
-    Q_INVOKABLE void openImage(const QUrl& fileUrl);
+    Q_INVOKABLE void openFile(const QUrl& fileUrl);
     Q_INVOKABLE void openFolder(const QUrl& folderUrl);
     // Next and previous then step through the library's results.
-    Q_INVOKABLE void openLibraryImage(int row);
+    Q_INVOKABLE void openLibraryMedia(int row);
     // The album of the Albums tab's row, at its first image once that has arrived (albumOpened()); next and
     // previous then step through the album in the order its images were added.
     Q_INVOKABLE void openAlbum(int row);
     // Into the upload list; a folder without its subfolders
-    Q_INVOKABLE void uploadCurrentImage();
+    Q_INVOKABLE void uploadCurrentMedia();
     Q_INVOKABLE void uploadCurrentFolder();
     Q_INVOKABLE void copyCurrentImage();
     // A library image's only when the server runs on this computer
-    Q_INVOKABLE void openCurrentImageFolder();
+    Q_INVOKABLE void openCurrentMediaFolder();
     // A local file here, a library image's by the server
     Q_INVOKABLE void saveCurrentRotation();
     // As the two above, for an image of the library grid by its row, without opening it
     Q_INVOKABLE void copyLibraryImage(int row);
-    Q_INVOKABLE void openLibraryImageFolder(int row);
+    Q_INVOKABLE void openLibraryMediaFolder(int row);
 
 Q_SIGNALS:
     void albumOpened();  // its first image is on screen: the viewer can be shown
     void albumNotOpened(const QString& message);
 
 private:
-    void showLibraryImage(int row);
+    void showLibraryMedia(int row);
     void albumLoadSettled();
     void openFolderOf(const server_client::Media& image);  // only when the server runs on this computer
 
@@ -136,7 +136,7 @@ private:
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
-    std::optional<server_client::Media> m_libraryImageOnScreen;  // none while a local file is shown
+    std::optional<server_client::Media> m_libraryMediaOnScreen;  // none while a local file is shown
     std::shared_ptr<connection::ServerCredentials> m_serverCredentials;
     std::unique_ptr<QQmlNetworkAccessManagerFactory> m_networkAccessFactory;
 };
