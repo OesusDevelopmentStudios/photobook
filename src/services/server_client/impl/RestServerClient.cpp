@@ -122,13 +122,6 @@ void addAlbum(QUrlQuery& parameters, const ImageQuery& query)
     }
 }
 
-// Photos and videos; the server's default too, but said so that a server's other default cannot change what the
-// library lists.
-void addMediaKind(QUrlQuery& parameters)
-{
-    parameters.addQueryItem(QStringLiteral("media"), QStringLiteral("all"));
-}
-
 QString imageFilePath(int imageId)
 {
     return QStringLiteral("/media/%1/file").arg(imageId);
@@ -252,7 +245,6 @@ QFuture<Result<ImagePage>> RestServerClient::searchImages(const ImageQuery& quer
     QUrlQuery parameters;
     parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
     addAlbum(parameters, query);
-    addMediaKind(parameters);
     parameters.addQueryItem(QStringLiteral("sort"), sortName(query.sortBy));
     parameters.addQueryItem(QStringLiteral("order"),
                             query.order == SortOrder::Ascending ? QStringLiteral("asc") : QStringLiteral("desc"));
@@ -267,7 +259,7 @@ QFuture<Result<ImagePage>> RestServerClient::searchImages(const ImageQuery& quer
         parameters.addQueryItem(QStringLiteral("cursor"), queryValue(query.cursor));
     }
 
-    parameters.addQueryItem(QStringLiteral("apply_hidden_filters"), booleanValue(query.applyHiddenFilters));
+    parameters.addQueryItem(QStringLiteral("include_hidden"), booleanValue(query.includeHidden));
     return send("GET", QStringLiteral("/media"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, imagePageFrom);
     });
@@ -286,8 +278,7 @@ QFuture<Result<ImageCount>> RestServerClient::countImages(const ImageQuery& quer
     QUrlQuery parameters;
     parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
     addAlbum(parameters, query);
-    addMediaKind(parameters);
-    parameters.addQueryItem(QStringLiteral("apply_hidden_filters"), booleanValue(query.applyHiddenFilters));
+    parameters.addQueryItem(QStringLiteral("include_hidden"), booleanValue(query.includeHidden));
     return send("GET", QStringLiteral("/media/count"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, imageCountFrom);
     });

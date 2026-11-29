@@ -51,9 +51,9 @@ inline QJsonObject videoJson(int imageId, qint64 durationMs)
     video.insert(QStringLiteral("mime_type"), QStringLiteral("video/mp4"));
     video.insert(QStringLiteral("taken_at_source"), QStringLiteral("container"));
     video.insert(QStringLiteral("media_kind"), QStringLiteral("video"));
-    video.insert(QStringLiteral("duration_ms"), durationMs);
     video.insert(QStringLiteral("video"),
-                 QJsonObject{{QStringLiteral("video_codec"), QStringLiteral("h264")},
+                 QJsonObject{{QStringLiteral("duration_ms"), durationMs},
+                             {QStringLiteral("video_codec"), QStringLiteral("h264")},
                              {QStringLiteral("audio_codec"), QStringLiteral("aac")},
                              {QStringLiteral("bitrate"), 8120000},
                              {QStringLiteral("frame_rate"), 29.97}});

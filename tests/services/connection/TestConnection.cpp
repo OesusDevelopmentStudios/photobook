@@ -34,12 +34,11 @@ const QString localUrl = serverUrl + QStringLiteral("/api/v1/server/local");
 
 const QByteArray serverInfoJson =
     R"({"name":"photobook-db","version":"0.2.0","api_version":1,"setup_required":false,"video_support":true})";
-const QByteArray loginJson =
-    R"({"token_id":3,"token":"pk_new","user":{"id":2,"username":"restrictedUser","role":"user"}})";
+const QByteArray loginJson = R"({"id":3,"token":"pk_new","user":{"id":2,"username":"restrictedUser","role":"user"}})";
 const QByteArray currentUserJson =
     R"({"id":2,"username":"restrictedUser","role":"user","restricted_tags":["rating:private"]})";
-const QByteArray devicesJson = R"([{"token_id":3,"device_name":"laptop","created_at":"2026-11-15T19:22:03Z",
-    "last_used_at":"2026-11-15T19:22:04Z","expires_at":null,"is_current":true}])";
+const QByteArray devicesJson = R"({"items":[{"id":3,"device_name":"laptop","created_at":"2026-11-15T19:22:03Z",
+    "last_used_at":"2026-11-15T19:22:04Z","expires_at":null,"is_current":true}]})";
 
 }  // namespace
 

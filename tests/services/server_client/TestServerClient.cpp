@@ -14,6 +14,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrlQuery>
 
 #include "HttpTransport.hpp"
 #include "ServerClient.hpp"
@@ -285,7 +286,7 @@ void TestServerClient::asksWhereTheLibraryIsOnThisComputer()
 
 void TestServerClient::logsInAndReadsTheToken()
 {
-    m_transport->nextResponse = answer(201, R"({"token_id":3,"token":"pk_new",
+    m_transport->nextResponse = answer(201, R"({"id":3,"token":"pk_new",
                                                 "user":{"id":2,"username":"restrictedUser","role":"user"}})");
 
     const Result<Login> login =
@@ -323,11 +324,11 @@ void TestServerClient::readsTheCurrentUser()
 
 void TestServerClient::readsTheDevices()
 {
-    m_transport->nextResponse = answer(200, R"([
-        {"token_id":1,"device_name":"laptop","created_at":"2026-11-15T19:22:03.724229Z",
+    m_transport->nextResponse = answer(200, R"({"items":[
+        {"id":1,"device_name":"laptop","created_at":"2026-11-15T19:22:03.724229Z",
          "last_used_at":"2026-11-15T19:22:04Z","expires_at":null,"is_current":true},
-        {"token_id":2,"device_name":"Web admin","created_at":"2026-11-15T08:00:00Z",
-         "last_used_at":"2026-11-15T09:00:00Z","expires_at":"2026-11-15T20:00:00Z","is_current":false}])");
+        {"id":2,"device_name":"Web admin","created_at":"2026-11-15T08:00:00Z",
+         "last_used_at":"2026-11-15T09:00:00Z","expires_at":"2026-11-15T20:00:00Z","is_current":false}]})");
 
     const Result<QList<DeviceToken>> devices = valueOf(m_client->devices());
 
@@ -416,7 +417,7 @@ void TestServerClient::reportsAnswersThatAreNotJson()
 
 void TestServerClient::namesTheFieldThatIsMissing()
 {
-    m_transport->nextResponse = answer(201, R"({"token_id":3,"token":"pk_new","user":{"id":2,"username":"restrictedUser"}})");
+    m_transport->nextResponse = answer(201, R"({"id":3,"token":"pk_new","user":{"id":2,"username":"restrictedUser"}})");
 
     const Result<Login> result =
         valueOf(m_client->logIn(QStringLiteral("restrictedUser"), QStringLiteral("correct horse"), QStringLiteral("laptop")));
@@ -447,13 +448,13 @@ void TestServerClient::searchesWithEveryParameter()
     query.seed = 7;
     query.limit = 50;
     query.cursor = QStringLiteral("eyJ0IjoiMjAyNSJ9+x");
-    query.applyHiddenFilters = false;
+    query.includeHidden = true;
 
     QVERIFY(valueOf(m_client->searchImages(query)).has_value());
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(url.path(), QStringLiteral("/api/v1/media"));
-    QCOMPARE(serverSideValue(url, "media"), QStringLiteral("all"));  // photos and videos
+    QVERIFY(!QUrlQuery(url).hasQueryItem(QStringLiteral("media_kind")));  // photos and videos
     QCOMPARE(serverSideValue(url, "q"), QStringLiteral("category:photo c++ q&a?#1"));
     QCOMPARE(serverSideValue(url, "album"), QStringLiteral("c++_trip"));
     QCOMPARE(serverSideValue(url, "sort"), QStringLiteral("random"));
@@ -461,7 +462,7 @@ void TestServerClient::searchesWithEveryParameter()
     QCOMPARE(serverSideValue(url, "seed"), QStringLiteral("7"));
     QCOMPARE(serverSideValue(url, "limit"), QStringLiteral("50"));
     QCOMPARE(serverSideValue(url, "cursor"), QStringLiteral("eyJ0IjoiMjAyNSJ9+x"));
-    QCOMPARE(serverSideValue(url, "apply_hidden_filters"), QStringLiteral("false"));
+    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
 }
 
 void TestServerClient::readsAPageOfImages()
@@ -499,7 +500,7 @@ void TestServerClient::hasNoCursorOnTheLastPage()
 
     QVERIFY(page.has_value());
     QVERIFY(page->nextCursor.isEmpty());
-    QCOMPARE(serverSideValue(m_transport->lastRequest().url, "apply_hidden_filters"), QStringLiteral("true"));
+    QCOMPARE(serverSideValue(m_transport->lastRequest().url, "include_hidden"), QStringLiteral("false"));
     QVERIFY(!m_transport->lastRequest().url.query().contains(QStringLiteral("cursor")));
     QVERIFY(!m_transport->lastRequest().url.query().contains(QStringLiteral("album")));
 }
@@ -525,15 +526,15 @@ void TestServerClient::countsTheImagesASearchFinds()
     query.text = QStringLiteral("summer");
     query.sortBy = SortBy::Random;  // not part of a count
     query.cursor = QStringLiteral("eyJ0IjoiMjAyNSJ9");
-    query.applyHiddenFilters = false;
+    query.includeHidden = true;
 
     const Result<ImageCount> found = valueOf(m_client->countImages(query));
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(url.path(), QStringLiteral("/api/v1/media/count"));
-    QCOMPARE(serverSideValue(url, "media"), QStringLiteral("all"));
+    QVERIFY(!QUrlQuery(url).hasQueryItem(QStringLiteral("media_kind")));
     QCOMPARE(serverSideValue(url, "q"), QStringLiteral("summer"));
-    QCOMPARE(serverSideValue(url, "apply_hidden_filters"), QStringLiteral("false"));
+    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
     QVERIFY(!url.query().contains(QStringLiteral("sort")));
     QVERIFY(!url.query().contains(QStringLiteral("cursor")));
     QCOMPARE(found->count, 11230);
@@ -577,9 +578,9 @@ QByteArray wavesVideoJson()
     video.insert(QStringLiteral("mime_type"), QStringLiteral("video/mp4"));
     video.insert(QStringLiteral("taken_at_source"), QStringLiteral("container"));
     video.insert(QStringLiteral("media_kind"), QStringLiteral("video"));
-    video.insert(QStringLiteral("duration_ms"), 222400);
     video.insert(QStringLiteral("video"),
-                 QJsonObject{{QStringLiteral("video_codec"), QStringLiteral("h264")},
+                 QJsonObject{{QStringLiteral("duration_ms"), 222400},
+                             {QStringLiteral("video_codec"), QStringLiteral("h264")},
                              {QStringLiteral("audio_codec"), QJsonValue(QJsonValue::Null)},
                              {QStringLiteral("bitrate"), 8120000},
                              {QStringLiteral("frame_rate"), 29.97}});
@@ -956,15 +957,15 @@ void TestServerClient::readsAndReplacesThePreferences()
 
 void TestServerClient::namesTheItemThatIsWrong()
 {
-    m_transport->nextResponse = answer(200, R"([
-        {"token_id":1,"device_name":"laptop","created_at":"2026-11-15T19:22:03Z","last_used_at":"2026-11-15T19:22:04Z",
+    m_transport->nextResponse = answer(200, R"({"items":[
+        {"id":1,"device_name":"laptop","created_at":"2026-11-15T19:22:03Z","last_used_at":"2026-11-15T19:22:04Z",
          "expires_at":null,"is_current":true},
-        {"device_name":"phone"}])");
+        {"device_name":"phone"}]})");
 
     const Result<QList<DeviceToken>> result = valueOf(m_client->devices());
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error().detail, QStringLiteral("[1].token_id: missing"));
+    QCOMPARE(result.error().detail, QStringLiteral("items[1].id: missing"));
 }
 
 // The real network transport, against a one-answer HTTP server on this computer.

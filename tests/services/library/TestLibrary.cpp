@@ -369,7 +369,7 @@ void TestLibrary::knowsTheTotalOfTheSearch()
     QCOMPARE(totalCountChanged.count(), 2);  // unknown while the new search runs, then its total
     const HttpRequest countRequest = m_server->requestsTo("GET", countUrl).last();
     QCOMPARE(parameter(countRequest, QStringLiteral("q")), QStringLiteral("category:photo"));
-    QCOMPARE(parameter(countRequest, QStringLiteral("apply_hidden_filters")), QStringLiteral("true"));
+    QCOMPARE(parameter(countRequest, QStringLiteral("include_hidden")), QStringLiteral("false"));
 }
 
 void TestLibrary::ignoresTheTotalOfAnOlderSearch()
@@ -614,11 +614,11 @@ void TestLibrary::opensAnAlbumInTheOrderItsImagesWereAdded()
     const HttpRequest request = searches().first();
     QCOMPARE(parameter(request, QStringLiteral("album")), QStringLiteral("vacation_2015"));
     QCOMPARE(parameter(request, QStringLiteral("sort")), QStringLiteral("album"));
-    QCOMPARE(parameter(request, QStringLiteral("apply_hidden_filters")), QStringLiteral("false"));
+    QCOMPARE(parameter(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
     QVERIFY(parameter(request, QStringLiteral("q")).isEmpty());
     const HttpRequest count = m_server->requestsTo("GET", countUrl).first();
     QCOMPARE(parameter(count, QStringLiteral("album")), QStringLiteral("vacation_2015"));
-    QCOMPARE(parameter(count, QStringLiteral("apply_hidden_filters")), QStringLiteral("false"));
+    QCOMPARE(parameter(count, QStringLiteral("include_hidden")), QStringLiteral("true"));
 }
 
 // Its tag was taken off every image since the album was listed.

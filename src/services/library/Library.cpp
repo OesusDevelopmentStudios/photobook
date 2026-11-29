@@ -470,7 +470,7 @@ server_client::ImageQuery Library::queryFor(const QString& cursor) const
     {
         query.album = m_albumName;
         query.sortBy = SortBy::Album;
-        query.applyHiddenFilters = false;
+        query.includeHidden = true;
         return query;
     }
 

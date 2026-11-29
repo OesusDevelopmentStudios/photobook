@@ -149,7 +149,7 @@ struct ImageQuery
     std::optional<qint64> seed;               // for random; without one the server picks it
     int limit = 100;                          // 1 to 500
     QString cursor;                           // nextCursor of the page before; empty: the first page
-    bool applyHiddenFilters = true;           // the user's hidden-by-default filters
+    bool includeHidden = false;               // also what the user's hidden-by-default filters match
 };
 
 struct ImagePage

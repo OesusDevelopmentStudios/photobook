@@ -44,7 +44,7 @@ UserSummary userSummaryFrom(JsonReader& reader)
 DeviceToken deviceTokenFrom(JsonReader& reader)
 {
     DeviceToken device;
-    device.tokenId = reader.integer(QStringLiteral("token_id"));
+    device.tokenId = reader.integer(QStringLiteral("id"));
     device.deviceName = reader.string(QStringLiteral("device_name"));
     device.createdAt = reader.dateTime(QStringLiteral("created_at"));
     device.lastUsedAt = reader.dateTime(QStringLiteral("last_used_at"));
@@ -113,9 +113,14 @@ Image imageFieldsFrom(JsonReader& reader)
     image.tags = reader.stringList(QStringLiteral("tags"));
     image.revision = reader.integer(QStringLiteral("revision"));
     image.mediaKind = mediaKindFrom(reader);
-    if (image.mediaKind == MediaKind::Video)  // an image's object has no duration
+    if (image.mediaKind == MediaKind::Video)  // an image's object has no video details
     {
-        image.durationMs = reader.integer64(QStringLiteral("duration_ms"));
+        JsonReader videoReader(reader.object(QStringLiteral("video")), QStringLiteral("video"));
+        image.durationMs = videoReader.integer64(QStringLiteral("duration_ms"));
+        if (!videoReader.isValid())
+        {
+            reader.reject(QStringLiteral("video"), videoReader.error());
+        }
     }
 
     return image;
@@ -224,7 +229,7 @@ Result<Login> loginFrom(const QJsonValue& json)
 {
     JsonReader reader(json.toObject());
     Login login;
-    login.tokenId = reader.integer(QStringLiteral("token_id"));
+    login.tokenId = reader.integer(QStringLiteral("id"));
     login.token = reader.string(QStringLiteral("token"));
     JsonReader userReader(reader.object(QStringLiteral("user")), QStringLiteral("user"));
     login.user = userSummaryFrom(userReader);
@@ -247,7 +252,7 @@ Result<CurrentUser> currentUserFrom(const QJsonValue& json)
 
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json)
 {
-    return listFrom(json, QString(), deviceTokenFrom);
+    return itemsFrom(json, deviceTokenFrom);
 }
 
 Result<Image> imageFrom(const QJsonValue& json)
