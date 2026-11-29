@@ -16,7 +16,7 @@ constexpr int quarterTurn = 90;
 
 }  // namespace
 
-namespace photobook::view_transform
+namespace photobook::viewer
 {
 
 ViewTransform::ViewTransform(QObject* parent)
@@ -191,4 +191,4 @@ void ViewTransform::switchToFitIfWholeImageFits()
     }
 }
 
-}  // namespace photobook::view_transform
+}  // namespace photobook::viewer

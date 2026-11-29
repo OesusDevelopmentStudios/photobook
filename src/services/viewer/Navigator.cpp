@@ -24,7 +24,7 @@ QString normalizedPath(const QString& filePath)
 
 }  // namespace
 
-namespace photobook::navigator
+namespace photobook::viewer
 {
 
 Navigator::Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner, QObject* parent)
@@ -316,4 +316,4 @@ int Navigator::loadedLibraryRows() const
     return m_library->count();
 }
 
-}  // namespace photobook::navigator
+}  // namespace photobook::viewer

@@ -29,9 +29,6 @@ target_link_libraries(photobook_utils
 
 add_subdirectory(services/local_media)
 add_subdirectory(services/viewer)
-add_subdirectory(services/view_transform)
-add_subdirectory(services/navigator)
-add_subdirectory(services/slideshow)
 add_subdirectory(services/settings)
 add_subdirectory(services/server_client)
 add_subdirectory(services/connection)
@@ -115,9 +112,6 @@ target_include_directories(photobook_ui PUBLIC
 target_link_libraries(photobook_ui PUBLIC
     photobook_utils
     photobook_viewer
-    photobook_view_transform
-    photobook_navigator
-    photobook_slideshow
     photobook_connection
     photobook_library
     photobook_tag_editor

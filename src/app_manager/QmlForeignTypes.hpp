@@ -45,7 +45,7 @@ struct ForeignViewer
 struct ForeignViewTransform
 {
     Q_GADGET
-    QML_FOREIGN(photobook::view_transform::ViewTransform)
+    QML_FOREIGN(photobook::viewer::ViewTransform)
     QML_NAMED_ELEMENT(ViewTransform)
     QML_UNCREATABLE("Provided by AppManager")
 };
@@ -53,7 +53,7 @@ struct ForeignViewTransform
 struct ForeignNavigator
 {
     Q_GADGET
-    QML_FOREIGN(photobook::navigator::Navigator)
+    QML_FOREIGN(photobook::viewer::Navigator)
     QML_NAMED_ELEMENT(Navigator)
     QML_UNCREATABLE("Provided by AppManager")
 };
@@ -61,7 +61,7 @@ struct ForeignNavigator
 struct ForeignSlideshow
 {
     Q_GADGET
-    QML_FOREIGN(photobook::slideshow::Slideshow)
+    QML_FOREIGN(photobook::viewer::Slideshow)
     QML_NAMED_ELEMENT(Slideshow)
     QML_UNCREATABLE("Provided by AppManager")
 };

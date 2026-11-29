@@ -44,9 +44,9 @@ class AppManager : public QObject
     QML_UNCREATABLE("Created in main.cpp")
 
     Q_PROPERTY(photobook::viewer::Viewer* viewer READ viewer CONSTANT)
-    Q_PROPERTY(photobook::view_transform::ViewTransform* viewTransform READ viewTransform CONSTANT)
-    Q_PROPERTY(photobook::navigator::Navigator* navigator READ navigator CONSTANT)
-    Q_PROPERTY(photobook::slideshow::Slideshow* slideshow READ slideshow CONSTANT)
+    Q_PROPERTY(photobook::viewer::ViewTransform* viewTransform READ viewTransform CONSTANT)
+    Q_PROPERTY(photobook::viewer::Navigator* navigator READ navigator CONSTANT)
+    Q_PROPERTY(photobook::viewer::Slideshow* slideshow READ slideshow CONSTANT)
     Q_PROPERTY(photobook::video_player::VideoPlayer* videoPlayer READ videoPlayer CONSTANT)
     Q_PROPERTY(photobook::connection::Connection* connection READ connection CONSTANT)
     Q_PROPERTY(photobook::library::Library* library READ library CONSTANT)
@@ -66,9 +66,9 @@ public:
     ~AppManager() override;
 
     viewer::Viewer* viewer() const;
-    view_transform::ViewTransform* viewTransform() const;
-    navigator::Navigator* navigator() const;
-    slideshow::Slideshow* slideshow() const;
+    viewer::ViewTransform* viewTransform() const;
+    viewer::Navigator* navigator() const;
+    viewer::Slideshow* slideshow() const;
     video_player::VideoPlayer* videoPlayer() const;
     connection::Connection* connection() const;
     library::Library* library() const;
@@ -117,9 +117,9 @@ private:
     // Each service after those it uses: created after them, destroyed before them
     std::unique_ptr<settings::Settings> m_settings;
     std::unique_ptr<viewer::Viewer> m_viewer;
-    std::unique_ptr<view_transform::ViewTransform> m_viewTransform;
-    std::unique_ptr<navigator::Navigator> m_navigator;
-    std::unique_ptr<slideshow::Slideshow> m_slideshow;
+    std::unique_ptr<viewer::ViewTransform> m_viewTransform;
+    std::unique_ptr<viewer::Navigator> m_navigator;
+    std::unique_ptr<viewer::Slideshow> m_slideshow;
     std::unique_ptr<connection::Connection> m_connection;
     std::unique_ptr<library::Library> m_library;
     std::unique_ptr<library::Albums> m_albums;

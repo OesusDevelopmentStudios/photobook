@@ -55,7 +55,7 @@ class TestServices : public QObject
 
     Q_PROPERTY(photobook::viewer::Viewer* viewer READ viewer CONSTANT)
     Q_PROPERTY(photobook::video_player::VideoPlayer* videoPlayer READ videoPlayer CONSTANT)
-    Q_PROPERTY(photobook::slideshow::Slideshow* slideshow READ slideshow CONSTANT)
+    Q_PROPERTY(photobook::viewer::Slideshow* slideshow READ slideshow CONSTANT)
     // Logged in, with a video whose storyboard has 100 frames 2224 ms apart, 160×90, ten to a row: openSampleVideo()
     Q_PROPERTY(photobook::video_player::VideoPlayer* previewPlayer READ previewPlayer CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
@@ -115,9 +115,9 @@ public:
               m_connection.get(),
               m_settings.get(),
               std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
-        , m_navigator(std::make_unique<navigator::Navigator>(
+        , m_navigator(std::make_unique<viewer::Navigator>(
               local_media::createFolderScanner(std::make_unique<FakeImageLoader>())))
-        , m_slideshow(std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get()))
+        , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
     {
         m_viewer->openImage(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();
@@ -148,7 +148,7 @@ public:
         m_previewPlayer->openLibraryVideo(9);
     }
 
-    slideshow::Slideshow* slideshow() const
+    viewer::Slideshow* slideshow() const
     {
         return m_slideshow.get();
     }
@@ -387,8 +387,8 @@ private:
     std::shared_ptr<fakes::TrashCan> m_trashCan = std::make_shared<fakes::TrashCan>();
     std::unique_ptr<uploader::Uploader> m_uploader;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
-    std::unique_ptr<navigator::Navigator> m_navigator;
-    std::unique_ptr<slideshow::Slideshow> m_slideshow;
+    std::unique_ptr<viewer::Navigator> m_navigator;
+    std::unique_ptr<viewer::Slideshow> m_slideshow;
     std::unique_ptr<video_player::VideoPlayer> m_previewPlayer;
     std::unique_ptr<settings::Settings> m_accountSettings;
     std::unique_ptr<connection::Connection> m_accountConnection;

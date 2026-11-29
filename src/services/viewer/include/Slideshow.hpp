@@ -11,7 +11,7 @@
 #include "Navigator.hpp"
 #include "Settings.hpp"
 
-namespace photobook::slideshow
+namespace photobook::viewer
 {
 
 // Starts with the image on screen and starts over after the last one. The chosen order applies to folders;
@@ -44,7 +44,7 @@ public:
     static constexpr int maximumIntervalSeconds = 3600;
     static constexpr int defaultIntervalSeconds = 5;
 
-    Slideshow(navigator::Navigator* navigator, settings::Settings* settings, QObject* parent = nullptr);
+    Slideshow(Navigator* navigator, settings::Settings* settings, QObject* parent = nullptr);
     ~Slideshow() override;
 
     Q_INVOKABLE void start(Order order);
@@ -78,7 +78,7 @@ private:
     void restartIntervalIfShowing();
     void startOrStopInterval();
 
-    navigator::Navigator* m_navigator;
+    Navigator* m_navigator;
     settings::Settings* m_settings;
     QTimer m_timer;
     Order m_order = Order::ByName;
@@ -87,4 +87,4 @@ private:
     bool m_waitingForVideo = false;
 };
 
-}  // namespace photobook::slideshow
+}  // namespace photobook::viewer

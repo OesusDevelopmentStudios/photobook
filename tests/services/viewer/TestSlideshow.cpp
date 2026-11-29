@@ -45,7 +45,7 @@ constexpr int oneSecondInMilliseconds = 1000;
 
 }  // namespace
 
-namespace photobook::slideshow
+namespace photobook::viewer
 {
 
 class TestSlideshow : public QObject
@@ -78,7 +78,7 @@ private:
     void openImageAndWaitForListing(const QString& filePath);
     void waitForListing();
 
-    std::unique_ptr<navigator::Navigator> m_navigator;
+    std::unique_ptr<viewer::Navigator> m_navigator;
     FakeFolderScanner* m_folderScanner = nullptr;  // owned by m_navigator
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<Settings> m_settings;
@@ -90,7 +90,7 @@ void TestSlideshow::init()
     m_slideshow.reset();  // before the navigator it uses
     auto folderScanner = std::make_unique<FakeFolderScanner>();
     m_folderScanner = folderScanner.get();
-    m_navigator = std::make_unique<navigator::Navigator>(std::move(folderScanner));
+    m_navigator = std::make_unique<viewer::Navigator>(std::move(folderScanner));
     m_folder = std::make_unique<QTemporaryDir>();
     m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     recreateSlideshow();
@@ -100,7 +100,7 @@ void TestSlideshow::init()
 void TestSlideshow::recreateSlideshow()
 {
     m_slideshow.reset();
-    m_slideshow = std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get());
+    m_slideshow = std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get());
 }
 
 void TestSlideshow::startsStopped()
@@ -292,19 +292,19 @@ void TestSlideshow::savesOrderWhenStarted()
 
 void TestSlideshow::openImageAndWaitForListing(const QString& filePath)
 {
-    QSignalSpy positionSpy(m_navigator.get(), &navigator::Navigator::positionChanged);
+    QSignalSpy positionSpy(m_navigator.get(), &viewer::Navigator::positionChanged);
     m_navigator->openImage(filePath);
     QVERIFY(positionSpy.wait());
 }
 
 void TestSlideshow::waitForListing()
 {
-    QSignalSpy positionSpy(m_navigator.get(), &navigator::Navigator::positionChanged);
+    QSignalSpy positionSpy(m_navigator.get(), &viewer::Navigator::positionChanged);
     QVERIFY(positionSpy.wait());
 }
 
-}  // namespace photobook::slideshow
+}  // namespace photobook::viewer
 
-QTEST_GUILESS_MAIN(photobook::slideshow::TestSlideshow)
+QTEST_GUILESS_MAIN(photobook::viewer::TestSlideshow)
 
 #include "TestSlideshow.moc"

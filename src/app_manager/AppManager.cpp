@@ -78,10 +78,10 @@ AppManager::AppManager(QObject* parent)
     : QObject(parent)
     , m_settings(settings::createSettings())
     , m_viewer(std::make_unique<viewer::Viewer>(local_media::createImageLoader()))
-    , m_viewTransform(std::make_unique<view_transform::ViewTransform>())
+    , m_viewTransform(std::make_unique<viewer::ViewTransform>())
     , m_navigator(
-          std::make_unique<navigator::Navigator>(local_media::createFolderScanner(local_media::createImageLoader())))
-    , m_slideshow(std::make_unique<slideshow::Slideshow>(m_navigator.get(), m_settings.get()))
+          std::make_unique<viewer::Navigator>(local_media::createFolderScanner(local_media::createImageLoader())))
+    , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
     , m_connection(connection::createConnection(m_settings.get()))
     , m_library(std::make_unique<library::Library>(m_connection.get()))
     , m_albums(std::make_unique<library::Albums>(m_connection.get(), m_settings.get()))
@@ -101,11 +101,11 @@ AppManager::AppManager(QObject* parent)
           m_serverCredentials,
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/server")))
 {
-    connect(m_navigator.get(), &navigator::Navigator::imageRequested, m_viewer.get(), &viewer::Viewer::openImage);
-    connect(m_navigator.get(), &navigator::Navigator::libraryImageRequested, this, &AppManager::showLibraryImage);
+    connect(m_navigator.get(), &viewer::Navigator::imageRequested, m_viewer.get(), &viewer::Viewer::openImage);
+    connect(m_navigator.get(), &viewer::Navigator::libraryImageRequested, this, &AppManager::showLibraryImage);
 
     // Only library images have tags to edit. Runs after the viewer has opened the file, so it knows a video.
-    connect(m_navigator.get(), &navigator::Navigator::imageRequested, this, [this](const QString& filePath) {
+    connect(m_navigator.get(), &viewer::Navigator::imageRequested, this, [this](const QString& filePath) {
         m_tagEditor->setImage(std::nullopt);
         m_libraryImageOnScreen.reset();
         if (m_viewer->isVideo())
@@ -186,17 +186,17 @@ viewer::Viewer* AppManager::viewer() const
     return m_viewer.get();
 }
 
-view_transform::ViewTransform* AppManager::viewTransform() const
+viewer::ViewTransform* AppManager::viewTransform() const
 {
     return m_viewTransform.get();
 }
 
-navigator::Navigator* AppManager::navigator() const
+viewer::Navigator* AppManager::navigator() const
 {
     return m_navigator.get();
 }
 
-slideshow::Slideshow* AppManager::slideshow() const
+viewer::Slideshow* AppManager::slideshow() const
 {
     return m_slideshow.get();
 }

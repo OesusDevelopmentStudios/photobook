@@ -19,7 +19,7 @@
 #include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
 
-namespace photobook::navigator
+namespace photobook::viewer
 {
 
 namespace
@@ -274,8 +274,8 @@ void TestLibraryNavigation::leavesTheLibraryForAFile()
     QCOMPARE(requested.count(), 0);  // the file stays on screen
 }
 
-}  // namespace photobook::navigator
+}  // namespace photobook::viewer
 
-QTEST_GUILESS_MAIN(photobook::navigator::TestLibraryNavigation)
+QTEST_GUILESS_MAIN(photobook::viewer::TestLibraryNavigation)
 
 #include "TestLibraryNavigation.moc"

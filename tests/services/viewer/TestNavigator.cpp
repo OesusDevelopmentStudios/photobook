@@ -66,7 +66,7 @@ const QString singleImage = QStringLiteral("/photos/single/only.jpg");
 
 }  // namespace
 
-namespace photobook::navigator
+namespace photobook::viewer
 {
 
 class TestNavigator : public QObject
@@ -406,8 +406,8 @@ void TestNavigator::waitForListing()
     QVERIFY(positionSpy.wait());
 }
 
-}  // namespace photobook::navigator
+}  // namespace photobook::viewer
 
-QTEST_GUILESS_MAIN(photobook::navigator::TestNavigator)
+QTEST_GUILESS_MAIN(photobook::viewer::TestNavigator)
 
 #include "TestNavigator.moc"

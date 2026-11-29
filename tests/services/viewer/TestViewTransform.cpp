@@ -22,7 +22,7 @@ constexpr qreal largeImageFitScale = 0.2;
 
 }  // namespace
 
-namespace photobook::view_transform
+namespace photobook::viewer
 {
 
 class TestViewTransform : public QObject
@@ -278,8 +278,8 @@ void TestViewTransform::notifiesChanges()
     QCOMPARE(changeSpy.count(), 2);
 }
 
-}  // namespace photobook::view_transform
+}  // namespace photobook::viewer
 
-QTEST_GUILESS_MAIN(photobook::view_transform::TestViewTransform)
+QTEST_GUILESS_MAIN(photobook::viewer::TestViewTransform)
 
 #include "TestViewTransform.moc"

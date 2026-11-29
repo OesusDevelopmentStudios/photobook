@@ -40,24 +40,24 @@ ecm_add_test(services/viewer/TestViewer.cpp
     LINK_LIBRARIES photobook_viewer Qt6::Test KF6::I18n
 )
 
-ecm_add_test(services/view_transform/TestViewTransform.cpp
-    LINK_LIBRARIES photobook_view_transform Qt6::Test
+ecm_add_test(services/viewer/TestViewTransform.cpp
+    LINK_LIBRARIES photobook_viewer Qt6::Test
 )
 
 ecm_add_test(services/local_media/TestFolderScanner.cpp
     LINK_LIBRARIES photobook_local_media Qt6::Test
 )
 
-ecm_add_test(services/navigator/TestNavigator.cpp
-    LINK_LIBRARIES photobook_navigator Qt6::Test
+ecm_add_test(services/viewer/TestNavigator.cpp
+    LINK_LIBRARIES photobook_viewer Qt6::Test
 )
 
-ecm_add_test(services/navigator/TestLibraryNavigation.cpp
-    LINK_LIBRARIES photobook_navigator photobook_library Qt6::Test
+ecm_add_test(services/viewer/TestLibraryNavigation.cpp
+    LINK_LIBRARIES photobook_viewer photobook_library Qt6::Test
 )
 
-ecm_add_test(services/slideshow/TestSlideshow.cpp
-    LINK_LIBRARIES photobook_slideshow Qt6::Test
+ecm_add_test(services/viewer/TestSlideshow.cpp
+    LINK_LIBRARIES photobook_viewer Qt6::Test
 )
 
 ecm_add_test(services/video_player/TestVideoPlayer.cpp

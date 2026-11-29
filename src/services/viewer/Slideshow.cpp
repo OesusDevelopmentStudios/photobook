@@ -17,7 +17,7 @@ namespace
 
 using photobook::local_media::Sorting;
 using photobook::local_media::SortOrder;
-using photobook::slideshow::Slideshow;
+using photobook::viewer::Slideshow;
 
 Sorting sortingFor(Slideshow::Order order)
 {
@@ -57,10 +57,10 @@ Slideshow::Order orderNamed(const QString& name)
 
 }  // namespace
 
-namespace photobook::slideshow
+namespace photobook::viewer
 {
 
-Slideshow::Slideshow(navigator::Navigator* navigator, settings::Settings* settings, QObject* parent)
+Slideshow::Slideshow(Navigator* navigator, settings::Settings* settings, QObject* parent)
     : QObject(parent)
     , m_navigator(navigator)
     , m_settings(settings)
@@ -68,8 +68,8 @@ Slideshow::Slideshow(navigator::Navigator* navigator, settings::Settings* settin
 {
     applyIntervalSeconds(m_settings->slideshowIntervalSeconds().value_or(defaultIntervalSeconds));
     connect(&m_timer, &QTimer::timeout, this, &Slideshow::showNextImage);
-    connect(m_navigator, &navigator::Navigator::imageRequested, this, &Slideshow::restartIntervalIfShowing);
-    connect(m_navigator, &navigator::Navigator::libraryImageRequested, this, &Slideshow::restartIntervalIfShowing);
+    connect(m_navigator, &Navigator::imageRequested, this, &Slideshow::restartIntervalIfShowing);
+    connect(m_navigator, &Navigator::libraryImageRequested, this, &Slideshow::restartIntervalIfShowing);
 }
 
 Slideshow::~Slideshow() = default;
@@ -227,4 +227,4 @@ void Slideshow::startOrStopInterval()
     }
 }
 
-}  // namespace photobook::slideshow
+}  // namespace photobook::viewer
