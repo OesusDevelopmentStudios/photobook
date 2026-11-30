@@ -195,12 +195,12 @@ void TestVideoPreview::keepsThePreviousVideosFrames()
     openTenSecondVideo(harbourVideo);
     m_grabber->answerFrame(Qt::green);
 
-    m_preview->open(beachVideo);  // back
+    m_preview->open(beachVideo);
 
     QCOMPARE(m_preview->filePath(), beachVideo);
     QCOMPARE(m_preview->madeCount(), 1);
     QCOMPARE(m_preview->frameNear(5000).pixelColor(0, 0), QColor(Qt::red));
-    m_preview->open(harbourVideo);  // and forth
+    m_preview->open(harbourVideo);
     QCOMPARE(m_preview->frameNear(5000).pixelColor(0, 0), QColor(Qt::green));
 }
 

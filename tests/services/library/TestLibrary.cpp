@@ -204,7 +204,7 @@ void TestLibrary::loadsTheNextPageWhenTheGridAsks()
 
     QTRY_COMPARE(m_library->count(), 3);
     QCOMPARE(parameter(searches().last(), QStringLiteral("cursor")), QStringLiteral("page2:taken_at:"));
-    QVERIFY(!m_library->canFetchMore({}));  // that was the last page
+    QVERIFY(!m_library->canFetchMore({}));
     QVERIFY(!m_library->hasMoreToLoad());
 }
 
@@ -561,7 +561,6 @@ void TestLibrary::stopsSelectingWhenLoggedOut()
     QVERIFY(m_library->selectedImages().isEmpty());
 }
 
-// A library made for albums waits for one to be opened.
 void TestLibrary::loadsNoAlbumUntilOneIsOpened()
 {
     m_library.reset();

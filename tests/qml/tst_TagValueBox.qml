@@ -69,7 +69,6 @@ Item {
             compare(valueBox.editor.calls, ["setSingleValue category", "keepValue category"]);
         }
 
-        // Kept as is, but all images share a value: that value is shown
         function test_showsTheValueManyItemsShare() {
             const valueBox = box({keepable: true, value: "artwork", changed: false});
 

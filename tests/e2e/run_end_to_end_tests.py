@@ -40,7 +40,7 @@ ADMIN = "admin"
 # The accounts the tests log in with, as in tests/e2e/EndToEndServer.hpp
 USERS = {
     "sample_user": [],
-    "restrictedUser": ["rating:private"],  # restricted
+    "restrictedUser": ["rating:private"],
 }
 SERVER_START_TIMEOUT = 60  # seconds; the first start creates the database
 

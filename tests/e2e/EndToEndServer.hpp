@@ -33,9 +33,9 @@ constexpr std::chrono::milliseconds answerTimeout{10'000};
 // The photobook-db server the script started, as it describes it in the environment
 struct EndToEndServer
 {
-    QUrl url;               // e.g. http://127.0.0.1:41234
-    QString password;       // of every account
-    QString libraryDir;     // where the server keeps the image files
+    QUrl url;
+    QString password;  // of every account
+    QString libraryDir;
     QString machineIdFile;  // the server's computer's machine ID: the app reading it is on that computer
 
     // Nothing unless the script set the environment, e.g. in a plain ctest run
@@ -54,10 +54,9 @@ struct EndToEndServer
     }
 };
 
-// A connection as the app makes one, over real HTTP, with its settings in a temporary folder and the login
-// token in a fake keyring, never the user's own. Restarting the app is a second one with the same settings
-// file and keyring. appSpecificMachineId: as utils/MachineId.hpp makes it; empty: never asks where the
-// library folder is.
+// Over real HTTP, with its settings in a temporary folder and the token in a fake keyring, never the user's own. A
+// restart is a second one with the same settings file and keyring. appSpecificMachineId: as utils/MachineId.hpp makes
+// it; empty: never asks where the library folder is.
 class AppConnection
 {
 public:

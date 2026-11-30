@@ -14,8 +14,7 @@
 namespace photobook::fakes
 {
 
-// The tokens by key, or no keyring at all on this system. Shared, so a test can look inside after
-// handing the store over.
+// Shared, so a test can look inside after handing the store over.
 struct Keyring
 {
     QHash<QString, QString> tokens;

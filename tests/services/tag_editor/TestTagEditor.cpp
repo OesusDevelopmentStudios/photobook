@@ -81,7 +81,6 @@ QVariantMap rowOf(const TagEditor& editor, const QString& namespaceName)
     return {};
 }
 
-// The namespaces of the rows, in their order
 QStringList namespacesShown(const TagEditor& editor)
 {
     const QAbstractListModel* rows = editor.namespaceRows();
@@ -577,7 +576,6 @@ void TestTagEditor::refusesAValueThatIsNotAllowed()
     QVERIFY(m_editor->errorMessage().contains(QStringLiteral("public, private")));
 }
 
-// Pick one of those in use, or type a new one
 void TestTagEditor::offersTheKnownValuesOfAOneTagNamespace()
 {
     startEditingTheBeachPhoto();
@@ -616,7 +614,7 @@ void TestTagEditor::countsATypedNameAsAChange()
 
     QVERIFY(m_editor->hasChanges());
     QCOMPARE(hasChangesChanged.count(), 1);
-    QCOMPARE(m_editor->suggestions()->namespaceName(), QStringLiteral("author"));  // suggestions for that row
+    QCOMPARE(m_editor->suggestions()->namespaceName(), QStringLiteral("author"));
 }
 
 void TestTagEditor::savesTheTypedNamesToo()

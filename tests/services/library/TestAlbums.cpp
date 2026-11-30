@@ -238,7 +238,6 @@ void TestAlbums::listsAlbumsWithHiddenImagesWhenAsked()
     QCOMPARE(shownNames().first(), QStringLiteral("private trip"));
 }
 
-// Chosen in one run, there in the next
 void TestAlbums::remembersTheSortAndTheHiddenChoice()
 {
     m_albums->setSort(Albums::Sort::Size);
@@ -303,7 +302,7 @@ void TestAlbums::showsWhyLoadingFailed()
     m_albums->reload();
 
     QTRY_COMPARE(m_albums->errorMessage(), QStringLiteral("Internal error. The database is locked."));
-    QCOMPARE(m_albums->count(), 3);  // the albums shown before stay
+    QCOMPARE(m_albums->count(), 3);
     QVERIFY(!m_albums->isLoading());
 
     m_server->answerWith("GET", albumsUrl, albumsAnswer);

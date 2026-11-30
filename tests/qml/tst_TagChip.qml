@@ -37,7 +37,7 @@ Item {
             mouseClick(button);
         }
 
-        // Once failed: a property named "removed" hid the Chip's removed() signal, and ✕ did nothing.
+        // A property named "removed" would hide Chip.removed(), and ✕ would do nothing.
         function test_removesAKeptTag() {
             const chip = chipFor(TagRowsEditor.Change.Kept);
 

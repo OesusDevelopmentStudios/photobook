@@ -46,8 +46,7 @@ public:
 
 }  // namespace
 
-// Stepping through the library's search results. The fake server finds seven images, in pages of three:
-// rows 0-2, 3-5 and 6.
+// The fake server finds seven images, in pages of three: rows 0-2, 3-5 and 6.
 class TestLibraryNavigation : public QObject
 {
     Q_OBJECT

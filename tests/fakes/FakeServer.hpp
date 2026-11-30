@@ -121,8 +121,8 @@ public:
         return found;
     }
 
-    QSet<QString> unreachableOrigins;  // e.g. "https://raspberrypi.local:8737"
-    bool holdAnswers = false;          // until releaseAnswers()
+    QSet<QString> unreachableOrigins;
+    bool holdAnswers = false;  // until releaseAnswers()
     QList<server_client::HttpRequest> requests;
 
 private:

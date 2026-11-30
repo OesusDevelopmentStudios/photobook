@@ -73,7 +73,6 @@ QJsonObject jsonBodyOf(const HttpRequest& request)
 
 const QByteArray beachSha256(64, 'a');
 
-// An image as the server describes it
 QByteArray beachImageJson()
 {
     return R"({"id":5,"sha256":)" + ('"' + beachSha256 + '"') + R"(,"original_filename":"beach.jpg",
@@ -623,7 +622,7 @@ void TestServerClient::refusesToUploadAFileItCannotRead()
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().code, fileUnreadableCode);
-    QVERIFY(m_transport->requests.isEmpty());  // nothing was sent
+    QVERIFY(m_transport->requests.isEmpty());
 }
 
 // As a share of the request, which is the file and a little more; nothing while its size is not known yet.

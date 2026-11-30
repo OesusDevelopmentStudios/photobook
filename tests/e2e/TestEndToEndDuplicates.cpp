@@ -98,7 +98,7 @@ void TestEndToEndDuplicates::trashesTheOriginalOfADuplicate()
     const auto [firstState, firstMessage] =
         m_session->upload(filePath, {{QStringLiteral("general"), QStringLiteral("cliff")}});
     QVERIFY2(firstState == FileState::Uploaded, qPrintable(firstMessage));
-    QVERIFY(m_session->trashCan().files.isEmpty());  // not asked yet
+    QVERIFY(m_session->trashCan().files.isEmpty());
     m_session->uploader().setMoveOriginalsToTrash(true);
 
     const auto [state, message] = m_session->upload(filePath, {});
@@ -120,8 +120,8 @@ void TestEndToEndDuplicates::keepsTheOriginalWhenTheUploadFails()
     const auto [state, message] = m_session->upload(filePath, {});
 
     QCOMPARE(state, FileState::Failed);
-    QVERIFY(!message.isEmpty());  // the server's reason
-    QTest::qWait(500);            // a trash request would follow the answer at once
+    QVERIFY(!message.isEmpty());
+    QTest::qWait(500);  // a trash request would follow the answer at once
     QVERIFY(m_session->trashCan().files.isEmpty());
 }
 

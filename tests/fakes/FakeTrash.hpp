@@ -14,8 +14,7 @@
 namespace photobook::fakes
 {
 
-// The files sent to the trash, and whether the trash takes them. Shared, so a test can look inside after
-// handing the trash over.
+// Shared, so a test can look inside after handing the trash over.
 struct TrashCan
 {
     QStringList files;

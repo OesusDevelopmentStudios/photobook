@@ -82,9 +82,8 @@ Item {
             return zone;
         }
 
-        // The footer once flickered here, when it lay on top of the zone as a sibling. With today's footer that
-        // arrangement no longer shows it (the footer's buttons change how Qt hands out the hover), so this
-        // checks the behaviour, not that one cause.
+        // Checks the behaviour, not one cause: a footer lying on the zone as a sibling makes the details flicker here,
+        // but the footer's buttons change how Qt hands out the hover, so that alone may not show it.
         function test_staysWhileThePointerIsOnTheFooter() {
             const zone = shownZone();
 
@@ -109,7 +108,7 @@ Item {
             const footerTop = zone.footer.mapToItem(root, 0, 0).y;
             fuzzyCompare(barBottom, footerTop, 1);
 
-            mouseMove(root, root.width / 2, 10);  // away: both go
+            mouseMove(root, root.width / 2, 10);  // away
             tryCompare(zone.footer, "reveal", 0);
             verify(!bar.visible);
         }
@@ -162,7 +161,7 @@ Item {
             verify(!findChild(zone, "tagPaneToggle").visible);
         }
 
-        // Its size is known once the player has opened it; no "0 × 0" before.
+        // No "0 × 0" before the player has opened it
         function test_showsTheSizeOfALocalVideoOnceKnown() {
             TestServices.viewer.openFile("/videos/waves.mp4");
             const zone = shownZone();

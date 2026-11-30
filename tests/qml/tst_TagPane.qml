@@ -132,7 +132,6 @@ Item {
             compare(pane.shortCount(data.count), data.shown);
         }
 
-        // Built-in namespaces in the theme's colours; the others plain
         function test_coloursTheBuiltInNamespaces() {
             const pane = shownPane();
             const theme = pane.Kirigami.Theme;
@@ -159,7 +158,6 @@ Item {
             tryVerify(() => partOf(pane, "tag_general:summer") !== null);
         }
 
-        // While editing: shown with its controls
         function editingPane(): TagPane {
             const pane = shownPane();
             mouseClick(findChild(pane, "editTags"));
@@ -206,7 +204,7 @@ Item {
             verify(partOf(pane, "tag_general:summer").font.strikeout);
             verify(editor.hasChanges);
 
-            mouseClick(partOf(pane, "remove_general:summer"));  // now "Keep This Tag"
+            mouseClick(partOf(pane, "remove_general:summer"));  // the button turns into "Keep This Tag"
 
             verify(!partOf(pane, "tag_general:summer").font.strikeout);
             verify(!editor.hasChanges);
@@ -286,7 +284,7 @@ Item {
             verify(!partOf(pane, "tag_general:summer").font.strikeout);
         }
 
-        // Folding works while editing too; a folded section has no controls showing.
+        // A folded section has no controls showing.
         function test_foldsWhileEditing() {
             const pane = editingPane();
 

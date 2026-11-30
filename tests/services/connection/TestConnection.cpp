@@ -469,7 +469,7 @@ void TestConnection::knowsNoFolderOfAServerElsewhere()
     QTRY_COMPARE(m_server->requestsTo("GET", localUrl).size(), 1);
     QTest::qWait(50);  // the answer arrives after the request
     QVERIFY(connection->localLibraryDir().isEmpty());
-    QCOMPARE(connection->state(), Connection::State::LoggedIn);  // not an error
+    QCOMPARE(connection->state(), Connection::State::LoggedIn);
 }
 
 void TestConnection::doesNotAskWithoutAMachineId()

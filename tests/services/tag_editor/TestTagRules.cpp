@@ -136,7 +136,7 @@ void TestTagRules::refusesInvalidNames()
     const std::expected<TagName, QString> result = tagFromTypedName(generalNamespace, typed);
 
     QVERIFY(!result.has_value());
-    QVERIFY(!result.error().isEmpty());  // says why
+    QVERIFY(!result.error().isEmpty());
 }
 
 // The server counts characters, not UTF-16 units: 100 characters outside the BMP are allowed.
@@ -213,7 +213,6 @@ void TestTagRules::matchesTerms_data()
         QTest::newRow(name) << QString::fromUtf8(term) << tags << matches;
     };
 
-    // Restricted terms
     row("a tag", "rating:private", {QStringLiteral("rating:private")}, true);
     row("another tag", "rating:private", {QStringLiteral("rating:public")}, false);
     row("either tag", "rating:private|restricted", {QStringLiteral("rating:restricted")}, true);
@@ -224,7 +223,6 @@ void TestTagRules::matchesTerms_data()
     row("one of both", "general:draft,photo", {QStringLiteral("general:draft")}, false);
     row("both", "general:draft,photo", {QStringLiteral("general:draft"), QStringLiteral("general:photo")}, true);
 
-    // Groups, negation and the default namespace
     row("general by default", "tag1,tag2", {QStringLiteral("general:tag1"), QStringLiteral("general:tag2")}, true);
     row("a group",
         "general:(tag_1,tag_2)|(tag_3,tag_4)",
@@ -250,7 +248,6 @@ void TestTagRules::matchesTerms_data()
         {QStringLiteral("category:artwork"), QStringLiteral("rating:private")},
         true);
 
-    // Prefixes
     row("not a namespace", "re:zero", {QStringLiteral("general:re:zero")}, true);
     row("prefix in capitals", "Rating:private", {QStringLiteral("rating:private")}, true);
 }

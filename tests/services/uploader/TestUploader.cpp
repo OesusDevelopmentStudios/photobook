@@ -98,7 +98,7 @@ server_client::HttpResponse answerFor(const HttpRequest& request)
 
 }  // namespace
 
-// Sending files to the server. The user "restrictedUser" is restricted from rating:private.
+// The user "restrictedUser" is restricted from rating:private.
 class TestUploader : public QObject
 {
     Q_OBJECT
@@ -471,7 +471,6 @@ void TestUploader::sendsNothingWhenATagIsRefused()
     QVERIFY(m_server->requestsTo("POST", imagesUrl).isEmpty());
 }
 
-// The same tags for every file of the upload
 void TestUploader::keepsTheTagsWhileSending()
 {
     m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});

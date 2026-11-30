@@ -14,8 +14,7 @@
 namespace photobook::fakes
 {
 
-// The files shown, and whether the file manager opens. Shared, so a test can look inside after handing the
-// file manager over.
+// Shared, so a test can look inside after handing the file manager over.
 struct FileManagerWindows
 {
     QStringList shownFiles;

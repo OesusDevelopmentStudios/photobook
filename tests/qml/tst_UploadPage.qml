@@ -121,7 +121,7 @@ Item {
             verify(outcome.visible);
             verify(outcome.text.startsWith("2 failed."), outcome.text);
             verify(!findChild(page, "summary").visible, "the message tells it now");
-            compare(findChild(page, "fileList").count, 2);  // failed: still listed
+            compare(findChild(page, "fileList").count, 2);
             verify(findChild(page, "startUpload").enabled, "to try them again");
             verify(!findChild(page, "cancelUpload").enabled);
         }
@@ -137,7 +137,6 @@ Item {
             verify(!findChild(page, "outcome").visible);
         }
 
-        // A window too small for the page: it scrolls, and nothing overlaps.
         function test_scrollsInASmallWindow() {
             const small = createTemporaryQmlObject("import QtQuick; Item { width: 360; height: 260 }", root);
             const page = createTemporaryObject(pageComponent, small);

@@ -34,8 +34,7 @@
 namespace photobook::e2e
 {
 
-// A small image of random pixels, so that every image is new to the server, which refuses a file it has. Its type
-// comes from the file's suffix, e.g. PNG.
+// Random pixels make every image new to the server, which refuses a file it already has.
 inline bool writeSampleImage(const QString& filePath, QSize size)
 {
     QImage image(size, QImage::Format_RGB32);
@@ -50,8 +49,7 @@ inline bool writeSampleImage(const QString& filePath, QSize size)
     return image.save(filePath);
 }
 
-// The image files the server keeps for an uploaded file, by their path in its library folder, e.g.
-// "photo/sample_artist/2026/beach_3f2a….png". The server names a file after the original and its hash.
+// The server stores a file as e.g. "photo/sample_artist/2026/beach_3f2a….png": named after the original and its hash.
 inline QStringList storedFiles(const EndToEndServer& server, const QString& originalStem)
 {
     const QDir library(server.libraryDir);
@@ -70,7 +68,7 @@ inline QStringList storedFiles(const EndToEndServer& server, const QString& orig
 class AppSession
 {
 public:
-    // A tag as typed into a namespace's row, e.g. {"author", "Sample Artist"}
+    // {namespace, value}, as typed into a namespace's row
     using TypedTag = std::pair<QString, QString>;
 
     AppSession()
@@ -110,14 +108,14 @@ public:
         return *m_trashCan;
     }
 
-    // A new sample image in this session's folder, e.g. "beach" for beach.png; empty if it could not be written
+    // Empty if it could not be written
     QString newSampleImage(const QString& stem, const QString& suffix = QStringLiteral("png"), QSize size = {16, 16})
     {
         const QString filePath = m_folder.filePath(stem + QLatin1Char('.') + suffix);
         return writeSampleImage(filePath, size) ? filePath : QString();
     }
 
-    // As on the upload page: the tags typed into their rows, the file added, Start. How the file went.
+    // The upload page's steps: the tags typed into their rows, the file added, Start
     std::pair<uploader::Uploader::FileState, QString> upload(const QString& filePath, const QList<TypedTag>& tags)
     {
         m_uploader->clear();
@@ -244,7 +242,7 @@ public:
             if (!QTest::qWaitFor([&saved, this]() { return saved.has_value() || !m_tagEditor->isSaving(); },
                                  answerTimeout))
             {
-                m_tagEditor->cancel();  // no answer: nothing saved
+                m_tagEditor->cancel();
             }
         }
 

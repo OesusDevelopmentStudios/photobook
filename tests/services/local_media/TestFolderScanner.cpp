@@ -238,7 +238,7 @@ void TestFolderScanner::shufflesDifferentlyForAnotherSeed()
     QVERIFY(listedFileNames({SortOrder::Random, 1}) != listedFileNames({SortOrder::Random, 2}));
 }
 
-// The images to upload, as paths in the test folder, e.g. "holiday/beach.jpg"
+// As paths in the test folder, e.g. "holiday/beach.jpg"
 QStringList TestFolderScanner::foundImages(bool includeSubfolders) const
 {
     QStringList relativePaths;

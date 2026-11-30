@@ -234,7 +234,6 @@ public:
         return QUrl::fromLocalFile(m_folder.filePath(QStringLiteral("holiday")));
     }
 
-    // A file of the sample folder, by its path below it
     Q_INVOKABLE QUrl sampleFile(const QString& relativePath) const
     {
         return QUrl::fromLocalFile(m_folder.filePath(QStringLiteral("holiday/") + relativePath));

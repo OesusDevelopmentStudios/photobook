@@ -133,7 +133,7 @@ void TestEndToEndLogin::logsOutOnTheServerToo()
 
     QCOMPARE(connection->state(), State::ServerFound);
     QVERIFY(m_keyring->tokens.isEmpty());
-    // The token, as if a copy of it had been kept: the server no longer takes it.
+    // A copy of the token, as if one had been kept: after the logout the server refuses it.
     const std::unique_ptr<server_client::ServerClient> client = server_client::createServerClient(m_server->url);
     client->setToken(token);
     // Logging out does not wait for the server, so it may not have heard of it yet.

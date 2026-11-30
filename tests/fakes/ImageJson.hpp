@@ -21,7 +21,6 @@ inline server_client::HttpResponse jsonResponse(int status, const QJsonObject& j
     return response(status, QJsonDocument(json).toJson(QJsonDocument::Compact));
 }
 
-// The links of a media object as the server sends them
 inline QJsonObject mediaLinksJson(int imageId, int revision = 0)
 {
     const QString base = QStringLiteral("/api/v1/media/%1").arg(imageId);
@@ -33,7 +32,7 @@ inline QJsonObject mediaLinksJson(int imageId, int revision = 0)
     };
 }
 
-// An image object with everything the client reads, e.g. original_filename "photo_7.jpg"
+// With everything the client reads, e.g. original_filename "photo_7.jpg"
 inline QJsonObject imageJson(int imageId)
 {
     const QString moment = QStringLiteral("2026-11-15T19:22:03Z");

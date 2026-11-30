@@ -43,7 +43,7 @@ private Q_SLOTS:
     void readsTheSameRecordingTimeAsTheServer();
 
 private:
-    // A one-second video in the test's folder, with FFmpeg's extra arguments, e.g. its metadata; empty if it failed
+    // One second long, with FFmpeg's extra arguments, e.g. its metadata; empty if it failed
     QString newVideo(const QString& fileName, const QStringList& metadataArguments = {});
     // Uploaded with a tag of its own, general:<tag>; the video as the server has it then
     std::optional<server_client::Media> upload(const QString& filePath, const QString& tag);

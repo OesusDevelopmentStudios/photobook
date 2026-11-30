@@ -68,8 +68,7 @@ QVariantMap rowOf(const UploadTagEditor& editor, const QString& namespaceName)
 
 }  // namespace
 
-// The tags of an upload. The user "restrictedUser" is restricted from rating:private, and from images that are tagged
-// both draft and photo.
+// The user "restrictedUser" is restricted from rating:private, and from images that are tagged both draft and photo.
 class TestUploadTagEditor : public QObject
 {
     Q_OBJECT

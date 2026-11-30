@@ -47,8 +47,8 @@ Item {
             TestServices.slideshow.stop();
         }
 
-        // A video paused before the slideshow began once stayed paused while the slideshow ran, and Space then
-        // paused the one and played the other.
+        // A video paused before the slideshow begins must play with it, or Space would pause the one and play the
+        // other.
         function test_startingTheSlideshowPlaysThePausedVideo() {
             const link = linked();
 
@@ -65,7 +65,7 @@ Item {
 
             TestServices.slideshow.pause();
             compare(pauseSpy.count, 1);
-            verify(!link.videoMayPlay);  // a video reached now waits
+            verify(!link.videoMayPlay);
 
             TestServices.slideshow.resume();
             compare(playSpy.count, 2);
@@ -82,7 +82,7 @@ Item {
 
             compare(playSpy.count, 0);
             compare(pauseSpy.count, 0);
-            verify(link.videoMayPlay);  // without a slideshow, a video plays as it opens
+            verify(link.videoMayPlay);
         }
     }
 }

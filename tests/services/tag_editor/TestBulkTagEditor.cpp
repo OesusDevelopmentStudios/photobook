@@ -117,8 +117,7 @@ QJsonObject bodyOf(const HttpRequest& request)
 
 }  // namespace
 
-// Tags of many images at once. The user "restrictedUser" is restricted from rating:private, and from images that are
-// tagged both draft and photo.
+// The user "restrictedUser" is restricted from rating:private, and from images that are tagged both draft and photo.
 class TestBulkTagEditor : public QObject
 {
     Q_OBJECT

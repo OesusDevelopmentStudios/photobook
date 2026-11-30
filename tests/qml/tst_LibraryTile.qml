@@ -97,7 +97,6 @@ Item {
             compare(toggled.count + ranged.count, 0);
         }
 
-        // Choosing images for their tags: no Ctrl needed
         function test_togglesOnAClickWhileSelecting() {
             clickedTile(Qt.NoModifier, Qt.LeftButton, true);
 

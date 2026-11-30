@@ -56,7 +56,6 @@ Item {
             }
         }
 
-        // The indicator the page's toolbar shows, if any
         function shownIndicator(window: Kirigami.ApplicationWindow): Item {
             const indicator = findChild(window, "uploadIndicator");
             return indicator?.visible && indicator.width > 0 ? indicator : null;

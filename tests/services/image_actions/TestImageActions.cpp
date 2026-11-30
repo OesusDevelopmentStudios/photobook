@@ -53,7 +53,6 @@ server_client::Media libraryMedia(server_client::MediaKind kind, const QString& 
 
 const server_client::Media libraryJpeg = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/jpeg"));
 
-// A small image in the given format, e.g. "PNG"
 QByteArray encodedImage(const char* format, const QSize& size = QSize(4, 3))
 {
     QImage image(size, QImage::Format_RGB32);
@@ -123,9 +122,7 @@ bool clipboardHasImage()
 
 }  // namespace
 
-// Copying an image to the clipboard, a local file with its URL, a library image once downloaded; showing a file
-// in the file manager. Runs on the offscreen platform, whose clipboard stays in the process; the file manager is
-// a fake, so no window opens.
+// Runs on the offscreen platform, whose clipboard stays in the process; the file manager is a fake, so no window opens.
 class TestImageActions : public QObject
 {
     Q_OBJECT
@@ -372,7 +369,7 @@ void TestImageActions::savesARotationInTheOrientationTag()
 
     QCOMPARE(saved.size(), 1);
     QCOMPARE(shownImage(filePath), turned(shownBefore, degrees));
-    QCOMPARE(storedImage(filePath), storedBefore);  // no quality lost
+    QCOMPARE(storedImage(filePath), storedBefore);
 }
 
 void TestImageActions::savesARotationOfAPngInItsPixels()

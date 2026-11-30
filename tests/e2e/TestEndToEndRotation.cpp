@@ -57,7 +57,7 @@ private Q_SLOTS:
     void showsTheTurnedThumbnailWhereTheOldOneIsCached();
 
 private:
-    // A new landscape JPEG in the session's folder, e.g. "beach" for beach.jpg
+    // A new landscape JPEG in the session's folder
     QString newPhoto(const QString& stem);
     // The file uploaded with a tag of its own, general:<stem>; the image as the server has it then
     std::optional<server_client::Media> upload(const QString& filePath, const QString& stem);

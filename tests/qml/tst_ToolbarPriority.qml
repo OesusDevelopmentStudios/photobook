@@ -106,7 +106,7 @@ TestCase {
         compare(toolbar.collapsedLabels, 0);
         compare(toolbar.hiddenGroups, 0);
         compare(toolbar.displayHint(save), Kirigami.DisplayHint.NoPreference);
-        compare(toolbar.displayHint(previous), Kirigami.DisplayHint.IconOnly);  // never with a label
+        compare(toolbar.displayHint(previous), Kirigami.DisplayHint.IconOnly);
     }
 
     // Fit's first, then the slideshow's, then Save Rotation's: the least important first. Nothing hidden yet.

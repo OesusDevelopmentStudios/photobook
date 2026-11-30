@@ -67,7 +67,7 @@ QStringList shownFilters(const HiddenFilterEditor& editor)
 
 }  // namespace
 
-// The user's hidden filters. The server has "rating:private" and "category:refs" saved.
+// The server has "rating:private" and "category:refs" saved.
 class TestHiddenFilterEditor : public QObject
 {
     Q_OBJECT
