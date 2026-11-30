@@ -19,6 +19,9 @@ Rectangle {
     property real duration: 0
     property bool seekable: false
 
+    // A menu of these controls lies outside them: whoever hides the controls on leaving keeps them while it is open.
+    readonly property bool menuOpen: speedMenu.visible || fitMenu.visible
+
     signal playPauseRequested
     signal seekRequested(real position)
 
@@ -192,16 +195,10 @@ Rectangle {
         Controls.ToolButton {
             objectName: "fitButton"
 
-            readonly property var icons: ({
-                [VideoPlayer.VideoFit.ActualSize]: "zoom-original",
-                [VideoPlayer.VideoFit.Fit]: "zoom-fit-best",
-                [VideoPlayer.VideoFit.Fill]: "zoom-fit-page"
-            })
-
-            icon.name: icons[controls.videoPlayer.fit]
-            text: KI18n.i18nc("@action:button", "Fit")
+            icon.name: "configure"
+            text: KI18n.i18nc("@action:button How the video fits the view", "Framing")
             display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "How the video fits the window")
+            Controls.ToolTip.text: text
             Controls.ToolTip.visible: hovered
             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: fitMenu.popup(this, 0, -fitMenu.implicitHeight)

@@ -105,7 +105,6 @@ Item {
         function test_choosesHowTheVideoFits() {
             const controls = shownControls();
             const button = findChild(controls, "fitButton");
-            compare(button.icon.name, "zoom-fit-best");
             mouseClick(button);
             const menu = findChild(controls, "fitMenu");
             tryCompare(menu, "opened", true);
@@ -116,7 +115,19 @@ Item {
             mouseClick(item);
 
             compare(TestServices.videoPlayer.fit, VideoPlayer.VideoFit.Fill);
-            compare(button.icon.name, "zoom-fit-page");
+            verify(menu.itemAt(2).checked);
+        }
+
+        function test_saysWhileAMenuIsOpen() {
+            const controls = shownControls();
+            verify(!controls.menuOpen);
+
+            mouseClick(findChild(controls, "fitButton"));
+            tryCompare(findChild(controls, "fitMenu"), "opened", true);
+
+            verify(controls.menuOpen);
+            keyClick(Qt.Key_Escape);
+            tryCompare(controls, "menuOpen", false);
         }
 
         function test_mutesAndUnmutes() {

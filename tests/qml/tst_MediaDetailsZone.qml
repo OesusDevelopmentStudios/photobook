@@ -113,6 +113,20 @@ Item {
             verify(!bar.visible);
         }
 
+        // e.g. while the pointer is on a menu of the video controls, which lies outside the zone
+        function test_staysWhileHeld() {
+            const zone = shownZone(controlsZoneComponent);
+            zone.held = true;
+
+            mouseMove(root, root.width / 2, 10);  // away
+            wait(300);
+
+            verify(zone.footer.shown);
+            verify(zone.controlsBar.visible);
+            zone.held = false;
+            tryCompare(zone.footer, "reveal", 0);
+        }
+
         function test_showsAndHidesTheTagPane() {
             const zone = shownZone(libraryZoneComponent);
             const toggle = findChild(zone, "tagPaneToggle");

@@ -12,6 +12,7 @@ Item {
     required property TagEditor tagEditor
     property TagPaneLayout tagPaneLayout: null
     property bool pinned: false
+    property bool held: false  // shown without the pointer, e.g. while a menu of the controls is open
     property real availableHeight: 0
     property Component controls: null
     readonly property MediaDetailsFooter footer: detailsFooter
@@ -46,7 +47,7 @@ Item {
         viewer: zone.viewer
         tagEditor: zone.tagEditor
         tagPaneLayout: zone.tagPaneLayout
-        shown: hover.hovered || expanded || zone.pinned
+        shown: hover.hovered || expanded || zone.pinned || zone.held
         availableHeight: zone.availableHeight
     }
 }

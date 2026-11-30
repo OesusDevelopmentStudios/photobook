@@ -151,14 +151,9 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Zoom so that the whole photo or video is visible", "Fit")
             displayHint: toolbarPriority.displayHint(fitAction)
             shortcut: "F"
-            enabled: page.viewer.hasMedia && !(page.viewTransform.fitToWindow
-                                               && (!page.showsVideo || page.videoPlayer.fit === VideoPlayer.VideoFit.Fit))
-            onTriggered: {
-                if (page.showsVideo) {
-                    page.videoPlayer.fit = VideoPlayer.VideoFit.Fit;  // a video's fit is remembered
-                }
-                page.viewTransform.fitToWindow = true;
-            }
+            visible: !page.showsVideo  // a video's framing is chosen in its controls
+            enabled: page.viewer.hasMedia && !page.showsVideo && !page.viewTransform.fitToWindow
+            onTriggered: page.viewTransform.fitToWindow = true
         },
         Kirigami.Action {
             id: actualSizeAction
@@ -167,15 +162,9 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Zoom to 100 %", "Actual Size")
             displayHint: toolbarPriority.displayHint(actualSizeAction)
             shortcut: "Ctrl+0"
-            enabled: page.viewer.hasMedia && page.viewTransform.scale !== 1
-            onTriggered: {
-                if (page.showsVideo) {
-                    page.videoPlayer.fit = VideoPlayer.VideoFit.ActualSize;
-                    page.viewTransform.fitToWindow = true;
-                    return;
-                }
-                page.zoomAroundCenter(() => page.viewTransform.showActualSize());
-            }
+            visible: !page.showsVideo
+            enabled: page.viewer.hasMedia && !page.showsVideo && page.viewTransform.scale !== 1
+            onTriggered: page.zoomAroundCenter(() => page.viewTransform.showActualSize())
         },
         // Left of the rotate buttons, so they stay where they are when it appears.
         Kirigami.Action {
@@ -697,6 +686,8 @@ Kirigami.Page {
     }
 
     MediaDetailsZone {
+        id: detailsZone
+
         anchors.left: tagPane.visible ? tagPaneSeparator.right : parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -705,6 +696,7 @@ Kirigami.Page {
         tagEditor: page.tagEditor
         tagPaneLayout: page.tagPaneLayout
         pinned: tagPane.visible
+        held: (detailsZone.controlsBar as VideoControls)?.menuOpen ?? false
         availableHeight: page.height
         controls: page.showsVideo ? videoControlsComponent : null
     }
