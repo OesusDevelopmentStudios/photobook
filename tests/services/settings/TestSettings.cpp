@@ -60,6 +60,7 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->videoVolume(), std::nullopt);
     QCOMPARE(settings->videoSpeed(), std::nullopt);
     QCOMPARE(settings->startVideosMuted(), std::nullopt);
+    QCOMPARE(settings->videoFit(), std::nullopt);
 }
 
 void TestSettings::keepsValuesAfterRestart()
@@ -82,6 +83,7 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setVideoVolume(0.35);
         settings->setVideoSpeed(1.5);
         settings->setStartVideosMuted(true);
+        settings->setVideoFit(QStringLiteral("fill"));
     }
 
     const auto settingsAfterRestart = createSettings(configFilePath());
@@ -103,6 +105,7 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->videoVolume(), 0.35);
     QCOMPARE(settingsAfterRestart->videoSpeed(), 1.5);
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
+    QCOMPARE(settingsAfterRestart->videoFit(), QStringLiteral("fill"));
 }
 
 // Group and key names must not change, or users lose their settings with an update.
@@ -124,6 +127,7 @@ void TestSettings::writesReadableConfigFile()
     settings->setVideoVolume(0.5);
     settings->setVideoSpeed(2);
     settings->setStartVideosMuted(true);
+    settings->setVideoFit(QStringLiteral("actual_size"));
 
     const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
     const KConfigGroup slideshowGroup = configFile.group(QStringLiteral("Slideshow"));
@@ -148,6 +152,7 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(videoGroup.readEntry("Volume", QString()), QStringLiteral("0.5"));
     QCOMPARE(videoGroup.readEntry("Speed", QString()), QStringLiteral("2"));
     QCOMPARE(videoGroup.readEntry("StartMuted", QString()), QStringLiteral("true"));
+    QCOMPARE(videoGroup.readEntry("Fit", QString()), QStringLiteral("actual_size"));
     QVERIFY(!serverGroup.keyList().contains(QStringLiteral("Token")));  // the token belongs in the keyring
 }
 

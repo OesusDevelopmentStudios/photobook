@@ -38,6 +38,12 @@ private Q_SLOTS:
     void doesNotEnlargeSmallImage();
     void followsViewportWhileFitting();
 
+    void fitModeSetsTheScale_data();
+    void fitModeSetsTheScale();
+    void fitModeTurnsWithTheImage();
+    void zoomOutStopsAtTheFitMode();
+    void choosingAFitModeFollowsItAgain();
+
     void zoomInLeavesFit();
     void zoomOutStopsAtFit();
     void zoomBySteps();
@@ -54,6 +60,7 @@ private Q_SLOTS:
     void rotationSwapsSidesOfDisplayedSize();
 
     void newImageResetsZoomAndRotation();
+    void newImageShrinksToFitUnlessToldOtherwise();
     void notifiesChanges();
 
 private:
@@ -105,6 +112,72 @@ void TestViewTransform::followsViewportWhileFitting()
     QCOMPARE(m_viewTransform->scale(), largeImageFitScale);
     m_viewTransform->setViewportSize(QSizeF(2000, 3000));
     QCOMPARE(m_viewTransform->scale(), 0.5);
+}
+
+void TestViewTransform::fitModeSetsTheScale_data()
+{
+    QTest::addColumn<ViewTransform::FitMode>("fitMode");
+    QTest::addColumn<QSize>("imageSize");
+    QTest::addColumn<qreal>("expectedScale");
+
+    QTest::newRow("fitEnlargesASmallVideo") << ViewTransform::FitMode::Fit << smallImage << 2.0;
+    QTest::newRow("fitShrinksALargeVideo") << ViewTransform::FitMode::Fit << largeImage << largeImageFitScale;
+    // 1600 x 400 in 800 x 600: the width fits at 50 %, the height fills at 150 %.
+    QTest::newRow("fitKeepsAWideVideoWhole") << ViewTransform::FitMode::Fit << QSize(1600, 400) << 0.5;
+    QTest::newRow("fillCoversTheViewport") << ViewTransform::FitMode::Fill << QSize(1600, 400) << 1.5;
+    QTest::newRow("actualSizeOfASmallVideo") << ViewTransform::FitMode::ActualSize << smallImage << 1.0;
+    QTest::newRow("actualSizeOfALargeVideo") << ViewTransform::FitMode::ActualSize << largeImage << 1.0;
+}
+
+void TestViewTransform::fitModeSetsTheScale()
+{
+    QFETCH(ViewTransform::FitMode, fitMode);
+    QFETCH(QSize, imageSize);
+    QFETCH(qreal, expectedScale);
+
+    m_viewTransform->showImage(imageSize, fitMode);
+
+    QCOMPARE(m_viewTransform->fitMode(), fitMode);
+    QVERIFY(m_viewTransform->fitToWindow());
+    QCOMPARE(m_viewTransform->scale(), expectedScale);
+}
+
+void TestViewTransform::fitModeTurnsWithTheImage()
+{
+    m_viewTransform->showImage(QSize(1600, 400), ViewTransform::FitMode::Fill);
+
+    m_viewTransform->rotateClockwise();  // 400 x 1600: the width fills at 200 %
+
+    QCOMPARE(m_viewTransform->scale(), 2.0);
+    QCOMPARE(m_viewTransform->displayedSize(), QSizeF(800, 3200));
+}
+
+void TestViewTransform::zoomOutStopsAtTheFitMode()
+{
+    m_viewTransform->showImage(QSize(1600, 400), ViewTransform::FitMode::Fill);
+    m_viewTransform->zoomIn();
+
+    m_viewTransform->zoomOut();
+    m_viewTransform->zoomOut();
+
+    QVERIFY(m_viewTransform->fitToWindow());
+    QCOMPARE(m_viewTransform->scale(), 1.5);
+    QVERIFY(!m_viewTransform->canZoomOut());
+}
+
+void TestViewTransform::choosingAFitModeFollowsItAgain()
+{
+    m_viewTransform->showImage(smallImage, ViewTransform::FitMode::Fit);
+    m_viewTransform->zoomIn();
+    QSignalSpy changeSpy(m_viewTransform.get(), &ViewTransform::transformChanged);
+
+    m_viewTransform->setFitMode(ViewTransform::FitMode::ActualSize);
+
+    QCOMPARE(changeSpy.count(), 1);
+    QVERIFY(m_viewTransform->fitToWindow());
+    QCOMPARE(m_viewTransform->scale(), 1.0);
+    m_viewTransform->setFitMode(ViewTransform::FitMode::ActualSize);
+    QCOMPARE(changeSpy.count(), 1);  // nothing changed
 }
 
 void TestViewTransform::zoomInLeavesFit()
@@ -269,6 +342,16 @@ void TestViewTransform::newImageResetsZoomAndRotation()
     QVERIFY(m_viewTransform->fitToWindow());
     QCOMPARE(m_viewTransform->rotationAngle(), 0);
     QCOMPARE(m_viewTransform->scale(), largeImageFitScale);
+}
+
+void TestViewTransform::newImageShrinksToFitUnlessToldOtherwise()
+{
+    m_viewTransform->showImage(smallImage, ViewTransform::FitMode::Fill);
+
+    m_viewTransform->showImage(smallImage);
+
+    QCOMPARE(m_viewTransform->fitMode(), ViewTransform::FitMode::ShrinkToFit);
+    QCOMPARE(m_viewTransform->scale(), 1.0);
 }
 
 void TestViewTransform::notifiesChanges()

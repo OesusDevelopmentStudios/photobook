@@ -61,6 +61,7 @@ private Q_SLOTS:
     void playsALocalFileAsItIs();
     void remembersVolumeAndSpeed();
     void eachVideoStartsAsStartMutedSays();
+    void remembersTheFit();
     void closingIgnoresALateUrl();
     void findsThePreviewNearestAPosition_data();
     void findsThePreviewNearestAPosition();
@@ -228,6 +229,22 @@ void TestVideoPlayer::remembersVolumeAndSpeed()
         std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
     QCOMPARE(afterRestart.volume(), 0.4);
     QCOMPARE(afterRestart.speed(), 1.5);
+}
+
+void TestVideoPlayer::remembersTheFit()
+{
+    QCOMPARE(m_player->fit(), VideoPlayer::VideoFit::Fit);
+    QSignalSpy fitSpy(m_player.get(), &VideoPlayer::fitChanged);
+
+    m_player->setFit(VideoPlayer::VideoFit::Fill);
+    m_player->setFit(VideoPlayer::VideoFit::Fill);
+
+    QCOMPARE(fitSpy.count(), 1);
+    const VideoPlayer afterRestart(
+        m_connection.get(),
+        m_settings.get(),
+        std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
+    QCOMPARE(afterRestart.fit(), VideoPlayer::VideoFit::Fill);
 }
 
 void TestVideoPlayer::eachVideoStartsAsStartMutedSays()

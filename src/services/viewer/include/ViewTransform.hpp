@@ -12,14 +12,15 @@
 namespace photobook::viewer
 {
 
-// The zoom and rotation of the view; the file is never changed. A scale the user chose is always larger than
-// the fit scale: zooming out further, or enlarging the window, switches back to fit. Fitting never enlarges an
-// image beyond 100 %.
+// The zoom and rotation of the view; the file is never changed. The scale follows the fit mode until the user
+// zooms. A scale the user chose is always larger than the fit mode's: zooming out further, or enlarging the window,
+// switches back to the fit mode.
 class ViewTransform : public QObject
 {
     Q_OBJECT
 
     Q_PROPERTY(QSize imageSize READ imageSize NOTIFY transformChanged)
+    Q_PROPERTY(FitMode fitMode READ fitMode WRITE setFitMode NOTIFY transformChanged)
     Q_PROPERTY(QSizeF viewportSize READ viewportSize WRITE setViewportSize NOTIFY transformChanged)
     Q_PROPERTY(bool fitToWindow READ fitToWindow WRITE setFitToWindow NOTIFY transformChanged)
     Q_PROPERTY(qreal scale READ scale NOTIFY transformChanged)
@@ -29,17 +30,27 @@ class ViewTransform : public QObject
     Q_PROPERTY(bool canZoomOut READ canZoomOut NOTIFY transformChanged)
 
 public:
+    enum class FitMode
+    {
+        ShrinkToFit,  // the whole image, never enlarged beyond 100 %: photos
+        Fit,          // the whole image, enlarged too
+        Fill,         // the whole window, edges cut off
+        ActualSize,   // 100 %
+    };
+    Q_ENUM(FitMode)
+
     static constexpr qreal maximumScale = 16.0;
     static constexpr qreal zoomStep = 1.25;
 
     explicit ViewTransform(QObject* parent = nullptr);
     ~ViewTransform() override;
 
-    // Fit to window, not rotated. An empty size: no image.
-    void showImage(QSize imageSize);
+    // Following the fit mode, not rotated. An empty size: no image.
+    void showImage(QSize imageSize, FitMode fitMode = FitMode::ShrinkToFit);
 
     void setViewportSize(QSizeF viewportSize);
-    void setFitToWindow(bool fitToWindow);  // false shows the actual size
+    void setFitMode(FitMode fitMode);       // and follows it again
+    void setFitToWindow(bool fitToWindow);  // true follows the fit mode again; false shows the actual size
 
     Q_INVOKABLE void zoomIn();
     Q_INVOKABLE void zoomOut();
@@ -51,7 +62,8 @@ public:
 
     QSize imageSize() const;  // before rotation, in pixels
     QSizeF viewportSize() const;
-    bool fitToWindow() const;
+    FitMode fitMode() const;
+    bool fitToWindow() const;  // whether the scale follows the fit mode
     qreal scale() const;
     int rotationAngle() const;     // clockwise: 0, 90, 180 or 270
     QSizeF displayedSize() const;  // the rotated, scaled image on screen
@@ -66,10 +78,11 @@ private:
     QSizeF rotatedImageSize() const;
     qreal fitScale() const;
     void setUserScale(qreal scale);
-    void switchToFitIfWholeImageFits();
+    void followFitModeIfNotLarger();
 
     QSize m_imageSize;
     QSizeF m_viewportSize;
+    FitMode m_fitMode = FitMode::ShrinkToFit;
     bool m_fitToWindow = true;
     qreal m_userScale = 1.0;  // used when not fitting
     int m_rotationAngle = 0;

@@ -25,9 +25,10 @@ ViewTransform::ViewTransform(QObject* parent)
 
 ViewTransform::~ViewTransform() = default;
 
-void ViewTransform::showImage(QSize imageSize)
+void ViewTransform::showImage(QSize imageSize, FitMode fitMode)
 {
     m_imageSize = imageSize;
+    m_fitMode = fitMode;
     m_fitToWindow = true;
     m_userScale = 1.0;
     m_rotationAngle = 0;
@@ -42,7 +43,19 @@ void ViewTransform::setViewportSize(QSizeF viewportSize)
     }
 
     m_viewportSize = viewportSize;
-    switchToFitIfWholeImageFits();
+    followFitModeIfNotLarger();
+    Q_EMIT transformChanged();
+}
+
+void ViewTransform::setFitMode(FitMode fitMode)
+{
+    if (fitMode == m_fitMode && m_fitToWindow)
+    {
+        return;
+    }
+
+    m_fitMode = fitMode;
+    m_fitToWindow = true;
     Q_EMIT transformChanged();
 }
 
@@ -100,14 +113,14 @@ void ViewTransform::showActualSize()
 void ViewTransform::rotateClockwise()
 {
     m_rotationAngle = (m_rotationAngle + quarterTurn) % fullTurn;
-    switchToFitIfWholeImageFits();
+    followFitModeIfNotLarger();
     Q_EMIT transformChanged();
 }
 
 void ViewTransform::rotateCounterclockwise()
 {
     m_rotationAngle = (m_rotationAngle + fullTurn - quarterTurn) % fullTurn;
-    switchToFitIfWholeImageFits();
+    followFitModeIfNotLarger();
     Q_EMIT transformChanged();
 }
 
@@ -119,6 +132,11 @@ QSize ViewTransform::imageSize() const
 QSizeF ViewTransform::viewportSize() const
 {
     return m_viewportSize;
+}
+
+ViewTransform::FitMode ViewTransform::fitMode() const
+{
+    return m_fitMode;
 }
 
 bool ViewTransform::fitToWindow() const
@@ -172,18 +190,30 @@ qreal ViewTransform::fitScale() const
     const QSizeF imageSize = rotatedImageSize();
     const qreal widthScale = m_viewportSize.width() / imageSize.width();
     const qreal heightScale = m_viewportSize.height() / imageSize.height();
-    return std::min({1.0, widthScale, heightScale});
+    switch (m_fitMode)
+    {
+    case FitMode::ShrinkToFit:
+        return std::min({1.0, widthScale, heightScale});
+    case FitMode::Fit:
+        return std::min(widthScale, heightScale);
+    case FitMode::Fill:
+        return std::max(widthScale, heightScale);
+    case FitMode::ActualSize:
+        return 1.0;
+    }
+
+    return 1.0;
 }
 
 void ViewTransform::setUserScale(qreal scale)
 {
     m_userScale = std::min(scale, maximumScale);
     m_fitToWindow = false;
-    switchToFitIfWholeImageFits();
+    followFitModeIfNotLarger();
     Q_EMIT transformChanged();
 }
 
-void ViewTransform::switchToFitIfWholeImageFits()
+void ViewTransform::followFitModeIfNotLarger()
 {
     if (!m_fitToWindow && m_userScale <= fitScale())
     {

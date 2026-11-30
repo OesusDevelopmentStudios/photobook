@@ -151,8 +151,14 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Zoom so that the whole photo or video is visible", "Fit")
             displayHint: toolbarPriority.displayHint(fitAction)
             shortcut: "F"
-            enabled: page.viewer.hasMedia && !page.viewTransform.fitToWindow
-            onTriggered: page.viewTransform.fitToWindow = true
+            enabled: page.viewer.hasMedia && !(page.viewTransform.fitToWindow
+                                               && (!page.showsVideo || page.videoPlayer.fit === VideoPlayer.VideoFit.Fit))
+            onTriggered: {
+                if (page.showsVideo) {
+                    page.videoPlayer.fit = VideoPlayer.VideoFit.Fit;  // a video's fit is remembered
+                }
+                page.viewTransform.fitToWindow = true;
+            }
         },
         Kirigami.Action {
             id: actualSizeAction
@@ -162,7 +168,14 @@ Kirigami.Page {
             displayHint: toolbarPriority.displayHint(actualSizeAction)
             shortcut: "Ctrl+0"
             enabled: page.viewer.hasMedia && page.viewTransform.scale !== 1
-            onTriggered: page.zoomAroundCenter(() => page.viewTransform.showActualSize())
+            onTriggered: {
+                if (page.showsVideo) {
+                    page.videoPlayer.fit = VideoPlayer.VideoFit.ActualSize;
+                    page.viewTransform.fitToWindow = true;
+                    return;
+                }
+                page.zoomAroundCenter(() => page.viewTransform.showActualSize());
+            }
         },
         // Left of the rotate buttons, so they stay where they are when it appears.
         Kirigami.Action {

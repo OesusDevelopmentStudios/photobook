@@ -36,7 +36,9 @@ namespace
 {
 
 using photobook::server_client::TakenAtSource;
+using photobook::video_player::VideoPlayer;
 using photobook::viewer::Viewer;
+using photobook::viewer::ViewTransform;
 
 Viewer::TakenAtSource takenAtSourceFor(TakenAtSource source)
 {
@@ -52,6 +54,21 @@ Viewer::TakenAtSource takenAtSourceFor(TakenAtSource source)
     }
 
     return Viewer::TakenAtSource::ImportTime;
+}
+
+ViewTransform::FitMode fitModeOf(VideoPlayer::VideoFit fit)
+{
+    switch (fit)
+    {
+    case VideoPlayer::VideoFit::ActualSize:
+        return ViewTransform::FitMode::ActualSize;
+    case VideoPlayer::VideoFit::Fill:
+        return ViewTransform::FitMode::Fill;
+    case VideoPlayer::VideoFit::Fit:
+        break;
+    }
+
+    return ViewTransform::FitMode::Fit;
 }
 
 Viewer::MediaDetails detailsOf(const photobook::server_client::Media& image)
@@ -168,8 +185,17 @@ AppManager::AppManager(QObject* parent)
                 }
             });
 
+    // Photos shrink to fit; videos fit as the player says.
     connect(m_viewer.get(), &viewer::Viewer::currentMediaChanged, m_viewTransform.get(), [this]() {
-        m_viewTransform->showImage(m_viewer->mediaDisplaySize());
+        m_viewTransform->showImage(m_viewer->mediaDisplaySize(),
+                                   m_viewer->isVideo() ? fitModeOf(m_videoPlayer->fit())
+                                                       : viewer::ViewTransform::FitMode::ShrinkToFit);
+    });
+    connect(m_videoPlayer.get(), &video_player::VideoPlayer::fitChanged, m_viewTransform.get(), [this]() {
+        if (m_viewer->isVideo())
+        {
+            m_viewTransform->setFitMode(fitModeOf(m_videoPlayer->fit()));
+        }
     });
 
     connect(m_connection.get(), &connection::Connection::stateChanged, this, [this]() {

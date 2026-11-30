@@ -31,6 +31,7 @@ const QString videoGroupName = QStringLiteral("Video");
 constexpr const char* volumeKey = "Volume";
 constexpr const char* speedKey = "Speed";
 constexpr const char* startMutedKey = "StartMuted";
+constexpr const char* fitKey = "Fit";
 
 }  // namespace
 
@@ -318,6 +319,22 @@ std::optional<bool> Settings::startVideosMuted() const
 void Settings::setStartVideosMuted(bool muted)
 {
     writeVideoEntry(startMutedKey, muted);
+}
+
+std::optional<QString> Settings::videoFit() const
+{
+    const KConfigGroup group = m_config->group(videoGroupName);
+    if (!group.hasKey(fitKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(fitKey, QString());
+}
+
+void Settings::setVideoFit(const QString& fit)
+{
+    writeVideoEntry(fitKey, fit);
 }
 
 std::optional<double> Settings::readVideoNumber(const char* key) const

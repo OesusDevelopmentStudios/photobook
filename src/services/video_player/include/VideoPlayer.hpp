@@ -27,8 +27,8 @@ namespace photobook::video_player
 // The QML image provider that serves a local video's preview sprite (previewSpriteImage()), under image://<this>/
 inline constexpr auto previewImageProviderId = "videopreview";
 
-// What the viewer's player plays and how: the address of the video, and the volume, speed and muting the user
-// chose. Playing itself is Qt Multimedia's MediaPlayer in QML. A library video is played from a signed URL that
+// What the viewer's player plays and how: the address of the video, and the volume, speed, muting and fit the
+// user chose. Playing itself is Qt Multimedia's MediaPlayer in QML. A library video is played from a signed URL that
 // the server gives for it, as Qt Multimedia cannot send the login token.
 class VideoPlayer : public QObject
 {
@@ -43,6 +43,7 @@ class VideoPlayer : public QObject
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
     Q_PROPERTY(QList<double> speeds READ speeds CONSTANT)
     Q_PROPERTY(bool startMuted READ startsMuted WRITE setStartMuted NOTIFY startMutedChanged)
+    Q_PROPERTY(VideoFit fit READ fit WRITE setFit NOTIFY fitChanged)
     // Frames to show above the scrub bar: one sprite image, frames row by row. A library video's once the server has
     // made them; none for a video it cannot make them for. A local video's as the app makes them, the sprite growing
     // while they come.
@@ -51,6 +52,15 @@ class VideoPlayer : public QObject
     Q_PROPERTY(QSize previewFrameSize READ previewFrameSize NOTIFY previewsChanged)
 
 public:
+    // How a video fits the view
+    enum class VideoFit
+    {
+        ActualSize,  // one video pixel per screen pixel
+        Fit,         // the whole video, enlarged or shrunk; bars where the shapes differ
+        Fill,        // no bars; the edges are cut off
+    };
+    Q_ENUM(VideoFit)
+
     static constexpr double defaultVolume = 1.0;
     static constexpr double defaultSpeed = 1.0;
 
@@ -90,6 +100,8 @@ public:
     QList<double> speeds() const;
     bool startsMuted() const;
     void setStartMuted(bool muted);  // remembered
+    VideoFit fit() const;
+    void setFit(VideoFit fit);  // remembered
     bool hasPreviews() const;
     QUrl previewSprite() const;
     QSize previewFrameSize() const;
@@ -101,6 +113,7 @@ Q_SIGNALS:
     void mutedChanged();
     void speedChanged();
     void startMutedChanged();
+    void fitChanged();
     void previewsChanged();
 
 private:
@@ -126,6 +139,7 @@ private:
     bool m_muted = false;
     double m_speed = defaultSpeed;
     bool m_startMuted = false;
+    VideoFit m_fit = VideoFit::Fit;
     std::optional<server_client::Storyboard> m_storyboard;
     std::unique_ptr<VideoPreview> m_localPreview;
     bool m_localVideo = false;

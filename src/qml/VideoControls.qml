@@ -188,5 +188,50 @@ Rectangle {
                 }
             }
         }
+
+        Controls.ToolButton {
+            objectName: "fitButton"
+
+            readonly property var icons: ({
+                [VideoPlayer.VideoFit.ActualSize]: "zoom-original",
+                [VideoPlayer.VideoFit.Fit]: "zoom-fit-best",
+                [VideoPlayer.VideoFit.Fill]: "zoom-fit-page"
+            })
+
+            icon.name: icons[controls.videoPlayer.fit]
+            text: KI18n.i18nc("@action:button", "Fit")
+            display: Controls.AbstractButton.IconOnly
+            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "How the video fits the window")
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+            onClicked: fitMenu.popup(this, 0, -fitMenu.implicitHeight)
+
+            Controls.Menu {
+                id: fitMenu
+
+                objectName: "fitMenu"
+
+                Controls.MenuItem {
+                    text: KI18n.i18nc("@action:inmenu One video pixel per screen pixel", "Original Size")
+                    checkable: true
+                    checked: controls.videoPlayer.fit === VideoPlayer.VideoFit.ActualSize
+                    onTriggered: controls.videoPlayer.fit = VideoPlayer.VideoFit.ActualSize
+                }
+
+                Controls.MenuItem {
+                    text: KI18n.i18nc("@action:inmenu The whole video, with bars where needed", "Fit")
+                    checkable: true
+                    checked: controls.videoPlayer.fit === VideoPlayer.VideoFit.Fit
+                    onTriggered: controls.videoPlayer.fit = VideoPlayer.VideoFit.Fit
+                }
+
+                Controls.MenuItem {
+                    text: KI18n.i18nc("@action:inmenu No bars, the edges cut off", "Fill")
+                    checkable: true
+                    checked: controls.videoPlayer.fit === VideoPlayer.VideoFit.Fill
+                    onTriggered: controls.videoPlayer.fit = VideoPlayer.VideoFit.Fill
+                }
+            }
+        }
     }
 }

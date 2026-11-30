@@ -67,6 +67,9 @@ public:
     void setVideoSpeed(double speed);
     std::optional<bool> startVideosMuted() const;
     void setStartVideosMuted(bool muted);
+    // How a video fits the view: a word such as "fill"
+    std::optional<QString> videoFit() const;
+    void setVideoFit(const QString& fit);
 
 private:
     KConfigGroup slideshowGroup() const;

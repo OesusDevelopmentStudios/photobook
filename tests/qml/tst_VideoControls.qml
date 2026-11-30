@@ -55,6 +55,7 @@ Item {
             TestServices.videoPlayer.speed = 1;
             TestServices.videoPlayer.volume = 1;
             TestServices.videoPlayer.muted = false;
+            TestServices.videoPlayer.fit = VideoPlayer.VideoFit.Fit;
         }
 
         function test_showsWhereItIsAndHowLong() {
@@ -99,6 +100,23 @@ Item {
 
             compare(TestServices.videoPlayer.speed, 1.5);
             compare(findChild(controls, "speedButton").text, "1.5×");
+        }
+
+        function test_choosesHowTheVideoFits() {
+            const controls = shownControls();
+            const button = findChild(controls, "fitButton");
+            compare(button.icon.name, "zoom-fit-best");
+            mouseClick(button);
+            const menu = findChild(controls, "fitMenu");
+            tryCompare(menu, "opened", true);
+
+            const item = menu.itemAt(2);  // Original Size, Fit, Fill
+            compare(item.text, "Fill");
+            verify(menu.itemAt(1).checked);
+            mouseClick(item);
+
+            compare(TestServices.videoPlayer.fit, VideoPlayer.VideoFit.Fill);
+            compare(button.icon.name, "zoom-fit-page");
         }
 
         function test_mutesAndUnmutes() {

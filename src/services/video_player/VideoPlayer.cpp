@@ -22,6 +22,41 @@ namespace
 // As players offer them, slower ones for looking closely
 const QList<double> playbackSpeeds{0.25, 0.5, 1.0, 1.25, 1.5, 2.0};
 
+// The words in the settings file
+const QString actualSizeWord = QStringLiteral("actual_size");
+const QString fitWord = QStringLiteral("fit");
+const QString fillWord = QStringLiteral("fill");
+
+VideoPlayer::VideoFit fitFromWord(const std::optional<QString>& word)
+{
+    if (word == actualSizeWord)
+    {
+        return VideoPlayer::VideoFit::ActualSize;
+    }
+
+    if (word == fillWord)
+    {
+        return VideoPlayer::VideoFit::Fill;
+    }
+
+    return VideoPlayer::VideoFit::Fit;
+}
+
+QString wordOf(VideoPlayer::VideoFit fit)
+{
+    switch (fit)
+    {
+    case VideoPlayer::VideoFit::ActualSize:
+        return actualSizeWord;
+    case VideoPlayer::VideoFit::Fill:
+        return fillWord;
+    case VideoPlayer::VideoFit::Fit:
+        break;
+    }
+
+    return fitWord;
+}
+
 QString cannotPlay(const QString& reason)
 {
     return i18nc("@info %1 is the reason", "Cannot play the video: %1", reason);
@@ -64,6 +99,7 @@ VideoPlayer::VideoPlayer(connection::Connection* connection,
     m_speed = playbackSpeeds.contains(storedSpeed) ? storedSpeed : defaultSpeed;
     m_startMuted = m_settings->startVideosMuted().value_or(false);
     m_muted = m_startMuted;
+    m_fit = fitFromWord(m_settings->videoFit());
 }
 
 VideoPlayer::~VideoPlayer() = default;
@@ -290,6 +326,23 @@ void VideoPlayer::setSpeed(double speed)
 QList<double> VideoPlayer::speeds() const
 {
     return playbackSpeeds;
+}
+
+VideoPlayer::VideoFit VideoPlayer::fit() const
+{
+    return m_fit;
+}
+
+void VideoPlayer::setFit(VideoFit fit)
+{
+    if (fit == m_fit)
+    {
+        return;
+    }
+
+    m_fit = fit;
+    m_settings->setVideoFit(wordOf(m_fit));
+    Q_EMIT fitChanged();
 }
 
 bool VideoPlayer::startsMuted() const
