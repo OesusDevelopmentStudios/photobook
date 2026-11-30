@@ -173,8 +173,8 @@ private Q_SLOTS:
 
     void readsSizeAndTypeOfPng();
     void returnsAbsolutePath();
-    void detectsTypeFromContentWhenExtensionIsWrong();
-    void detectsTypeFromContentWhenExtensionIsMissing();
+    void detectsTypeFromContent_data();
+    void detectsTypeFromContent();
     void appliesExifOrientation_data();
     void appliesExifOrientation();
     void detectsAnimation_data();
@@ -183,17 +183,13 @@ private Q_SLOTS:
     void readsCaptureDate();
     void tellsVideosFromTheirContent_data();
     void tellsVideosFromTheirContent();
-    void doesNotTakeAFileForAVideoByItsName();
-    void doesNotTakeMatroskaSoundForAVideo();
     void readsTheRecordingTimeOfAVideo_data();
     void readsTheRecordingTimeOfAVideo();
     void givesAVideoItsRecordingTime();
 
-    void reportsMissingFile();
-    void reportsFolderAsNotAFile();
+    void reportsWhyItCannotLoad_data();
+    void reportsWhyItCannotLoad();
     void reportsUnreadableFile();
-    void reportsNonImageAsUnsupported();
-    void reportsDamagedImageAsInvalid();
 
     void describesEveryError();
 
@@ -242,26 +238,33 @@ void TestMediaLoader::returnsAbsolutePath()
     QCOMPARE(result->filePath, absolutePath);
 }
 
-void TestMediaLoader::detectsTypeFromContentWhenExtensionIsWrong()
+void TestMediaLoader::detectsTypeFromContent_data()
 {
-    const QString imagePath = writeTestImage(QStringLiteral("really_a_png.jpg"), "PNG", QSize(30, 10));
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<QByteArray>("format");
+    QTest::addColumn<QSize>("size");
+    QTest::addColumn<QString>("expectedMimeType");
 
-    const auto result = m_mediaLoader->loadInfo(imagePath);
-
-    QVERIFY(result.has_value());
-    QCOMPARE(result->mimeType, QStringLiteral("image/png"));
-    QCOMPARE(result->displaySize, QSize(30, 10));
+    QTest::newRow("detectsTypeFromContentWhenExtensionIsWrong")
+        << QStringLiteral("really_a_png.jpg") << QByteArrayLiteral("PNG") << QSize(30, 10)
+        << QStringLiteral("image/png");
+    QTest::newRow("detectsTypeFromContentWhenExtensionIsMissing")
+        << QStringLiteral("no_extension") << QByteArrayLiteral("JPEG") << QSize(16, 8) << QStringLiteral("image/jpeg");
 }
 
-void TestMediaLoader::detectsTypeFromContentWhenExtensionIsMissing()
+void TestMediaLoader::detectsTypeFromContent()
 {
-    const QString imagePath = writeTestImage(QStringLiteral("no_extension"), "JPEG", QSize(16, 8));
+    QFETCH(QString, fileName);
+    QFETCH(QByteArray, format);
+    QFETCH(QSize, size);
+    QFETCH(QString, expectedMimeType);
+    const QString imagePath = writeTestImage(fileName, format.constData(), size);
 
     const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
-    QCOMPARE(result->mimeType, QStringLiteral("image/jpeg"));
-    QCOMPARE(result->displaySize, QSize(16, 8));
+    QCOMPARE(result->mimeType, expectedMimeType);
+    QCOMPARE(result->displaySize, size);
 }
 
 void TestMediaLoader::appliesExifOrientation_data()
@@ -394,26 +397,6 @@ void TestMediaLoader::tellsVideosFromTheirContent()
     QVERIFY(!result->displaySize.isValid());
 }
 
-void TestMediaLoader::doesNotTakeAFileForAVideoByItsName()
-{
-    const QString textPath = writeFile(QStringLiteral("notes.mp4"), QByteArrayLiteral("Just some text."));
-
-    const auto result = m_mediaLoader->loadInfo(textPath);
-
-    QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), MediaLoadError::UnsupportedFormat);
-}
-
-void TestMediaLoader::doesNotTakeMatroskaSoundForAVideo()
-{
-    const QString soundPath = writeFile(QStringLiteral("song.mka"), ebmlStart("matroska"));
-
-    const auto result = m_mediaLoader->loadInfo(soundPath);
-
-    QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), MediaLoadError::UnsupportedFormat);
-}
-
 void TestMediaLoader::readsTheRecordingTimeOfAVideo_data()
 {
     QTest::addColumn<QString>("fileName");
@@ -491,20 +474,38 @@ void TestMediaLoader::givesAVideoItsRecordingTime()
     QCOMPARE(result->captureDate, recordedAtUtc);
 }
 
-void TestMediaLoader::reportsMissingFile()
+// The paths are made here, as each row needs its file, its folder or nothing at all.
+void TestMediaLoader::reportsWhyItCannotLoad_data()
 {
-    const auto result = m_mediaLoader->loadInfo(pathInTemporaryFolder(QStringLiteral("does_not_exist.png")));
+    QTest::addColumn<QString>("path");
+    QTest::addColumn<MediaLoadError>("expectedError");
 
-    QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), MediaLoadError::FileNotFound);
+    const QByteArray text = QByteArrayLiteral("Just some text.");
+    QTest::newRow("reportsMissingFile") << pathInTemporaryFolder(QStringLiteral("does_not_exist.png"))
+                                        << MediaLoadError::FileNotFound;
+    QTest::newRow("reportsFolderAsNotAFile") << m_temporaryFolder.path() << MediaLoadError::NotAFile;
+    QTest::newRow("reportsNonImageAsUnsupported")
+        << writeFile(QStringLiteral("notes.png"), text) << MediaLoadError::UnsupportedFormat;
+    // A valid PNG signature followed by garbage: the format is recognised, but the data cannot be read.
+    const QByteArray pngSignature = QByteArray::fromHex("89504E470D0A1A0A");
+    QTest::newRow("reportsDamagedImageAsInvalid")
+        << writeFile(QStringLiteral("damaged.png"), pngSignature + QByteArray(64, 'x'))
+        << MediaLoadError::InvalidImageData;
+    QTest::newRow("doesNotTakeAFileForAVideoByItsName")
+        << writeFile(QStringLiteral("notes.mp4"), text) << MediaLoadError::UnsupportedFormat;
+    QTest::newRow("doesNotTakeMatroskaSoundForAVideo")
+        << writeFile(QStringLiteral("song.mka"), ebmlStart("matroska")) << MediaLoadError::UnsupportedFormat;
 }
 
-void TestMediaLoader::reportsFolderAsNotAFile()
+void TestMediaLoader::reportsWhyItCannotLoad()
 {
-    const auto result = m_mediaLoader->loadInfo(m_temporaryFolder.path());
+    QFETCH(QString, path);
+    QFETCH(MediaLoadError, expectedError);
+
+    const auto result = m_mediaLoader->loadInfo(path);
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), MediaLoadError::NotAFile);
+    QCOMPARE(result.error(), expectedError);
 }
 
 void TestMediaLoader::reportsUnreadableFile()
@@ -520,28 +521,6 @@ void TestMediaLoader::reportsUnreadableFile()
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error(), MediaLoadError::PermissionDenied);
-}
-
-void TestMediaLoader::reportsNonImageAsUnsupported()
-{
-    const QString textPath = writeFile(QStringLiteral("notes.png"), QByteArrayLiteral("Just some text."));
-
-    const auto result = m_mediaLoader->loadInfo(textPath);
-
-    QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), MediaLoadError::UnsupportedFormat);
-}
-
-void TestMediaLoader::reportsDamagedImageAsInvalid()
-{
-    // A valid PNG signature followed by garbage: the format is recognised, but the data cannot be read.
-    const QByteArray pngSignature = QByteArray::fromHex("89504E470D0A1A0A");
-    const QString damagedPath = writeFile(QStringLiteral("damaged.png"), pngSignature + QByteArray(64, 'x'));
-
-    const auto result = m_mediaLoader->loadInfo(damagedPath);
-
-    QVERIFY(!result.has_value());
-    QCOMPARE(result.error(), MediaLoadError::InvalidImageData);
 }
 
 void TestMediaLoader::describesEveryError()

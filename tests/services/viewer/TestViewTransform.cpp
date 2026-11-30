@@ -49,8 +49,8 @@ private Q_SLOTS:
     void turningFitOffShowsActualSize();
     void switchesToFitWhenViewportShowsWholeImage();
 
-    void rotatesClockwise();
-    void rotatesCounterclockwise();
+    void rotatesByQuarterTurns_data();
+    void rotatesByQuarterTurns();
     void rotationSwapsSidesOfDisplayedSize();
 
     void newImageResetsZoomAndRotation();
@@ -214,32 +214,37 @@ void TestViewTransform::switchesToFitWhenViewportShowsWholeImage()
     QCOMPARE(m_viewTransform->scale(), 0.5);
 }
 
-void TestViewTransform::rotatesClockwise()
+void TestViewTransform::rotatesByQuarterTurns_data()
 {
-    m_viewTransform->showImage(largeImage);
+    QTest::addColumn<bool>("clockwise");
+    QTest::addColumn<QList<int>>("expectedAngles");
 
-    QList<int> angles;
-    for (int turn = 0; turn < 4; ++turn)
-    {
-        m_viewTransform->rotateClockwise();
-        angles.append(m_viewTransform->rotationAngle());
-    }
-
-    QCOMPARE(angles, (QList<int>{90, 180, 270, 0}));
+    QTest::newRow("rotatesClockwise") << true << QList<int>{90, 180, 270, 0};
+    QTest::newRow("rotatesCounterclockwise") << false << QList<int>{270, 180, 90, 0};
 }
 
-void TestViewTransform::rotatesCounterclockwise()
+void TestViewTransform::rotatesByQuarterTurns()
 {
+    QFETCH(bool, clockwise);
+    QFETCH(QList<int>, expectedAngles);
     m_viewTransform->showImage(largeImage);
 
     QList<int> angles;
     for (int turn = 0; turn < 4; ++turn)
     {
-        m_viewTransform->rotateCounterclockwise();
+        if (clockwise)
+        {
+            m_viewTransform->rotateClockwise();
+        }
+        else
+        {
+            m_viewTransform->rotateCounterclockwise();
+        }
+
         angles.append(m_viewTransform->rotationAngle());
     }
 
-    QCOMPARE(angles, (QList<int>{270, 180, 90, 0}));
+    QCOMPARE(angles, expectedAngles);
 }
 
 void TestViewTransform::rotationSwapsSidesOfDisplayedSize()

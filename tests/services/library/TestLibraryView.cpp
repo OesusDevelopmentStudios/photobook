@@ -23,17 +23,15 @@ class TestLibraryView : public QObject
 private Q_SLOTS:
     void init();
 
-    void startsOnTheLibraryTab();
+    void startsWithTheDefaults();
     void remembersTheTab();
     void hidesATabAndShowsTheOther();
     void neverHidesBothTabs();
     void remembersTheShownTabs();
     void opensOnTheShownTabWhenTheLastOneIsHidden();
-    void showsSidebarAtFirstStart();
     void remembersHiddenSidebar();
     void announcesOnlyChanges();
 
-    void startsAtTheDefaultTileSize();
     void limitsTileSize();
     void remembersTileSize();
     void limitsRememberedTileSize();
@@ -65,9 +63,11 @@ void TestLibraryView::recreateLibraryView()
     m_libraryView = std::make_unique<LibraryView>(m_settings.get());
 }
 
-void TestLibraryView::startsOnTheLibraryTab()
+void TestLibraryView::startsWithTheDefaults()
 {
     QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Library);
+    QVERIFY(m_libraryView->isSidebarVisible());
+    QCOMPARE(m_libraryView->tileSize(), LibraryView::defaultTileSize);
 }
 
 void TestLibraryView::remembersTheTab()
@@ -141,11 +141,6 @@ void TestLibraryView::opensOnTheShownTabWhenTheLastOneIsHidden()
     QVERIFY(m_libraryView->isLibraryTabShown() && m_libraryView->isAlbumsTabShown());
 }
 
-void TestLibraryView::showsSidebarAtFirstStart()
-{
-    QVERIFY(m_libraryView->isSidebarVisible());
-}
-
 void TestLibraryView::remembersHiddenSidebar()
 {
     m_libraryView->setSidebarVisible(false);
@@ -163,11 +158,6 @@ void TestLibraryView::announcesOnlyChanges()
 
     m_libraryView->setSidebarVisible(false);
     QCOMPARE(sidebarVisibleChanged.count(), 1);
-}
-
-void TestLibraryView::startsAtTheDefaultTileSize()
-{
-    QCOMPARE(m_libraryView->tileSize(), LibraryView::defaultTileSize);
 }
 
 void TestLibraryView::limitsTileSize()

@@ -23,11 +23,8 @@ class TestAppIdentity : public QObject
 private Q_SLOTS:
     void initTestCase();
 
-    void setsTranslationDomain();
-    void registersComponentNameWithQt();
-    void registersProjectVersion();
-    void usesApplicationIdAsDesktopFileName();
-    void usesOwnOrganizationDomain();
+    void registersTheIdentity_data();
+    void registersTheIdentity();
     void declaresGplVersion3OrLater();
 };
 
@@ -36,30 +33,30 @@ void TestAppIdentity::initTestCase()
     registerApplicationIdentity();
 }
 
-void TestAppIdentity::setsTranslationDomain()
+// The values are read here, after initTestCase() registered them.
+void TestAppIdentity::registersTheIdentity_data()
 {
-    QCOMPARE(KLocalizedString::applicationDomain(), QByteArrayLiteral("photobook"));
+    QTest::addColumn<QString>("actual");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("setsTranslationDomain")
+        << QString::fromLatin1(KLocalizedString::applicationDomain()) << QStringLiteral("photobook");
+    QTest::newRow("registersComponentNameWithQt") << QCoreApplication::applicationName() << QStringLiteral("photobook");
+    QTest::newRow("registersProjectVersion")
+        << QCoreApplication::applicationVersion() << QStringLiteral(EXPECTED_VERSION);
+    QTest::newRow("usesApplicationIdAsDesktopFileName")
+        << KAboutData::applicationData().desktopFileName()
+        << QStringLiteral("io.github.oesusdevelopmentstudios.photobook");
+    QTest::newRow("usesOwnOrganizationDomain")
+        << KAboutData::applicationData().organizationDomain() << QStringLiteral("oesusdevelopmentstudios.github.io");
 }
 
-void TestAppIdentity::registersComponentNameWithQt()
+void TestAppIdentity::registersTheIdentity()
 {
-    QCOMPARE(QCoreApplication::applicationName(), QStringLiteral("photobook"));
-}
+    QFETCH(QString, actual);
+    QFETCH(QString, expected);
 
-void TestAppIdentity::registersProjectVersion()
-{
-    QCOMPARE(QCoreApplication::applicationVersion(), QStringLiteral(EXPECTED_VERSION));
-}
-
-void TestAppIdentity::usesApplicationIdAsDesktopFileName()
-{
-    QCOMPARE(KAboutData::applicationData().desktopFileName(),
-             QStringLiteral("io.github.oesusdevelopmentstudios.photobook"));
-}
-
-void TestAppIdentity::usesOwnOrganizationDomain()
-{
-    QCOMPARE(KAboutData::applicationData().organizationDomain(), QStringLiteral("oesusdevelopmentstudios.github.io"));
+    QCOMPARE(actual, expected);
 }
 
 void TestAppIdentity::declaresGplVersion3OrLater()

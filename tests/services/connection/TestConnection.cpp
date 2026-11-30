@@ -5,6 +5,8 @@
 
 #include <memory>
 
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -54,13 +56,11 @@ private Q_SLOTS:
     void asksForAnAddress();
     void refusesWhatIsNotAPhotobookServer();
     void pointsToTheSetupPageOfANewServer();
-    void refusesAServerOlderThan020();
-    void refusesAServerOfANewerLine();
-    void acceptsALaterReleaseOfItsLine();
-    void acceptsAPreReleaseOf020();
+    void checksTheServersVersion_data();
+    void checksTheServersVersion();
     void knowsWhetherTheServerTakesVideos();
+    void linksToTheWebAdmin_data();
     void linksToTheWebAdmin();
-    void linksToTheWebAdminUnderTheServersPath();
 
     void logsInAndKeepsTheLogin();
     void staysOnTheLoginAfterAWrongPassword();
@@ -207,88 +207,76 @@ void TestConnection::pointsToTheSetupPageOfANewServer()
     QVERIFY(connection->errorMessage().contains(QStringLiteral("https://photos.example.org/admin/setup")));
 }
 
-void TestConnection::refusesAServerOlderThan020()
+void TestConnection::checksTheServersVersion_data()
 {
-    m_server->answer(
-        "GET",
-        serverUrl + QStringLiteral("/api/v1/server/info"),
-        response(200, R"({"name":"photobook-db","version":"0.1.0","api_version":1,"setup_required":false})"));
-    const auto connection = createConnection();
+    QTest::addColumn<QString>("version");
+    QTest::addColumn<Connection::State>("expectedState");
+    QTest::addColumn<QStringList>("expectedMessageParts");
 
-    connection->checkServer(serverUrl);
-
-    QTRY_COMPARE(connection->state(), Connection::State::NoServer);
-    QVERIFY2(connection->errorMessage().contains(QStringLiteral("too old (photobook-db 0.1.0)")),
-             qPrintable(connection->errorMessage()));
-    QVERIFY(connection->errorMessage().contains(QStringLiteral("photobook-db 0.2.x")));
+    QTest::newRow("refusesAServerOlderThan020")
+        << QStringLiteral("0.1.0") << Connection::State::NoServer
+        << QStringList{QStringLiteral("too old (photobook-db 0.1.0)"), QStringLiteral("photobook-db 0.2.x")};
+    // Before 1.0 each 0.x line may change the API: a server of the next line is refused too.
+    QTest::newRow("refusesAServerOfANewerLine")
+        << QStringLiteral("0.3.0") << Connection::State::NoServer
+        << QStringList{QStringLiteral("newer (photobook-db 0.3.0)"), QStringLiteral("Update Photobook")};
+    QTest::newRow("acceptsALaterReleaseOfItsLine")
+        << QStringLiteral("0.2.7") << Connection::State::ServerFound << QStringList();
+    // A development build of the server, e.g. 0.2.0.dev0, has the 0.2.0 features.
+    QTest::newRow("acceptsAPreReleaseOf020")
+        << QStringLiteral("0.2.0.dev0") << Connection::State::ServerFound << QStringList();
 }
 
-// Before 1.0 each 0.x line may change the API: a server of the next line is refused too.
-void TestConnection::refusesAServerOfANewerLine()
+void TestConnection::checksTheServersVersion()
 {
+    QFETCH(QString, version);
+    QFETCH(Connection::State, expectedState);
+    QFETCH(QStringList, expectedMessageParts);
+    const QJsonObject info{{QStringLiteral("name"), QStringLiteral("photobook-db")},
+                           {QStringLiteral("version"), version},
+                           {QStringLiteral("api_version"), 1},
+                           {QStringLiteral("setup_required"), false}};
     m_server->answer(
-        "GET",
-        serverUrl + QStringLiteral("/api/v1/server/info"),
-        response(200, R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false})"));
+        "GET", serverUrl + QStringLiteral("/api/v1/server/info"), response(200, QJsonDocument(info).toJson()));
     const auto connection = createConnection();
 
     connection->checkServer(serverUrl);
 
-    QTRY_COMPARE(connection->state(), Connection::State::NoServer);
-    QVERIFY2(connection->errorMessage().contains(QStringLiteral("newer (photobook-db 0.3.0)")),
-             qPrintable(connection->errorMessage()));
-    QVERIFY(connection->errorMessage().contains(QStringLiteral("Update Photobook")));
+    QTRY_COMPARE(connection->state(), expectedState);
+    for (const QString& part : expectedMessageParts)
+    {
+        QVERIFY2(connection->errorMessage().contains(part), qPrintable(connection->errorMessage()));
+    }
 }
 
-void TestConnection::acceptsALaterReleaseOfItsLine()
+void TestConnection::linksToTheWebAdmin_data()
 {
-    m_server->answer(
-        "GET",
-        serverUrl + QStringLiteral("/api/v1/server/info"),
-        response(200, R"({"name":"photobook-db","version":"0.2.7","api_version":1,"setup_required":false})"));
-    const auto connection = createConnection();
+    QTest::addColumn<QString>("serverRoot");
+    QTest::addColumn<QString>("typedAddress");
+    QTest::addColumn<QUrl>("expectedUrl");
 
-    connection->checkServer(serverUrl);
-
-    QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
-}
-
-// A development build of the server, e.g. 0.2.0.dev0, has the 0.2.0 features.
-void TestConnection::acceptsAPreReleaseOf020()
-{
-    m_server->answer(
-        "GET",
-        serverUrl + QStringLiteral("/api/v1/server/info"),
-        response(200, R"({"name":"photobook-db","version":"0.2.0.dev0","api_version":1,"setup_required":false})"));
-    const auto connection = createConnection();
-
-    connection->checkServer(serverUrl);
-
-    QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
+    QTest::newRow("linksToTheWebAdmin") << serverUrl << serverUrl
+                                        << QUrl(QStringLiteral("https://photos.example.org/admin/login"));
+    // Behind a reverse proxy the server may live under a path of its own.
+    const QString proxiedUrl = QStringLiteral("https://example.org/photobook");
+    QTest::newRow("linksToTheWebAdminUnderTheServersPath")
+        << proxiedUrl << proxiedUrl + QLatin1Char('/')
+        << QUrl(QStringLiteral("https://example.org/photobook/admin/login"));
 }
 
 void TestConnection::linksToTheWebAdmin()
 {
+    QFETCH(QString, serverRoot);
+    QFETCH(QString, typedAddress);
+    QFETCH(QUrl, expectedUrl);
+    m_server->answer("GET", serverRoot + QStringLiteral("/api/v1/server/info"), response(200, serverInfoJson));
     const auto connection = createConnection();
     QVERIFY(connection->webAdminUrl().isEmpty());  // no server yet
 
-    connection->checkServer(serverUrl);
+    connection->checkServer(typedAddress);
 
     QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
-    QCOMPARE(connection->webAdminUrl(), QUrl(QStringLiteral("https://photos.example.org/admin/login")));
-}
-
-// Behind a reverse proxy the server may live under a path of its own.
-void TestConnection::linksToTheWebAdminUnderTheServersPath()
-{
-    const QString proxiedUrl = QStringLiteral("https://example.org/photobook");
-    m_server->answer("GET", proxiedUrl + QStringLiteral("/api/v1/server/info"), response(200, serverInfoJson));
-    const auto connection = createConnection();
-
-    connection->checkServer(proxiedUrl + QLatin1Char('/'));
-
-    QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
-    QCOMPARE(connection->webAdminUrl(), QUrl(QStringLiteral("https://example.org/photobook/admin/login")));
+    QCOMPARE(connection->webAdminUrl(), expectedUrl);
 }
 
 void TestConnection::logsInAndKeepsTheLogin()

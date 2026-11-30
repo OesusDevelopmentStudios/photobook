@@ -89,52 +89,35 @@ Item {
             verify(!videoBadge(tile).visible);
         }
 
-        function test_opensOnAClick() {
-            clickedTile(Qt.NoModifier);
-
-            compare(opened.count, 1);
-            compare(opened.signalArguments[0][0], 4);
-            compare(toggled.count + ranged.count, 0);
+        function test_click_data() {
+            return [
+                {tag: "opensOnAClick", modifiers: Qt.NoModifier, button: Qt.LeftButton, selecting: false, spy: opened,
+                    args: [4]},
+                {tag: "togglesOnAClickWhileSelecting", modifiers: Qt.NoModifier, button: Qt.LeftButton, selecting: true,
+                    spy: toggled, args: [4]},
+                {tag: "togglesWithCtrl", modifiers: Qt.ControlModifier, button: Qt.LeftButton, selecting: false,
+                    spy: toggled, args: [4]},
+                {tag: "selectsARangeWithShift", modifiers: Qt.ShiftModifier, button: Qt.LeftButton, selecting: false,
+                    spy: ranged, args: [4, false]},
+                {tag: "addsARangeWithCtrlShift", modifiers: Qt.ControlModifier | Qt.ShiftModifier,
+                    button: Qt.LeftButton, selecting: false, spy: ranged, args: [4, true]},
+                {tag: "asksForItsMenuOnARightClick", modifiers: Qt.NoModifier, button: Qt.RightButton,
+                    selecting: false, spy: menuAsked, args: [4]},
+            ];
         }
 
-        function test_togglesOnAClickWhileSelecting() {
-            clickedTile(Qt.NoModifier, Qt.LeftButton, true);
+        function test_click(data) {
+            clickedTile(data.modifiers, data.button, data.selecting);
 
-            compare(toggled.count, 1);
-            compare(toggled.signalArguments[0][0], 4);
-            compare(opened.count + ranged.count, 0);
-        }
-
-        function test_togglesWithCtrl() {
-            clickedTile(Qt.ControlModifier);
-
-            compare(toggled.count, 1);
-            compare(opened.count + ranged.count, 0);
-        }
-
-        function test_selectsARangeWithShift() {
-            clickedTile(Qt.ShiftModifier);
-
-            compare(ranged.count, 1);
-            compare(ranged.signalArguments[0][0], 4);
-            compare(ranged.signalArguments[0][1], false);
-            compare(opened.count + toggled.count, 0);
-        }
-
-        function test_addsARangeWithCtrlShift() {
-            clickedTile(Qt.ControlModifier | Qt.ShiftModifier);
-
-            compare(ranged.count, 1);
-            compare(ranged.signalArguments[0][0], 4);
-            compare(ranged.signalArguments[0][1], true);
-        }
-
-        function test_asksForItsMenuOnARightClick() {
-            clickedTile(Qt.NoModifier, Qt.RightButton);
-
-            compare(menuAsked.count, 1);
-            compare(menuAsked.signalArguments[0][0], 4);
-            compare(opened.count + toggled.count + ranged.count, 0);
+            compare(data.spy.count, 1);
+            for (let i = 0; i < data.args.length; ++i) {
+                compare(data.spy.signalArguments[0][i], data.args[i]);
+            }
+            for (const other of [opened, toggled, ranged, menuAsked]) {
+                if (other !== data.spy) {
+                    compare(other.count, 0, other.signalName);
+                }
+            }
         }
     }
 }
