@@ -19,8 +19,8 @@
 
 #include <exiv2/exiv2.hpp>
 
-#include "MediaLoader.hpp"
 #include "LocalMediaFactory.hpp"
+#include "MediaLoader.hpp"
 
 namespace
 {

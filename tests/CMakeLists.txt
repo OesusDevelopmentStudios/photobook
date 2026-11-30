@@ -6,8 +6,6 @@ include(ECMAddTests)
 # Shared fakes for the tests, e.g. #include "fakes/FakeServer.hpp"
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
-# One Qt Test executable per source file. The CTest name is the file name without .cpp.
-
 ecm_add_test(utils/TestAppIdentity.cpp
     LINK_LIBRARIES photobook_utils Qt6::Test KF6::CoreAddons KF6::I18n
 )
@@ -15,19 +13,11 @@ target_compile_definitions(TestAppIdentity PRIVATE
     EXPECTED_VERSION="${PROJECT_VERSION}"
 )
 
-ecm_add_test(utils/TestCommandLine.cpp
-    LINK_LIBRARIES photobook_utils Qt6::Test
-)
-
-ecm_add_test(utils/TestDuration.cpp
-    LINK_LIBRARIES photobook_utils Qt6::Test
-)
-
-ecm_add_test(utils/TestFileHash.cpp
-    LINK_LIBRARIES photobook_utils Qt6::Test
-)
-
-ecm_add_test(utils/TestMachineId.cpp
+ecm_add_tests(
+    utils/TestCommandLine.cpp
+    utils/TestDuration.cpp
+    utils/TestFileHash.cpp
+    utils/TestMachineId.cpp
     LINK_LIBRARIES photobook_utils Qt6::Test
 )
 
@@ -36,107 +26,65 @@ ecm_add_test(services/local_media/TestMediaLoader.cpp
 )
 kde_target_enable_exceptions(TestMediaLoader PRIVATE)  # exiv2 writes the test EXIF data
 
-ecm_add_test(services/viewer/TestViewer.cpp
-    LINK_LIBRARIES photobook_viewer Qt6::Test KF6::I18n
-)
-
-ecm_add_test(services/viewer/TestViewTransform.cpp
-    LINK_LIBRARIES photobook_viewer Qt6::Test
-)
-
 ecm_add_test(services/local_media/TestFolderScanner.cpp
     LINK_LIBRARIES photobook_local_media Qt6::Test
 )
 
-ecm_add_test(services/viewer/TestNavigator.cpp
-    LINK_LIBRARIES photobook_viewer Qt6::Test
+ecm_add_tests(
+    services/viewer/TestViewer.cpp
+    services/viewer/TestViewTransform.cpp
+    services/viewer/TestNavigator.cpp
+    services/viewer/TestLibraryNavigation.cpp
+    services/viewer/TestSlideshow.cpp
+    LINK_LIBRARIES photobook_viewer Qt6::Test KF6::I18n
 )
 
-ecm_add_test(services/viewer/TestLibraryNavigation.cpp
-    LINK_LIBRARIES photobook_viewer photobook_library Qt6::Test
-)
-
-ecm_add_test(services/viewer/TestSlideshow.cpp
-    LINK_LIBRARIES photobook_viewer Qt6::Test
-)
-
-ecm_add_test(services/video_player/TestVideoPlayer.cpp
-    LINK_LIBRARIES photobook_video_player photobook_server_client Qt6::Test
-)
-
-ecm_add_test(services/video_player/TestPreviewLayout.cpp
+ecm_add_tests(
+    services/video_player/TestVideoPlayer.cpp
+    services/video_player/TestPreviewLayout.cpp
+    services/video_player/TestVideoPreview.cpp
+    services/video_player/TestVideoPreviewFrames.cpp
     LINK_LIBRARIES photobook_video_player Qt6::Test
 )
 # Tests the layout in hlp/, which is the server's
 target_include_directories(TestPreviewLayout PRIVATE ${PROJECT_SOURCE_DIR}/src/services/video_player)
 
-ecm_add_test(services/video_player/TestVideoPreview.cpp
-    LINK_LIBRARIES photobook_video_player Qt6::Test
-)
-
-ecm_add_test(services/video_player/TestVideoPreviewFrames.cpp
-    LINK_LIBRARIES photobook_video_player Qt6::Test
-)
-
 ecm_add_test(services/settings/TestSettings.cpp
-    LINK_LIBRARIES photobook_settings Qt6::Test KF6::ConfigCore
+    LINK_LIBRARIES photobook_settings Qt6::Test
 )
 
 ecm_add_test(services/server_client/TestServerClient.cpp
     LINK_LIBRARIES photobook_server_client Qt6::Network Qt6::Test
 )
 
-ecm_add_test(services/connection/TestTokenStore.cpp
+ecm_add_tests(
+    services/connection/TestConnection.cpp
+    services/connection/TestNetworkAccess.cpp
+    services/connection/TestTokenStore.cpp
     LINK_LIBRARIES photobook_connection Qt6Keychain::Qt6Keychain Qt6::Test
 )
 # Tests the error mapping in hlp/; the keyring itself is not used in tests.
 target_include_directories(TestTokenStore PRIVATE ${PROJECT_SOURCE_DIR}/src/services/connection)
 
-ecm_add_test(services/connection/TestConnection.cpp
-    LINK_LIBRARIES photobook_connection Qt6::Test
-)
-
-ecm_add_test(services/library/TestLibrary.cpp
-    LINK_LIBRARIES photobook_library Qt6::Test
-)
-
-ecm_add_test(services/library/TestAlbums.cpp
+ecm_add_tests(
+    services/library/TestLibrary.cpp
+    services/library/TestAlbums.cpp
+    services/library/TestLibraryView.cpp
     LINK_LIBRARIES photobook_library Qt6::Test KF6::I18n
 )
 
-ecm_add_test(services/library/TestLibraryView.cpp
-    LINK_LIBRARIES photobook_library Qt6::Test
-)
-
-ecm_add_test(services/tag_editor/TestTagRules.cpp
+ecm_add_tests(
+    services/tag_editor/TestTagRules.cpp
+    services/tag_editor/TestTagSuggestions.cpp
+    services/tag_editor/TestTagPaneLayout.cpp
+    services/tag_editor/TestTagEditor.cpp
+    services/tag_editor/TestBulkTagEditor.cpp
+    services/tag_editor/TestUploadTagEditor.cpp
+    services/tag_editor/TestHiddenFilterEditor.cpp
     LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
 )
 # Tests the rules in hlp/.
 target_include_directories(TestTagRules PRIVATE ${PROJECT_SOURCE_DIR}/src/services/tag_editor)
-
-ecm_add_test(services/tag_editor/TestTagSuggestions.cpp
-    LINK_LIBRARIES photobook_tag_editor Qt6::Test
-)
-
-ecm_add_test(services/tag_editor/TestTagPaneLayout.cpp
-    LINK_LIBRARIES photobook_tag_editor Qt6::Test
-)
-
-ecm_add_test(services/tag_editor/TestTagEditor.cpp
-    LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
-)
-
-ecm_add_test(services/tag_editor/TestBulkTagEditor.cpp
-    LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
-)
-
-ecm_add_test(services/tag_editor/TestUploadTagEditor.cpp
-    LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
-)
-
-ecm_add_test(services/tag_editor/TestHiddenFilterEditor.cpp
-    LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
-)
 
 ecm_add_test(services/uploader/TestUploader.cpp
     LINK_LIBRARIES photobook_uploader Qt6::Test KF6::I18n
@@ -149,10 +97,6 @@ kde_target_enable_exceptions(TestImageActions PRIVATE)  # exiv2, to give the tes
 # The clipboard needs a GUI platform; offscreen keeps it in the process.
 set_tests_properties(TestImageActions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-ecm_add_test(services/connection/TestNetworkAccess.cpp
-    LINK_LIBRARIES photobook_connection Qt6::Test
-)
-
 ecm_add_test(packaging/TestDesktopFile.cpp
     LINK_LIBRARIES photobook_local_media Qt6::Gui Qt6::Test KF6::I18n
 )
@@ -161,42 +105,18 @@ target_compile_definitions(TestDesktopFile PRIVATE
 )
 
 # Against a real photobook-db server, which e2e/run_end_to_end_tests.py starts; they skip themselves without it.
-ecm_add_test(e2e/TestEndToEndLogin.cpp
-    LINK_LIBRARIES photobook_connection Qt6::Test KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndLibrary.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor Qt6::Gui Qt6::Test KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndDuplicates.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor Qt6::Gui Qt6::Test KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndHiddenFilters.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor Qt6::Gui Qt6::Test KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndAlbums.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor Qt6::Gui Qt6::Test KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndRestrictions.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_utils Qt6::Gui Qt6::Test KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndLocalLibrary.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_utils Qt6::Gui Qt6::Test KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndVideos.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_local_media Qt6::Gui Qt6::Test
-        KF6::I18n
-)
-
-ecm_add_test(e2e/TestEndToEndRotation.cpp
-    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_image_actions
-        photobook_connection Qt6::Gui Qt6::Network Qt6::Test KF6::I18n
+ecm_add_tests(
+    e2e/TestEndToEndLogin.cpp
+    e2e/TestEndToEndLibrary.cpp
+    e2e/TestEndToEndDuplicates.cpp
+    e2e/TestEndToEndHiddenFilters.cpp
+    e2e/TestEndToEndAlbums.cpp
+    e2e/TestEndToEndRestrictions.cpp
+    e2e/TestEndToEndLocalLibrary.cpp
+    e2e/TestEndToEndVideos.cpp
+    e2e/TestEndToEndRotation.cpp
+    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_image_actions photobook_connection
+        photobook_local_media photobook_utils Qt6::Gui Qt6::Network Qt6::Test KF6::I18n
 )
 
 # The QML tests, tst_*.qml in qml/: one Qt Quick Test executable that uses the application's QML module,

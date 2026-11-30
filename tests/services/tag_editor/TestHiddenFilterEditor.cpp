@@ -208,16 +208,17 @@ void TestHiddenFilterEditor::addsARepeatOnlyOnce()
     QVERIFY(m_editor->addTag({}, QStringLiteral("character:*")));
     QVERIFY(m_editor->addTag({}, QStringLiteral("character:*")));
 
-    QCOMPARE(
-        m_editor->filtersAfterChanges(),
-        QStringList({QStringLiteral("rating:private"), QStringLiteral("category:refs"), QStringLiteral("character:*")}));
+    QCOMPARE(m_editor->filtersAfterChanges(),
+             QStringList(
+                 {QStringLiteral("rating:private"), QStringLiteral("category:refs"), QStringLiteral("character:*")}));
 }
 
 void TestHiddenFilterEditor::removesAndRestoresAFilter()
 {
     QVERIFY(m_editor->removeTag(QStringLiteral("rating:private")));
 
-    QCOMPARE(shownFilters(*m_editor), QStringList({QStringLiteral("-rating:private"), QStringLiteral("category:refs")}));
+    QCOMPARE(shownFilters(*m_editor),
+             QStringList({QStringLiteral("-rating:private"), QStringLiteral("category:refs")}));
     QCOMPARE(m_editor->filtersAfterChanges(), QStringList({QStringLiteral("category:refs")}));
     QVERIFY(m_editor->hasChanges());
 
@@ -272,7 +273,8 @@ void TestHiddenFilterEditor::addsWhatIsTypedWhenSaving()
     QTRY_COMPARE(m_server->requestsTo("PUT", preferencesUrl).size(), 1);
     QTRY_COMPARE(
         m_editor->filtersAfterChanges(),
-        QStringList({QStringLiteral("rating:private"), QStringLiteral("category:refs"), QStringLiteral("character:*")}));
+        QStringList(
+            {QStringLiteral("rating:private"), QStringLiteral("category:refs"), QStringLiteral("character:*")}));
     QVERIFY(m_editor->typedName({}).isEmpty());
     QVERIFY(typedNamesChanged.size() > 0);  // the field empties
 }
@@ -319,9 +321,9 @@ void TestHiddenFilterEditor::changesNothingWhileSaving()
 
     m_server->releaseAnswers();
     QTRY_VERIFY(!m_editor->isSaving());
-    QCOMPARE(
-        m_editor->filtersAfterChanges(),
-        QStringList({QStringLiteral("rating:private"), QStringLiteral("category:refs"), QStringLiteral("character:*")}));
+    QCOMPARE(m_editor->filtersAfterChanges(),
+             QStringList(
+                 {QStringLiteral("rating:private"), QStringLiteral("category:refs"), QStringLiteral("character:*")}));
 }
 
 void TestHiddenFilterEditor::cancelDropsTheChanges()

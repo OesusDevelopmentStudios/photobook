@@ -293,8 +293,8 @@ void TestServerClient::logsInAndReadsTheToken()
     m_transport->nextResponse = answer(201, R"({"id":3,"token":"pk_new",
                                                 "user":{"id":2,"username":"restrictedUser","role":"user"}})");
 
-    const Result<Login> login =
-        valueOf(m_client->logIn(QStringLiteral("restrictedUser"), QStringLiteral("correct horse"), QStringLiteral("laptop")));
+    const Result<Login> login = valueOf(
+        m_client->logIn(QStringLiteral("restrictedUser"), QStringLiteral("correct horse"), QStringLiteral("laptop")));
 
     const HttpRequest request = m_transport->lastRequest();
     QCOMPARE(request.method, QByteArray("POST"));
@@ -323,7 +323,8 @@ void TestServerClient::readsTheCurrentUser()
     QVERIFY(currentUser.has_value());
     QCOMPARE(currentUser->user.username, QStringLiteral("normalUser"));
     QVERIFY(currentUser->user.role == Role::Admin);
-    QCOMPARE(currentUser->restrictedTags, QStringList({QStringLiteral("rating:private"), QStringLiteral("character:*")}));
+    QCOMPARE(currentUser->restrictedTags,
+             QStringList({QStringLiteral("rating:private"), QStringLiteral("character:*")}));
 }
 
 void TestServerClient::readsTheDevices()
@@ -423,8 +424,8 @@ void TestServerClient::namesTheFieldThatIsMissing()
 {
     m_transport->nextResponse = answer(201, R"({"id":3,"token":"pk_new","user":{"id":2,"username":"restrictedUser"}})");
 
-    const Result<Login> result =
-        valueOf(m_client->logIn(QStringLiteral("restrictedUser"), QStringLiteral("correct horse"), QStringLiteral("laptop")));
+    const Result<Login> result = valueOf(
+        m_client->logIn(QStringLiteral("restrictedUser"), QStringLiteral("correct horse"), QStringLiteral("laptop")));
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().code, invalidResponseCode);

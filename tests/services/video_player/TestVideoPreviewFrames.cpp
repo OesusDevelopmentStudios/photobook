@@ -10,8 +10,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-#include "VideoPreview.hpp"
 #include "VideoPlayerFactory.hpp"
+#include "VideoPreview.hpp"
 
 namespace photobook::video_player
 {

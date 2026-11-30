@@ -85,7 +85,8 @@ void TestEndToEndRestrictions::initTestCase()
 void TestEndToEndRestrictions::init()
 {
     m_restrictedUser = std::make_unique<AppSession>();
-    QVERIFY2(m_restrictedUser->logIn(*m_server, restrictedUserName), qPrintable(m_restrictedUser->connection().errorMessage()));
+    QVERIFY2(m_restrictedUser->logIn(*m_server, restrictedUserName),
+             qPrintable(m_restrictedUser->connection().errorMessage()));
     QTRY_VERIFY_WITH_TIMEOUT(!m_restrictedUser->connection().restrictedTags().isEmpty(), answerTimeout);
 }
 
@@ -93,7 +94,8 @@ void TestEndToEndRestrictions::refusesUploadingARestrictedTag()
 {
     const QString filePath = m_restrictedUser->newSampleImage(QStringLiteral("stars"));
 
-    const auto [state, message] = m_restrictedUser->upload(filePath, {{QStringLiteral("rating"), QStringLiteral("private")}});
+    const auto [state, message] =
+        m_restrictedUser->upload(filePath, {{QStringLiteral("rating"), QStringLiteral("private")}});
 
     QCOMPARE(state, FileState::Failed);
     QVERIFY2(message.contains(QStringLiteral("rating:private")), qPrintable(message));
@@ -123,7 +125,8 @@ void TestEndToEndRestrictions::refusesTaggingAnImageWithARestrictedTag()
         });
 
     QVERIFY(!saved.has_value());
-    QVERIFY2(m_restrictedUser->tagEditorError().contains(QStringLiteral("rating:private")), qPrintable(m_restrictedUser->tagEditorError()));
+    QVERIFY2(m_restrictedUser->tagEditorError().contains(QStringLiteral("rating:private")),
+             qPrintable(m_restrictedUser->tagEditorError()));
 
     // The same change sent past the app's check
     const server_client::Result<server_client::Media> sent =

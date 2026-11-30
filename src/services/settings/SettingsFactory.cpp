@@ -7,7 +7,6 @@
 
 #include <KSharedConfig>
 
-
 namespace photobook::settings
 {
 

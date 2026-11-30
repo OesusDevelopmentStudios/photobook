@@ -190,7 +190,8 @@ void TestTagRules::worksOutTheTagsAfterAChange()
 
 void TestTagRules::replacesTheTagOfASingleValueNamespace()
 {
-    const QList<TagName> current = tagsFrom({QStringLiteral("category:photo"), QStringLiteral("author:restrictedUser")});
+    const QList<TagName> current =
+        tagsFrom({QStringLiteral("category:photo"), QStringLiteral("author:restrictedUser")});
     const QSet<QString> singleValue{QStringLiteral("category")};
 
     const QList<TagName> newCategory =
@@ -200,7 +201,9 @@ void TestTagRules::replacesTheTagOfASingleValueNamespace()
 
     QCOMPARE(newCategory, tagsFrom({QStringLiteral("author:restrictedUser"), QStringLiteral("category:artwork")}));
     QCOMPARE(secondAuthor,
-             tagsFrom({QStringLiteral("category:photo"), QStringLiteral("author:restrictedUser"), QStringLiteral("author:normalUser")}));
+             tagsFrom({QStringLiteral("category:photo"),
+                       QStringLiteral("author:restrictedUser"),
+                       QStringLiteral("author:normalUser")}));
 }
 
 void TestTagRules::matchesTerms_data()
