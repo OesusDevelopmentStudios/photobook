@@ -41,7 +41,7 @@ server_client::HttpResponse serverInfo(bool videoSupport)
 {
     return fakes::jsonResponse(200,
                                {{QStringLiteral("name"), QStringLiteral("photobook-db")},
-                                {QStringLiteral("version"), QStringLiteral("0.2.0")},
+                                {QStringLiteral("version"), QStringLiteral("0.3.0")},
                                 {QStringLiteral("api_version"), 1},
                                 {QStringLiteral("setup_required"), false},
                                 {QStringLiteral("video_support"), videoSupport}});

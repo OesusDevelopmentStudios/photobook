@@ -21,8 +21,8 @@ using photobook::connection::TokenStoreError;
 const QString expectedServerName = QStringLiteral("photobook-db");
 constexpr int supportedApiVersion = 1;
 // The photobook-db line this app works with: before 1.0, each 0.x line may change the API, so an app and a server
-// work together only on the same line. A pre-release such as 0.2.0.dev0 counts.
-const QVersionNumber serverLine(0, 2);
+// work together only on the same line. A pre-release such as 0.3.0.dev0 counts.
+const QVersionNumber serverLine(0, 3);
 constexpr int statusUnauthorized = 401;
 
 // Why an address that answered is not a server this app can use; empty if it is one.
