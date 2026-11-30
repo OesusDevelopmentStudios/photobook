@@ -86,8 +86,7 @@ FocusScope {
     }
 
     implicitWidth: Kirigami.Units.gridUnit * 12
-    implicitHeight: Math.min(area.implicitHeight,
-                             lineHeight * maximumLines + area.topPadding + area.bottomPadding)
+    implicitHeight: scrollView.height + Kirigami.Units.smallSpacing + helpLink.implicitHeight
 
     // A search started elsewhere, e.g. a tag clicked in the viewer, shows here.
     onSearchedTextChanged: {
@@ -101,12 +100,24 @@ FocusScope {
         id: scrollView
 
         anchors.left: parent.left
+        anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: helpButton.left
-        anchors.rightMargin: Kirigami.Units.smallSpacing
+        height: Math.min(area.implicitHeight,
+                         field.lineHeight * field.maximumLines + area.topPadding + area.bottomPadding)
         focus: true  // a focus scope itself: passes the field's focus on to the text
         Controls.ScrollBar.horizontal.policy: Controls.ScrollBar.AlwaysOff
+
+        // A frame of its own: the style's is too faint on the sidebar's colour.
+        background: Rectangle {
+            Kirigami.Theme.colorSet: Kirigami.Theme.View
+            Kirigami.Theme.inherit: false
+            color: Kirigami.Theme.backgroundColor
+            radius: Kirigami.Units.cornerRadius
+            border.width: 1
+            border.color: area.activeFocus ? Kirigami.Theme.focusColor
+                                           : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor,
+                                                                                     Kirigami.Theme.textColor, 0.3)
+        }
 
         Controls.TextArea {
             id: area
@@ -122,6 +133,7 @@ FocusScope {
             Kirigami.SpellCheck.enabled: false  // tags are not words of a language
             Accessible.name: KI18n.i18nc("@info:accessible", "Search")
             Accessible.searchEdit: true
+            background: null  // the scroll view draws the frame
 
             onTextChanged: {
                 if (!field.settingText) {
@@ -174,10 +186,6 @@ FocusScope {
                 }
                 event.accepted = true;
             }
-
-            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "For example: category:photo summer -rating:private")
-            Controls.ToolTip.visible: hovered && text.length === 0
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
     }
 
@@ -212,22 +220,16 @@ FocusScope {
         }
     }
 
-    // Outside the frame, level with its first line
-    Controls.ToolButton {
-        id: helpButton
+    // Takes no focus: the field keeps it, and gets it back when the help closes.
+    Kirigami.LinkButton {
+        id: helpLink
 
         objectName: "searchHelpButton"
         anchors.right: parent.right
-        y: (area.topPadding + field.lineHeight + area.bottomPadding - height) / 2
-        icon.name: "help-contextual"
-        display: Controls.AbstractButton.IconOnly
-        text: KI18n.i18nc("@action:button", "Search Help")
-        focusPolicy: Qt.NoFocus  // the field keeps it, and gets it back when the help closes
+        anchors.top: scrollView.bottom
+        anchors.topMargin: Kirigami.Units.smallSpacing
+        text: KI18n.i18nc("@action:button", "Search help")
         onClicked: field.helpRequested()
-
-        Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "How searching works (F1)")
-        Controls.ToolTip.visible: hovered
-        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     }
 
     Connections {
@@ -244,8 +246,8 @@ FocusScope {
         id: suggestionPopup
 
         objectName: "searchSuggestionPopup"
-        // Under the line being typed in, but never below the field
-        y: Math.min(field.height, area.cursorRectangle.y + area.cursorRectangle.height
+        // Under the line being typed in, but never below the text
+        y: Math.min(scrollView.height, area.cursorRectangle.y + area.cursorRectangle.height
                                   - (scrollView.contentItem as Flickable).contentY + Kirigami.Units.smallSpacing)
         width: scrollView.width
         padding: 0

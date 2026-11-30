@@ -253,6 +253,17 @@ Item {
             verify(field.activeFocus);
         }
 
+        function test_theHelpLinkStaysUnderTheText() {
+            const [field] = focusedField();
+            const link = findChild(field, "searchHelpButton");
+            const underOneLine = link.y;
+
+            field.text = longSearch(4);
+
+            verify(link.y > underOneLine, link.y + " should be below " + underOneLine);
+            compare(link.y + link.height, field.height);
+        }
+
         function test_movingTheCursorClosesTheList() {
             const [field] = focusedField();
             typeWithSuggestion(field, "her");
