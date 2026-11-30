@@ -144,6 +144,105 @@ Item {
             compare(searches.count, 0, "already searched");
         }
 
+        // Long enough to wrap in the 300 px field
+        function longSearch(terms: int): string {
+            const words = [];
+            for (let i = 0; i < terms; ++i) {
+                words.push("general:beach_" + i);
+            }
+            return words.join(" ");
+        }
+
+        function test_growsDownwardsForALongSearch() {
+            const [field] = focusedField();
+            const oneLine = field.height;
+
+            type(longSearch(4));
+
+            verify(field.height > oneLine, "taller than one line: " + field.height);
+        }
+
+        function test_growsUpToFiveLinesThenScrolls() {
+            const [field] = focusedField();
+            field.text = longSearch(12);
+            const fiveLines = field.height;
+
+            field.text = longSearch(40);
+
+            compare(field.height, fiveLines);
+            verify(field.text.length > 0);
+        }
+
+        function test_enterAddsNoLineBreak() {
+            const [field, searches] = focusedField();
+            type("beach");
+            keyClick(Qt.Key_Escape);
+
+            keyClick(Qt.Key_Return);
+
+            compare(field.text, "beach");
+            compare(searches.count, 1);
+        }
+
+        function test_shiftEnterNeitherSearchesNorBreaksTheLine() {
+            const [field, searches] = focusedField();
+            type("beach");
+            keyClick(Qt.Key_Escape);
+
+            keyClick(Qt.Key_Return, Qt.ShiftModifier);
+
+            compare(field.text, "beach");
+            compare(searches.count, 0);
+        }
+
+        // e.g. pasted from a list of tags
+        function test_lineBreaksBecomeSpaces() {
+            const [field] = focusedField();
+
+            field.text = "beach\nkid\tsummer";
+
+            compare(field.text, "beach kid summer");
+        }
+
+        function test_tabWithoutSuggestionsAddsNoTab() {
+            const [field] = focusedField();
+            type("beach");
+            keyClick(Qt.Key_Escape);
+
+            keyClick(Qt.Key_Tab);
+
+            compare(field.text, "beach");
+        }
+
+        function test_theListOpensUnderTheLineBeingTyped() {
+            const [field] = focusedField();
+            const popup = findChild(field, "searchSuggestionPopup");
+            typeWithSuggestion(field, "her");
+            const underFirstLine = popup.y;
+
+            field.text = longSearch(4) + " he";
+            field.cursorPosition = field.text.length;
+            type("r");
+            tryVerify(() => field.suggesting);
+
+            verify(popup.y > underFirstLine, popup.y + " should be below " + underFirstLine);
+            verify(popup.y <= field.height);
+        }
+
+        function test_clearingShowsEverythingAgain() {
+            const [field, searches] = focusedField();
+            field.searchedText = "beach";
+            const clear = findChild(field, "clearSearchButton");
+            tryVerify(() => clear.visible);
+
+            mouseClick(clear);
+
+            compare(field.text, "");
+            compare(searches.count, 1);
+            compare(searches.signalArguments[0][0], "");
+            verify(field.activeFocus);
+        }
+
         function test_movingTheCursorClosesTheList() {
             const [field] = focusedField();
             typeWithSuggestion(field, "her");
