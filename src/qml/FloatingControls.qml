@@ -4,16 +4,18 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-// Controls floating at the bottom, over the media: shown when the pointer moves, hidden again after hideDelay; the
-// pointer is hidden with them. Only watches the mouse, so the media below still gets all input.
+// Controls floating over the media, at the bottom and at the top: shown together when the pointer moves, hidden again
+// after hideDelay; the pointer is hidden with them. Only watches the mouse, so the media below still gets all input.
 Item {
     id: overlay
 
-    property Component controls: null
+    property Component controls: null     // at the bottom
+    property Component topControls: null
     property bool held: false  // shown anyway, e.g. while paused or while a menu of the controls is open
     property int hideDelay: 3000
     readonly property Item controlsItem: loader.item as Item
-    readonly property bool shown: visible && (moved || held || controlsHover.hovered)
+    readonly property Item topControlsItem: topLoader.item as Item
+    readonly property bool shown: visible && (moved || held || controlsHover.hovered || topControlsHover.hovered)
     property bool moved: false  // the pointer moved within hideDelay
 
     function reveal() {
@@ -69,6 +71,22 @@ Item {
 
         HoverHandler {
             id: controlsHover
+        }
+    }
+
+    Loader {
+        id: topLoader
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: Kirigami.Units.gridUnit
+        width: Math.min(implicitWidth, parent.width - Kirigami.Units.gridUnit * 2)
+        sourceComponent: overlay.topControls
+        opacity: loader.opacity
+        visible: opacity > 0
+
+        HoverHandler {
+            id: topControlsHover
         }
     }
 }

@@ -495,10 +495,11 @@ Kirigami.Page {
             position: mediaPlayer.position
             duration: mediaPlayer.duration
             seekable: mediaPlayer.seekable
-            onPlayPauseRequested: mediaPlayer.playing ? mediaPlayer.pause() : mediaPlayer.play()
+            onPlayPauseRequested: page.togglePlayback()  // in a slideshow, the slideshow too
             onSeekRequested: position => mediaPlayer.position = position
             fullScreen: page.videoFullScreen
-            floating: page.videoFullScreen
+            fullScreenButtonShown: !page.presenting  // a slideshow is full screen anyway
+            floating: page.immersive
             onFullScreenRequested: fullScreen => page.videoFullScreen = fullScreen
         }
     }
@@ -732,19 +733,24 @@ Kirigami.Page {
         controls: page.showsVideo ? videoControlsComponent : null
     }
 
-    FloatingControls {
-        id: fullScreenControls
+    Component {
+        id: slideshowControlsComponent
 
-        anchors.fill: parent
-        visible: page.videoFullScreen
-        controls: videoControlsComponent
-        held: !mediaPlayer.playing || ((fullScreenControls.controlsItem as VideoControls)?.menuOpen ?? false)
+        SlideshowControls {
+            slideshow: page.slideshow
+            navigator: page.navigator
+        }
     }
 
-    SlideshowControls {
+    // A slideshow's bar at the top, a video's controls at the bottom
+    FloatingControls {
+        id: immersiveControls
+
         anchors.fill: parent
-        visible: page.presenting
-        slideshow: page.slideshow
-        navigator: page.navigator
+        visible: page.immersive
+        controls: page.showsVideo ? videoControlsComponent : null
+        topControls: page.presenting ? slideshowControlsComponent : null
+        held: (page.videoFullScreen && !mediaPlayer.playing)
+              || ((immersiveControls.controlsItem as VideoControls)?.menuOpen ?? false)
     }
 }

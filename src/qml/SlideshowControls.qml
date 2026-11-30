@@ -7,142 +7,103 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Only watches the mouse, so the image below still gets all input.
-Item {
+// The slideshow's bar; FloatingControls shows and hides it.
+Rectangle {
     id: controls
 
     required property Slideshow slideshow
     required property Navigator navigator
 
-    property bool barShown: false
+    implicitWidth: barLayout.implicitWidth + Kirigami.Units.largeSpacing * 2
+    implicitHeight: barLayout.implicitHeight + Kirigami.Units.largeSpacing * 2
+    radius: Kirigami.Units.cornerRadius
+    color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.7)
 
-    function revealBar() {
-        barShown = true;
-        hideTimer.restart();
-    }
+    RowLayout {
+        id: barLayout
 
-    onVisibleChanged: barShown = false
+        anchors.centerIn: parent
+        spacing: Kirigami.Units.smallSpacing
 
-    HoverHandler {
-        cursorShape: controls.barShown ? Qt.ArrowCursor : Qt.BlankCursor
-        onPointChanged: controls.revealBar()
-    }
+        Controls.ToolButton {
+            icon.name: "go-previous"
+            text: KI18n.i18nc("@action:button Previous item", "Previous")
+            display: Controls.AbstractButton.IconOnly
+            enabled: controls.navigator.canGoToPrevious
+            onClicked: controls.navigator.goToPrevious()
 
-    Timer {
-        id: hideTimer
-
-        interval: 3000
-        onTriggered: controls.barShown = barHover.hovered
-    }
-
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Kirigami.Units.gridUnit
-        width: barLayout.implicitWidth + Kirigami.Units.largeSpacing * 2
-        height: barLayout.implicitHeight + Kirigami.Units.largeSpacing * 2
-
-        opacity: controls.barShown ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Kirigami.Units.longDuration
-            }
+            Controls.ToolTip.text: text
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
-        radius: Kirigami.Units.cornerRadius
-        color: Kirigami.Theme.backgroundColor
+        Controls.ToolButton {
+            icon.name: controls.slideshow.paused ? "media-playback-start" : "media-playback-pause"
+            text: controls.slideshow.paused ? KI18n.i18nc("@action:button Slideshow", "Resume")
+                                            : KI18n.i18nc("@action:button Slideshow", "Pause")
+            display: Controls.AbstractButton.IconOnly
+            onClicked: controls.slideshow.paused ? controls.slideshow.resume() : controls.slideshow.pause()
 
-        HoverHandler {
-            id: barHover
+            Controls.ToolTip.text: text
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
-        RowLayout {
-            id: barLayout
+        Controls.ToolButton {
+            icon.name: "go-next"
+            text: KI18n.i18nc("@action:button Next item", "Next")
+            display: Controls.AbstractButton.IconOnly
+            enabled: controls.navigator.canGoToNext
+            onClicked: controls.navigator.goToNext()
 
-            anchors.centerIn: parent
-            spacing: Kirigami.Units.smallSpacing
+            Controls.ToolTip.text: text
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+        }
 
-            Controls.ToolButton {
-                icon.name: "go-previous"
-                text: KI18n.i18nc("@action:button Previous item", "Previous")
-                display: Controls.AbstractButton.IconOnly
-                enabled: controls.navigator.canGoToPrevious
-                onClicked: controls.navigator.goToPrevious()
+        Controls.Label {
+            visible: controls.navigator.currentIndex >= 0
+            text: KI18n.i18nc("@info %1 is the position of the item, %2 the number of items", "%1 of %2",
+                              controls.navigator.currentIndex + 1, controls.navigator.mediaCount)
+        }
 
-                Controls.ToolTip.text: text
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+        Kirigami.Separator {
+            Layout.fillHeight: true
+        }
+
+        Controls.Label {
+            text: KI18n.i18nc("@label:spinbox Time each image is shown", "Interval:")
+        }
+
+        // Plain digits, so the value can also be typed; the unit is a separate label.
+        Controls.SpinBox {
+            id: intervalSpinBox
+
+            from: controls.slideshow.minimumIntervalSeconds
+            to: controls.slideshow.maximumIntervalSeconds
+            value: controls.slideshow.intervalSeconds
+            editable: true
+            validator: IntValidator {
+                bottom: intervalSpinBox.from
+                top: intervalSpinBox.to
             }
+            textFromValue: (value, locale) => value.toString()
+            valueFromText: (text, locale) => parseInt(text, 10)
+            onValueModified: controls.slideshow.intervalSeconds = value
+        }
 
-            Controls.ToolButton {
-                icon.name: controls.slideshow.paused ? "media-playback-start" : "media-playback-pause"
-                text: controls.slideshow.paused ? KI18n.i18nc("@action:button Slideshow", "Resume")
-                                                : KI18n.i18nc("@action:button Slideshow", "Pause")
-                display: Controls.AbstractButton.IconOnly
-                onClicked: controls.slideshow.paused ? controls.slideshow.resume() : controls.slideshow.pause()
+        Controls.Label {
+            text: KI18n.i18ncp("@label Unit of the slideshow interval", "second", "seconds", intervalSpinBox.value)
+        }
 
-                Controls.ToolTip.text: text
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-            }
+        Kirigami.Separator {
+            Layout.fillHeight: true
+        }
 
-            Controls.ToolButton {
-                icon.name: "go-next"
-                text: KI18n.i18nc("@action:button Next item", "Next")
-                display: Controls.AbstractButton.IconOnly
-                enabled: controls.navigator.canGoToNext
-                onClicked: controls.navigator.goToNext()
-
-                Controls.ToolTip.text: text
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-            }
-
-            Controls.Label {
-                visible: controls.navigator.currentIndex >= 0
-                text: KI18n.i18nc("@info %1 is the position of the item, %2 the number of items", "%1 of %2",
-                                  controls.navigator.currentIndex + 1, controls.navigator.mediaCount)
-            }
-
-            Kirigami.Separator {
-                Layout.fillHeight: true
-            }
-
-            Controls.Label {
-                text: KI18n.i18nc("@label:spinbox Time each image is shown", "Interval:")
-            }
-
-            // Plain digits, so the value can also be typed; the unit is a separate label.
-            Controls.SpinBox {
-                id: intervalSpinBox
-
-                from: controls.slideshow.minimumIntervalSeconds
-                to: controls.slideshow.maximumIntervalSeconds
-                value: controls.slideshow.intervalSeconds
-                editable: true
-                validator: IntValidator {
-                    bottom: intervalSpinBox.from
-                    top: intervalSpinBox.to
-                }
-                textFromValue: (value, locale) => value.toString()
-                valueFromText: (text, locale) => parseInt(text, 10)
-                onValueModified: controls.slideshow.intervalSeconds = value
-            }
-
-            Controls.Label {
-                text: KI18n.i18ncp("@label Unit of the slideshow interval", "second", "seconds", intervalSpinBox.value)
-            }
-
-            Kirigami.Separator {
-                Layout.fillHeight: true
-            }
-
-            Controls.ToolButton {
-                icon.name: "media-playback-stop"
-                text: KI18n.i18nc("@action:button", "End Slideshow")
-                onClicked: controls.slideshow.stop()
-            }
+        Controls.ToolButton {
+            icon.name: "media-playback-stop"
+            text: KI18n.i18nc("@action:button", "End Slideshow")
+            onClicked: controls.slideshow.stop()
         }
     }
 }

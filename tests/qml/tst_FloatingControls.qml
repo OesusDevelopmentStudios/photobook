@@ -28,9 +28,27 @@ Item {
             }
         }
 
-        function openedOverlay(): FloatingControls {
-            const overlay = createTemporaryObject(overlayComponent, root);
-            mouseMove(root, root.width / 2, 10);  // over the media
+        // e.g. a slideshow's bar at the top and a video's controls at the bottom
+        Component {
+            id: twoBarsComponent
+
+            FloatingControls {
+                anchors.fill: parent
+                visible: false
+                hideDelay: 200
+                controls: Rectangle {
+                    implicitHeight: 40
+                }
+                topControls: Rectangle {
+                    implicitWidth: 300
+                    implicitHeight: 40
+                }
+            }
+        }
+
+        function openedOverlay(component = overlayComponent): FloatingControls {
+            const overlay = createTemporaryObject(component, root);
+            mouseMove(root, root.width / 2, root.height / 2);  // over the media
             overlay.visible = true;
             return overlay;
         }
@@ -68,6 +86,30 @@ Item {
             const controls = overlay.controlsItem;
 
             mouseMove(controls, controls.width / 2, controls.height / 2);
+            wait(400);
+
+            verify(overlay.shown);
+        }
+
+        function test_bothBarsComeAndGoTogether() {
+            const overlay = openedOverlay(twoBarsComponent);
+            const top = overlay.topControlsItem;
+            const bottom = overlay.controlsItem;
+            verify(top.mapToItem(root, 0, 0).y < bottom.mapToItem(root, 0, 0).y, "the top bar is above");
+            compare(top.width, 300);
+
+            tryCompare(top.parent, "visible", false);
+            verify(!bottom.parent.visible);
+            mouseMove(root, root.width / 2, root.height / 2 + 10);
+            tryCompare(top.parent, "visible", true);
+            verify(bottom.parent.visible);
+        }
+
+        function test_stayWhileThePointerIsOnTheTopBar() {
+            const overlay = openedOverlay(twoBarsComponent);
+            const top = overlay.topControlsItem;
+
+            mouseMove(top, top.width / 2, top.height / 2);
             wait(400);
 
             verify(overlay.shown);
