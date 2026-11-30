@@ -33,6 +33,7 @@ FocusScope {
     property string lastText: ""
 
     signal searchRequested(string text)
+    signal helpRequested()
 
     function selectAll() {
         area.selectAll();
@@ -99,7 +100,11 @@ FocusScope {
     Controls.ScrollView {
         id: scrollView
 
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: helpButton.left
+        anchors.rightMargin: Kirigami.Units.smallSpacing
         focus: true  // a focus scope itself: passes the field's focus on to the text
         Controls.ScrollBar.horizontal.policy: Controls.ScrollBar.AlwaysOff
 
@@ -192,7 +197,7 @@ FocusScope {
         id: clearButton
 
         objectName: "clearSearchButton"
-        anchors.right: parent.right
+        anchors.right: scrollView.right
         y: area.topPadding + (field.lineHeight - height) / 2
         icon.name: field.LayoutMirroring.enabled ? "edit-clear-locationbar-ltr" : "edit-clear-locationbar-rtl"
         icon.width: Kirigami.Units.iconSizes.sizeForLabels
@@ -205,6 +210,24 @@ FocusScope {
             area.clear();
             area.forceActiveFocus();
         }
+    }
+
+    // Outside the frame, level with its first line
+    Controls.ToolButton {
+        id: helpButton
+
+        objectName: "searchHelpButton"
+        anchors.right: parent.right
+        y: (area.topPadding + field.lineHeight + area.bottomPadding - height) / 2
+        icon.name: "help-contextual"
+        display: Controls.AbstractButton.IconOnly
+        text: KI18n.i18nc("@action:button", "Search Help")
+        focusPolicy: Qt.NoFocus  // the field keeps it, and gets it back when the help closes
+        onClicked: field.helpRequested()
+
+        Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "How searching works (F1)")
+        Controls.ToolTip.visible: hovered
+        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     }
 
     Connections {
@@ -222,10 +245,9 @@ FocusScope {
 
         objectName: "searchSuggestionPopup"
         // Under the line being typed in, but never below the field
-        y: Math.min(field.height,
-                    area.cursorRectangle.y + area.cursorRectangle.height - (scrollView.contentItem as Flickable).contentY
-                    + Kirigami.Units.smallSpacing)
-        width: field.width
+        y: Math.min(field.height, area.cursorRectangle.y + area.cursorRectangle.height
+                                  - (scrollView.contentItem as Flickable).contentY + Kirigami.Units.smallSpacing)
+        width: scrollView.width
         padding: 0
         visible: field.suggesting
         closePolicy: Controls.Popup.NoAutoClose  // shown while there are suggestions

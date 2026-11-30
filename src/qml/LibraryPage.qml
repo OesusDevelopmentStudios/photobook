@@ -137,6 +137,16 @@ Kirigami.Page {
         }
     }
 
+    Kirigami.Action {
+        shortcut: "F1"
+        enabled: page.loggedIn && page.isCurrentPage && !page.albumsTab
+        onTriggered: searchHelp.open()
+    }
+
+    SearchHelpSheet {
+        id: searchHelp
+    }
+
     // One menu for the whole grid; it acts on the clicked tile alone, whatever is selected.
     Components.ConvergentContextMenu {
         id: tileMenu
@@ -234,6 +244,7 @@ Kirigami.Page {
             searchSuggestions: page.searchSuggestions
             onTileSizeRequested: gridUnits => page.resizeTiles(() => page.libraryView.tileSize = gridUnits)
             onStopSelectingRequested: page.stopSelectingRequested()
+            onSearchHelpRequested: searchHelp.open()
         }
 
         Kirigami.Separator {

@@ -243,6 +243,16 @@ Item {
             verify(field.activeFocus);
         }
 
+        function test_theHelpButtonAsksForHelpAndLeavesTheFocus() {
+            const [field] = focusedField();
+            const help = createTemporaryObject(spyComponent, root, {target: field, signalName: "helpRequested"});
+
+            mouseClick(findChild(field, "searchHelpButton"));
+
+            compare(help.count, 1);
+            verify(field.activeFocus);
+        }
+
         function test_movingTheCursorClosesTheList() {
             const [field] = focusedField();
             typeWithSuggestion(field, "her");

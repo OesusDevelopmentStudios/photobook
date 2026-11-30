@@ -61,6 +61,7 @@ set(qmlFiles
     qml/LibraryPage.qml
     qml/LibrarySidebar.qml
     qml/LibrarySearchField.qml
+    qml/SearchHelpSheet.qml
     qml/LibraryTile.qml
     qml/EdgeFade.qml
     qml/LibraryTabs.qml

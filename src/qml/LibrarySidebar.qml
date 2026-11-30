@@ -20,6 +20,7 @@ Rectangle {
     // A request: the page resizes the tiles and keeps its place in the grid.
     signal tileSizeRequested(int gridUnits)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
+    signal searchHelpRequested()
 
     function focusSearch() {
         searchField.forceActiveFocus();
@@ -47,6 +48,7 @@ Rectangle {
             searchSuggestions: sidebar.searchSuggestions
             searchedText: sidebar.library.searchText
             onSearchRequested: text => sidebar.library.search(text)
+            onHelpRequested: sidebar.searchHelpRequested()
         }
 
         ColumnLayout {
