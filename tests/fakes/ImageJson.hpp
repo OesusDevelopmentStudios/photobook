@@ -73,6 +73,21 @@ inline QJsonObject videoJson(int imageId, qint64 durationMs)
     return video;
 }
 
+// A tag namespace as the server lists it. Like the server's: category is in its path template, weather is no built-in
+// namespace, and the server sets the meta tags.
+inline QJsonObject
+namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedValues = QJsonValue::Null)
+{
+    return {
+        {QStringLiteral("name"), name},
+        {QStringLiteral("single_value"), singleValue},
+        {QStringLiteral("is_builtin"), name != QLatin1String("weather")},
+        {QStringLiteral("in_path_template"), name == QLatin1String("category")},
+        {QStringLiteral("user_editable"), name != QLatin1String("meta")},
+        {QStringLiteral("allowed_values"), allowedValues},
+    };
+}
+
 // A page of a search; an empty cursor: the last page. The server sends the total on the first page only.
 inline server_client::HttpResponse
 imagePageJson(const QList<int>& imageIds, const QString& nextCursor, std::optional<int> total = std::nullopt)

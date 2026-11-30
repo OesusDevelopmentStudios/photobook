@@ -17,8 +17,8 @@
 #include "VideoPreview.hpp"
 #include "fakes/FakeFrameGrabber.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
 
 namespace photobook::video_player
 {
@@ -72,7 +72,6 @@ private Q_SLOTS:
     void stopsMakingFramesWhenTheVideoIsLeft();
 
 private:
-    void logIn();
     void answerStreamRequests(int imageId);
 
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -91,11 +90,6 @@ void TestVideoPlayer::init()
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
     m_answers.clear();
-    const QJsonObject user{{QStringLiteral("id"), 2},
-                           {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                           {QStringLiteral("role"), QStringLiteral("user")},
-                           {QStringLiteral("restricted_tags"), QJsonArray()}};
-    m_server->answer("GET", serverUrl + QStringLiteral("/api/v1/auth/me"), jsonResponse(200, user));
     answerStreamRequests(5);
     answerStreamRequests(6);
     // 25 frames a second apart, 160×90, ten to a row; none for video 6
@@ -111,23 +105,11 @@ void TestVideoPlayer::init()
     m_server->answer(
         "GET", serverUrl + QStringLiteral("/api/v1/media/6/storyboard"), fakes::problem(503, "storyboard_unavailable"));
 
-    auto keyring = std::make_shared<fakes::Keyring>();
-    keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-    auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return std::make_unique<server_client::ServerClient>(url, server);
-    };
-    m_connection = std::make_unique<Connection>(
-        serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     auto grabber = std::make_unique<fakes::FakeFrameGrabber>();
     m_grabber = grabber.get();
     auto localPreview = std::make_unique<video_player::VideoPreview>(std::move(grabber));
     m_player = std::make_unique<VideoPlayer>(m_connection.get(), m_settings.get(), std::move(localPreview));
-}
-
-void TestVideoPlayer::logIn()
-{
-    m_connection->restoreLogin();
-    QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
 }
 
 // Each answer a URL with a signature of its own, as a new one from the server would have
@@ -144,7 +126,7 @@ void TestVideoPlayer::answerStreamRequests(int imageId)
 
 void TestVideoPlayer::streamsALibraryVideoFromASignedUrl()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     m_server->holdAnswers = true;
 
     m_player->openLibraryVideo(5);
@@ -163,7 +145,7 @@ void TestVideoPlayer::streamsALibraryVideoFromASignedUrl()
 // refusal is a real one.
 void TestVideoPlayer::asksForANewUrlOnceAfterARefusedOne()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     m_player->openLibraryVideo(5);
     QTRY_COMPARE(m_player->source(), signedUrl(5, 1));
 
@@ -182,7 +164,7 @@ void TestVideoPlayer::asksForANewUrlOnceAfterARefusedOne()
 
 void TestVideoPlayer::ignoresTheUrlOfAVideoLeftBehind()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     m_server->holdAnswers = true;
     m_player->openLibraryVideo(5);
     m_player->openLibraryVideo(6);
@@ -203,7 +185,7 @@ void TestVideoPlayer::saysWhyTheServerGaveNoUrl()
                      streamRequestUrl(7),
                      fakes::response(404, R"({"type":"t","title":"Not a video","status":404,"code":"not_found",
                                               "detail":"This is an image; only videos have this."})"));
-    logIn();
+    fakes::logIn(*m_connection);
 
     m_player->openLibraryVideo(7);
 
@@ -267,7 +249,7 @@ void TestVideoPlayer::eachVideoStartsAsStartMutedSays()
 // E.g. the viewer moved on to a photo while the server was still answering
 void TestVideoPlayer::closingIgnoresALateUrl()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     m_server->holdAnswers = true;
     m_player->openLibraryVideo(5);
     QTRY_COMPARE(m_server->requestsTo("POST", streamRequestUrl(5)).size(), 1);
@@ -298,7 +280,7 @@ void TestVideoPlayer::findsThePreviewNearestAPosition()
 {
     QFETCH(qint64, positionMs);
     QFETCH(QPoint, offset);
-    logIn();
+    fakes::logIn(*m_connection);
     m_player->openLibraryVideo(5);
     QTRY_VERIFY(m_player->hasPreviews());
 
@@ -310,7 +292,7 @@ void TestVideoPlayer::findsThePreviewNearestAPosition()
 // The scrub bar works without them: no message.
 void TestVideoPlayer::hasNoPreviewsWhenTheServerCannotMakeThem()
 {
-    logIn();
+    fakes::logIn(*m_connection);
 
     m_player->openLibraryVideo(6);
 
@@ -322,7 +304,7 @@ void TestVideoPlayer::hasNoPreviewsWhenTheServerCannotMakeThem()
 
 void TestVideoPlayer::previewsGoWithTheirVideo()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     m_player->openLibraryVideo(5);
     QTRY_VERIFY(m_player->hasPreviews());
 
@@ -383,7 +365,7 @@ void TestVideoPlayer::makesTheSpriteAgainAfterAMoment()
 
 void TestVideoPlayer::stopsMakingFramesWhenTheVideoIsLeft()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
     m_grabber->answerOpened(10000);
     m_grabber->answerFrame();
@@ -405,7 +387,7 @@ void TestVideoPlayer::stopsMakingFramesWhenTheVideoIsLeft()
 
 void TestVideoPlayer::ignoresTheStoryboardOfAVideoLeftBehind()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     m_server->holdAnswers = true;
     m_player->openLibraryVideo(5);
     m_player->openLibraryVideo(6);

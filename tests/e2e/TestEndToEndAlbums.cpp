@@ -24,17 +24,6 @@ const QString albumName = QStringLiteral("e2e_trip");
 const QString albumTag = QStringLiteral("album:") + albumName;
 const QString hiddenTag = QStringLiteral("general:e2e_misty");
 
-QStringList fileNamesOf(const QList<server_client::Media>& images)
-{
-    QStringList names;
-    for (const server_client::Media& image : images)
-    {
-        names.append(image.originalFilename);
-    }
-
-    return names;
-}
-
 std::optional<server_client::Album> albumIn(const QList<server_client::Album>& albums, const QString& tag)
 {
     for (const server_client::Album& album : albums)

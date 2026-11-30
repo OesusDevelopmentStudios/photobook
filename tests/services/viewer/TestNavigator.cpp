@@ -3,51 +3,19 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include <algorithm>
-#include <atomic>
 #include <memory>
 
-#include <QHash>
-#include <QSemaphore>
 #include <QSignalSpy>
 #include <QTest>
 
 #include "Navigator.hpp"
+#include "fakes/FakeFolderScanner.hpp"
 
 namespace
 {
 
-using photobook::local_media::FolderScanner;
-using photobook::local_media::Sorting;
+using photobook::fakes::FakeFolderScanner;
 using photobook::local_media::SortOrder;
-
-constexpr int openGate = 1000;
-
-// Returns the listing the test set for a folder, reversed for date order so that a changed order is
-// visible. Each listing first passes the gate, so a test can hold listings back and decide when they
-// finish. Called from a background thread.
-class FakeFolderScanner : public FolderScanner
-{
-public:
-    QStringList listMedia(const QString& folderPath, const Sorting& sorting) const override
-    {
-        gate.acquire();
-        ++listingCount;
-        lastSortOrder = sorting.order;
-        QStringList imagePaths = listings.value(folderPath);
-        if (sorting.order == SortOrder::Date)
-        {
-            std::ranges::reverse(imagePaths);
-        }
-
-        return imagePaths;
-    }
-
-    mutable QSemaphore gate{openGate};
-    QHash<QString, QStringList> listings;  // set up before any listing starts
-    mutable std::atomic<int> listingCount = 0;
-    mutable std::atomic<SortOrder> lastSortOrder = SortOrder::Name;
-};
 
 const QString holidayFolder = QStringLiteral("/photos/holiday");
 const QStringList holidayImages{
@@ -123,7 +91,7 @@ void TestNavigator::init()
 
 void TestNavigator::cleanup()
 {
-    m_folderScanner->gate.release(openGate);  // never leave a background listing blocked
+    m_folderScanner->gate.release(FakeFolderScanner::openGate);  // never leave a background listing blocked
 }
 
 void TestNavigator::startsWithoutPosition()
@@ -136,7 +104,7 @@ void TestNavigator::startsWithoutPosition()
 
 void TestNavigator::requestsOpenedImageAtOnce()
 {
-    m_folderScanner->gate.acquire(openGate);  // the listing does not finish
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);  // the listing does not finish
     QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
 
     m_navigator->openFile(QStringLiteral("/photos/holiday/./hotel.jpg"));
@@ -211,7 +179,7 @@ void TestNavigator::doesNotListSameFolderAgain()
 
 void TestNavigator::ignoresListingOfPreviousFolder()
 {
-    m_folderScanner->gate.acquire(openGate);
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
     m_navigator->openFile(holidayImages.first());
     m_navigator->openFile(petImages.last());
     QSignalSpy positionSpy(m_navigator.get(), &Navigator::positionChanged);
@@ -323,7 +291,7 @@ void TestNavigator::reportsAFolderWithoutImages()
 
 void TestNavigator::anImageOpenedMeanwhileWinsOverTheFolder()
 {
-    m_folderScanner->gate.acquire(openGate);
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
     QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
     m_navigator->openFolder(holidayFolder);
     m_navigator->openFile(petImages.last());
@@ -356,7 +324,7 @@ void TestNavigator::clearForgetsTheFolder()
 
 void TestNavigator::clearIgnoresAListingOnItsWay()
 {
-    m_folderScanner->gate.acquire(openGate);
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
     QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
     m_navigator->openFolder(holidayFolder);
 

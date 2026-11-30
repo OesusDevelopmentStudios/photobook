@@ -17,8 +17,8 @@
 #include "SettingsFactory.hpp"
 #include "TagSuggestions.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
 
 namespace photobook::tag_editor
 {
@@ -28,6 +28,7 @@ namespace
 
 using connection::Connection;
 using fakes::FakeServer;
+using fakes::namespaceJson;
 using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
@@ -41,18 +42,6 @@ QString prefixOf(const HttpRequest& request)
 QString namespaceOf(const HttpRequest& request)
 {
     return QUrlQuery(request.url).queryItemValue(QStringLiteral("namespace"), QUrl::FullyDecoded);
-}
-
-QJsonObject namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedValues = QJsonValue::Null)
-{
-    return {
-        {QStringLiteral("name"), name},
-        {QStringLiteral("single_value"), singleValue},
-        {QStringLiteral("is_builtin"), name != QLatin1String("weather")},
-        {QStringLiteral("in_path_template"), false},
-        {QStringLiteral("user_editable"), name != QLatin1String("meta")},
-        {QStringLiteral("allowed_values"), allowedValues},
-    };
 }
 
 // The server's answer: tags that start with the prefix, most used first. "su" and "sum" find different
@@ -130,13 +119,6 @@ void TestTagSuggestions::init()
     m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    m_server->answer("GET",
-                     serverUrl + QStringLiteral("/api/v1/auth/me"),
-                     fakes::jsonResponse(200,
-                                         {{QStringLiteral("id"), 2},
-                                          {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                                          {QStringLiteral("role"), QStringLiteral("user")},
-                                          {QStringLiteral("restricted_tags"), QJsonArray()}}));
     m_server->answerWith(
         "GET", tagsUrl, [](const HttpRequest& request) { return tagsStartingWith(prefixOf(request)); });
     m_server->answer(
@@ -151,15 +133,8 @@ void TestTagSuggestions::init()
                          namespaceJson(QStringLiteral("meta"), false),
                          namespaceJson(QStringLiteral("weather"), false)}}}));
 
-    auto keyring = std::make_shared<fakes::Keyring>();
-    keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-    auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return std::make_unique<server_client::ServerClient>(url, server);
-    };
-    m_connection = std::make_unique<Connection>(
-        serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
-    m_connection->restoreLogin();
-    QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
+    fakes::logIn(*m_connection);
     m_suggestions = std::make_unique<TagSuggestions>(m_connection.get());
 }
 

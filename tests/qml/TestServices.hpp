@@ -35,10 +35,12 @@
 #include "VideoPreview.hpp"
 #include "Viewer.hpp"
 #include "fakes/FakeFrameGrabber.hpp"
+#include "fakes/FakeMediaLoader.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
 #include "fakes/FakeTrash.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
 
 namespace photobook::tests
 {
@@ -70,33 +72,6 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
 
-    // Answers every file with the same landscape photo, and an .mp4 file as a local video, without touching the disk.
-    class FakeMediaLoader : public local_media::MediaLoader
-    {
-    public:
-        std::expected<local_media::MediaInfo, local_media::MediaLoadError>
-        loadInfo(const QString& filePath) const override
-        {
-            local_media::MediaInfo imageInfo;
-            imageInfo.filePath = filePath;
-            if (filePath.endsWith(QLatin1String(".mp4")))
-            {
-                imageInfo.mimeType = QStringLiteral("video/mp4");
-                imageInfo.video = true;
-                return imageInfo;
-            }
-
-            imageInfo.displaySize = QSize(4000, 3000);
-            imageInfo.mimeType = QStringLiteral("image/jpeg");
-            return imageInfo;
-        }
-
-        QDateTime readCaptureDate(const QString& /*filePath*/) const override
-        {
-            return {};
-        }
-    };
-
 public:
     TestServices()
         : m_settings(settings::createSettings(m_folder.filePath(QStringLiteral("photobookrc"))))
@@ -106,7 +81,7 @@ public:
               },
               std::make_unique<fakes::FakeTokenStore>(std::make_shared<fakes::Keyring>()),
               m_settings.get()))
-        , m_viewer(std::make_unique<viewer::Viewer>(std::make_unique<FakeMediaLoader>()))
+        , m_viewer(std::make_unique<viewer::Viewer>(sampleMediaLoader()))
         , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get()))
         , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get()))
         , m_uploader(std::make_unique<uploader::Uploader>(
@@ -115,8 +90,7 @@ public:
               m_connection.get(),
               m_settings.get(),
               std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
-        , m_navigator(std::make_unique<viewer::Navigator>(
-              local_media::createFolderScanner(std::make_unique<FakeMediaLoader>())))
+        , m_navigator(std::make_unique<viewer::Navigator>(local_media::createFolderScanner(sampleMediaLoader())))
         , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
     {
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
@@ -240,37 +214,42 @@ public:
     }
 
 private:
+    // Answers every file with the same landscape photo, and an .mp4 file as a local video, without touching the disk.
+    static std::unique_ptr<fakes::FakeMediaLoader> sampleMediaLoader()
+    {
+        auto mediaLoader = std::make_unique<fakes::FakeMediaLoader>();
+        mediaLoader->resultFor = [](const QString& filePath) {
+            local_media::MediaInfo mediaInfo;
+            mediaInfo.filePath = filePath;
+            if (filePath.endsWith(QLatin1String(".mp4")))
+            {
+                mediaInfo.mimeType = QStringLiteral("video/mp4");
+                mediaInfo.video = true;
+                return mediaInfo;
+            }
+
+            mediaInfo.displaySize = QSize(4000, 3000);
+            mediaInfo.mimeType = QStringLiteral("image/jpeg");
+            return mediaInfo;
+        };
+        return mediaLoader;
+    }
+
     void logInForHiddenFilters()
     {
         const QString serverUrl = QStringLiteral("https://photos.example.org");
         const QString api = serverUrl + QStringLiteral("/api/v1");
-        const auto namespaceJson = [](const QString& name, bool singleValue) {
-            return QJsonObject{{QStringLiteral("name"), name},
-                               {QStringLiteral("single_value"), singleValue},
-                               {QStringLiteral("is_builtin"), true},
-                               {QStringLiteral("in_path_template"), false},
-                               {QStringLiteral("user_editable"), name != QLatin1String("meta")},
-                               {QStringLiteral("allowed_values"), QJsonValue::Null}};
-        };
-
         auto server = std::make_shared<fakes::FakeServer>();
-        server->answer("GET",
-                       api + QStringLiteral("/auth/me"),
-                       fakes::jsonResponse(200,
-                                           {{QStringLiteral("id"), 2},
-                                            {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                                            {QStringLiteral("role"), QStringLiteral("user")},
-                                            {QStringLiteral("restricted_tags"), QJsonArray()}}));
         server->answer("GET",
                        api + QStringLiteral("/namespaces"),
                        fakes::jsonResponse(200,
                                            {{QStringLiteral("items"),
-                                             QJsonArray{namespaceJson(QStringLiteral("category"), true),
-                                                        namespaceJson(QStringLiteral("author"), false),
-                                                        namespaceJson(QStringLiteral("rating"), true),
-                                                        namespaceJson(QStringLiteral("character"), false),
-                                                        namespaceJson(QStringLiteral("meta"), false),
-                                                        namespaceJson(QStringLiteral("general"), false)}}}));
+                                             QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true),
+                                                        fakes::namespaceJson(QStringLiteral("author"), false),
+                                                        fakes::namespaceJson(QStringLiteral("rating"), true),
+                                                        fakes::namespaceJson(QStringLiteral("character"), false),
+                                                        fakes::namespaceJson(QStringLiteral("meta"), false),
+                                                        fakes::namespaceJson(QStringLiteral("general"), false)}}}));
         server->answer("GET",
                        api + QStringLiteral("/tags"),
                        fakes::jsonResponse(
@@ -358,12 +337,7 @@ private:
 
         m_accountSettings = settings::createSettings(m_folder.filePath(QStringLiteral("accountrc")));
         m_accountSettings->setServerUrl(QUrl(serverUrl));
-        auto keyring = std::make_shared<fakes::Keyring>();
-        keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-        m_accountConnection = std::make_unique<connection::Connection>(
-            [server](const QUrl& url) { return std::make_unique<server_client::ServerClient>(url, server); },
-            std::make_unique<fakes::FakeTokenStore>(keyring),
-            m_accountSettings.get());
+        m_accountConnection = fakes::keptLoginConnection(server, m_accountSettings.get(), serverUrl);
         m_accountConnection->restoreLogin();  // tests wait until it is logged in
         m_hiddenFilterEditor = std::make_unique<tag_editor::HiddenFilterEditor>(m_accountConnection.get());
         m_searchSuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());

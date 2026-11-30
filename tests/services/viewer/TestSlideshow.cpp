@@ -3,7 +3,6 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include <atomic>
 #include <memory>
 
 #include <QSignalSpy>
@@ -13,31 +12,20 @@
 #include "Navigator.hpp"
 #include "SettingsFactory.hpp"
 #include "Slideshow.hpp"
+#include "fakes/FakeFolderScanner.hpp"
 
 namespace
 {
 
-using photobook::local_media::FolderScanner;
-using photobook::local_media::Sorting;
+using photobook::fakes::FakeFolderScanner;
 using photobook::local_media::SortOrder;
 using photobook::settings::Settings;
 
+const QString folder = QStringLiteral("/photos");
 const QStringList folderImages{
     QStringLiteral("/photos/a.jpg"),
     QStringLiteral("/photos/b.jpg"),
     QStringLiteral("/photos/c.jpg"),
-};
-
-class FakeFolderScanner : public FolderScanner
-{
-public:
-    QStringList listMedia(const QString& /*folderPath*/, const Sorting& sorting) const override
-    {
-        lastSortOrder = sorting.order;
-        return folderImages;
-    }
-
-    mutable std::atomic<SortOrder> lastSortOrder = SortOrder::Name;  // written on the scanner's thread
 };
 
 // The shortest interval; tests that wait for the timer take about this long.
@@ -89,6 +77,7 @@ void TestSlideshow::init()
 {
     m_slideshow.reset();  // before the navigator it uses
     auto folderScanner = std::make_unique<FakeFolderScanner>();
+    folderScanner->listings.insert(folder, folderImages);
     m_folderScanner = folderScanner.get();
     m_navigator = std::make_unique<viewer::Navigator>(std::move(folderScanner));
     m_folder = std::make_unique<QTemporaryDir>();

@@ -7,36 +7,17 @@
 
 #include <QDir>
 #include <QFile>
-#include <QHash>
 #include <QTemporaryDir>
 #include <QTest>
 
 #include "FolderScanner.hpp"
 #include "LocalMediaFactory.hpp"
+#include "fakes/FakeMediaLoader.hpp"
 
 namespace
 {
 
-using photobook::local_media::MediaInfo;
-using photobook::local_media::MediaLoader;
-using photobook::local_media::MediaLoadError;
-
-// Capture dates by file name, set up by the test. Read-only during a listing, so thread-safe.
-class FakeMediaLoader : public MediaLoader
-{
-public:
-    std::expected<MediaInfo, MediaLoadError> loadInfo(const QString& /*filePath*/) const override
-    {
-        return std::unexpected(MediaLoadError::UnsupportedFormat);
-    }
-
-    QDateTime readCaptureDate(const QString& filePath) const override
-    {
-        return captureDates.value(QFileInfo(filePath).fileName());
-    }
-
-    QHash<QString, QDateTime> captureDates;
-};
+using photobook::fakes::FakeMediaLoader;
 
 QDateTime dayInYear(int year)
 {

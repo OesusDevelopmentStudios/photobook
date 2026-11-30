@@ -15,9 +15,10 @@
 #include "Navigator.hpp"
 #include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
+#include "fakes/FakeFolderScanner.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
 
 namespace photobook::viewer
 {
@@ -33,16 +34,6 @@ using server_client::HttpRequest;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
 constexpr int resultCount = 7;
-
-// Never asked: library images are not in a folder.
-class NoFolders : public local_media::FolderScanner
-{
-public:
-    QStringList listMedia(const QString& /*folderPath*/, const local_media::Sorting& /*sorting*/) const override
-    {
-        return {};
-    }
-};
 
 }  // namespace
 
@@ -85,13 +76,6 @@ void TestLibraryNavigation::init()
     m_settings->setServerUrl(QUrl(serverUrl));
 
     m_server = std::make_shared<FakeServer>();
-    m_server->answer("GET",
-                     serverUrl + QStringLiteral("/api/v1/auth/me"),
-                     fakes::jsonResponse(200,
-                                         {{QStringLiteral("id"), 2},
-                                          {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                                          {QStringLiteral("role"), QStringLiteral("user")},
-                                          {QStringLiteral("restricted_tags"), QJsonArray()}}));
     m_server->answerWith("GET", imagesUrl, [](const HttpRequest& request) {
         const QString cursor = QUrlQuery(request.url).queryItemValue(QStringLiteral("cursor"));
         if (cursor == QLatin1String("after_3"))
@@ -107,15 +91,10 @@ void TestLibraryNavigation::init()
         return fakes::imagePageJson({1, 2, 3}, QStringLiteral("after_3"), resultCount);
     });
 
-    auto keyring = std::make_shared<fakes::Keyring>();
-    keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-    auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return std::make_unique<server_client::ServerClient>(url, server);
-    };
-    m_connection = std::make_unique<Connection>(
-        serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     m_library = std::make_unique<Library>(m_connection.get());
-    m_navigator = std::make_unique<Navigator>(std::make_unique<NoFolders>());
+    // No folders: library images are not in one.
+    m_navigator = std::make_unique<Navigator>(std::make_unique<fakes::FakeFolderScanner>());
 }
 
 void TestLibraryNavigation::logInAndWaitForTheFirstPage()

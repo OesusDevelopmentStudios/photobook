@@ -19,8 +19,8 @@
 #include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
 
 namespace photobook::library
 {
@@ -103,7 +103,6 @@ private Q_SLOTS:
     void stopsSelectingWhenLoggedOut();
 
 private:
-    void logIn();
     QList<HttpRequest> searches() const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -121,11 +120,6 @@ void TestLibrary::init()
     m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    const QJsonObject restrictedUser{{QStringLiteral("id"), 2},
-                          {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                          {QStringLiteral("role"), QStringLiteral("user")},
-                          {QStringLiteral("restricted_tags"), QJsonArray()}};
-    m_server->answer("GET", serverUrl + QStringLiteral("/api/v1/auth/me"), jsonResponse(200, restrictedUser));
     m_server->answerWith("GET", imagesUrl, [](const HttpRequest& request) {
         const QString album = parameter(request, QStringLiteral("album"));
         if (!album.isEmpty())
@@ -158,20 +152,8 @@ void TestLibrary::init()
         return imagePageJson({1, 2}, nextPage, 3);
     });
 
-    auto keyring = std::make_shared<fakes::Keyring>();
-    keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-    auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return std::make_unique<server_client::ServerClient>(url, server);
-    };
-    m_connection = std::make_unique<Connection>(
-        serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     m_library = std::make_unique<Library>(m_connection.get());
-}
-
-void TestLibrary::logIn()
-{
-    m_connection->restoreLogin();
-    QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
 }
 
 QList<HttpRequest> TestLibrary::searches() const
@@ -183,7 +165,7 @@ void TestLibrary::loadsTheFirstPageOnceLoggedIn()
 {
     QCOMPARE(m_library->count(), 0);  // not logged in yet
 
-    logIn();
+    fakes::logIn(*m_connection);
 
     QTRY_COMPARE(m_library->count(), 2);
     const HttpRequest request = searches().first();
@@ -197,7 +179,7 @@ void TestLibrary::loadsTheFirstPageOnceLoggedIn()
 
 void TestLibrary::loadsTheNextPageWhenTheGridAsks()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
     m_library->loadMore();
@@ -210,7 +192,7 @@ void TestLibrary::loadsTheNextPageWhenTheGridAsks()
 
 void TestLibrary::searchesAndStartsOver()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
     m_library->search(QStringLiteral("  category:photo "));
@@ -223,7 +205,7 @@ void TestLibrary::searchesAndStartsOver()
 
 void TestLibrary::keepsARandomOrderWhilePaging()
 {
-    logIn();
+    fakes::logIn(*m_connection);
 
     m_library->setOrder(Library::Order::Random);
     QTRY_COMPARE(m_library->count(), 2);
@@ -239,7 +221,7 @@ void TestLibrary::keepsARandomOrderWhilePaging()
 
 void TestLibrary::ignoresTheAnswerToAnOlderSearch()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_server->holdAnswers = true;
 
@@ -259,7 +241,7 @@ void TestLibrary::ignoresTheAnswerToAnOlderSearch()
 // for in the new one, which the server refuses, and no page twice.
 void TestLibrary::neverMixesANewOrderWithTheOldOrdersPages()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);  // a next page is waiting
     const auto askForMore = [this]() { m_library->loadMore(); };
     connect(m_library.get(), &Library::modelReset, this, askForMore);
@@ -296,7 +278,7 @@ void TestLibrary::showsWhyASearchFailed()
                              {QStringLiteral("detail"), QStringLiteral("There is no namespace weather.")}});
     });
 
-    logIn();
+    fakes::logIn(*m_connection);
 
     QTRY_COMPARE(m_library->errorMessage(), QStringLiteral("Invalid search. There is no namespace weather."));
     QVERIFY(!m_library->canFetchMore({}));  // no endless retries; a new search tries again
@@ -304,7 +286,7 @@ void TestLibrary::showsWhyASearchFailed()
 
 void TestLibrary::emptiesWhenLoggedOut()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
     m_connection->logOut();
@@ -315,7 +297,7 @@ void TestLibrary::emptiesWhenLoggedOut()
 
 void TestLibrary::givesTheGridWhatItShows()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
     const QModelIndex first = m_library->index(0);
@@ -336,7 +318,7 @@ void TestLibrary::givesTheGridWhatItShows()
 
 void TestLibrary::marksVideosWithTheirLength()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
     m_library->search(QStringLiteral("waves"));
@@ -352,7 +334,7 @@ void TestLibrary::marksVideosWithTheirLength()
 void TestLibrary::knowsTheTotalOfTheSearch()
 {
     QCOMPARE(m_library->totalCount(), -1);  // not logged in yet
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->totalCount(), 3);
     QCOMPARE(m_library->count(), 2);  // more than the first page holds
 
@@ -365,7 +347,7 @@ void TestLibrary::knowsTheTotalOfTheSearch()
 
 void TestLibrary::ignoresTheTotalOfAnOlderSearch()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->totalCount(), 3);
     m_server->holdAnswers = true;
 
@@ -381,7 +363,7 @@ void TestLibrary::ignoresTheTotalOfAnOlderSearch()
 
 void TestLibrary::replacesAnImageAfterItChanged()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy dataChanged(m_library.get(), &Library::dataChanged);
     server_client::Media retagged = *m_library->mediaAt(1);
@@ -402,7 +384,7 @@ void TestLibrary::replacesAnImageAfterItChanged()
 // Ctrl+click
 void TestLibrary::togglesTheSelectionOfAnImage()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy selectionChanged(m_library.get(), &Library::selectionChanged);
 
@@ -418,7 +400,7 @@ void TestLibrary::togglesTheSelectionOfAnImage()
 // Shift+click: from where the range started, instead of the selection so far
 void TestLibrary::selectsARange()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->loadMore();
     QTRY_COMPARE(m_library->count(), 3);
@@ -436,7 +418,7 @@ void TestLibrary::selectsARange()
 // Ctrl+Shift+click
 void TestLibrary::addsARangeToTheSelection()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->loadMore();
     QTRY_COMPARE(m_library->count(), 3);
@@ -450,7 +432,7 @@ void TestLibrary::addsARangeToTheSelection()
 
 void TestLibrary::startsARangeAtTheClickedImage()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
     m_library->selectRange(1, false);  // no range started yet
@@ -460,7 +442,7 @@ void TestLibrary::startsARangeAtTheClickedImage()
 
 void TestLibrary::keepsTheSelectionWhilePagesLoad()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->toggleSelected(0);
 
@@ -475,7 +457,7 @@ void TestLibrary::keepsTheSelectionWhilePagesLoad()
 
 void TestLibrary::emptiesTheSelectionForANewSearch()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->toggleSelected(0);
     QSignalSpy selectionChanged(m_library.get(), &Library::selectionChanged);
@@ -488,7 +470,7 @@ void TestLibrary::emptiesTheSelectionForANewSearch()
 
 void TestLibrary::tellsTheTilesWhoseSelectionChanged()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->loadMore();
     QTRY_COMPARE(m_library->count(), 3);
@@ -506,7 +488,7 @@ void TestLibrary::tellsTheTilesWhoseSelectionChanged()
 // The sidebar's Edit Tags, then Done: the selection goes with it.
 void TestLibrary::startsAndStopsSelecting()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy selectingChanged(m_library.get(), &Library::selectingChanged);
 
@@ -524,7 +506,7 @@ void TestLibrary::startsAndStopsSelecting()
 // Ctrl+click or Shift+click outside the mode: there is no selection without it.
 void TestLibrary::startsSelectingWhenAnImageIsSelected()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
     m_library->toggleSelected(0);
@@ -539,7 +521,7 @@ void TestLibrary::startsSelectingWhenAnImageIsSelected()
 
 void TestLibrary::goesOnSelectingAfterANewSearch()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->toggleSelected(0);
 
@@ -551,7 +533,7 @@ void TestLibrary::goesOnSelectingAfterANewSearch()
 
 void TestLibrary::stopsSelectingWhenLoggedOut()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->toggleSelected(0);
 
@@ -566,7 +548,7 @@ void TestLibrary::loadsNoAlbumUntilOneIsOpened()
     m_library.reset();
     const Library album(m_connection.get(), Library::Content::Album);
 
-    logIn();
+    fakes::logIn(*m_connection);
 
     QTest::qWait(50);
     QVERIFY(searches().isEmpty());
@@ -579,7 +561,7 @@ void TestLibrary::opensAnAlbumInTheOrderItsImagesWereAdded()
 {
     m_library.reset();
     Library album(m_connection.get(), Library::Content::Album);
-    logIn();
+    fakes::logIn(*m_connection);
 
     album.openAlbum(QStringLiteral("vacation_2015"));
 
@@ -600,7 +582,7 @@ void TestLibrary::saysWhenAnAlbumHasNoImages()
 {
     m_library.reset();
     Library album(m_connection.get(), Library::Content::Album);
-    logIn();
+    fakes::logIn(*m_connection);
 
     album.openAlbum(QStringLiteral("gone"));
 

@@ -27,8 +27,8 @@
 #include "SettingsFactory.hpp"
 #include "fakes/FakeFileManager.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
 
 namespace photobook::image_actions
 {
@@ -174,21 +174,8 @@ void TestImageActions::init()
     m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    m_server->answer("GET",
-                     serverUrl + QStringLiteral("/api/v1/auth/me"),
-                     fakes::jsonResponse(200,
-                                         {{QStringLiteral("id"), 2},
-                                          {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                                          {QStringLiteral("role"), QStringLiteral("user")},
-                                          {QStringLiteral("restricted_tags"), QJsonArray()}}));
-    auto keyring = std::make_shared<fakes::Keyring>();
-    keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-    m_connection = std::make_unique<Connection>(
-        [server = m_server](const QUrl& url) { return std::make_unique<server_client::ServerClient>(url, server); },
-        std::make_unique<fakes::FakeTokenStore>(keyring),
-        m_settings.get());
-    m_connection->restoreLogin();
-    QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
+    fakes::logIn(*m_connection);
     m_windows = std::make_shared<fakes::FileManagerWindows>();
     m_actions = std::make_unique<ImageActions>(m_connection.get(), std::make_unique<fakes::FakeFileManager>(m_windows));
 }

@@ -49,6 +49,25 @@ inline bool writeSampleImage(const QString& filePath, QSize size)
     return image.save(filePath);
 }
 
+inline QStringList fileNamesOf(const QList<server_client::Media>& images)
+{
+    QStringList names;
+    for (const server_client::Media& image : images)
+    {
+        names.append(image.originalFilename);
+    }
+
+    return names;
+}
+
+// For a search whose order does not matter
+inline QStringList sortedFileNamesOf(const QList<server_client::Media>& images)
+{
+    QStringList names = fileNamesOf(images);
+    names.sort();
+    return names;
+}
+
 // The server stores a file as e.g. "photo/sample_artist/2026/beach_3f2a….png": named after the original and its hash.
 inline QStringList storedFiles(const EndToEndServer& server, const QString& originalStem)
 {

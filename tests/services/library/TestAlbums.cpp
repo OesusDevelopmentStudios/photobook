@@ -18,8 +18,8 @@
 #include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
 
 namespace photobook::library
 {
@@ -91,7 +91,6 @@ private Q_SLOTS:
     void emptiesWhenLoggedOut();
 
 private:
-    void logIn();
     QStringList shownNames() const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -114,29 +113,10 @@ void TestAlbums::init()
     m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    m_server->answer("GET",
-                     serverUrl + QStringLiteral("/api/v1/auth/me"),
-                     jsonResponse(200,
-                                  {{QStringLiteral("id"), 2},
-                                   {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                                   {QStringLiteral("role"), QStringLiteral("user")},
-                                   {QStringLiteral("restricted_tags"), QJsonArray()}}));
     m_server->answerWith("GET", albumsUrl, albumsAnswer);
 
-    auto keyring = std::make_shared<fakes::Keyring>();
-    keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-    auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return std::make_unique<server_client::ServerClient>(url, server);
-    };
-    m_connection = std::make_unique<Connection>(
-        serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     m_albums = std::make_unique<Albums>(m_connection.get(), m_settings.get());
-}
-
-void TestAlbums::logIn()
-{
-    m_connection->restoreLogin();
-    QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
 }
 
 QStringList TestAlbums::shownNames() const
@@ -154,7 +134,7 @@ void TestAlbums::loadsOnceLoggedIn()
 {
     QCOMPARE(m_albums->count(), 0);  // not logged in yet
 
-    logIn();
+    fakes::logIn(*m_connection);
 
     QTRY_COMPARE(m_albums->count(), 3);
     QVERIFY(!m_albums->isLoading());
@@ -167,7 +147,7 @@ void TestAlbums::loadsOnceLoggedIn()
 
 void TestAlbums::givesTheGridWhatItShows()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
 
     const QModelIndex vacation = m_albums->index(1);
@@ -190,7 +170,7 @@ void TestAlbums::givesTheGridWhatItShows()
 
 void TestAlbums::sortsByNameAndSize()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
 
     m_albums->setSort(Albums::Sort::Name);
@@ -207,7 +187,7 @@ void TestAlbums::sortsByNameAndSize()
 
 void TestAlbums::filtersByName()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
 
     m_albums->setFilterText(QStringLiteral("Party"));
@@ -228,7 +208,7 @@ void TestAlbums::filtersByName()
 
 void TestAlbums::listsAlbumsWithHiddenImagesWhenAsked()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
 
     m_albums->setIncludeHidden(true);
@@ -245,7 +225,7 @@ void TestAlbums::remembersTheSortAndTheHiddenChoice()
     m_albums->setFilterText(QStringLiteral("garden"));
 
     const Albums nextRun(m_connection.get(), m_settings.get());
-    logIn();
+    fakes::logIn(*m_connection);
 
     QCOMPARE(nextRun.sort(), Albums::Sort::Size);
     QVERIFY(nextRun.includesHidden());
@@ -256,7 +236,7 @@ void TestAlbums::remembersTheSortAndTheHiddenChoice()
 
 void TestAlbums::ignoresTheAnswerToAnOlderLoad()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
     m_server->holdAnswers = true;
     m_albums->reload();
@@ -275,7 +255,7 @@ void TestAlbums::ignoresTheAnswerToAnOlderLoad()
 // The tab reloads whenever it is shown, e.g. back from the viewer: the grid keeps its place.
 void TestAlbums::keepsTheGridWhenNothingChanged()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
     QSignalSpy reset(m_albums.get(), &Albums::modelReset);
 
@@ -288,7 +268,7 @@ void TestAlbums::keepsTheGridWhenNothingChanged()
 
 void TestAlbums::showsWhyLoadingFailed()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
     m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) {
         return jsonResponse(500,
@@ -313,7 +293,7 @@ void TestAlbums::showsWhyLoadingFailed()
 
 void TestAlbums::emptiesWhenLoggedOut()
 {
-    logIn();
+    fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
 
     m_connection->logOut();

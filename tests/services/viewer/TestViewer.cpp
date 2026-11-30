@@ -11,31 +11,14 @@
 #include <QTimeZone>
 
 #include "Viewer.hpp"
+#include "fakes/FakeMediaLoader.hpp"
 
 namespace
 {
 
+using photobook::fakes::FakeMediaLoader;
 using photobook::local_media::MediaInfo;
-using photobook::local_media::MediaLoader;
 using photobook::local_media::MediaLoadError;
-
-class FakeMediaLoader : public MediaLoader
-{
-public:
-    std::expected<MediaInfo, MediaLoadError> loadInfo(const QString& filePath) const override
-    {
-        requestedPaths.append(filePath);
-        return nextResult;
-    }
-
-    QDateTime readCaptureDate(const QString& /*filePath*/) const override
-    {
-        return {};
-    }
-
-    std::expected<MediaInfo, MediaLoadError> nextResult = std::unexpected(MediaLoadError::FileNotFound);
-    mutable QStringList requestedPaths;
-};
 
 MediaInfo landscapePhoto()
 {

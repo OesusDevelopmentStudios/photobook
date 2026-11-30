@@ -16,8 +16,9 @@
 #include "SettingsFactory.hpp"
 #include "TagEditor.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/FakeTokenStore.hpp"
 #include "fakes/ImageJson.hpp"
+#include "fakes/KeptLogin.hpp"
+#include "fakes/TagRows.hpp"
 
 namespace photobook::tag_editor
 {
@@ -27,23 +28,13 @@ namespace
 
 using connection::Connection;
 using fakes::FakeServer;
+using fakes::namespaceJson;
+using fakes::rowOf;
 using server_client::HttpRequest;
 using server_client::Media;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString bulkUrl = serverUrl + QStringLiteral("/api/v1/media/bulk-tags");
-
-QJsonObject namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedValues = QJsonValue::Null)
-{
-    return {
-        {QStringLiteral("name"), name},
-        {QStringLiteral("single_value"), singleValue},
-        {QStringLiteral("is_builtin"), name != QLatin1String("weather")},
-        {QStringLiteral("in_path_template"), name == QLatin1String("category")},
-        {QStringLiteral("user_editable"), name != QLatin1String("meta")},  // the server sets meta tags
-        {QStringLiteral("allowed_values"), allowedValues},
-    };
-}
 
 Media imageWith(int id, const QStringList& tags)
 {
@@ -64,31 +55,6 @@ QList<Media> threeImages()
         imageWith(2, {QStringLiteral("category:photo"), QStringLiteral("general:beach")}),
         imageWith(3, {QStringLiteral("category:artwork"), QStringLiteral("general:summer")}),
     };
-}
-
-// A namespace's row, by role name, e.g. row["value"]
-QVariantMap rowOf(const BulkTagEditor& editor, const QString& namespaceName)
-{
-    const QAbstractListModel* rows = editor.namespaceRows();
-    const QHash<int, QByteArray> roles = rows->roleNames();
-    for (int row = 0; row < rows->rowCount(); ++row)
-    {
-        const QModelIndex index = rows->index(row);
-        if (index.data(roles.key("namespaceName")).toString() != namespaceName)
-        {
-            continue;
-        }
-
-        QVariantMap values;
-        for (auto role = roles.cbegin(); role != roles.cend(); ++role)
-        {
-            values.insert(QString::fromLatin1(role.value()), index.data(role.key()));
-        }
-
-        return values;
-    }
-
-    return {};
 }
 
 // What the rows show of each tag: {tag: change}
@@ -168,15 +134,6 @@ void TestBulkTagEditor::init()
     m_server = std::make_shared<FakeServer>();
     m_server->answer(
         "GET",
-        serverUrl + QStringLiteral("/api/v1/auth/me"),
-        fakes::jsonResponse(200,
-                            {{QStringLiteral("id"), 2},
-                             {QStringLiteral("username"), QStringLiteral("restrictedUser")},
-                             {QStringLiteral("role"), QStringLiteral("user")},
-                             {QStringLiteral("restricted_tags"),
-                              QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")}}}));
-    m_server->answer(
-        "GET",
         serverUrl + QStringLiteral("/api/v1/namespaces"),
         fakes::jsonResponse(200,
                             {{QStringLiteral("items"),
@@ -203,15 +160,12 @@ void TestBulkTagEditor::init()
         return fakes::jsonResponse(200, {{QStringLiteral("items"), changed}});
     });
 
-    auto keyring = std::make_shared<fakes::Keyring>();
-    keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
-    auto serverClientFactory = [server = m_server](const QUrl& url) {
-        return std::make_unique<server_client::ServerClient>(url, server);
-    };
-    m_connection = std::make_unique<Connection>(
-        serverClientFactory, std::make_unique<fakes::FakeTokenStore>(keyring), m_settings.get());
-    m_connection->restoreLogin();
-    QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
+    m_connection =
+        fakes::keptLoginConnection(m_server,
+                                   m_settings.get(),
+                                   serverUrl,
+                                   QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")});
+    fakes::logIn(*m_connection);
     m_editor = std::make_unique<BulkTagEditor>(m_connection.get());
 }
 

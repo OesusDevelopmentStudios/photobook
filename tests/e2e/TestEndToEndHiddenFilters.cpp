@@ -20,18 +20,6 @@ namespace
 
 using FileState = uploader::Uploader::FileState;
 
-QStringList fileNamesOf(const QList<server_client::Media>& images)
-{
-    QStringList names;
-    for (const server_client::Media& image : images)
-    {
-        names.append(image.originalFilename);
-    }
-
-    names.sort();
-    return names;
-}
-
 }  // namespace
 
 // Two coast images, one of them in fog; the user hides the fog. The filters belong to the user, whom the other
@@ -95,12 +83,12 @@ void TestEndToEndHiddenFilters::cleanup()
 
 void TestEndToEndHiddenFilters::leavesAHiddenImageOutOfTheLibrary()
 {
-    QCOMPARE(fileNamesOf(m_session->search(QStringLiteral("general:coast"))),
+    QCOMPARE(sortedFileNamesOf(m_session->search(QStringLiteral("general:coast"))),
              QStringList({QStringLiteral("coast_in_fog.png"), QStringLiteral("coast_in_sun.png")}));
 
     QVERIFY2(m_session->saveHiddenFilters({QStringLiteral("general:fog")}), qPrintable(m_session->hiddenFilterError()));
 
-    QCOMPARE(fileNamesOf(m_session->search(QStringLiteral("general:coast"))),
+    QCOMPARE(sortedFileNamesOf(m_session->search(QStringLiteral("general:coast"))),
              QStringList({QStringLiteral("coast_in_sun.png")}));
     QVERIFY2(m_session->effectiveQuery().contains(QStringLiteral("-general:fog")),
              qPrintable(m_session->effectiveQuery()));
@@ -111,9 +99,9 @@ void TestEndToEndHiddenFilters::findsTheHiddenImageWhenSearchedFor()
 {
     QVERIFY(m_session->saveHiddenFilters({QStringLiteral("general:fog")}));
 
-    QCOMPARE(fileNamesOf(m_session->search(QStringLiteral("general:fog"))),
+    QCOMPARE(sortedFileNamesOf(m_session->search(QStringLiteral("general:fog"))),
              QStringList({QStringLiteral("coast_in_fog.png")}));
-    QCOMPARE(fileNamesOf(m_session->search(QStringLiteral("general:coast -general:fog"))),
+    QCOMPARE(sortedFileNamesOf(m_session->search(QStringLiteral("general:coast -general:fog"))),
              QStringList({QStringLiteral("coast_in_sun.png")}));
 }
 
