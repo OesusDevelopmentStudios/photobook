@@ -52,6 +52,7 @@ set(qmlFiles
     qml/SlideshowControls.qml
     qml/SlideshowVideo.qml
     qml/VideoControls.qml
+    qml/FloatingControls.qml
     qml/WelcomePage.qml
     qml/ConnectPage.qml
     qml/LocalServerPage.qml

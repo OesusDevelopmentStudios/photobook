@@ -43,10 +43,26 @@ Kirigami.Page {
     }
 
     readonly property bool presenting: slideshow.running
+    // A video alone, full screen without a slideshow
+    property bool videoFullScreen: false
+    // Only the media on screen: the window goes full screen and loses its header
+    readonly property bool immersive: presenting || videoFullScreen
     readonly property bool showsVideo: viewer.video
     readonly property bool showsLocalVideo: showsVideo && !viewer.fromLibrary
     // Stepping on would lose unsaved tag changes.
     readonly property bool canStep: !tagEditor.hasChanges
+
+    onShowsVideoChanged: {
+        if (!showsVideo) {
+            videoFullScreen = false;  // stepped to a photo
+        }
+    }
+    onPresentingChanged: {
+        if (presenting) {
+            videoFullScreen = false;  // the slideshow takes over the screen
+        }
+    }
+
     readonly property bool canStartSlideshow: canStep && viewer.hasMedia
                                               && (navigator.canGoToNext || navigator.canGoToPrevious)
 
@@ -58,7 +74,7 @@ Kirigami.Page {
     padding: 0
 
     background: Rectangle {
-        color: page.presenting ? "black" : Kirigami.Theme.backgroundColor
+        color: page.immersive ? "black" : Kirigami.Theme.backgroundColor
     }
 
     actions: [
@@ -359,8 +375,20 @@ Kirigami.Page {
 
     Shortcut {
         sequences: [StandardKey.Cancel]
-        enabled: page.presenting
-        onActivated: page.slideshow.stop()
+        enabled: page.immersive
+        onActivated: {
+            if (page.presenting) {
+                page.slideshow.stop();
+            } else {
+                page.videoFullScreen = false;
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "F11"
+        enabled: page.showsVideo && !page.presenting
+        onActivated: page.videoFullScreen = !page.videoFullScreen
     }
 
     Shortcut {
@@ -469,6 +497,9 @@ Kirigami.Page {
             seekable: mediaPlayer.seekable
             onPlayPauseRequested: mediaPlayer.playing ? mediaPlayer.pause() : mediaPlayer.play()
             onSeekRequested: position => mediaPlayer.position = position
+            fullScreen: page.videoFullScreen
+            floating: page.videoFullScreen
+            onFullScreenRequested: fullScreen => page.videoFullScreen = fullScreen
         }
     }
 
@@ -485,7 +516,7 @@ Kirigami.Page {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         width: Kirigami.Units.gridUnit * 14
-        visible: page.tagPaneLayout.open && page.tagEditor.canEdit && !page.presenting
+        visible: page.tagPaneLayout.open && page.tagEditor.canEdit && !page.immersive
         tagEditor: page.tagEditor
         layout: page.tagPaneLayout
         searchable: page.tagsSearchable
@@ -691,7 +722,7 @@ Kirigami.Page {
         anchors.left: tagPane.visible ? tagPaneSeparator.right : parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        visible: page.viewer.hasMedia && !page.presenting
+        visible: page.viewer.hasMedia && !page.immersive
         viewer: page.viewer
         tagEditor: page.tagEditor
         tagPaneLayout: page.tagPaneLayout
@@ -699,6 +730,15 @@ Kirigami.Page {
         held: (detailsZone.controlsBar as VideoControls)?.menuOpen ?? false
         availableHeight: page.height
         controls: page.showsVideo ? videoControlsComponent : null
+    }
+
+    FloatingControls {
+        id: fullScreenControls
+
+        anchors.fill: parent
+        visible: page.videoFullScreen
+        controls: videoControlsComponent
+        held: !mediaPlayer.playing || ((fullScreenControls.controlsItem as VideoControls)?.menuOpen ?? false)
     }
 
     SlideshowControls {

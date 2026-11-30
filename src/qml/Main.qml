@@ -21,8 +21,11 @@ Kirigami.ApplicationWindow {
     width: Kirigami.Units.gridUnit * 50
     height: Kirigami.Units.gridUnit * 35
 
-    pageStack.globalToolBar.style: appManager.slideshow.running ? Kirigami.ApplicationHeaderStyle.None
-                                                                : Kirigami.ApplicationHeaderStyle.Auto
+    // Only the media on screen: a slideshow, or a video in full screen
+    readonly property bool immersive: (pageStack.currentItem as ViewerPage)?.immersive ?? false
+
+    pageStack.globalToolBar.style: immersive ? Kirigami.ApplicationHeaderStyle.None
+                                             : Kirigami.ApplicationHeaderStyle.Auto
 
     // Restoring the kept login has begun by now; if nothing was kept, the welcome page follows.
     pageStack.initialPage: {
@@ -442,23 +445,18 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // Restored when the slideshow ends, e.g. a maximized window stays maximized.
-    property int visibilityBeforeSlideshow: Window.Windowed
-    property bool fullScreenForSlideshow: false
+    // Restored afterwards, e.g. a maximized window stays maximized.
+    property int visibilityBeforeImmersive: Window.Windowed
+    property bool fullScreenForImmersive: false
 
-    Connections {
-        target: root.appManager.slideshow
-
-        function onStateChanged() {
-            const running = root.appManager.slideshow.running;
-            if (running && root.visibility !== Window.FullScreen) {
-                root.visibilityBeforeSlideshow = root.visibility;
-                root.fullScreenForSlideshow = true;
-                root.showFullScreen();
-            } else if (!running && root.fullScreenForSlideshow) {
-                root.fullScreenForSlideshow = false;
-                root.visibility = root.visibilityBeforeSlideshow;
-            }
+    onImmersiveChanged: {
+        if (immersive && visibility !== Window.FullScreen) {
+            visibilityBeforeImmersive = visibility;
+            fullScreenForImmersive = true;
+            showFullScreen();
+        } else if (!immersive && fullScreenForImmersive) {
+            fullScreenForImmersive = false;
+            visibility = visibilityBeforeImmersive;
         }
     }
 }

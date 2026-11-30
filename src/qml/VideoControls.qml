@@ -18,12 +18,16 @@ Rectangle {
     property real position: 0  // milliseconds
     property real duration: 0
     property bool seekable: false
+    property bool fullScreen: false
+    property bool fullScreenButtonShown: true
+    property bool floating: false  // over the video, e.g. in full screen: rounded and more see-through
 
     // A menu of these controls lies outside them: whoever hides the controls on leaving keeps them while it is open.
     readonly property bool menuOpen: speedMenu.visible || fitMenu.visible
 
     signal playPauseRequested
     signal seekRequested(real position)
+    signal fullScreenRequested(bool fullScreen)
 
     readonly property bool previewing: videoPlayer.hasPreviews && duration > 0 && (scrubHover.hovered || scrubBar.pressed)
     readonly property real previewX: scrubBar.pressed ? scrubBar.leftPadding + scrubBar.visualPosition * scrubBar.availableWidth
@@ -37,7 +41,8 @@ Rectangle {
     }
 
     implicitHeight: row.implicitHeight + Kirigami.Units.smallSpacing * 2
-    color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.85)
+    color: Qt.alpha(Kirigami.Theme.backgroundColor, floating ? 0.7 : 0.85)
+    radius: floating ? Kirigami.Units.cornerRadius : 0
 
     Rectangle {
         objectName: "scrubPreview"
@@ -229,6 +234,20 @@ Rectangle {
                     onTriggered: controls.videoPlayer.fit = VideoPlayer.VideoFit.Fill
                 }
             }
+        }
+
+        Controls.ToolButton {
+            objectName: "fullScreenButton"
+
+            visible: controls.fullScreenButtonShown
+            icon.name: controls.fullScreen ? "view-restore" : "view-fullscreen"
+            text: controls.fullScreen ? KI18n.i18nc("@action:button", "Exit Full Screen")
+                                      : KI18n.i18nc("@action:button", "Full Screen")
+            display: Controls.AbstractButton.IconOnly
+            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip %1 is what the button does", "%1 (F11)", text)
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+            onClicked: controls.fullScreenRequested(!controls.fullScreen)
         }
     }
 }

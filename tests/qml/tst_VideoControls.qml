@@ -35,6 +35,14 @@ Item {
             signalName: "playPauseRequested"
         }
 
+        Component {
+            id: fullScreenSpyComponent
+
+            SignalSpy {
+                signalName: "fullScreenRequested"
+            }
+        }
+
         SignalSpy {
             id: seekSpy
 
@@ -128,6 +136,31 @@ Item {
             verify(controls.menuOpen);
             keyClick(Qt.Key_Escape);
             tryCompare(controls, "menuOpen", false);
+        }
+
+        function test_asksForFullScreenAndBack() {
+            const controls = shownControls();
+            const fullScreen = createTemporaryObject(fullScreenSpyComponent, root, {target: controls});
+            const button = findChild(controls, "fullScreenButton");
+            compare(button.text, "Full Screen");
+
+            mouseClick(button);
+
+            compare(fullScreen.count, 1);
+            compare(fullScreen.signalArguments[0][0], true);
+            controls.fullScreen = true;
+            compare(button.text, "Exit Full Screen");
+            mouseClick(button);
+            compare(fullScreen.signalArguments[1][0], false);
+        }
+
+        // e.g. in a slideshow, which is full screen already
+        function test_canLeaveOutTheFullScreenButton() {
+            const controls = shownControls();
+
+            controls.fullScreenButtonShown = false;
+
+            verify(!findChild(controls, "fullScreenButton").visible);
         }
 
         function test_mutesAndUnmutes() {
