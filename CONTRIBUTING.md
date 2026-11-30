@@ -4,6 +4,12 @@ Both AI and human made submissions are welcome. It is not required to specifical
 
 ## Building
 
+Photobook is released as a Flatpak, and that build is the reference. The native build below is for development.
+A feature must work inside the Flatpak's sandbox: use a portal where one exists (file dialogs, the trash, opening
+links), and add a sandbox permission to the manifest only together with the feature that needs it, with the reason
+next to it. Anything that touches files, windows or the desktop is also tried in the installed Flatpak, not only
+natively.
+
 ### Dependencies
 
 | Dependency | Minimum version |
