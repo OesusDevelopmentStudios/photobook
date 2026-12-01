@@ -24,6 +24,7 @@ Item {
     required property bool isVideo
     required property string durationText
     property bool selecting: false
+    property bool highlighted: false  // e.g. the item the viewer showed: a border, not a selection
 
     // Decoded at the chosen size, not the stretched one, so resizing the window does not reload every thumbnail.
     property real thumbnailSize: 0
@@ -89,12 +90,14 @@ Item {
 
     // As Breeze highlights a hovered or a selected item in a list
     Rectangle {
+        objectName: "tileFrame"
         anchors.fill: parent
-        visible: hover.hovered || tile.selected
+        visible: hover.hovered || tile.selected || tile.highlighted
         radius: Kirigami.Units.cornerRadius
-        color: tile.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.5) : Qt.alpha(Kirigami.Theme.hoverColor, 0.3)
-        border.color: tile.selected ? Kirigami.Theme.highlightColor : Kirigami.Theme.hoverColor
-        border.width: tile.selected ? 2 : 1
+        color: tile.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.5)
+                             : tile.highlighted ? "transparent" : Qt.alpha(Kirigami.Theme.hoverColor, 0.3)
+        border.color: tile.selected || tile.highlighted ? Kirigami.Theme.highlightColor : Kirigami.Theme.hoverColor
+        border.width: tile.selected || tile.highlighted ? 2 : 1
     }
 
     Rectangle {

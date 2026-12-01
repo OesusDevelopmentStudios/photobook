@@ -54,6 +54,7 @@ Item {
         }
 
         function init() {
+            page.highlightMediaId = -1;
             TestServices.openSampleAlbum();
             tryCompare(TestServices.albumMedia, "count", 6);
             tryVerify(() => grid.itemAtIndex(5) !== null);
@@ -76,7 +77,12 @@ Item {
             return found;
         }
 
-        // From the middle of one tile to a point of another, in steps, as a hand would
+        function editAction(): Kirigami.Action {
+            return page.actions.find(action => action.text === "Edit");
+        }
+
+        // From the middle of one tile to a point of another, in steps, as a hand would; in edit mode, the drop marker
+        // shows meanwhile.
         function drag(fromRow: int, toRow: int, rightHalf: bool) {
             const from = grid.itemAtIndex(fromRow);
             const to = grid.itemAtIndex(toRow);
@@ -87,20 +93,52 @@ Item {
                           from.height / 2 + (target.y - from.height / 2) * step / 10);
             }
 
-            verify(findChild(grid, "dropMarker").visible);
+            compare(findChild(grid, "dropMarker").visible, TestServices.albumMedia.selecting);
             mouseRelease(from, target.x, target.y);
         }
 
-        // As when opened from the viewer: the item it showed, selected
-        function test_selectsTheItemItWasOpenedFor() {
-            TestServices.albumMedia.stopSelecting();
-            page.focusMediaId = 15;
+        // As when opened from the viewer: the item it showed has a border, and nothing is selected.
+        function test_highlightsTheItemItWasOpenedFor() {
+            page.highlightShown = false;
+            page.highlightMediaId = 15;
             TestServices.openSampleAlbum();
             tryCompare(TestServices.albumMedia, "count", 6);
 
-            tryVerify(() => TestServices.albumMedia.isSelectedAt(4));
-            compare(TestServices.albumMedia.selectedCount, 1);
-            compare(page.focusMediaId, -1);
+            tryVerify(() => grid.itemAtIndex(4)?.highlighted ?? false);
+            verify(!grid.itemAtIndex(3).highlighted);
+            verify(!TestServices.albumMedia.selecting);
+            verify(page.highlightShown);
+        }
+
+        // Outside edit mode a drag moves nothing, and a click opens.
+        function test_onlyEditModeMovesAndSelects() {
+            const moves = TestServices.albumMoves().length;
+
+            drag(4, 1, false);
+            mouseClick(grid.itemAtIndex(2), 10, 10, Qt.LeftButton, Qt.ControlModifier);
+
+            compare(ids(), [11, 12, 13, 14, 15, 16]);
+            compare(TestServices.albumMoves().length, moves);
+            verify(!TestServices.albumMedia.selecting);
+        }
+
+        function test_theEditButtonSwitchesToSelecting() {
+            verify(editAction().visible);
+
+            editAction().trigger();
+            mouseClick(grid.itemAtIndex(2));
+            mouseClick(grid.itemAtIndex(3));
+
+            compare(TestServices.albumMedia.selectedCount, 2);
+            compare(openRequests.count, 0);
+            verify(!editAction().visible);
+        }
+
+        function test_showsTheAlbumsDetails() {
+            const details = findChild(page, "albumDetails");
+
+            tryVerify(() => details.visible);
+            compare(details.text, "6 photos · 14 Jul 2025");  // all taken on that day
         }
 
         function test_showsTheAlbumInItsOrder() {
@@ -110,6 +148,7 @@ Item {
 
         function test_aDragMovesATileBeforeAnother() {
             const moves = TestServices.albumMoves().length;
+            editAction().trigger();
 
             drag(4, 1, false);  // 15 before 12
 

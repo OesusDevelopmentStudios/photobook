@@ -53,10 +53,10 @@ Kirigami.ApplicationWindow {
     }
 
     // Pushed, so Back returns where it was opened from; the album's media load meanwhile.
-    // focusMediaId: an item to select in it, e.g. the viewer's; -1 for none
-    function showAlbumOverview(albumName: string, focusMediaId: int) {
+    // highlightMediaId: an item to show highlighted in it, e.g. the viewer's; -1 for none
+    function showAlbumOverview(albumName: string, highlightMediaId: int) {
         appManager.openAlbumOverview(albumName);
-        pageStack.push(albumOverviewPage, {focusMediaId: focusMediaId});
+        pageStack.push(albumOverviewPage, {highlightMediaId: highlightMediaId});
     }
 
     function showLibraryNow() {

@@ -105,6 +105,7 @@ private Q_SLOTS:
     void undoesAMoveTheServerRefuses();
     void dropsWhatGoesToTheUnloadedEnd();
     void removesTheChosenFromTheAlbum();
+    void countsPhotosVideosAndDates();
     void addsARangeToTheSelection();
     void startsARangeAtTheClickedImage();
     void keepsTheSelectionWhilePagesLoad();
@@ -851,6 +852,26 @@ void TestLibrary::removesTheChosenFromTheAlbum()
             .object();
     QCOMPARE(body.value(QStringLiteral("remove_tags")).toArray(), QJsonArray({QStringLiteral("album:trip")}));
     QCOMPARE(body.value(QStringLiteral("media_ids")).toArray(), QJsonArray({12}));
+}
+
+// The waves search has video 9 and image 8, both taken on 2025-07-14; long_trip comes in two pages.
+void TestLibrary::countsPhotosVideosAndDates()
+{
+    fakes::logIn(*m_connection);
+    m_library->search(QStringLiteral("waves"));
+    QTRY_COMPARE(m_library->count(), 2);
+
+    QVERIFY(m_library->allLoaded());
+    QCOMPARE(m_library->photoCount(), 1);
+    QCOMPARE(m_library->videoCount(), 1);
+    QCOMPARE(m_library->firstTakenAt().date(), QDate(2025, 7, 14));
+    QCOMPARE(m_library->lastTakenAt().date(), QDate(2025, 7, 14));
+
+    const auto longAlbum = openedAlbum(QStringLiteral("long_trip"), 2);
+    QVERIFY(!longAlbum->allLoaded());
+    longAlbum->loadMore();
+    QTRY_VERIFY(longAlbum->allLoaded());
+    QCOMPARE(longAlbum->photoCount(), 3);
 }
 
 // Its tag was taken off every image since the album was listed.

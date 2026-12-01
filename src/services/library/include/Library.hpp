@@ -8,6 +8,7 @@
 #include <optional>
 
 #include <QAbstractListModel>
+#include <QDateTime>
 #include <QList>
 #include <QSet>
 
@@ -33,6 +34,12 @@ class Library : public QAbstractListModel
     Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
     Q_PROPERTY(bool changingAlbum READ isChangingAlbum NOTIFY changingAlbumChanged)  // waiting for the server
+    // Over the media loaded so far, e.g. an album's details once allLoaded
+    Q_PROPERTY(bool allLoaded READ allLoaded NOTIFY countChanged)
+    Q_PROPERTY(int photoCount READ photoCount NOTIFY countChanged)
+    Q_PROPERTY(int videoCount READ videoCount NOTIFY countChanged)
+    Q_PROPERTY(QDateTime firstTakenAt READ firstTakenAt NOTIFY countChanged)  // invalid without media
+    Q_PROPERTY(QDateTime lastTakenAt READ lastTakenAt NOTIFY countChanged)
 
 public:
     enum class Order
@@ -127,6 +134,11 @@ public:
     // The chosen media leave the album; removedFromAlbum() gives them as they are then.
     Q_INVOKABLE void removeChosenFromAlbum(int row);
     bool isChangingAlbum() const;
+    bool allLoaded() const;
+    int photoCount() const;
+    int videoCount() const;
+    QDateTime firstTakenAt() const;
+    QDateTime lastTakenAt() const;
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;

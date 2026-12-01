@@ -479,6 +479,35 @@ void Library::removeChosenFromAlbum(int row)
         });
 }
 
+// A last page always has media (the server gives a cursor only when more follow), so countChanged() tells of it.
+bool Library::allLoaded() const
+{
+    return m_complete;
+}
+
+int Library::photoCount() const
+{
+    return static_cast<int>(
+        std::ranges::count(m_images, server_client::MediaKind::Image, &server_client::Media::mediaKind));
+}
+
+int Library::videoCount() const
+{
+    return count() - photoCount();
+}
+
+QDateTime Library::firstTakenAt() const
+{
+    const auto first = std::ranges::min_element(m_images, {}, &server_client::Media::takenAt);
+    return first == m_images.end() ? QDateTime() : first->takenAt;
+}
+
+QDateTime Library::lastTakenAt() const
+{
+    const auto last = std::ranges::max_element(m_images, {}, &server_client::Media::takenAt);
+    return last == m_images.end() ? QDateTime() : last->takenAt;
+}
+
 bool Library::isChangingAlbum() const
 {
     return m_changingAlbum;

@@ -8,7 +8,8 @@ import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// One album's media in its own order, which dragging changes for everyone. Selecting works as in the library.
+// One album's media in its own order. Only in edit mode (the list selecting) a click selects and dragging changes the
+// order for everyone; otherwise a click opens the viewer, so nothing moves by accident.
 Kirigami.Page {
     id: page
 
@@ -23,8 +24,9 @@ Kirigami.Page {
     signal mediaFolderRequested(int row)
     signal mediaDeleteRequested(int row)  // the window asks first
 
-    // An item to select and scroll to once its page is in, e.g. the one the viewer showed; -1: none
-    property int focusMediaId: -1
+    // An item to highlight and scroll to once its page is in, e.g. the one the viewer showed; -1: none
+    property int highlightMediaId: -1
+    property bool highlightShown: false
 
     // While a tile is dragged: where it goes (a row of the album, its count for the end), -1 otherwise
     property int dragRow: -1
@@ -35,7 +37,16 @@ Kirigami.Page {
     title: album.albumName
     padding: 0
 
+    Component.onDestruction: album.stopSelecting()  // the viewer browses the same list
+
     actions: [
+        Kirigami.Action {
+            icon.name: "document-edit"
+            text: KI18n.i18nc("@action:intoolbar Rearrange and select the album's items", "Edit")
+            displayHint: Kirigami.DisplayHint.KeepVisible
+            visible: !page.album.selecting
+            onTriggered: page.album.startSelecting()
+        },
         Kirigami.Action {
             icon.name: "list-remove"
             text: KI18n.i18nc("@action:intoolbar", "Remove from Album")
@@ -51,31 +62,64 @@ Kirigami.Page {
         }
     ]
 
-    function focusIfLoaded() {
-        if (focusMediaId < 0) {
-            return;
-        }
-
-        for (let row = 0; row < album.count; ++row) {
-            if (album.mediaIdAt(row) === focusMediaId) {
-                focusMediaId = -1;
-                if (!album.isSelectedAt(row)) {
-                    album.toggleSelected(row);
+    // The whole album is loaded, for its details; the highlighted item is scrolled to once it is in.
+    function takePage() {
+        if (highlightMediaId >= 0 && !highlightShown) {
+            for (let row = 0; row < album.count; ++row) {
+                if (album.mediaIdAt(row) === highlightMediaId) {
+                    highlightShown = true;
+                    grid.positionViewAtIndex(row, GridView.Center);
+                    break;
                 }
-                grid.positionViewAtIndex(row, GridView.Center);
-                return;
             }
         }
 
-        album.loadMore();  // not in the pages so far; nothing once all are in
+        album.loadMore();  // nothing once all are in
     }
 
     Connections {
         target: page.album
 
         function onCountChanged() {
-            page.focusIfLoaded();
+            page.takePage();
         }
+    }
+
+    // E.g. "24 items · 20 photos, 4 videos · 14 Jul – 2 Aug 2019"
+    function details(): string {
+        const parts = [];
+        if (album.photoCount > 0 && album.videoCount > 0) {
+            parts.push(KI18n.i18ncp("@info", "%1 item", "%1 items", album.count));
+            parts.push(KI18n.i18nc("@info %1 and %2 are counts", "%1, %2",
+                                   KI18n.i18ncp("@info", "%1 photo", "%1 photos", album.photoCount),
+                                   KI18n.i18ncp("@info", "%1 video", "%1 videos", album.videoCount)));
+        } else if (album.videoCount > 0) {
+            parts.push(KI18n.i18ncp("@info", "%1 video", "%1 videos", album.videoCount));
+        } else {
+            parts.push(KI18n.i18ncp("@info", "%1 photo", "%1 photos", album.photoCount));
+        }
+
+        const range = dateRange(album.firstTakenAt, album.lastTakenAt);
+        if (range.length > 0) {
+            parts.push(range);
+        }
+
+        return parts.join(" · ");
+    }
+
+    function dateRange(first: date, last: date): string {
+        if (isNaN(first.getTime())) {
+            return "";
+        }
+
+        const locale = Qt.locale();
+        const lastText = locale.toString(last, "d MMM yyyy");
+        if (first.toDateString() === last.toDateString()) {
+            return lastText;
+        }
+
+        const firstFormat = first.getFullYear() === last.getFullYear() ? "d MMM" : "d MMM yyyy";
+        return KI18n.i18nc("@info a range of dates", "%1 – %2", locale.toString(first, firstFormat), lastText);
     }
 
     function askToRemove(row: int) {
@@ -154,7 +198,7 @@ Kirigami.Page {
         anchors.leftMargin: Kirigami.Units.smallSpacing
         anchors.rightMargin: Kirigami.Units.smallSpacing
         topMargin: Kirigami.Units.smallSpacing
-        bottomMargin: Kirigami.Units.smallSpacing
+        bottomMargin: Kirigami.Units.smallSpacing + (detailsBar.visible ? detailsBar.height : 0)  // the last row above it
         model: page.album
         clip: true
         cellWidth: width / columns
@@ -186,11 +230,21 @@ Kirigami.Page {
             thumbnailSize: grid.thumbnailSize
             useLargeThumbnail: grid.largeThumbnails
             selecting: page.album.selecting
-            reorderable: !page.album.changingAlbum
+            reorderable: page.album.selecting && !page.album.changingAlbum
+            highlighted: page.highlightMediaId >= 0 && page.album.mediaIdAt(index) === page.highlightMediaId
             opacity: page.dragRow >= 0 && (index === page.dragRow || (page.dragsSelection && selected)) ? 0.4 : 1
             onOpenRequested: row => page.mediaOpenRequested(row)
-            onSelectionToggled: row => page.album.toggleSelected(row)
-            onRangeSelected: (row, addToSelection) => page.album.selectRange(row, addToSelection)
+            // Only in edit mode: a Ctrl or Shift click does not start it.
+            onSelectionToggled: row => {
+                if (page.album.selecting) {
+                    page.album.toggleSelected(row);
+                }
+            }
+            onRangeSelected: (row, addToSelection) => {
+                if (page.album.selecting) {
+                    page.album.selectRange(row, addToSelection);
+                }
+            }
             onMenuRequested: row => tileMenu.popupFor(row, albumTile.isVideo)
             onReorderStarted: row => page.startDrag(row)
             onReorderMoved: (row, position) => page.moveDrag(albumTile.mapToItem(grid.contentItem, position))
@@ -223,6 +277,26 @@ Kirigami.Page {
                 grid.contentY = Math.max(grid.originY - grid.topMargin,
                                          Math.min(grid.contentY + step, grid.contentHeight - grid.height + grid.originY));
             }
+        }
+    }
+
+    // Over the grid, see-through, so the tiles scroll on beneath it
+    Rectangle {
+        id: detailsBar
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: detailsLabel.implicitHeight + Kirigami.Units.smallSpacing * 2
+        visible: page.album.allLoaded && page.album.count > 0
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
+
+        Controls.Label {
+            id: detailsLabel
+
+            objectName: "albumDetails"
+            anchors.centerIn: parent
+            text: page.details()
         }
     }
 
