@@ -24,6 +24,19 @@
 namespace photobook::image_actions
 {
 
+namespace
+{
+
+// Dolphin pastes the file from the URL list, GNOME's file manager from its own format.
+void addFileUrl(QMimeData& data, const QString& filePath)
+{
+    const QUrl url = QUrl::fromLocalFile(filePath);
+    data.setUrls({url});
+    data.setData(QStringLiteral("x-special/gnome-copied-files"), "copy\n" + url.toEncoded());
+}
+
+}  // namespace
+
 ImageActions::ImageActions(connection::Connection* connection,
                            std::unique_ptr<FileManager> fileManager,
                            QObject* parent)
@@ -34,19 +47,30 @@ ImageActions::ImageActions(connection::Connection* connection,
 
 ImageActions::~ImageActions() = default;
 
-void ImageActions::copyLocalImage(const QString& filePath)
+void ImageActions::copyLocalFile(const QString& filePath)
 {
+    const QString mimeType = QMimeDatabase().mimeTypeForFile(filePath).name();
+    const bool video = mimeType.startsWith(QLatin1String("video/"));
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly))
     {
-        Q_EMIT failed(i18nc("@info %1 is the reason", "The image could not be read: %1", file.errorString()));
+        Q_EMIT failed(video ? i18nc("@info %1 is the reason", "The video could not be read: %1", file.errorString())
+                            : i18nc("@info %1 is the reason", "The image could not be read: %1", file.errorString()));
         return;
     }
 
-    const QString mimeType = QMimeDatabase().mimeTypeForFile(filePath).name();
+    if (video)
+    {
+        auto data = std::make_unique<QMimeData>();
+        addFileUrl(*data, filePath);
+        QGuiApplication::clipboard()->setMimeData(data.release());  // the clipboard owns it
+        Q_EMIT copied(true);
+        return;
+    }
+
     if (copyToClipboard(file.readAll(), mimeType, filePath))
     {
-        Q_EMIT copied();
+        Q_EMIT copied(false);
     }
 }
 
@@ -72,7 +96,7 @@ void ImageActions::copyLibraryImage(const server_client::Media& image)
 
             if (copyToClipboard(*file, mimeType, {}))
             {
-                Q_EMIT copied();
+                Q_EMIT copied(false);
             }
         });
 }
@@ -158,7 +182,7 @@ bool ImageActions::copyToClipboard(const QByteArray& file, const QString& mimeTy
     data->setData(mimeType, file);
     if (!filePath.isEmpty())
     {
-        data->setUrls({QUrl::fromLocalFile(filePath)});
+        addFileUrl(*data, filePath);
     }
 
     QGuiApplication::clipboard()->setMimeData(data.release());  // the clipboard owns it

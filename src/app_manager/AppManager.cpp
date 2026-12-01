@@ -363,12 +363,12 @@ void AppManager::uploadCurrentFolder()
     }
 }
 
-void AppManager::copyCurrentImage()
+void AppManager::copyCurrentMedia()
 {
     const QUrl image = m_viewer->mediaSource();
     if (image.isLocalFile())
     {
-        m_imageActions->copyLocalImage(image.toLocalFile());
+        m_imageActions->copyLocalFile(image.toLocalFile());
     }
     else if (m_libraryMediaOnScreen.has_value())
     {

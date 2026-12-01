@@ -29,9 +29,9 @@ public:
                  QObject* parent = nullptr);
     ~ImageActions() override;
 
-    // The image as decoded, its file as it is (e.g. image/jpeg, so a GIF keeps its frames) and its URL, so
-    // pasting into a file manager copies the file.
-    void copyLocalImage(const QString& filePath);
+    // The file's URL, so pasting into a file manager copies the file; an image also as decoded and its file as it
+    // is (e.g. image/jpeg, so a GIF keeps its frames), for pasting into an image editor.
+    void copyLocalFile(const QString& filePath);
     // Without the URL, once the file has been downloaded; videos are not copied
     void copyLibraryImage(const server_client::Media& image);
 
@@ -48,7 +48,7 @@ public:
 
 Q_SIGNALS:
     void busyChanged();
-    void copied();
+    void copied(bool video);
     void rotationSaved();  // after either kind; a library image's comes after libraryRotationSaved()
     void libraryRotationSaved(const server_client::Media& image);
     void failed(const QString& message);

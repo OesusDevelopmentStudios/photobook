@@ -30,7 +30,7 @@ Kirigami.Page {
     signal tagSearchRequested(string text)
     signal uploadMediaRequested()
     signal uploadFolderRequested()
-    signal copyImageRequested()
+    signal copyRequested()
     signal openFolderRequested()
     signal saveRotationRequested()
     signal leaveRequested()  // the window asks first about unsaved tag changes
@@ -217,14 +217,16 @@ Kirigami.Page {
         },
         // In the menu; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it first.
         Kirigami.Action {
-            id: copyImageAction
+            id: copyAction
 
             icon.name: "edit-copy"
-            text: KI18n.i18nc("@action:inmenu", "Copy Image")
+            text: page.showsVideo ? KI18n.i18nc("@action:inmenu", "Copy Video")
+                                  : KI18n.i18nc("@action:inmenu", "Copy Image")
             displayHint: Kirigami.DisplayHint.AlwaysHide
             shortcut: StandardKey.Copy
-            enabled: page.viewer.hasMedia && !page.showsVideo && !page.imageActions.busy
-            onTriggered: page.copyImageRequested()
+            // A library video is not copied: it would have to be downloaded whole first.
+            enabled: page.viewer.hasMedia && (!page.showsVideo || page.showsLocalVideo) && !page.imageActions.busy
+            onTriggered: page.copyRequested()
         },
         Kirigami.Action {
             id: openFolderAction
@@ -615,7 +617,7 @@ Kirigami.Page {
         id: mediaMenu
 
         actions: [
-            copyImageAction,
+            copyAction,
             openFolderAction,
             separatorAction,
             rotateLeftAction,

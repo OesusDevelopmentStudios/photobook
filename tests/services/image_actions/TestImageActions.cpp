@@ -135,6 +135,8 @@ private Q_SLOTS:
     void keepsAJpegAsItIs();
     void reportsAFileThatIsNotAnImage();
     void reportsAMissingFile();
+    void copiesALocalVideoAsItsFile();
+    void reportsAMissingVideo();
     void copiesALibraryImageOnceDownloaded();
     void reportsAFailedDownload();
     void doesNotCopyALibraryVideo();
@@ -186,13 +188,16 @@ void TestImageActions::copiesALocalImageWithItsFile()
     const QString filePath = writtenFile(QStringLiteral("beach.png"), png);
     QSignalSpy copied(m_actions.get(), &ImageActions::copied);
 
-    m_actions->copyLocalImage(filePath);
+    m_actions->copyLocalFile(filePath);
 
     QCOMPARE(copied.size(), 1);
+    QCOMPARE(copied.first().first().toBool(), false);
     QVERIFY(clipboardHasImage());
     QCOMPARE(qvariant_cast<QImage>(clipboard()->imageData()).size(), QSize(4, 3));
     QCOMPARE(clipboard()->data(QStringLiteral("image/png")), png);
     QCOMPARE(clipboard()->urls(), QList<QUrl>({QUrl::fromLocalFile(filePath)}));  // pasted in Dolphin: the file
+    QCOMPARE(clipboard()->data(QStringLiteral("x-special/gnome-copied-files")),
+             "copy\n" + QUrl::fromLocalFile(filePath).toEncoded());
 }
 
 // Not re-encoded, so nothing is lost
@@ -201,7 +206,7 @@ void TestImageActions::keepsAJpegAsItIs()
     const QByteArray jpeg = encodedImage("JPEG");
     const QString filePath = writtenFile(QStringLiteral("beach.jpg"), jpeg);
 
-    m_actions->copyLocalImage(filePath);
+    m_actions->copyLocalFile(filePath);
 
     QCOMPARE(clipboard()->data(QStringLiteral("image/jpeg")), jpeg);
 }
@@ -212,7 +217,7 @@ void TestImageActions::reportsAFileThatIsNotAnImage()
     QSignalSpy copied(m_actions.get(), &ImageActions::copied);
     QSignalSpy failed(m_actions.get(), &ImageActions::failed);
 
-    m_actions->copyLocalImage(filePath);
+    m_actions->copyLocalFile(filePath);
 
     QCOMPARE(failed.size(), 1);
     QVERIFY(!failed.first().first().toString().isEmpty());
@@ -224,10 +229,44 @@ void TestImageActions::reportsAMissingFile()
 {
     QSignalSpy failed(m_actions.get(), &ImageActions::failed);
 
-    m_actions->copyLocalImage(m_folder->filePath(QStringLiteral("gone.png")));
+    m_actions->copyLocalFile(m_folder->filePath(QStringLiteral("gone.png")));
 
     QCOMPARE(failed.size(), 1);
     QVERIFY(!clipboardHasImage());
+}
+
+// Only the file's URL: a video has no image to paste, and its file may be large.
+void TestImageActions::copiesALocalVideoAsItsFile()
+{
+    const QString filePath = writtenFile(QStringLiteral("beach walk.mp4"),
+                                         QByteArray("\0\0\0\x18"
+                                                    "ftypmp42",
+                                                    12));
+    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+
+    m_actions->copyLocalFile(filePath);
+
+    QCOMPARE(failed.size(), 0);
+    QCOMPARE(copied.size(), 1);
+    QCOMPARE(copied.first().first().toBool(), true);
+    QVERIFY(!clipboardHasImage());
+    QCOMPARE(clipboard()->urls(), QList<QUrl>({QUrl::fromLocalFile(filePath)}));
+    QCOMPARE(clipboard()->data(QStringLiteral("x-special/gnome-copied-files")),
+             "copy\n" + QUrl::fromLocalFile(filePath).toEncoded());  // the space as %20
+}
+
+void TestImageActions::reportsAMissingVideo()
+{
+    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+
+    m_actions->copyLocalFile(m_folder->filePath(QStringLiteral("gone.mp4")));
+
+    QCOMPARE(failed.size(), 1);
+    QVERIFY(failed.first().first().toString().contains(QStringLiteral("video")));
+    QCOMPARE(copied.size(), 0);
+    QVERIFY(clipboard() == nullptr || clipboard()->urls().isEmpty());
 }
 
 void TestImageActions::copiesALibraryImageOnceDownloaded()

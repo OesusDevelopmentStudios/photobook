@@ -290,7 +290,7 @@ Kirigami.ApplicationWindow {
                 root.appManager.uploadCurrentMedia();
                 root.showUploadPage();
             }
-            onCopyImageRequested: root.appManager.copyCurrentImage()
+            onCopyRequested: root.appManager.copyCurrentMedia()
             onOpenFolderRequested: root.appManager.openCurrentMediaFolder()
             onSaveRotationRequested: root.appManager.saveCurrentRotation()
             onUploadFolderRequested: {
@@ -393,8 +393,9 @@ Kirigami.ApplicationWindow {
     Connections {
         target: root.appManager.imageActions
 
-        function onCopied() {
-            root.showPassiveNotification(KI18n.i18nc("@info", "Image copied"));
+        function onCopied(video: bool) {
+            root.showPassiveNotification(video ? KI18n.i18nc("@info", "Video copied")
+                                               : KI18n.i18nc("@info", "Image copied"));
         }
 
         function onRotationSaved() {

@@ -94,7 +94,7 @@ public:
     // Into the upload list; a folder without its subfolders
     Q_INVOKABLE void uploadCurrentMedia();
     Q_INVOKABLE void uploadCurrentFolder();
-    Q_INVOKABLE void copyCurrentImage();
+    Q_INVOKABLE void copyCurrentMedia();
     // A library image's only when the server runs on this computer
     Q_INVOKABLE void openCurrentMediaFolder();
     Q_INVOKABLE void saveCurrentRotation();
