@@ -104,7 +104,8 @@ public:
         , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
         , m_imageActions(std::make_unique<image_actions::ImageActions>(
               m_connection.get(),
-              std::make_unique<fakes::FakeFileManager>(std::make_shared<fakes::FileManagerWindows>())))
+              std::make_unique<fakes::FakeFileManager>(std::make_shared<fakes::FileManagerWindows>()),
+              std::make_unique<fakes::FakeTrash>(m_trashCan)))
     {
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();

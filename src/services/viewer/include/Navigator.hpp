@@ -55,6 +55,8 @@ public:
     void setWrapAround(bool wrapAround);
     Q_INVOKABLE void goToPrevious();
     Q_INVOKABLE void goToNext();
+    // A file of the folder that is gone, e.g. moved to the trash: the next one takes its place if it was shown
+    void removeFile(const QString& filePath);
 
     int currentIndex() const;  // -1 while the folder is being listed, or if the image is not in the list
     int mediaCount() const;    // in the library, the total of its results; -1 until the server has counted
@@ -67,8 +69,8 @@ Q_SIGNALS:
     void libraryMediaRequested(int row);
     void positionChanged();
     void folderHasNoMedia(const QString& folderPath);
-    // The library item shown was removed (e.g. deleted) and no other is left to show instead
-    void libraryHasNoMediaLeft();
+    // The item shown was removed (a library item deleted, a file moved to the trash) and no other is left to show
+    void nothingLeftToShow();
 
 private:
     void startListingFolder(const QString& folderPath);

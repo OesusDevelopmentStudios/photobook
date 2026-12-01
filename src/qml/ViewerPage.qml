@@ -33,6 +33,7 @@ Kirigami.Page {
     signal copyRequested()
     signal downloadRequested()
     signal deleteRequested()  // the window asks first
+    signal trashRequested()
     signal openFolderRequested()
     signal saveRotationRequested()
     signal leaveRequested()  // the window asks first about unsaved tag changes
@@ -254,6 +255,20 @@ Kirigami.Page {
             visible: offered
             enabled: offered && page.viewer.hasMedia && !page.presenting
             onTriggered: page.deleteRequested()
+        },
+        // A local file, where Dolphin can restore it; the Delete key too, as for a library item.
+        Kirigami.Action {
+            id: trashAction
+
+            readonly property bool offered: page.viewer.hasMedia && !page.viewer.fromLibrary
+
+            icon.name: "user-trash"
+            text: KI18n.i18nc("@action:inmenu", "Move to Trash")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            shortcut: StandardKey.Delete
+            visible: offered
+            enabled: offered && !page.presenting
+            onTriggered: page.trashRequested()
         },
         Kirigami.Action {
             id: openFolderAction
@@ -657,7 +672,8 @@ Kirigami.Page {
             importSeparatorAction,
             importAction,
             deleteSeparatorAction,
-            deleteAction
+            deleteAction,
+            trashAction
         ]
     }
 
@@ -679,7 +695,7 @@ Kirigami.Page {
         id: deleteSeparatorAction
 
         separator: true
-        visible: deleteAction.visible
+        visible: deleteAction.visible || trashAction.visible
     }
 
     // The file changed under the same address: a new image item reads it again.

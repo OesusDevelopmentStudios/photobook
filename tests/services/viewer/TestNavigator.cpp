@@ -70,6 +70,11 @@ private Q_SLOTS:
     void clearedSortingChangeListsNothing();
     void opensTheSameFolderAgainAfterClear();
 
+    void showsTheNextFileWhenTheShownOneIsTrashed();
+    void showsThePreviousFileAtTheEnd();
+    void keepsTheFileWhenAnotherIsTrashed();
+    void saysWhenTheFolderHasNoFileLeft();
+
 private:
     void openAndWaitForListing(const QString& filePath);
     void waitForListing();
@@ -92,6 +97,54 @@ void TestNavigator::init()
 void TestNavigator::cleanup()
 {
     m_folderScanner->gate.release(FakeFolderScanner::openGate);  // never leave a background listing blocked
+}
+
+// E.g. moved to the trash: the next one takes its place, as in a file manager.
+void TestNavigator::showsTheNextFileWhenTheShownOneIsTrashed()
+{
+    openAndWaitForListing(holidayImages.at(1));
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    m_navigator->removeFile(holidayImages.at(1));
+
+    QCOMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), holidayImages.at(2));
+    QCOMPARE(m_navigator->currentIndex(), 1);
+    QCOMPARE(m_navigator->mediaCount(), 2);
+}
+
+void TestNavigator::showsThePreviousFileAtTheEnd()
+{
+    openAndWaitForListing(holidayImages.at(2));
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    m_navigator->removeFile(holidayImages.at(2));
+
+    QCOMPARE(requestSpy.first().first().toString(), holidayImages.at(1));
+    QVERIFY(!m_navigator->canGoToNext());
+}
+
+void TestNavigator::keepsTheFileWhenAnotherIsTrashed()
+{
+    openAndWaitForListing(holidayImages.at(2));
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    m_navigator->removeFile(holidayImages.at(0));
+
+    QVERIFY(requestSpy.isEmpty());
+    QCOMPARE(m_navigator->currentIndex(), 1);
+    QCOMPARE(m_navigator->mediaCount(), 2);
+}
+
+void TestNavigator::saysWhenTheFolderHasNoFileLeft()
+{
+    openAndWaitForListing(singleImage);
+    QSignalSpy nothingLeft(m_navigator.get(), &Navigator::nothingLeftToShow);
+
+    m_navigator->removeFile(singleImage);
+
+    QCOMPARE(nothingLeft.count(), 1);
+    QCOMPARE(m_navigator->currentIndex(), -1);
 }
 
 void TestNavigator::startsWithoutPosition()

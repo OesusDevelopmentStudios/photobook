@@ -40,10 +40,12 @@ void addFileUrl(QMimeData& data, const QString& filePath)
 
 ImageActions::ImageActions(connection::Connection* connection,
                            std::unique_ptr<FileManager> fileManager,
+                           std::unique_ptr<local_media::Trash> trash,
                            QObject* parent)
     : QObject(parent)
     , m_connection(connection)
     , m_fileManager(std::move(fileManager))
+    , m_trash(std::move(trash))
 {}
 
 ImageActions::~ImageActions() = default;
@@ -106,6 +108,19 @@ void ImageActions::copyLibraryMedia(const server_client::Media& media)
                 Q_EMIT copied(false);
             }
         });
+}
+
+void ImageActions::moveToTrash(const QString& filePath)
+{
+    m_trash->moveToTrash(filePath).then(this, [this, filePath](const std::expected<void, QString>& trashed) {
+        if (!trashed.has_value())
+        {
+            Q_EMIT failed(i18nc("@info %1 is the reason", "It was not moved to the trash: %1", trashed.error()));
+            return;
+        }
+
+        Q_EMIT movedToTrash(filePath);
+    });
 }
 
 void ImageActions::openContainingFolder(const QString& filePath)

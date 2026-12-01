@@ -120,7 +120,11 @@ AppManager::AppManager(QObject* parent)
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/server")))
 {
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, m_viewer.get(), &viewer::Viewer::openFile);
-    connect(m_navigator.get(), &viewer::Navigator::libraryHasNoMediaLeft, this, &AppManager::libraryHasNoMediaLeft);
+    connect(m_navigator.get(), &viewer::Navigator::nothingLeftToShow, this, &AppManager::nothingLeftToShow);
+    connect(m_imageActions.get(),
+            &image_actions::ImageActions::movedToTrash,
+            m_navigator.get(),
+            &viewer::Navigator::removeFile);
 
     // What is deleted from one list goes from the other too, and from the albums' counts and covers.
     for (const auto& [from, to] :
@@ -464,6 +468,15 @@ void AppManager::deleteCurrentMedia()
     if (m_navigator->isBrowsingLibrary() && m_browsedLibrary != nullptr)
     {
         m_browsedLibrary->deleteMediaAt(m_navigator->currentIndex());
+    }
+}
+
+void AppManager::trashCurrentFile()
+{
+    const QUrl file = m_viewer->mediaSource();
+    if (file.isLocalFile())
+    {
+        m_imageActions->moveToTrash(file.toLocalFile());
     }
 }
 

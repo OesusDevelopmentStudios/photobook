@@ -106,13 +106,15 @@ public:
     // Videos only: photos are copied instead
     Q_INVOKABLE void downloadCurrentMedia(const QUrl& folder);
     Q_INVOKABLE void downloadLibraryMedia(int row, const QUrl& folder);  // with a selection, its videos
-    // The library item on screen, on the server; the viewer then shows the next one (libraryHasNoMediaLeft() if none)
+    // The library item on screen, on the server; the viewer then shows the next one (nothingLeftToShow() if none)
     Q_INVOKABLE void deleteCurrentMedia();
+    // The local file on screen; the viewer then shows the next one of the folder (nothingLeftToShow() if none)
+    Q_INVOKABLE void trashCurrentFile();
 
 Q_SIGNALS:
     void albumOpened();  // its first image is on screen: the viewer can be shown
     void albumNotOpened(const QString& message);
-    void libraryHasNoMediaLeft();  // the viewer's item was deleted, and there is no other to show
+    void nothingLeftToShow();  // the viewer's item was deleted or trashed, and there is no other to show
     void deleteFailed(const QString& message);
 
 private:

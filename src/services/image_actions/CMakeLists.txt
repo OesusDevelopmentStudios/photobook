@@ -23,6 +23,7 @@ target_include_directories(photobook_image_actions
 target_link_libraries(photobook_image_actions
     PUBLIC
         photobook_connection
+        photobook_local_media  # the Trash in the public header
         Qt6::Core
     PRIVATE
         Qt6::Gui

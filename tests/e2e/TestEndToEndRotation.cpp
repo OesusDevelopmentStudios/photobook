@@ -22,6 +22,7 @@
 #include "e2e/AppSession.hpp"
 #include "e2e/EndToEndServer.hpp"
 #include "fakes/FakeFileManager.hpp"
+#include "fakes/FakeTrash.hpp"
 
 namespace photobook::e2e
 {
@@ -93,7 +94,8 @@ void TestEndToEndRotation::init()
 
     m_imageActions = std::make_unique<image_actions::ImageActions>(
         &m_session->connection(),
-        std::make_unique<fakes::FakeFileManager>(std::make_shared<fakes::FileManagerWindows>()));
+        std::make_unique<fakes::FakeFileManager>(std::make_shared<fakes::FileManagerWindows>()),
+        std::make_unique<fakes::FakeTrash>(std::make_shared<fakes::TrashCan>()));
     m_imageActionsError.clear();
     connect(m_imageActions.get(), &image_actions::ImageActions::failed, this, [this](const QString& message) {
         m_imageActionsError = message;

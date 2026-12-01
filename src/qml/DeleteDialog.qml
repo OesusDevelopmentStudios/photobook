@@ -13,9 +13,8 @@ Kirigami.PromptDialog {
 
     signal deleteConfirmed()
 
-    title: count === 1 ? KI18n.i18nc("@title:window", "Delete This Photo or Video?")
-                       : KI18n.i18ncp("@title:window", "Delete %1 Photo or Video?", "Delete %1 Photos and Videos?",
-                                      count)
+    title: count === 1 ? KI18n.i18nc("@title:window", "Delete This File?")
+                       : KI18n.i18ncp("@title:window", "Delete %1 File?", "Delete %1 Files?", count)
     subtitle: KI18n.i18ncp("@info", "Nobody sees it any more. An admin can bring it back within 7 days.",
                            "Nobody sees them any more. An admin can bring them back within 7 days.", count)
     standardButtons: Kirigami.Dialog.Cancel

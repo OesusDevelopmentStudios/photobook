@@ -211,7 +211,7 @@ Kirigami.Page {
         Kirigami.Action {
             icon.name: "edit-delete"
             text: tileMenu.chosenCount > 1
-                  ? KI18n.i18ncp("@action:inmenu", "Delete %1 Item…", "Delete %1 Items…", tileMenu.chosenCount)
+                  ? KI18n.i18ncp("@action:inmenu", "Delete %1 File…", "Delete %1 Files…", tileMenu.chosenCount)
                   : KI18n.i18nc("@action:inmenu", "Delete…")
             visible: page.connection.mayDeleteMedia
             enabled: !page.library.deleting

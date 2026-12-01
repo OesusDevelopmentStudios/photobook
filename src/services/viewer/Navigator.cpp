@@ -294,6 +294,45 @@ void Navigator::goToNextLibraryRow()
     }
 }
 
+// As followRemovedLibraryRows() does for library rows
+void Navigator::removeFile(const QString& filePath)
+{
+    if (isBrowsingLibrary())
+    {
+        return;
+    }
+
+    const qsizetype index = m_imagePaths.indexOf(filePath);
+    const bool shown = filePath == m_currentPath;
+    if (index >= 0)
+    {
+        m_imagePaths.removeAt(index);
+        if (!shown && m_currentIndex > index)
+        {
+            --m_currentIndex;
+        }
+    }
+
+    if (!shown)
+    {
+        Q_EMIT positionChanged();
+        return;
+    }
+
+    if (m_imagePaths.isEmpty())
+    {
+        m_currentPath.clear();
+        m_currentIndex = -1;
+        Q_EMIT positionChanged();
+        Q_EMIT nothingLeftToShow();
+        return;
+    }
+
+    // Not listed yet (the listing still on its way): the first one, as when a folder is opened
+    const qsizetype next = index < 0 ? 0 : std::min(index, m_imagePaths.size() - 1);
+    goToIndex(static_cast<int>(next));
+}
+
 // The next item takes the place of a removed one; at the end, the previous one does.
 void Navigator::followRemovedLibraryRows(int first, int last)
 {
@@ -326,7 +365,7 @@ void Navigator::followRemovedLibraryRows(int first, int last)
     }
     else
     {
-        Q_EMIT libraryHasNoMediaLeft();
+        Q_EMIT nothingLeftToShow();
     }
 }
 

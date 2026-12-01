@@ -368,6 +368,7 @@ Kirigami.ApplicationWindow {
             onCopyRequested: root.appManager.copyCurrentMedia()
             onDownloadRequested: root.chooseDownloadFolder(folder => root.appManager.downloadCurrentMedia(folder))
             onDeleteRequested: root.confirmDeletion(1, () => root.appManager.deleteCurrentMedia())
+            onTrashRequested: root.appManager.trashCurrentFile()
             onOpenFolderRequested: root.appManager.openCurrentMediaFolder()
             onSaveRotationRequested: root.appManager.saveCurrentRotation()
             onUploadFolderRequested: {
@@ -483,6 +484,10 @@ Kirigami.ApplicationWindow {
             root.showPassiveNotification(KI18n.i18nc("@info", "Rotation saved"));
         }
 
+        function onMovedToTrash() {
+            root.showPassiveNotification(KI18n.i18nc("@info", "Moved to the trash"));
+        }
+
         function onFailed(message: string) {
             root.showPassiveNotification(message);
         }
@@ -526,8 +531,8 @@ Kirigami.ApplicationWindow {
             root.showPassiveNotification(message, "long");
         }
 
-        // The viewer's last item was deleted: back to where it was opened from
-        function onLibraryHasNoMediaLeft() {
+        // The viewer's last item was deleted or moved to the trash: back to where it was opened from
+        function onNothingLeftToShow() {
             const viewer = root.pageStack.currentItem as ViewerPage;
             viewer?.leaveRequested();
         }

@@ -92,7 +92,7 @@ Item {
 
         function test_rightClickShowsTheItemsActions() {
             compare(root.rightClickMenu(this, window),
-                    ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right"]);
+                    ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right", "Move to Trash"]);
         }
 
         // As in the toolbar: only once the photo is turned
@@ -116,11 +116,18 @@ Item {
             signalName: "deleteRequested"
         }
 
+        SignalSpy {
+            id: trashRequests
+
+            signalName: "trashRequested"
+        }
+
         function initTestCase() {
             tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
             TestServices.showLibraryPhoto();
             window = windowComponent.createObject(root, {connection: TestServices.deleterConnection});
             deleteRequests.target = window.pageStack.currentItem;
+            trashRequests.target = window.pageStack.currentItem;
         }
 
         function cleanupTestCase() {
@@ -132,6 +139,7 @@ Item {
             root.closeMenu(this, window);
             TestServices.showLibraryPhoto();
             deleteRequests.clear();
+            trashRequests.clear();
         }
 
         function test_offersToDeleteALibraryItem() {
@@ -139,7 +147,11 @@ Item {
 
             compare(texts[texts.length - 1], "Delete…");
             const menu = root.openedMenu(this, window);
-            mouseClick(menu.itemAt(menu.count - 1));
+            let deleteItem = null;
+            for (let index = 0; index < menu.count; ++index) {
+                deleteItem = menu.itemAt(index).text === "Delete…" ? menu.itemAt(index) : deleteItem;
+            }
+            mouseClick(deleteItem);
             compare(deleteRequests.count, 1);  // the window asks before anything is deleted
         }
 
@@ -152,14 +164,23 @@ Item {
             compare(deleteRequests.count, 1);
         }
 
-        // A local file is not the server's to delete.
-        function test_offersNoDeleteForALocalFile() {
+        function test_offersNoTrashForALibraryItem() {
+            verify(!root.rightClickMenu(this, window).includes("Move to Trash"));
+        }
+
+        // A local file is not the server's to delete: the Delete key moves it to the trash.
+        function test_aLocalFileGoesToTheTrashInstead() {
             TestServices.showLocalPhoto();
 
-            verify(!root.rightClickMenu(this, window).includes("Delete…"));
+            const texts = root.rightClickMenu(this, window);
+            verify(!texts.includes("Delete…"));
+            compare(texts[texts.length - 1], "Move to Trash");
             root.closeMenu(this, window);
+            window.requestActivate();
+            tryVerify(() => window.active);
             keyClick(Qt.Key_Delete);
             compare(deleteRequests.count, 0);
+            compare(trashRequests.count, 1);
         }
     }
 }

@@ -5,6 +5,7 @@
 
 #include "ImageActionsFactory.hpp"
 
+#include "LocalMediaFactory.hpp"
 #include "impl/KioFileManager.hpp"
 
 namespace photobook::image_actions
@@ -12,7 +13,7 @@ namespace photobook::image_actions
 
 std::unique_ptr<ImageActions> createImageActions(connection::Connection* connection)
 {
-    return std::make_unique<ImageActions>(connection, std::make_unique<KioFileManager>());
+    return std::make_unique<ImageActions>(connection, std::make_unique<KioFileManager>(), local_media::createTrash());
 }
 
 }  // namespace photobook::image_actions

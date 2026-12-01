@@ -40,14 +40,14 @@ Item {
         function test_namesOneItem() {
             const dialog = openedDialog(1);
 
-            compare(dialog.title, "Delete This Photo or Video?");
+            compare(dialog.title, "Delete This File?");
             compare(dialog.subtitle, "Nobody sees it any more. An admin can bring it back within 7 days.");
         }
 
         function test_namesHowMany() {
             const dialog = openedDialog(3);
 
-            compare(dialog.title, "Delete 3 Photos and Videos?");
+            compare(dialog.title, "Delete 3 Files?");
             compare(dialog.subtitle, "Nobody sees them any more. An admin can bring them back within 7 days.");
         }
 

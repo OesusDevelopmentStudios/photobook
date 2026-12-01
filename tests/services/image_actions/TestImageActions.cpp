@@ -29,6 +29,7 @@
 #include "SettingsFactory.hpp"
 #include "fakes/FakeFileManager.hpp"
 #include "fakes/FakeServer.hpp"
+#include "fakes/FakeTrash.hpp"
 #include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
 
@@ -145,6 +146,8 @@ private Q_SLOTS:
     void copiesALibraryImageFromAServerOnThisComputer();
     void copiesALibraryVideoFromAServerOnThisComputer();
     void showsAFileInItsFolder();
+    void movesAFileToTheTrash();
+    void reportsAFileTheTrashRefuses();
     void reportsAFileThatIsGone();
     void reportsAFileManagerThatDoesNotOpen();
 
@@ -165,6 +168,7 @@ private:
     std::shared_ptr<FakeServer> m_server;
     std::unique_ptr<Connection> m_connection;
     std::shared_ptr<fakes::FileManagerWindows> m_windows;
+    std::shared_ptr<fakes::TrashCan> m_trashCan;
     std::unique_ptr<ImageActions> m_actions;
 };
 
@@ -185,7 +189,10 @@ void TestImageActions::init()
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
     m_windows = std::make_shared<fakes::FileManagerWindows>();
-    m_actions = std::make_unique<ImageActions>(m_connection.get(), std::make_unique<fakes::FakeFileManager>(m_windows));
+    m_trashCan = std::make_shared<fakes::TrashCan>();
+    m_actions = std::make_unique<ImageActions>(m_connection.get(),
+                                               std::make_unique<fakes::FakeFileManager>(m_windows),
+                                               std::make_unique<fakes::FakeTrash>(m_trashCan));
 }
 
 void TestImageActions::connectToAServerOnThisComputer(const QString& libraryDir)
@@ -197,7 +204,9 @@ void TestImageActions::connectToAServerOnThisComputer(const QString& libraryDir)
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl, {}, QStringLiteral("9d623a36"));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_connection->localLibraryDir(), libraryDir);
-    m_actions = std::make_unique<ImageActions>(m_connection.get(), std::make_unique<fakes::FakeFileManager>(m_windows));
+    m_actions = std::make_unique<ImageActions>(m_connection.get(),
+                                               std::make_unique<fakes::FakeFileManager>(m_windows),
+                                               std::make_unique<fakes::FakeTrash>(m_trashCan));
 }
 
 void TestImageActions::copiesALocalImageWithItsFile()
@@ -367,6 +376,33 @@ void TestImageActions::copiesALibraryVideoFromAServerOnThisComputer()
     QCOMPARE(copied.first().first().toBool(), true);
     QCOMPARE(clipboard()->urls(), QList<QUrl>({QUrl::fromLocalFile(filePath)}));
     QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
+}
+
+void TestImageActions::movesAFileToTheTrash()
+{
+    const QString filePath = writtenFile(QStringLiteral("beach.png"), encodedImage("PNG"));
+    QSignalSpy moved(m_actions.get(), &ImageActions::movedToTrash);
+
+    m_actions->moveToTrash(filePath);
+
+    QTRY_COMPARE(moved.size(), 1);
+    QCOMPARE(moved.first().first().toString(), filePath);
+    QCOMPARE(m_trashCan->files, QStringList{filePath});
+}
+
+void TestImageActions::reportsAFileTheTrashRefuses()
+{
+    m_trashCan->works = false;
+    m_trashCan->refusal = QStringLiteral("It is a link; neither it nor its target was moved.");
+    QSignalSpy moved(m_actions.get(), &ImageActions::movedToTrash);
+    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+
+    m_actions->moveToTrash(m_folder->filePath(QStringLiteral("link.png")));
+
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed.first().first().toString(),
+             QStringLiteral("It was not moved to the trash: It is a link; neither it nor its target was moved."));
+    QCOMPARE(moved.size(), 0);
 }
 
 void TestImageActions::showsAFileInItsFolder()

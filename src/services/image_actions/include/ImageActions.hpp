@@ -13,6 +13,7 @@
 
 #include "Connection.hpp"
 #include "FileManager.hpp"
+#include "Trash.hpp"
 
 namespace photobook::image_actions
 {
@@ -26,6 +27,7 @@ class ImageActions : public QObject
 public:
     ImageActions(connection::Connection* connection,
                  std::unique_ptr<FileManager> fileManager,
+                 std::unique_ptr<local_media::Trash> trash,
                  QObject* parent = nullptr);
     ~ImageActions() override;
 
@@ -37,6 +39,8 @@ public:
     void copyLibraryMedia(const server_client::Media& media);
 
     Q_INVOKABLE void openContainingFolder(const QString& filePath);
+    // A local file, where the desktop's trash can restore it: movedToTrash(), or failed() with the reason
+    void moveToTrash(const QString& filePath);
 
     // Whether the rotation of an image of this type can be saved into its file without losing quality
     Q_INVOKABLE bool canSaveRotation(const QString& mimeType) const;
@@ -50,6 +54,7 @@ public:
 Q_SIGNALS:
     void busyChanged();
     void copied(bool video);
+    void movedToTrash(const QString& filePath);
     void rotationSaved();  // after either kind; a library image's comes after libraryRotationSaved()
     void libraryRotationSaved(const server_client::Media& image);
     void failed(const QString& message);
@@ -61,6 +66,7 @@ private:
 
     connection::Connection* m_connection;
     std::unique_ptr<FileManager> m_fileManager;
+    std::unique_ptr<local_media::Trash> m_trash;
     bool m_busy = false;
 };
 

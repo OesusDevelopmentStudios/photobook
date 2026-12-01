@@ -164,7 +164,7 @@ void TestLibraryNavigation::saysWhenNothingIsLeft()
     logInAndWaitForTheFirstPage();
     loadAllResults();
     m_navigator->openLibraryMedia(m_library.get(), 0);
-    QSignalSpy nothingLeft(m_navigator.get(), &Navigator::libraryHasNoMediaLeft);
+    QSignalSpy nothingLeft(m_navigator.get(), &Navigator::nothingLeftToShow);
 
     m_library->removeMedia({1, 2, 3, 4, 5, 6, 7});
 
