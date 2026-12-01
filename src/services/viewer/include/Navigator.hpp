@@ -67,6 +67,8 @@ Q_SIGNALS:
     void libraryMediaRequested(int row);
     void positionChanged();
     void folderHasNoMedia(const QString& folderPath);
+    // The library item shown was removed (e.g. deleted) and no other is left to show instead
+    void libraryHasNoMediaLeft();
 
 private:
     void startListingFolder(const QString& folderPath);
@@ -78,6 +80,7 @@ private:
     void goToLibraryRow(int row);
     void goToNextLibraryRow();
     void takeLibraryRows();
+    void followRemovedLibraryRows(int first, int last);
     void loadMoreIfNearTheEnd();
     int loadedLibraryRows() const;
 

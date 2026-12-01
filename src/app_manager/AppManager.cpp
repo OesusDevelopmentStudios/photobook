@@ -120,6 +120,19 @@ AppManager::AppManager(QObject* parent)
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/server")))
 {
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, m_viewer.get(), &viewer::Viewer::openFile);
+    connect(m_navigator.get(), &viewer::Navigator::libraryHasNoMediaLeft, this, &AppManager::libraryHasNoMediaLeft);
+
+    // What is deleted from one list goes from the other too, and from the albums' counts and covers.
+    for (const auto& [from, to] :
+         {std::pair{m_library.get(), m_albumImages.get()}, std::pair{m_albumImages.get(), m_library.get()}})
+    {
+        connect(from, &library::Library::mediaDeleted, this, [this, to](const QList<int>& mediaIds) {
+            to->removeMedia(mediaIds);
+            m_albums->reload();
+        });
+        connect(from, &library::Library::deleteFailed, this, &AppManager::deleteFailed);
+    }
+
     connect(m_navigator.get(), &viewer::Navigator::libraryMediaRequested, this, &AppManager::showLibraryMedia);
 
     // Only library images have tags to edit. Runs after the viewer has opened the file, so it knows a video.
@@ -444,6 +457,14 @@ void AppManager::downloadLibraryMedia(int row, const QUrl& folder)
     videos.removeIf(
         [](const server_client::Media& media) { return media.mediaKind != server_client::MediaKind::Video; });
     m_downloader->download(videos, folder);
+}
+
+void AppManager::deleteCurrentMedia()
+{
+    if (m_navigator->isBrowsingLibrary() && m_browsedLibrary != nullptr)
+    {
+        m_browsedLibrary->deleteMediaAt(m_navigator->currentIndex());
+    }
 }
 
 void AppManager::openFolderOf(const server_client::Media& image)

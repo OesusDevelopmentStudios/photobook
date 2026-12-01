@@ -54,6 +54,10 @@ private Q_SLOTS:
     void wrapsBackOnlyWhenAllResultsAreLoaded();
     void stopsWhenTheResultsChange();
     void leavesTheLibraryForAFile();
+    void showsTheNextItemWhenTheShownOneGoes();
+    void showsThePreviousOneAtTheEnd();
+    void keepsTheItemWhenAnEarlierOneGoes();
+    void saysWhenNothingIsLeft();
 
 private:
     void logInAndWaitForTheFirstPage();
@@ -111,6 +115,60 @@ void TestLibraryNavigation::loadAllResults()
         m_library->loadMore();
         QTRY_VERIFY(m_library->count() > loaded);
     }
+}
+
+// E.g. deleted: the next item takes its place, as in a file manager.
+void TestLibraryNavigation::showsTheNextItemWhenTheShownOneGoes()
+{
+    logInAndWaitForTheFirstPage();
+    loadAllResults();
+    m_navigator->openLibraryMedia(m_library.get(), 2);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+
+    m_library->removeMedia({3});
+
+    QCOMPARE(requestedRows(requested), QList<int>{2});
+    QCOMPARE(m_library->mediaAt(2)->id, 4);
+    QCOMPARE(m_navigator->currentIndex(), 2);
+}
+
+void TestLibraryNavigation::showsThePreviousOneAtTheEnd()
+{
+    logInAndWaitForTheFirstPage();
+    loadAllResults();
+    m_navigator->openLibraryMedia(m_library.get(), 6);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+
+    m_library->removeMedia({7});
+
+    QCOMPARE(requestedRows(requested), QList<int>{5});
+    QCOMPARE(m_library->mediaAt(5)->id, 6);
+}
+
+void TestLibraryNavigation::keepsTheItemWhenAnEarlierOneGoes()
+{
+    logInAndWaitForTheFirstPage();
+    loadAllResults();
+    m_navigator->openLibraryMedia(m_library.get(), 3);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+
+    m_library->removeMedia({1, 2});
+
+    QVERIFY(requested.isEmpty());
+    QCOMPARE(m_navigator->currentIndex(), 1);
+    QCOMPARE(m_library->mediaAt(1)->id, 4);
+}
+
+void TestLibraryNavigation::saysWhenNothingIsLeft()
+{
+    logInAndWaitForTheFirstPage();
+    loadAllResults();
+    m_navigator->openLibraryMedia(m_library.get(), 0);
+    QSignalSpy nothingLeft(m_navigator.get(), &Navigator::libraryHasNoMediaLeft);
+
+    m_library->removeMedia({1, 2, 3, 4, 5, 6, 7});
+
+    QCOMPARE(nothingLeft.size(), 1);
 }
 
 QList<int> TestLibraryNavigation::requestedRows(const QSignalSpy& spy) const

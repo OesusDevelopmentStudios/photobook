@@ -239,6 +239,120 @@ int Library::chosenVideoCount(int row) const
     return int(std::ranges::count(chosen, server_client::MediaKind::Video, &server_client::Media::mediaKind));
 }
 
+int Library::chosenCount(int row) const
+{
+    return static_cast<int>(chosenMedia(row).size());
+}
+
+void Library::deleteChosenMedia(int row)
+{
+    deleteMedia(chosenMedia(row));
+}
+
+void Library::deleteMediaAt(int row)
+{
+    if (const std::optional<server_client::Media> media = mediaAt(row))
+    {
+        deleteMedia({*media});
+    }
+}
+
+bool Library::isDeleting() const
+{
+    return m_deleting;
+}
+
+void Library::deleteMedia(const QList<server_client::Media>& media)
+{
+    server_client::ServerClient* client = m_connection->client();
+    if (m_deleting || media.isEmpty() || client == nullptr)
+    {
+        return;
+    }
+
+    QList<int> mediaIds;
+    for (const server_client::Media& item : media)
+    {
+        mediaIds.append(item.id);
+    }
+
+    setDeleting(true);
+    QFuture<server_client::Result<void>> answer =
+        mediaIds.size() == 1 ? client->deleteMedia(mediaIds.first())
+                             : client->deleteManyMedia(mediaIds).then([](const server_client::Result<int>& deleted) {
+                                   return deleted.has_value()
+                                              ? server_client::Result<void>()
+                                              : server_client::Result<void>(std::unexpected(deleted.error()));
+                               });
+    answer.then(this, [this, mediaIds](const server_client::Result<void>& deleted) {
+        setDeleting(false);
+        if (!deleted.has_value())
+        {
+            Q_EMIT deleteFailed(i18nc(
+                "@info %1 is the reason", "Nothing was deleted: %1", server_client::describeError(deleted.error())));
+            return;
+        }
+
+        removeMedia(mediaIds);
+        Q_EMIT mediaDeleted(mediaIds);
+    });
+}
+
+void Library::setDeleting(bool deleting)
+{
+    if (deleting != m_deleting)
+    {
+        m_deleting = deleting;
+        Q_EMIT deletingChanged();
+    }
+}
+
+void Library::removeMedia(const QList<int>& mediaIds)
+{
+    const QSet<int> gone(mediaIds.begin(), mediaIds.end());
+    QList<int> rows;
+    for (int row = 0; row < count(); ++row)
+    {
+        if (gone.contains(m_images.at(row).id))
+        {
+            rows.append(row);
+        }
+    }
+
+    if (rows.isEmpty())
+    {
+        return;
+    }
+
+    // Everything else first: whoever hears of a removed row finds the rest as it will be.
+    const bool hadSelected = m_selectedImageIds.intersects(gone);
+    m_selectedImageIds -= gone;
+    m_rangeStartRow = -1;
+    const bool countKnown = m_totalCount >= 0;
+    if (countKnown)
+    {
+        m_totalCount = std::max(0, m_totalCount - static_cast<int>(rows.size()));
+    }
+
+    for (auto row = rows.crbegin(); row != rows.crend(); ++row)
+    {
+        beginRemoveRows({}, *row, *row);
+        m_images.removeAt(*row);
+        endRemoveRows();
+    }
+
+    Q_EMIT countChanged();
+    if (countKnown)
+    {
+        Q_EMIT totalCountChanged();
+    }
+
+    if (hadSelected)
+    {
+        Q_EMIT selectionChanged();
+    }
+}
+
 QList<server_client::Media> Library::selectedImages() const
 {
     QList<server_client::Media> images;

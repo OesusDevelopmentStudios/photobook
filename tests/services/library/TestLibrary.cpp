@@ -93,6 +93,11 @@ private Q_SLOTS:
     void togglesTheSelectionOfAnImage();
     void selectsARange();
     void actsOnTheSelectionElseOnTheTile();
+    void deletesTheItemAtARow();
+    void deletesTheSelectionAtOnce();
+    void keepsEverythingWhenTheServerRefuses();
+    void deletesOneThingAtATime();
+    void removesWhatWasDeletedElsewhere();
     void addsARangeToTheSelection();
     void startsARangeAtTheClickedImage();
     void keepsTheSelectionWhilePagesLoad();
@@ -436,6 +441,95 @@ void TestLibrary::actsOnTheSelectionElseOnTheTile()
     QCOMPARE(m_library->chosenVideoCount(1), 1);
     m_library->toggleSelected(0);
     QCOMPARE(m_library->chosenVideoCount(0), 0);  // the clicked video is not selected
+}
+
+// The first page has images 1 and 2 of 3.
+void TestLibrary::deletesTheItemAtARow()
+{
+    m_server->answer("DELETE", imagesUrl + QStringLiteral("/2"), fakes::response(204, {}));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
+    m_server->holdAnswers = true;
+
+    m_library->deleteMediaAt(1);
+
+    QVERIFY(m_library->isDeleting());
+    QTRY_COMPARE(m_server->requestsTo("DELETE", imagesUrl + QStringLiteral("/2")).size(), 1);
+    m_server->releaseAnswers();
+    QTRY_COMPARE(deleted.size(), 1);
+    QVERIFY(!m_library->isDeleting());
+    QCOMPARE(deleted.first().first().value<QList<int>>(), QList<int>{2});
+    QCOMPARE(m_library->count(), 1);
+    QCOMPARE(m_library->mediaAt(0)->id, 1);
+    QCOMPARE(m_library->totalCount(), 2);
+}
+
+void TestLibrary::deletesTheSelectionAtOnce()
+{
+    m_server->answer(
+        "POST", imagesUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 2}}));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(0);
+    m_library->toggleSelected(1);
+    QCOMPARE(m_library->chosenCount(1), 2);
+    QSignalSpy selectionChanged(m_library.get(), &Library::selectionChanged);
+
+    m_library->deleteChosenMedia(1);
+
+    QTRY_COMPARE(m_library->count(), 0);
+    const HttpRequest request = m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).first();
+    QCOMPARE(QJsonDocument::fromJson(request.body).object().value(QStringLiteral("media_ids")).toArray(),
+             QJsonArray({1, 2}));
+    QVERIFY(m_library->selectedImages().isEmpty());
+    QCOMPARE(selectionChanged.size(), 1);
+}
+
+void TestLibrary::keepsEverythingWhenTheServerRefuses()
+{
+    m_server->answer("DELETE", imagesUrl + QStringLiteral("/1"), fakes::problem(403, "delete_not_allowed"));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    QSignalSpy failed(m_library.get(), &Library::deleteFailed);
+    QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
+
+    m_library->deleteMediaAt(0);
+
+    QTRY_COMPARE(failed.size(), 1);
+    QVERIFY(failed.first().first().toString().startsWith(QStringLiteral("Nothing was deleted: ")));
+    QCOMPARE(deleted.size(), 0);
+    QCOMPARE(m_library->count(), 2);
+    QVERIFY(!m_library->isDeleting());
+}
+
+void TestLibrary::deletesOneThingAtATime()
+{
+    m_server->answer("DELETE", imagesUrl + QStringLiteral("/1"), fakes::response(204, {}));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_server->holdAnswers = true;
+
+    m_library->deleteMediaAt(0);
+    m_library->deleteMediaAt(1);  // a second Delete meanwhile
+
+    QCOMPARE(m_server->requestsTo("DELETE", imagesUrl + QStringLiteral("/2")).size(), 0);
+    m_server->releaseAnswers();
+    QTRY_COMPARE(m_library->count(), 1);
+}
+
+// E.g. from the album view's list: no request, only the rows
+void TestLibrary::removesWhatWasDeletedElsewhere()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype requests = m_server->requests.size();
+
+    m_library->removeMedia({1, 99});
+
+    QCOMPARE(m_library->count(), 1);
+    QCOMPARE(m_library->mediaAt(0)->id, 2);
+    QCOMPARE(m_server->requests.size(), requests);
 }
 
 // Ctrl+Shift+click

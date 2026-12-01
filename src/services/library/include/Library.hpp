@@ -29,6 +29,7 @@ class Library : public QAbstractListModel
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(bool selecting READ isSelecting NOTIFY selectingChanged)
+    Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
 
 public:
     enum class Order
@@ -102,6 +103,15 @@ public:
     QList<server_client::Media> chosenMedia(int row) const;
     // How many of those are videos, e.g. for showing Download
     Q_INVOKABLE int chosenVideoCount(int row) const;
+    Q_INVOKABLE int chosenCount(int row) const;  // e.g. for the question before deleting them
+
+    // On the server (it needs the user's delete permission): the chosen media, or the one at row, e.g. the viewer's.
+    // Their rows go once the server has deleted them; mediaDeleted() then tells the app, for its other lists.
+    Q_INVOKABLE void deleteChosenMedia(int row);
+    Q_INVOKABLE void deleteMediaAt(int row);
+    bool isDeleting() const;
+    // Rows only, for media deleted from another list; the last ones first, so a viewer stepping through follows.
+    void removeMedia(const QList<int>& mediaIds);
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
@@ -117,6 +127,9 @@ Q_SIGNALS:
     void totalCountChanged();
     void selectionChanged();
     void selectingChanged();
+    void deletingChanged();
+    void mediaDeleted(const QList<int>& mediaIds);
+    void deleteFailed(const QString& message);
 
 private:
     bool isLoggedIn() const;
@@ -124,6 +137,8 @@ private:
     void setTotalCount(int totalCount);
     void setSelection(const QSet<int>& imageIds);
     void setSelecting(bool selecting);
+    void deleteMedia(const QList<server_client::Media>& media);
+    void setDeleting(bool deleting);
     void addPage(const server_client::MediaPage& page);
     void clearMedia();
     void setLoading(bool loading);
@@ -147,6 +162,7 @@ private:
     QSet<int> m_selectedImageIds;
     int m_rangeStartRow = -1;  // none yet
     bool m_selecting = false;
+    bool m_deleting = false;
 };
 
 }  // namespace photobook::library

@@ -90,6 +90,9 @@ void Navigator::openLibraryMedia(library::Library* library, int row)
         Q_EMIT positionChanged();
     });
     connect(m_library, &library::Library::totalCountChanged, this, &Navigator::positionChanged);
+    connect(m_library, &library::Library::rowsRemoved, this, [this](const QModelIndex&, int first, int last) {
+        followRemovedLibraryRows(first, last);
+    });
     goToLibraryRow(row);
 }
 
@@ -288,6 +291,42 @@ void Navigator::goToNextLibraryRow()
     else
     {
         goToLibraryRow(0);  // wrap-around, which canGoToNext() allowed
+    }
+}
+
+// The next item takes the place of a removed one; at the end, the previous one does.
+void Navigator::followRemovedLibraryRows(int first, int last)
+{
+    if (m_currentIndex < first)
+    {
+        Q_EMIT positionChanged();
+        return;
+    }
+
+    if (m_currentIndex > last)
+    {
+        m_currentIndex -= last - first + 1;
+        Q_EMIT positionChanged();
+        return;
+    }
+
+    if (first < loadedLibraryRows())
+    {
+        goToLibraryRow(first);
+    }
+    else if (m_library->hasMoreToLoad())
+    {
+        m_currentIndex = first;
+        m_waitingForRow = first;  // takeLibraryRows() shows it
+        m_library->loadMore();
+    }
+    else if (loadedLibraryRows() > 0)
+    {
+        goToLibraryRow(loadedLibraryRows() - 1);
+    }
+    else
+    {
+        Q_EMIT libraryHasNoMediaLeft();
     }
 }
 
