@@ -152,6 +152,7 @@ void Connection::checkKeptLogin()
         {
             m_username = currentUser->user.username;
             m_restrictedTags = currentUser->restrictedTags;
+            m_mayDeleteMedia = currentUser->user.mayDeleteMedia;
             Q_EMIT userChanged();
             setState(State::LoggedIn);
             askWhereTheLibraryIs();
@@ -224,6 +225,7 @@ void Connection::logOut()
     m_client->setToken({});
     m_tokenStore->deleteToken(keyringKey());
     m_restrictedTags.clear();
+    m_mayDeleteMedia = false;
     Q_EMIT userChanged();
     setLocalLibraryDir({});
     setErrorMessage({});
@@ -276,6 +278,11 @@ bool Connection::isPlainHttp() const
 QString Connection::username() const
 {
     return m_username;
+}
+
+bool Connection::mayDeleteMedia() const
+{
+    return m_mayDeleteMedia;
 }
 
 QStringList Connection::restrictedTags() const
@@ -367,6 +374,7 @@ void Connection::finishLogin(const server_client::Login& login)
     m_client->setToken(m_token);
     m_username = login.user.username;
     m_restrictedTags.clear();
+    m_mayDeleteMedia = login.user.mayDeleteMedia;
     m_settings->setServerUrl(m_serverUrl);
     m_settings->setServerUsername(m_username);
     Q_EMIT userChanged();
@@ -394,6 +402,7 @@ void Connection::readCurrentUser()
         if (currentUser.has_value())
         {
             m_restrictedTags = currentUser->restrictedTags;
+            m_mayDeleteMedia = currentUser->user.mayDeleteMedia;
             Q_EMIT userChanged();
         }
     });

@@ -243,6 +243,9 @@ private Q_SLOTS:
     void changesTheTagsOfAnImage();
     void changesTheTagsOfManyImages();
     void downloadsTheFile();
+    void deletesOneItem();
+    void deletesManyItemsAtOnce();
+    void reportsADeletionWithoutThePermission();
     void downloadsAFileUnderItsName();
     void numbersANameThatIsTaken();
     void keepsADownloadInsideTheFolder();
@@ -364,8 +367,8 @@ void TestServerClient::asksWhereTheLibraryIsOnThisComputer()
 
 void TestServerClient::logsInAndReadsTheToken()
 {
-    m_transport->nextResponse = answer(201, R"({"id":3,"token":"pk_new",
-                                                "user":{"id":2,"username":"restrictedUser","role":"user"}})");
+    m_transport->nextResponse = answer(201, R"({"id":3,"token":"pk_new", "user":{"id":2,"username":"restrictedUser",
+                                                "role":"user","may_delete_media":true}})");
 
     const Result<Login> login = valueOf(
         m_client->logIn(QStringLiteral("restrictedUser"), QStringLiteral("correct horse"), QStringLiteral("laptop")));
@@ -384,11 +387,12 @@ void TestServerClient::logsInAndReadsTheToken()
     QCOMPARE(login->user.id, 2);
     QCOMPARE(login->user.username, QStringLiteral("restrictedUser"));
     QVERIFY(login->user.role == Role::User);
+    QVERIFY(login->user.mayDeleteMedia);
 }
 
 void TestServerClient::readsTheCurrentUser()
 {
-    m_transport->nextResponse = answer(200, R"({"id":1,"username":"normalUser","role":"admin",
+    m_transport->nextResponse = answer(200, R"({"id":1,"username":"normalUser","role":"admin","may_delete_media":false,
                                                 "restricted_tags":["rating:private","character:*"]})");
 
     const Result<CurrentUser> currentUser = valueOf(m_client->currentUser());
@@ -397,6 +401,7 @@ void TestServerClient::readsTheCurrentUser()
     QVERIFY(currentUser.has_value());
     QCOMPARE(currentUser->user.username, QStringLiteral("normalUser"));
     QVERIFY(currentUser->user.role == Role::Admin);
+    QVERIFY(!currentUser->user.mayDeleteMedia);
     QCOMPARE(currentUser->restrictedTags,
              QStringList({QStringLiteral("rating:private"), QStringLiteral("character:*")}));
 }
@@ -508,7 +513,8 @@ void TestServerClient::namesTheFieldThatIsMissing()
 
 void TestServerClient::refusesAnUnknownRole()
 {
-    m_transport->nextResponse = answer(200, R"({"id":1,"username":"normalUser","role":"owner","restricted_tags":[]})");
+    m_transport->nextResponse =
+        answer(200, R"({"id":1,"username":"normalUser","role":"owner","may_delete_media":false,"restricted_tags":[]})");
 
     const Result<CurrentUser> result = valueOf(m_client->currentUser());
 
@@ -812,6 +818,40 @@ void TestServerClient::downloadsTheFile()
         answer(404, R"({"type":"t","title":"Image not found","status":404,"code":"not_found"})");
     const Result<QByteArray> missing = valueOf(m_client->mediaFile(99));
     QCOMPARE(missing.error().code, QStringLiteral("not_found"));
+}
+
+void TestServerClient::deletesOneItem()
+{
+    m_transport->nextResponse = answer(204);
+
+    const Result<void> deleted = valueOf(m_client->deleteMedia(5));
+
+    QVERIFY(deleted.has_value());
+    QCOMPARE(m_transport->lastRequest().method, QByteArray("DELETE"));
+    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5"));
+}
+
+void TestServerClient::deletesManyItemsAtOnce()
+{
+    m_transport->nextResponse = answer(200, R"({"deleted":2})");
+
+    const Result<int> deleted = valueOf(m_client->deleteManyMedia({5, 9}));
+
+    QCOMPARE(deleted.value(), 2);
+    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/bulk-delete"));
+    QCOMPARE(jsonBodyOf(m_transport->lastRequest()).value(QStringLiteral("media_ids")).toArray(), QJsonArray({5, 9}));
+}
+
+// The app offers Delete only with the permission, but it may have been taken away meanwhile.
+void TestServerClient::reportsADeletionWithoutThePermission()
+{
+    m_transport->nextResponse =
+        answer(403, R"({"type":"t","title":"Not allowed to delete","status":403,"code":"delete_not_allowed"})");
+
+    const Result<void> deleted = valueOf(m_client->deleteMedia(5));
+
+    QVERIFY(!deleted.has_value());
+    QCOMPARE(deleted.error().code, QStringLiteral("delete_not_allowed"));
 }
 
 void TestServerClient::downloadsAFileUnderItsName()

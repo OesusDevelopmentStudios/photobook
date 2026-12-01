@@ -36,9 +36,11 @@ const QString localUrl = serverUrl + QStringLiteral("/api/v1/server/local");
 
 const QByteArray serverInfoJson =
     R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false,"video_support":true})";
-const QByteArray loginJson = R"({"id":3,"token":"pk_new","user":{"id":2,"username":"restrictedUser","role":"user"}})";
-const QByteArray currentUserJson =
-    R"({"id":2,"username":"restrictedUser","role":"user","restricted_tags":["rating:private"]})";
+// An admin has allowed this user to delete.
+const QByteArray loginJson = R"({"id":3,"token":"pk_new",
+    "user":{"id":2,"username":"restrictedUser","role":"user","may_delete_media":true}})";
+const QByteArray currentUserJson = R"({"id":2,"username":"restrictedUser","role":"user","may_delete_media":true,
+    "restricted_tags":["rating:private"]})";
 const QByteArray devicesJson = R"({"items":[{"id":3,"device_name":"laptop","created_at":"2026-11-15T19:22:03Z",
     "last_used_at":"2026-11-15T19:22:04Z","expires_at":null,"is_current":true}]})";
 
@@ -286,6 +288,7 @@ void TestConnection::logsInAndKeepsTheLogin()
     logInAsrestrictedUser(*connection);
 
     QCOMPARE(connection->username(), QStringLiteral("restrictedUser"));
+    QVERIFY(connection->mayDeleteMedia());  // from the login answer
     QCOMPARE(m_keyring->tokens.value(serverUrl), QStringLiteral("pk_new"));
     QCOMPARE(connection->token(), QStringLiteral("pk_new"));
     QCOMPARE(m_settings->serverUrl(), QUrl(serverUrl));
@@ -341,6 +344,7 @@ void TestConnection::restoresTheLoginAtStart()
 
     QTRY_COMPARE(connection->state(), Connection::State::LoggedIn);
     QCOMPARE(connection->restrictedTags(), QStringList({QStringLiteral("rating:private")}));
+    QVERIFY(connection->mayDeleteMedia());
     QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.3.0"));
     QVERIFY(connection->hasVideoSupport());
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/auth/tokens")).isEmpty());  // no password
@@ -413,6 +417,7 @@ void TestConnection::logsOutAndEndsThisDevicesLogin()
     QCOMPARE(connection->state(), Connection::State::ServerFound);
     QVERIFY(m_keyring->tokens.isEmpty());
     QVERIFY(connection->restrictedTags().isEmpty());
+    QVERIFY(!connection->mayDeleteMedia());
     QVERIFY(connection->token().isEmpty());
     const QString revokeUrl = serverUrl + QStringLiteral("/api/v1/auth/tokens/3");
     QTRY_COMPARE(m_server->requestsTo("DELETE", revokeUrl).size(), 1);

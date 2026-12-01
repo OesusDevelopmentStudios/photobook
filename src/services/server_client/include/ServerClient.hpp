@@ -69,6 +69,12 @@ public:
     // be turned without losing quality gives rotation_not_supported.
     QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
 
+    // Only with the delete permission (else 403 delete_not_allowed). The server hides it at once; an admin can bring it
+    // back for 7 days.
+    QFuture<Result<void>> deleteMedia(int mediaId);
+    // All or nothing; gives how many were deleted
+    QFuture<Result<int>> deleteManyMedia(const QList<int>& mediaIds);
+
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
 
     // The file into folder under the name it was uploaded with (" (2)", " (3)"… added when taken), through

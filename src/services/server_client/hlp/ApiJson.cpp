@@ -38,6 +38,7 @@ UserSummary userSummaryFrom(JsonReader& reader)
     user.id = reader.integer(QStringLiteral("id"));
     user.username = reader.string(QStringLiteral("username"));
     user.role = roleFrom(reader);
+    user.mayDeleteMedia = reader.boolean(QStringLiteral("may_delete_media"));
     return user;
 }
 
@@ -255,6 +256,13 @@ Result<CurrentUser> currentUserFrom(const QJsonValue& json)
     currentUser.user = userSummaryFrom(reader);
     currentUser.restrictedTags = reader.stringList(QStringLiteral("restricted_tags"));
     return checked(reader, currentUser);
+}
+
+Result<int> deletedCountFrom(const QJsonValue& json)
+{
+    JsonReader reader(json.toObject());
+    const int deleted = reader.integer(QStringLiteral("deleted"));
+    return checked(reader, deleted);
 }
 
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json)

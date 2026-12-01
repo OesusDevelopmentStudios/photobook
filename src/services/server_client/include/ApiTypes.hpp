@@ -66,6 +66,7 @@ struct UserSummary
     int id = 0;
     QString username;
     Role role = Role::User;
+    bool mayDeleteMedia = false;  // any item the user can see; set by the admin
 };
 
 struct CurrentUser

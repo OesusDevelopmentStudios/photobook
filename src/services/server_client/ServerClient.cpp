@@ -320,6 +320,27 @@ QFuture<Result<QByteArray>> ServerClient::mediaFile(int mediaId)
     });
 }
 
+QFuture<Result<void>> ServerClient::deleteMedia(int mediaId)
+{
+    return send("DELETE", QStringLiteral("/media/%1").arg(mediaId)).then([](const HttpResponse& response) {
+        return emptyAnswer(response, statusNoContent);
+    });
+}
+
+QFuture<Result<int>> ServerClient::deleteManyMedia(const QList<int>& mediaIds)
+{
+    QJsonArray ids;
+    for (const int mediaId : mediaIds)
+    {
+        ids.append(mediaId);
+    }
+
+    const QJsonObject body{{QStringLiteral("media_ids"), ids}};
+    return send("POST", QStringLiteral("/media/bulk-delete"), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, deletedCountFrom);
+    });
+}
+
 QFuture<Result<QString>> ServerClient::download(const Media& media,
                                                 const QString& folder,
                                                 std::function<void(qint64, qint64)> onProgress,

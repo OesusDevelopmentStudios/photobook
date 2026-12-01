@@ -34,6 +34,7 @@ inline std::unique_ptr<connection::Connection> keptLoginConnection(const std::sh
                                 {{QStringLiteral("id"), 2},
                                  {QStringLiteral("username"), QStringLiteral("restrictedUser")},
                                  {QStringLiteral("role"), QStringLiteral("user")},
+                                 {QStringLiteral("may_delete_media"), false},
                                  {QStringLiteral("restricted_tags"), restrictedTags}}));
     auto keyring = std::make_shared<Keyring>();
     keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));

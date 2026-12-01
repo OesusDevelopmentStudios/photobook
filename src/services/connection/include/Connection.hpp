@@ -30,6 +30,8 @@ class Connection : public QObject
     Q_PROPERTY(bool plainHttp READ isPlainHttp NOTIFY serverChanged)
     Q_PROPERTY(bool videoSupport READ hasVideoSupport NOTIFY serverChanged)
     Q_PROPERTY(QString username READ username NOTIFY userChanged)
+    // Whether to offer Delete; the server checks it again
+    Q_PROPERTY(bool mayDeleteMedia READ mayDeleteMedia NOTIFY userChanged)
     // Empty unless the server runs on this computer
     Q_PROPERTY(QString localLibraryDir READ localLibraryDir NOTIFY localLibraryDirChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
@@ -77,6 +79,7 @@ public:
     bool hasVideoSupport() const;  // false until the server's info has arrived
     QString username() const;
     QStringList restrictedTags() const;
+    bool mayDeleteMedia() const;
     QString localLibraryDir() const;
     QString token() const;  // empty when logged out
     QString errorMessage() const;
@@ -124,6 +127,7 @@ private:
     QString m_token;
     QString m_username;
     QStringList m_restrictedTags;
+    bool m_mayDeleteMedia = false;
     QString m_errorMessage;
     QString m_keyringWarning;
     QString m_appSpecificMachineId;

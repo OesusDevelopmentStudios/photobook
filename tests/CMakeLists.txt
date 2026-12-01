@@ -125,6 +125,7 @@ ecm_add_tests(
     e2e/TestEndToEndLocalLibrary.cpp
     e2e/TestEndToEndVideos.cpp
     e2e/TestEndToEndRotation.cpp
+    e2e/TestEndToEndDelete.cpp
     LINK_LIBRARIES photobook_uploader photobook_downloader photobook_library photobook_tag_editor
         photobook_image_actions photobook_connection photobook_local_media photobook_utils Qt6::Gui Qt6::Network Qt6::Test
         KF6::I18n
