@@ -31,6 +31,7 @@ Kirigami.Page {
     signal uploadMediaRequested()
     signal uploadFolderRequested()
     signal copyRequested()
+    signal downloadRequested()
     signal openFolderRequested()
     signal saveRotationRequested()
     signal leaveRequested()  // the window asks first about unsaved tag changes
@@ -228,6 +229,16 @@ Kirigami.Page {
             enabled: page.viewer.hasMedia && !page.imageActions.busy
                      && (!page.showsVideo || !page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
             onTriggered: page.copyRequested()
+        },
+        // A library video on another computer is downloaded instead of copied.
+        Kirigami.Action {
+            id: downloadAction
+
+            icon.name: "download"
+            text: KI18n.i18nc("@action:inmenu", "Download…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            visible: page.showsVideo && page.viewer.fromLibrary && page.connection.localLibraryDir.length === 0
+            onTriggered: page.downloadRequested()
         },
         Kirigami.Action {
             id: openFolderAction
@@ -619,6 +630,7 @@ Kirigami.Page {
 
         actions: [
             copyAction,
+            downloadAction,
             openFolderAction,
             separatorAction,
             rotateLeftAction,

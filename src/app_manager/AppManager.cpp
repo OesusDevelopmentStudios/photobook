@@ -113,6 +113,7 @@ AppManager::AppManager(QObject* parent)
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
     , m_imageActions(image_actions::createImageActions(m_connection.get()))
     , m_videoPlayer(video_player::createVideoPlayer(m_connection.get(), m_settings.get()))
+    , m_downloader(std::make_unique<downloader::Downloader>(m_connection.get(), m_settings.get()))
     , m_serverCredentials(std::make_shared<connection::ServerCredentials>())
     , m_networkAccessFactory(connection::createNetworkAccessFactory(
           m_serverCredentials,
@@ -292,6 +293,11 @@ uploader::Uploader* AppManager::uploader() const
     return m_uploader.get();
 }
 
+downloader::Downloader* AppManager::downloader() const
+{
+    return m_downloader.get();
+}
+
 QQmlNetworkAccessManagerFactory* AppManager::networkAccessFactory() const
 {
     return m_networkAccessFactory.get();
@@ -422,6 +428,22 @@ void AppManager::openLibraryMediaFolder(int row)
     {
         openFolderOf(*image);
     }
+}
+
+void AppManager::downloadCurrentMedia(const QUrl& folder)
+{
+    if (m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->mediaKind == server_client::MediaKind::Video)
+    {
+        m_downloader->download({*m_libraryMediaOnScreen}, folder);
+    }
+}
+
+void AppManager::downloadLibraryMedia(int row, const QUrl& folder)
+{
+    QList<server_client::Media> videos = m_library->chosenMedia(row);
+    videos.removeIf(
+        [](const server_client::Media& media) { return media.mediaKind != server_client::MediaKind::Video; });
+    m_downloader->download(videos, folder);
 }
 
 void AppManager::openFolderOf(const server_client::Media& image)

@@ -98,6 +98,10 @@ public:
     Q_INVOKABLE void selectRange(int row, bool addToSelection);
     Q_INVOKABLE void clearSelection();
     QList<server_client::Media> selectedImages() const;  // in the order of the results
+    // What an action from a tile's menu acts on: the selection if there is one, else the tile's own item.
+    QList<server_client::Media> chosenMedia(int row) const;
+    // How many of those are videos, e.g. for showing Download
+    Q_INVOKABLE int chosenVideoCount(int row) const;
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;

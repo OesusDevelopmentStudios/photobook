@@ -8,14 +8,17 @@
 
 #include <KLocalizedString>
 #include <QProcess>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimeZone>
 
+#include "Downloader.hpp"
 #include "LocalMediaFactory.hpp"
 #include "e2e/AppSession.hpp"
 #include "e2e/EndToEndServer.hpp"
+#include "utils/FileHash.hpp"
 
 namespace photobook::e2e
 {
@@ -39,6 +42,7 @@ private Q_SLOTS:
     void init();
 
     void uploadsAVideoAndFindsItAsOne();
+    void downloadsAVideoAsItWasUploaded();
     void readsTheSameRecordingTimeAsTheServer_data();
     void readsTheSameRecordingTimeAsTheServer();
 
@@ -127,6 +131,29 @@ void TestEndToEndVideos::uploadsAVideoAndFindsItAsOne()
     const QList<server_client::Media> videos = m_session->search(QStringLiteral("general:waves_video meta:video"));
     QCOMPARE(videos.size(), 1);
     QCOMPARE(videos.first().id, uploaded->id);
+}
+
+// Over real HTTP, through the part file, under the name it was uploaded with
+void TestEndToEndVideos::downloadsAVideoAsItWasUploaded()
+{
+    // A title of its own, or FFmpeg makes the same file as another test's, which the server has already
+    const QString video =
+        newVideo(QStringLiteral("breakers.mp4"), {QStringLiteral("-metadata"), QStringLiteral("title=breakers")});
+    QVERIFY(!video.isEmpty());
+    const std::optional<server_client::Media> uploaded = upload(video, QStringLiteral("breakers_video"));
+    QVERIFY(uploaded.has_value());
+    const QTemporaryDir target;
+    downloader::Downloader downloader(&m_session->connection(), m_session->settings());
+    QSignalSpy finished(&downloader, &downloader::Downloader::finished);
+
+    downloader.download({*uploaded}, QUrl::fromLocalFile(target.path()));
+
+    QVERIFY(finished.wait(30000));
+    QCOMPARE(finished.first().at(1).toStringList(), QStringList());
+    const QString downloaded = target.filePath(QStringLiteral("breakers.mp4"));
+    QCOMPARE(finished.first().at(0).toStringList(), QStringList{downloaded});
+    QCOMPARE(utils::sha256Of(downloaded), utils::sha256Of(video));
+    QCOMPARE(utils::sha256Of(downloaded), uploaded->sha256);
 }
 
 // The app's own reader and the server's FFmpeg: the same date for a local video and for it in the library

@@ -36,7 +36,7 @@ public:
     // without the URL once downloaded, and a video not at all (it is downloaded instead).
     void copyLibraryMedia(const server_client::Media& media);
 
-    void openContainingFolder(const QString& filePath);
+    Q_INVOKABLE void openContainingFolder(const QString& filePath);
 
     // Whether the rotation of an image of this type can be saved into its file without losing quality
     Q_INVOKABLE bool canSaveRotation(const QString& mimeType) const;

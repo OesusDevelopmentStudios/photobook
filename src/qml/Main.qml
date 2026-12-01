@@ -264,6 +264,22 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // Downloads go where the user says; the dialog starts where the last ones went.
+    FolderDialog {
+        id: downloadFolderDialog
+
+        property var download: null  // given the chosen folder
+
+        title: KI18n.i18nc("@title:window", "Download To")
+        onAccepted: download(selectedFolder)
+    }
+
+    function chooseDownloadFolder(download) {
+        downloadFolderDialog.download = download;
+        downloadFolderDialog.currentFolder = appManager.downloader.folder;
+        downloadFolderDialog.open();
+    }
+
     Component {
         id: viewerPage
 
@@ -291,6 +307,7 @@ Kirigami.ApplicationWindow {
                 root.showUploadPage();
             }
             onCopyRequested: root.appManager.copyCurrentMedia()
+            onDownloadRequested: root.chooseDownloadFolder(folder => root.appManager.downloadCurrentMedia(folder))
             onOpenFolderRequested: root.appManager.openCurrentMediaFolder()
             onSaveRotationRequested: root.appManager.saveCurrentRotation()
             onUploadFolderRequested: {
@@ -349,6 +366,8 @@ Kirigami.ApplicationWindow {
             }
             onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first image is there
             onMediaCopyRequested: row => root.appManager.copyLibraryMedia(row)
+            onMediaDownloadRequested: row => root.chooseDownloadFolder(
+                                          folder => root.appManager.downloadLibraryMedia(row, folder))
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
             onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
                                                                () => root.appManager.library.stopSelecting())
@@ -404,6 +423,26 @@ Kirigami.ApplicationWindow {
 
         function onFailed(message: string) {
             root.showPassiveNotification(message);
+        }
+    }
+
+    Connections {
+        target: root.appManager.downloader
+
+        function onFinished(filePaths: list<string>, failures: list<string>) {
+            if (filePaths.length > 0) {
+                const lastFile = filePaths[filePaths.length - 1];
+                root.showPassiveNotification(
+                    KI18n.i18ncp("@info", "%1 video downloaded", "%1 videos downloaded", filePaths.length), "long",
+                    KI18n.i18nc("@action:button", "Open Folder"),
+                    () => root.appManager.imageActions.openContainingFolder(lastFile));
+            }
+
+            if (failures.length > 0) {
+                root.showPassiveNotification(
+                    KI18n.i18nc("@info %1 is a list of files with the reasons", "Not downloaded: %1",
+                                failures.join("; ")), "long");
+            }
         }
     }
 

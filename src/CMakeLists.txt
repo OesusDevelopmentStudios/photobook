@@ -119,6 +119,7 @@ target_link_libraries(photobook_ui PUBLIC
     photobook_library
     photobook_tag_editor
     photobook_uploader
+    photobook_downloader
     photobook_image_actions
     photobook_video_player
     Qt6::Qml

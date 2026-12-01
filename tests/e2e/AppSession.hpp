@@ -112,6 +112,11 @@ public:
         return *m_connection;
     }
 
+    settings::Settings* settings() const
+    {
+        return m_connection.settings();
+    }
+
     uploader::Uploader& uploader()
     {
         return *m_uploader;

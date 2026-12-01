@@ -92,6 +92,7 @@ private Q_SLOTS:
 
     void togglesTheSelectionOfAnImage();
     void selectsARange();
+    void actsOnTheSelectionElseOnTheTile();
     void addsARangeToTheSelection();
     void startsARangeAtTheClickedImage();
     void keepsTheSelectionWhilePagesLoad();
@@ -413,6 +414,28 @@ void TestLibrary::selectsARange()
 
     m_library->selectRange(1, false);
     QCOMPARE(selectedIds(*m_library), QList<int>({2, 3}));  // the range still starts at the third
+}
+
+// The waves search has video 9, then image 8.
+void TestLibrary::actsOnTheSelectionElseOnTheTile()
+{
+    fakes::logIn(*m_connection);
+    m_library->search(QStringLiteral("waves"));
+    QTRY_COMPARE(m_library->count(), 2);
+
+    QCOMPARE(m_library->chosenMedia(1).size(), 1);
+    QCOMPARE(m_library->chosenMedia(1).first().id, 8);
+    QCOMPARE(m_library->chosenVideoCount(1), 0);
+    QCOMPARE(m_library->chosenVideoCount(0), 1);
+    QVERIFY(m_library->chosenMedia(5).isEmpty());
+
+    m_library->toggleSelected(0);
+    m_library->toggleSelected(1);
+
+    QCOMPARE(m_library->chosenMedia(1).size(), 2);  // also when the clicked tile is one of them
+    QCOMPARE(m_library->chosenVideoCount(1), 1);
+    m_library->toggleSelected(0);
+    QCOMPARE(m_library->chosenVideoCount(0), 0);  // the clicked video is not selected
 }
 
 // Ctrl+Shift+click

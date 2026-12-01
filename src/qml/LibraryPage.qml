@@ -28,6 +28,7 @@ Kirigami.Page {
     signal uploadRequested()
     signal mediaOpenRequested(int row)
     signal mediaCopyRequested(int row)
+    signal mediaDownloadRequested(int row)  // with a selection, its videos
     signal mediaFolderRequested(int row)
     signal albumOpenRequested(int row)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
@@ -153,6 +154,7 @@ Kirigami.Page {
 
         property int row: -1
         property bool isVideo: false
+        property int videoCount: 0  // what Download takes: the selection's videos, else the tile's
 
         // While selecting, a click only selects; an image opens once done.
         Kirigami.Action {
@@ -170,6 +172,16 @@ Kirigami.Page {
             visible: !tileMenu.isVideo || page.connection.localLibraryDir.length > 0
             enabled: !page.imageActions.busy
             onTriggered: page.mediaCopyRequested(tileMenu.row)
+        }
+
+        // From another computer a video is downloaded instead of copied.
+        Kirigami.Action {
+            icon.name: "download"
+            text: tileMenu.videoCount > 1
+                  ? KI18n.i18ncp("@action:inmenu", "Download %1 Video…", "Download %1 Videos…", tileMenu.videoCount)
+                  : KI18n.i18nc("@action:inmenu", "Download…")
+            visible: tileMenu.videoCount > 0 && page.connection.localLibraryDir.length === 0
+            onTriggered: page.mediaDownloadRequested(tileMenu.row)
         }
 
         // A library image's file is only reachable when the server runs on this computer.
@@ -318,6 +330,7 @@ Kirigami.Page {
                     onMenuRequested: row => {
                         tileMenu.row = row;
                         tileMenu.isVideo = isVideo;
+                        tileMenu.videoCount = page.library.chosenVideoCount(row);
                         tileMenu.popup();
                     }
                 }

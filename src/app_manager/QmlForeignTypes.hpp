@@ -11,6 +11,7 @@
 #include "Albums.hpp"
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
+#include "Downloader.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ImageActions.hpp"
 #include "Library.hpp"
@@ -135,6 +136,14 @@ struct ForeignUploader
     Q_GADGET
     QML_FOREIGN(photobook::uploader::Uploader)
     QML_NAMED_ELEMENT(Uploader)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignDownloader
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::downloader::Downloader)
+    QML_NAMED_ELEMENT(Downloader)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

@@ -16,6 +16,7 @@
 #include "ApiTypes.hpp"
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
+#include "Downloader.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ImageActions.hpp"
 #include "Library.hpp"
@@ -60,6 +61,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     Q_PROPERTY(photobook::image_actions::ImageActions* imageActions READ imageActions CONSTANT)
     Q_PROPERTY(photobook::uploader::Uploader* uploader READ uploader CONSTANT)
+    Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
 
 public:
     explicit AppManager(QObject* parent = nullptr);
@@ -82,6 +84,7 @@ public:
     tag_editor::SearchSuggestions* searchSuggestions() const;
     image_actions::ImageActions* imageActions() const;
     uploader::Uploader* uploader() const;
+    downloader::Downloader* downloader() const;
 
     // For the QML engine: images it loads from the server get the login token, and are cached on disk.
     QQmlNetworkAccessManagerFactory* networkAccessFactory() const;
@@ -100,6 +103,9 @@ public:
     Q_INVOKABLE void saveCurrentRotation();
     Q_INVOKABLE void copyLibraryMedia(int row);
     Q_INVOKABLE void openLibraryMediaFolder(int row);
+    // Videos only: photos are copied instead
+    Q_INVOKABLE void downloadCurrentMedia(const QUrl& folder);
+    Q_INVOKABLE void downloadLibraryMedia(int row, const QUrl& folder);  // with a selection, its videos
 
 Q_SIGNALS:
     void albumOpened();  // its first image is on screen: the viewer can be shown
@@ -132,6 +138,7 @@ private:
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
+    std::unique_ptr<downloader::Downloader> m_downloader;
     std::optional<server_client::Media> m_libraryMediaOnScreen;  // none while a local file is shown
     std::shared_ptr<connection::ServerCredentials> m_serverCredentials;
     std::unique_ptr<QQmlNetworkAccessManagerFactory> m_networkAccessFactory;

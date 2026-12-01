@@ -222,6 +222,23 @@ void Library::clearSelection()
     setSelection({});
 }
 
+QList<server_client::Media> Library::chosenMedia(int row) const
+{
+    if (!m_selectedImageIds.isEmpty())
+    {
+        return selectedImages();
+    }
+
+    const std::optional<server_client::Media> media = mediaAt(row);
+    return media.has_value() ? QList<server_client::Media>{*media} : QList<server_client::Media>{};
+}
+
+int Library::chosenVideoCount(int row) const
+{
+    const QList<server_client::Media> chosen = chosenMedia(row);
+    return int(std::ranges::count(chosen, server_client::MediaKind::Video, &server_client::Media::mediaKind));
+}
+
 QList<server_client::Media> Library::selectedImages() const
 {
     QList<server_client::Media> images;
