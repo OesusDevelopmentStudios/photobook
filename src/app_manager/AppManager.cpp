@@ -372,7 +372,7 @@ void AppManager::copyCurrentMedia()
     }
     else if (m_libraryMediaOnScreen.has_value())
     {
-        m_imageActions->copyLibraryImage(*m_libraryMediaOnScreen);
+        m_imageActions->copyLibraryMedia(*m_libraryMediaOnScreen);
     }
 }
 
@@ -408,11 +408,11 @@ void AppManager::saveCurrentRotation()
     }
 }
 
-void AppManager::copyLibraryImage(int row)
+void AppManager::copyLibraryMedia(int row)
 {
-    if (const std::optional<server_client::Media> image = m_library->mediaAt(row))
+    if (const std::optional<server_client::Media> media = m_library->mediaAt(row))
     {
-        m_imageActions->copyLibraryImage(*image);
+        m_imageActions->copyLibraryMedia(*media);
     }
 }
 

@@ -8,7 +8,9 @@
 #include <KLocalizedString>
 #include <QBuffer>
 #include <QClipboard>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
 #include <QImageReader>
@@ -139,7 +141,9 @@ private Q_SLOTS:
     void reportsAMissingVideo();
     void copiesALibraryImageOnceDownloaded();
     void reportsAFailedDownload();
-    void doesNotCopyALibraryVideo();
+    void doesNotCopyAVideoFromAnotherServer();
+    void copiesALibraryImageFromAServerOnThisComputer();
+    void copiesALibraryVideoFromAServerOnThisComputer();
     void showsAFileInItsFolder();
     void reportsAFileThatIsGone();
     void reportsAFileManagerThatDoesNotOpen();
@@ -153,6 +157,8 @@ private Q_SLOTS:
 
 private:
     QString writtenFile(const QString& name, const QByteArray& content) const;
+    // Connects again, to a server that says it runs here with its library in this folder
+    void connectToAServerOnThisComputer(const QString& libraryDir);
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -179,6 +185,18 @@ void TestImageActions::init()
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
     m_windows = std::make_shared<fakes::FileManagerWindows>();
+    m_actions = std::make_unique<ImageActions>(m_connection.get(), std::make_unique<fakes::FakeFileManager>(m_windows));
+}
+
+void TestImageActions::connectToAServerOnThisComputer(const QString& libraryDir)
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/server/local"),
+                     fakes::jsonResponse(200, {{QStringLiteral("library_dir"), libraryDir}}));
+    m_actions.reset();
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl, {}, QStringLiteral("9d623a36"));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_connection->localLibraryDir(), libraryDir);
     m_actions = std::make_unique<ImageActions>(m_connection.get(), std::make_unique<fakes::FakeFileManager>(m_windows));
 }
 
@@ -276,10 +294,10 @@ void TestImageActions::copiesALibraryImageOnceDownloaded()
     m_server->holdAnswers = true;
     QSignalSpy copied(m_actions.get(), &ImageActions::copied);
 
-    m_actions->copyLibraryImage(libraryJpeg);
+    m_actions->copyLibraryMedia(libraryJpeg);
 
     QVERIFY(m_actions->isBusy());
-    m_actions->copyLibraryImage(libraryJpeg);  // a second Ctrl+C meanwhile: one download
+    m_actions->copyLibraryMedia(libraryJpeg);  // a second Ctrl+C meanwhile: one download
     QTRY_COMPARE(m_server->requestsTo("GET", fileUrl).size(), 1);
     m_server->releaseAnswers();
     QTRY_COMPARE(copied.size(), 1);
@@ -294,23 +312,61 @@ void TestImageActions::reportsAFailedDownload()
     m_server->answer("GET", fileUrl, fakes::problem(404, "not_found"));
     QSignalSpy failed(m_actions.get(), &ImageActions::failed);
 
-    m_actions->copyLibraryImage(libraryJpeg);
+    m_actions->copyLibraryMedia(libraryJpeg);
 
     QTRY_COMPARE(failed.size(), 1);
     QVERIFY(!m_actions->isBusy());
     QVERIFY(!clipboardHasImage());
 }
 
-void TestImageActions::doesNotCopyALibraryVideo()
+void TestImageActions::doesNotCopyAVideoFromAnotherServer()
 {
     m_server->answer("GET", fileUrl, fakes::response(200, QByteArray("video")));
     QSignalSpy failed(m_actions.get(), &ImageActions::failed);
 
-    m_actions->copyLibraryImage(libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4")));
+    m_actions->copyLibraryMedia(libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4")));
 
     QVERIFY(!m_actions->isBusy());
     QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
     QCOMPARE(failed.size(), 0);
+}
+
+// Read from the library folder, not downloaded, and with its URL: pasted in Dolphin, the file
+void TestImageActions::copiesALibraryImageFromAServerOnThisComputer()
+{
+    const QByteArray png = encodedImage("PNG", QSize(5, 2));
+    const QString filePath = writtenFile(QStringLiteral("library/2026/beach.png"), png);
+    connectToAServerOnThisComputer(m_folder->filePath(QStringLiteral("library")));
+    server_client::Media media = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/png"));
+    media.storagePath = QStringLiteral("2026/beach.png");
+    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+
+    m_actions->copyLibraryMedia(media);
+
+    QCOMPARE(copied.size(), 1);
+    QCOMPARE(qvariant_cast<QImage>(clipboard()->imageData()).size(), QSize(5, 2));
+    QCOMPARE(clipboard()->data(QStringLiteral("image/png")), png);
+    QCOMPARE(clipboard()->urls(), QList<QUrl>({QUrl::fromLocalFile(filePath)}));
+    QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
+}
+
+void TestImageActions::copiesALibraryVideoFromAServerOnThisComputer()
+{
+    const QString filePath = writtenFile(QStringLiteral("library/2026/walk.mp4"),
+                                         QByteArray("\0\0\0\x18"
+                                                    "ftypmp42",
+                                                    12));
+    connectToAServerOnThisComputer(m_folder->filePath(QStringLiteral("library")));
+    server_client::Media media = libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4"));
+    media.storagePath = QStringLiteral("2026/walk.mp4");
+    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+
+    m_actions->copyLibraryMedia(media);
+
+    QCOMPARE(copied.size(), 1);
+    QCOMPARE(copied.first().first().toBool(), true);
+    QCOMPARE(clipboard()->urls(), QList<QUrl>({QUrl::fromLocalFile(filePath)}));
+    QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
 }
 
 void TestImageActions::showsAFileInItsFolder()
@@ -349,6 +405,7 @@ void TestImageActions::reportsAFileManagerThatDoesNotOpen()
 QString TestImageActions::writtenFile(const QString& name, const QByteArray& content) const
 {
     const QString filePath = m_folder->filePath(name);
+    QDir().mkpath(QFileInfo(filePath).path());
     QFile file(filePath);
     if (file.open(QIODevice::WriteOnly))
     {

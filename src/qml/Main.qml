@@ -348,7 +348,7 @@ Kirigami.ApplicationWindow {
                 root.showViewer();
             }
             onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first image is there
-            onImageCopyRequested: row => root.appManager.copyLibraryImage(row)
+            onMediaCopyRequested: row => root.appManager.copyLibraryMedia(row)
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
             onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
                                                                () => root.appManager.library.stopSelecting())

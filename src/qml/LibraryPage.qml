@@ -27,7 +27,7 @@ Kirigami.Page {
     signal serverPageRequested()
     signal uploadRequested()
     signal mediaOpenRequested(int row)
-    signal imageCopyRequested(int row)
+    signal mediaCopyRequested(int row)
     signal mediaFolderRequested(int row)
     signal albumOpenRequested(int row)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
@@ -162,12 +162,14 @@ Kirigami.Page {
             onTriggered: page.mediaOpenRequested(tileMenu.row)
         }
 
+        // A video only from a server on this computer: from another one it is downloaded instead.
         Kirigami.Action {
             icon.name: "edit-copy"
-            text: KI18n.i18nc("@action:inmenu", "Copy Image")
-            visible: !tileMenu.isVideo
+            text: tileMenu.isVideo ? KI18n.i18nc("@action:inmenu", "Copy Video")
+                                   : KI18n.i18nc("@action:inmenu", "Copy Image")
+            visible: !tileMenu.isVideo || page.connection.localLibraryDir.length > 0
             enabled: !page.imageActions.busy
-            onTriggered: page.imageCopyRequested(tileMenu.row)
+            onTriggered: page.mediaCopyRequested(tileMenu.row)
         }
 
         // A library image's file is only reachable when the server runs on this computer.

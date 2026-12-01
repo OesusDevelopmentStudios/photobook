@@ -224,8 +224,9 @@ Kirigami.Page {
                                   : KI18n.i18nc("@action:inmenu", "Copy Image")
             displayHint: Kirigami.DisplayHint.AlwaysHide
             shortcut: StandardKey.Copy
-            // A library video is not copied: it would have to be downloaded whole first.
-            enabled: page.viewer.hasMedia && (!page.showsVideo || page.showsLocalVideo) && !page.imageActions.busy
+            // A library video only from a server on this computer: from another one it is downloaded instead.
+            enabled: page.viewer.hasMedia && !page.imageActions.busy
+                     && (!page.showsVideo || !page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
             onTriggered: page.copyRequested()
         },
         Kirigami.Action {

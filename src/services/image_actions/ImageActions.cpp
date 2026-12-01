@@ -9,6 +9,7 @@
 
 #include <QBuffer>
 #include <QClipboard>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -74,17 +75,23 @@ void ImageActions::copyLocalFile(const QString& filePath)
     }
 }
 
-void ImageActions::copyLibraryImage(const server_client::Media& image)
+void ImageActions::copyLibraryMedia(const server_client::Media& media)
 {
+    if (const QString libraryDir = m_connection->localLibraryDir(); !libraryDir.isEmpty())
+    {
+        copyLocalFile(QDir(libraryDir).filePath(media.storagePath));
+        return;
+    }
+
     server_client::ServerClient* client = m_connection->client();
-    if (m_busy || client == nullptr || image.mediaKind == server_client::MediaKind::Video)
+    if (m_busy || client == nullptr || media.mediaKind == server_client::MediaKind::Video)
     {
         return;
     }
 
     setBusy(true);
-    client->mediaFile(image.id).then(
-        this, [this, mimeType = image.mimeType](const server_client::Result<QByteArray>& file) {
+    client->mediaFile(media.id).then(
+        this, [this, mimeType = media.mimeType](const server_client::Result<QByteArray>& file) {
             setBusy(false);
             if (!file.has_value())
             {

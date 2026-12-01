@@ -21,10 +21,12 @@ namespace photobook::fakes
 
 // Logged in from the last run: the keyring keeps a token for serverUrl, which the server knows as the user
 // "restrictedUser", restricted from restrictedTags. Not logged in until restoreLogin(), e.g. with logIn().
+// With a machine ID it asks whether the server runs on this computer too.
 inline std::unique_ptr<connection::Connection> keptLoginConnection(const std::shared_ptr<FakeServer>& server,
                                                                    settings::Settings* settings,
                                                                    const QString& serverUrl,
-                                                                   const QJsonArray& restrictedTags = {})
+                                                                   const QJsonArray& restrictedTags = {},
+                                                                   const QString& machineId = {})
 {
     server->answer("GET",
                    serverUrl + QStringLiteral("/api/v1/auth/me"),
@@ -38,7 +40,8 @@ inline std::unique_ptr<connection::Connection> keptLoginConnection(const std::sh
     return std::make_unique<connection::Connection>(
         [server](const QUrl& url) { return std::make_unique<server_client::ServerClient>(url, server); },
         std::make_unique<FakeTokenStore>(keyring),
-        settings);
+        settings,
+        machineId);
 }
 
 inline void logIn(connection::Connection& connection)

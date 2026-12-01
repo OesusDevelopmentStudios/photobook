@@ -98,7 +98,7 @@ public:
     // A library image's only when the server runs on this computer
     Q_INVOKABLE void openCurrentMediaFolder();
     Q_INVOKABLE void saveCurrentRotation();
-    Q_INVOKABLE void copyLibraryImage(int row);
+    Q_INVOKABLE void copyLibraryMedia(int row);
     Q_INVOKABLE void openLibraryMediaFolder(int row);
 
 Q_SIGNALS:
