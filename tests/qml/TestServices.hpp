@@ -290,7 +290,8 @@ public:
 
     static QStringList samplePhotoTags()
     {
-        return {QStringLiteral("author:sample_artist"),
+        return {QStringLiteral("album:vacation_2015"),
+                QStringLiteral("author:sample_artist"),
                 QStringLiteral("category:photo"),
                 QStringLiteral("general:beach_day"),
                 QStringLiteral("general:summer"),

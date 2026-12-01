@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.kirigamiaddons.components as Components
 import org.kde.ki18n
 
 RowLayout {
@@ -16,6 +17,7 @@ RowLayout {
     required property LibraryView libraryView
 
     signal albumOpenRequested(int row)
+    signal albumOverviewRequested(string name)
 
     function focusFilter() {
         libraryView.sidebarVisible = true;
@@ -95,6 +97,34 @@ RowLayout {
                 thumbnailSize: grid.thumbnailSize
                 useLargeThumbnail: grid.largeThumbnails
                 onOpenRequested: row => view.albumOpenRequested(row)
+                onOverviewRequested: name => view.albumOverviewRequested(name)
+                onMenuRequested: (row, name) => {
+                    albumMenu.row = row;
+                    albumMenu.name = name;
+                    albumMenu.popup();
+                }
+            }
+        }
+
+        // Open as a click does; the overview as Alt+click does.
+        Components.ConvergentContextMenu {
+            id: albumMenu
+
+            objectName: "albumMenu"
+
+            property int row: -1
+            property string name
+
+            Kirigami.Action {
+                icon.name: "document-open"
+                text: KI18n.i18nc("@action:inmenu", "Open")
+                onTriggered: view.albumOpenRequested(albumMenu.row)
+            }
+
+            Kirigami.Action {
+                icon.name: "view-list-icons"
+                text: KI18n.i18nc("@action:inmenu", "Album Overview")
+                onTriggered: view.albumOverviewRequested(albumMenu.name)
             }
         }
 

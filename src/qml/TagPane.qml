@@ -19,6 +19,7 @@ Rectangle {
     readonly property bool editing: tagEditor.editing
 
     signal tagSearchRequested(string text)
+    signal albumOverviewRequested(string albumName)
 
     // A name with ':' keeps its namespace, so no part of it is read as one.
     // "general:summer" is just "summer" in a search; a name with ':' keeps its namespace, so no part of it is read
@@ -187,7 +188,8 @@ Rectangle {
 
                         Layout.leftMargin: section.indent
                         // As tall as the line's content; the count's baseline anchor would make the row taller.
-                        Layout.preferredHeight: removeButton.visible ? removeButton.implicitHeight : name.implicitHeight
+                        Layout.preferredHeight: removeButton.visible || overviewButton.visible
+                                                ? removeButton.implicitHeight : name.implicitHeight
                         spacing: Kirigami.Units.smallSpacing
 
                         Kirigami.Icon {
@@ -206,6 +208,7 @@ Rectangle {
                             width: Math.min(implicitWidth,
                                             section.width - section.indent - count.implicitWidth
                                             - (removeButton.visible ? removeButton.implicitWidth : 0)
+                                            - (overviewButton.visible ? overviewButton.implicitWidth : 0)
                                             - (tagLine.isAdded ? Kirigami.Units.iconSizes.small : 0)
                                             - tagLine.spacing * 3)
                             text: tagLine.modelData.name.replace(/_/g, " ")
@@ -237,6 +240,18 @@ Rectangle {
                             text: pane.shortCount(tagLine.modelData.count)
                             color: Kirigami.Theme.disabledTextColor
                             font: Kirigami.Theme.smallFont
+                        }
+
+                        // An album: its overview, where its order can change
+                        LineButton {
+                            id: overviewButton
+
+                            objectName: "overview_" + tagLine.modelData.tag
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: section.namespaceName === "album" && !pane.editing
+                            icon.name: "view-list-icons"
+                            text: KI18n.i18nc("@action:button", "Album Overview")
+                            onClicked: pane.albumOverviewRequested(tagLine.modelData.name)
                         }
 
                         LineButton {

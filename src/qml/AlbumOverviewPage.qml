@@ -23,6 +23,9 @@ Kirigami.Page {
     signal mediaFolderRequested(int row)
     signal mediaDeleteRequested(int row)  // the window asks first
 
+    // An item to select and scroll to once its page is in, e.g. the one the viewer showed; -1: none
+    property int focusMediaId: -1
+
     // While a tile is dragged: where it goes (a row of the album, its count for the end), -1 otherwise
     property int dragRow: -1
     property int dropRow: -1
@@ -47,6 +50,33 @@ Kirigami.Page {
             onTriggered: page.album.stopSelecting()
         }
     ]
+
+    function focusIfLoaded() {
+        if (focusMediaId < 0) {
+            return;
+        }
+
+        for (let row = 0; row < album.count; ++row) {
+            if (album.mediaIdAt(row) === focusMediaId) {
+                focusMediaId = -1;
+                if (!album.isSelectedAt(row)) {
+                    album.toggleSelected(row);
+                }
+                grid.positionViewAtIndex(row, GridView.Center);
+                return;
+            }
+        }
+
+        album.loadMore();  // not in the pages so far; nothing once all are in
+    }
+
+    Connections {
+        target: page.album
+
+        function onCountChanged() {
+            page.focusIfLoaded();
+        }
+    }
 
     function askToRemove(row: int) {
         removeDialog.row = row;

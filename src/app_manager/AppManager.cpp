@@ -384,6 +384,11 @@ void AppManager::openAlbumMedia(int row)
     m_navigator->openLibraryMedia(m_albumImages.get(), row);
 }
 
+int AppManager::currentLibraryMediaId() const
+{
+    return m_libraryMediaOnScreen.has_value() ? m_libraryMediaOnScreen->id : -1;
+}
+
 void AppManager::albumLoadSettled()
 {
     if (!m_openingAlbum || m_albumImages->isLoading())

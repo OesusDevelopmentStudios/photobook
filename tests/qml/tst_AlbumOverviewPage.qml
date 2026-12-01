@@ -91,6 +91,18 @@ Item {
             mouseRelease(from, target.x, target.y);
         }
 
+        // As when opened from the viewer: the item it showed, selected
+        function test_selectsTheItemItWasOpenedFor() {
+            TestServices.albumMedia.stopSelecting();
+            page.focusMediaId = 15;
+            TestServices.openSampleAlbum();
+            tryCompare(TestServices.albumMedia, "count", 6);
+
+            tryVerify(() => TestServices.albumMedia.isSelectedAt(4));
+            compare(TestServices.albumMedia.selectedCount, 1);
+            compare(page.focusMediaId, -1);
+        }
+
         function test_showsTheAlbumInItsOrder() {
             compare(page.title, "trip");
             compare(ids(), [11, 12, 13, 14, 15, 16]);

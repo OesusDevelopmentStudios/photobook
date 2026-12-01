@@ -39,6 +39,14 @@ Item {
             }
         }
 
+        Component {
+            id: overviewSpyComponent
+
+            SignalSpy {
+                signalName: "albumOverviewRequested"
+            }
+        }
+
         function initTestCase() {
             tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
             tryCompare(albums, "count", 2);
@@ -63,6 +71,37 @@ Item {
 
         function tileAt(view: AlbumsView, index: int): AlbumTile {
             return findChild(view, "albumGrid").itemAtIndex(index);
+        }
+
+        // A plain click still opens the viewer.
+        function test_altClickOpensTheAlbumOverview() {
+            const view = shownView();
+            const opens = createTemporaryObject(spyComponent, root, {target: view});
+            const overviews = createTemporaryObject(overviewSpyComponent, root, {target: view});
+
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.AltModifier);
+
+            compare(overviews.count, 1);
+            compare(overviews.signalArguments[0][0], tileAt(view, 0).name);
+            compare(opens.count, 0);
+        }
+
+        function test_theAlbumsMenuOffersBoth() {
+            const view = shownView();
+            const opens = createTemporaryObject(spyComponent, root, {target: view});
+            const overviews = createTemporaryObject(overviewSpyComponent, root, {target: view});
+            mouseClick(tileAt(view, 1), 10, 10, Qt.RightButton);
+            tryVerify(() => findChild(view, "albumMenu")._desktopMenuItem?.opened === true);
+            const menu = findChild(view, "albumMenu")._desktopMenuItem;
+            compare(menu.itemAt(0).text, "Open");
+            compare(menu.itemAt(1).text, "Album Overview");
+
+            mouseClick(menu.itemAt(1));
+
+            compare(overviews.count, 1);
+            compare(overviews.signalArguments[0][0], tileAt(view, 1).name);
+            compare(opens.count, 0);
+            tryVerify(() => !findChild(view, "albumMenu")._desktopMenuItem?.visible);
         }
 
         function test_showsTheAlbumsAsTiles() {

@@ -28,6 +28,7 @@ Kirigami.Page {
     signal serverPageRequested()
     signal libraryRequested()
     signal tagSearchRequested(string text)
+    signal albumOverviewRequested(string albumName)  // from the tag pane, for the item shown
     signal uploadMediaRequested()
     signal uploadFolderRequested()
     signal copyRequested()
@@ -566,6 +567,7 @@ Kirigami.Page {
         layout: page.tagPaneLayout
         searchable: page.tagsSearchable
         onTagSearchRequested: text => page.tagSearchRequested(text)
+        onAlbumOverviewRequested: albumName => page.albumOverviewRequested(albumName)
     }
 
     Kirigami.Separator {

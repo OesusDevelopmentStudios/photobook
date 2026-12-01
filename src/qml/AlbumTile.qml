@@ -22,13 +22,27 @@ Item {
     property bool useLargeThumbnail: false
 
     signal openRequested(int row)
+    signal overviewRequested(string name)  // Alt+click
+    signal menuRequested(int row, string name)
 
     HoverHandler {
         id: hover
     }
 
+    // Each handler takes only its modifiers.
     TapHandler {
+        acceptedModifiers: Qt.NoModifier
         onTapped: tile.openRequested(tile.index)
+    }
+
+    TapHandler {
+        acceptedModifiers: Qt.AltModifier
+        onTapped: tile.overviewRequested(tile.name)
+    }
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: tile.menuRequested(tile.index, tile.name)
     }
 
     Rectangle {

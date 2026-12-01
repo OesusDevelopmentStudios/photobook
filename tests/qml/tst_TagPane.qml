@@ -36,6 +36,14 @@ Item {
         }
 
         Component {
+            id: overviewSpyComponent
+
+            SignalSpy {
+                signalName: "albumOverviewRequested"
+            }
+        }
+
+        Component {
             id: searchSpyComponent
 
             SignalSpy {
@@ -65,7 +73,7 @@ Item {
         function shownPane(): TagPane {
             const pane = createTemporaryObject(paneComponent, root);
             const sections = findChild(pane, "tagSections");
-            tryCompare(sections, "count", 4);
+            tryCompare(sections, "count", 5);  // album, category, author, general, meta
             tryVerify(() => sections.itemAtIndex(sections.count - 1) !== null);
             tryVerify(() => partOf(pane, "count_category:photo")?.visible ?? false);
             waitForRendering(pane);  // the tags' lines are placed then
@@ -87,6 +95,23 @@ Item {
 
         function yOf(pane: TagPane, name: string): real {
             return partOf(pane, name).mapToItem(pane, 0, 0).y;
+        }
+
+        // Beside an album tag, while not editing: its overview
+        function test_offersTheAlbumOverviewBesideAnAlbumTag() {
+            const pane = shownPane();
+            const overviews = createTemporaryObject(overviewSpyComponent, root, {target: pane});
+            const button = partOf(pane, "overview_album:vacation_2015");
+            verify(button.visible);
+            verify(!partOf(pane, "overview_general:summer")?.visible);
+
+            mouseClick(button);
+
+            compare(overviews.count, 1);
+            compare(overviews.signalArguments[0][0], "vacation_2015");
+            mouseClick(findChild(pane, "editTags"));
+            verify(editor.editing);
+            tryVerify(() => !(partOf(pane, "overview_album:vacation_2015")?.visible ?? false));  // sections made anew
         }
 
         function test_showsASectionPerNamespaceWithMetaLast() {

@@ -53,9 +53,10 @@ Kirigami.ApplicationWindow {
     }
 
     // Pushed, so Back returns where it was opened from; the album's media load meanwhile.
-    function showAlbumOverview(albumName: string) {
+    // focusMediaId: an item to select in it, e.g. the viewer's; -1 for none
+    function showAlbumOverview(albumName: string, focusMediaId: int) {
         appManager.openAlbumOverview(albumName);
-        pageStack.push(albumOverviewPage);
+        pageStack.push(albumOverviewPage, {focusMediaId: focusMediaId});
     }
 
     function showLibraryNow() {
@@ -373,6 +374,9 @@ Kirigami.ApplicationWindow {
             }
             onCopyRequested: root.appManager.copyCurrentMedia()
             onDownloadRequested: root.chooseDownloadFolder(folder => root.appManager.downloadCurrentMedia(folder))
+            onAlbumOverviewRequested: albumName => root.afterChangesSettled(
+                                          root.appManager.tagEditor,
+                                          () => root.showAlbumOverview(albumName, root.appManager.currentLibraryMediaId()))
             onDeleteRequested: root.confirmDeletion(1, () => root.appManager.deleteCurrentMedia())
             onTrashRequested: root.appManager.trashCurrentFile()
             onOpenFolderRequested: root.appManager.openCurrentMediaFolder()
@@ -455,6 +459,7 @@ Kirigami.ApplicationWindow {
                 root.showViewer();
             }
             onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first image is there
+            onAlbumOverviewRequested: name => root.leaveLibrary(() => root.showAlbumOverview(name, -1))
             onMediaCopyRequested: row => root.appManager.copyLibraryMedia(root.appManager.library, row)
             onMediaDownloadRequested: row => root.chooseDownloadFolder(
                                           folder => root.appManager.downloadLibraryMedia(root.appManager.library, row,

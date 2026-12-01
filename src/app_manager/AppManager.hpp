@@ -101,6 +101,7 @@ public:
     Q_INVOKABLE void openAlbumOverview(const QString& albumName);
     // The viewer, at that row of albumMedia, stepping through the album
     Q_INVOKABLE void openAlbumMedia(int row);
+    Q_INVOKABLE int currentLibraryMediaId() const;  // the viewer's; -1 for a local file or none
     // Into the upload list; a folder without its subfolders
     Q_INVOKABLE void uploadCurrentMedia();
     Q_INVOKABLE void uploadCurrentFolder();

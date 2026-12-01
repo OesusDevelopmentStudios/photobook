@@ -54,6 +54,7 @@ private Q_SLOTS:
     void opensAnAlbumInTheOrderItsImagesWereAdded();
     void listsTheAlbumWithItsFirstImageAsCover();
     void showsHiddenImagesInAnOpenedAlbum();
+    void reordersTheAlbumForEveryone();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -139,6 +140,28 @@ void TestEndToEndAlbums::showsHiddenImagesInAnOpenedAlbum()
     QCOMPARE(m_session->openAlbum(albumName).size(), 3);
     QVERIFY(!albumIn(m_session->albums(false), albumTag).has_value());
     QVERIFY(albumIn(m_session->albums(true), albumTag).has_value());
+}
+
+// Moved, read back by another session, and moved back for the other tests
+void TestEndToEndAlbums::reordersTheAlbumForEveryone()
+{
+    const QList<server_client::Media> images = m_session->openAlbum(albumName);
+    QCOMPARE(images.size(), 3);  // b_forest, c_lake, a_harbour
+    const auto move = [this](const QList<int>& mediaIds, std::optional<int> beforeMediaId) {
+        QFuture<server_client::Result<void>> moved =
+            m_session->connection().client()->moveInAlbum(albumName, mediaIds, beforeMediaId);
+        return QTest::qWaitFor([&moved]() { return moved.isFinished(); }, answerTimeout) && moved.result().has_value();
+    };
+
+    QVERIFY(move({images.at(2).id}, images.at(0).id));  // a_harbour first
+
+    AppSession other;
+    QVERIFY(other.logIn(*m_server, restrictedUserName));
+    QCOMPARE(
+        fileNamesOf(other.openAlbum(albumName)),
+        QStringList({QStringLiteral("a_harbour.png"), QStringLiteral("b_forest.png"), QStringLiteral("c_lake.png")}));
+    QVERIFY(move({images.at(2).id}, std::nullopt));
+    QCOMPARE(fileNamesOf(m_session->openAlbum(albumName)).last(), QStringLiteral("a_harbour.png"));
 }
 
 }  // namespace photobook::e2e
