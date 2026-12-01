@@ -98,6 +98,12 @@ private Q_SLOTS:
     void keepsEverythingWhenTheServerRefuses();
     void deletesOneThingAtATime();
     void removesWhatWasDeletedElsewhere();
+    void movesAnItemWithinAnAlbum();
+    void movesTheSelectionInItsOrderToTheEnd();
+    void sendsNothingWhenDroppedInPlace();
+    void undoesAMoveTheServerRefuses();
+    void dropsWhatGoesToTheUnloadedEnd();
+    void removesTheChosenFromTheAlbum();
     void addsARangeToTheSelection();
     void startsARangeAtTheClickedImage();
     void keepsTheSelectionWhilePagesLoad();
@@ -110,6 +116,9 @@ private Q_SLOTS:
 
 private:
     QList<HttpRequest> searches() const;
+    std::unique_ptr<Library> openedAlbum(const QString& name, int count);
+    static QList<int> idsIn(const Library& library);
+    QJsonObject lastMoveBody(const QString& album) const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -128,6 +137,17 @@ void TestLibrary::init()
     m_server = std::make_shared<FakeServer>();
     m_server->answerWith("GET", imagesUrl, [](const HttpRequest& request) {
         const QString album = parameter(request, QStringLiteral("album"));
+        if (album == QLatin1String("trip"))
+        {
+            return imagePageJson({11, 12, 13, 14}, QString(), 4);
+        }
+
+        if (album == QLatin1String("long_trip"))  // in two pages
+        {
+            const bool secondPage = !parameter(request, QStringLiteral("cursor")).isEmpty();
+            return secondPage ? imagePageJson({23}, QString()) : imagePageJson({21, 22}, QStringLiteral("more"), 3);
+        }
+
         if (!album.isEmpty())
         {
             const QList<int> imageIds = album == QLatin1String("vacation_2015") ? QList<int>{5, 4} : QList<int>{};
@@ -692,6 +712,131 @@ void TestLibrary::opensAnAlbumInTheOrderItsImagesWereAdded()
     QCOMPARE(parameter(request, QStringLiteral("sort")), QStringLiteral("album"));
     QCOMPARE(parameter(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
     QVERIFY(parameter(request, QStringLiteral("q")).isEmpty());
+}
+
+// The album "trip" has 11, 12, 13 and 14, in that order.
+std::unique_ptr<Library> TestLibrary::openedAlbum(const QString& name, int count)
+{
+    m_library.reset();
+    auto album = std::make_unique<Library>(m_connection.get(), Library::Content::Album);
+    fakes::logIn(*m_connection);
+    album->openAlbum(name);
+    if (!QTest::qWaitFor([&album, count]() { return album->count() == count; }))
+    {
+        qWarning("The album did not load");
+    }
+
+    return album;
+}
+
+QList<int> TestLibrary::idsIn(const Library& library)
+{
+    QList<int> ids;
+    for (int row = 0; row < library.count(); ++row)
+    {
+        ids.append(library.mediaAt(row)->id);
+    }
+
+    return ids;
+}
+
+QJsonObject TestLibrary::lastMoveBody(const QString& album) const
+{
+    const QList<HttpRequest> moves =
+        m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/%1/order").arg(album));
+    return moves.isEmpty() ? QJsonObject() : QJsonDocument::fromJson(moves.last().body).object();
+}
+
+void TestLibrary::movesAnItemWithinAnAlbum()
+{
+    m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::response(204, {}));
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    QSignalSpy moved(album.get(), &Library::rowsMoved);
+    m_server->holdAnswers = true;
+
+    album->moveChosenMedia(3, 1);  // 14 before 12
+
+    QCOMPARE(idsIn(*album), QList<int>({11, 14, 12, 13}));  // shown at once
+    QCOMPARE(moved.size(), 1);
+    QVERIFY(album->isChangingAlbum());
+    QTRY_COMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("media_ids")).toArray(), QJsonArray({14}));
+    QCOMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("before_media_id")).toInt(), 12);
+    m_server->releaseAnswers();
+    QTRY_VERIFY(!album->isChangingAlbum());
+    QCOMPARE(idsIn(*album), QList<int>({11, 14, 12, 13}));
+}
+
+void TestLibrary::movesTheSelectionInItsOrderToTheEnd()
+{
+    m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::response(204, {}));
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    album->toggleSelected(0);
+    album->toggleSelected(2);
+
+    album->moveChosenMedia(0, 4);
+
+    QCOMPARE(idsIn(*album), QList<int>({12, 14, 11, 13}));
+    QTRY_COMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("media_ids")).toArray(),
+                 QJsonArray({11, 13}));
+    QVERIFY(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("before_media_id")).isNull());
+    QCOMPARE(album->selectedCount(), 2);  // still selected, in their new places
+}
+
+void TestLibrary::sendsNothingWhenDroppedInPlace()
+{
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+
+    album->moveChosenMedia(1, 2);  // 12 just before 13, where it is
+
+    QCOMPARE(idsIn(*album), QList<int>({11, 12, 13, 14}));
+    QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).isEmpty());
+    QVERIFY(!album->isChangingAlbum());
+}
+
+void TestLibrary::undoesAMoveTheServerRefuses()
+{
+    m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::problem(404, "not_found"));
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    QSignalSpy failed(album.get(), &Library::albumChangeFailed);
+
+    album->moveChosenMedia(0, 4);
+
+    QTRY_COMPARE(failed.size(), 1);
+    QVERIFY(failed.first().first().toString().startsWith(QStringLiteral("The album's order did not change: ")));
+    QCOMPARE(idsIn(*album), QList<int>({11, 12, 13, 14}));
+}
+
+// The server puts them after the items not loaded yet; they show again with the last page.
+void TestLibrary::dropsWhatGoesToTheUnloadedEnd()
+{
+    m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/long_trip/order"), fakes::response(204, {}));
+    const auto album = openedAlbum(QStringLiteral("long_trip"), 2);
+    QVERIFY(album->hasMoreToLoad());
+
+    album->moveChosenMedia(0, 2);
+
+    QCOMPARE(idsIn(*album), QList<int>{22});
+    QTRY_VERIFY(lastMoveBody(QStringLiteral("long_trip")).value(QStringLiteral("before_media_id")).isNull());
+}
+
+void TestLibrary::removesTheChosenFromTheAlbum()
+{
+    m_server->answer("POST",
+                     imagesUrl + QStringLiteral("/bulk-tags"),
+                     jsonResponse(200, {{QStringLiteral("items"), QJsonArray{imageJson(12)}}}));
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    QSignalSpy removed(album.get(), &Library::removedFromAlbum);
+
+    album->removeChosenFromAlbum(1);
+
+    QTRY_COMPARE(removed.size(), 1);
+    QCOMPARE(removed.first().first().value<QList<server_client::Media>>().first().id, 12);
+    QCOMPARE(idsIn(*album), QList<int>({11, 13, 14}));
+    const QJsonObject body =
+        QJsonDocument::fromJson(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags")).first().body)
+            .object();
+    QCOMPARE(body.value(QStringLiteral("remove_tags")).toArray(), QJsonArray({QStringLiteral("album:trip")}));
+    QCOMPARE(body.value(QStringLiteral("media_ids")).toArray(), QJsonArray({12}));
 }
 
 // Its tag was taken off every image since the album was listed.

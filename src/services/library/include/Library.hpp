@@ -31,6 +31,7 @@ class Library : public QAbstractListModel
     Q_PROPERTY(bool selecting READ isSelecting NOTIFY selectingChanged)
     Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    Q_PROPERTY(bool changingAlbum READ isChangingAlbum NOTIFY changingAlbumChanged)  // waiting for the server
 
 public:
     enum class Order
@@ -115,6 +116,14 @@ public:
     // Rows only, for media deleted from another list; the last ones first, so a viewer stepping through follows.
     void removeMedia(const QList<int>& mediaIds);
 
+    // An album's own order (album content only). The chosen media go just before the item at toRow (one of them:
+    // nothing moves), or to the album's end; the list shows it at once and goes back if the server refuses. Dropped at
+    // the end of an album not loaded to its end, they leave the list until their page comes.
+    Q_INVOKABLE void moveChosenMedia(int row, int toRow);
+    // The chosen media leave the album; removedFromAlbum() gives them as they are then.
+    Q_INVOKABLE void removeChosenFromAlbum(int row);
+    bool isChangingAlbum() const;
+
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
@@ -132,6 +141,9 @@ Q_SIGNALS:
     void deletingChanged();
     void mediaDeleted(const QList<int>& mediaIds);
     void deleteFailed(const QString& message);
+    void changingAlbumChanged();
+    void removedFromAlbum(const QList<server_client::Media>& media);
+    void albumChangeFailed(const QString& message);
 
 private:
     bool isLoggedIn() const;
@@ -141,6 +153,10 @@ private:
     void setSelecting(bool selecting);
     void deleteMedia(const QList<server_client::Media>& media);
     void setDeleting(bool deleting);
+    void setChangingAlbum(bool changing);
+    void moveRowBefore(int mediaId, std::optional<int> beforeMediaId);
+    void restoreOrder(const QList<server_client::Media>& media);
+    int rowOf(int mediaId) const;
     void addPage(const server_client::MediaPage& page);
     void clearMedia();
     void setLoading(bool loading);
@@ -165,6 +181,7 @@ private:
     int m_rangeStartRow = -1;  // none yet
     bool m_selecting = false;
     bool m_deleting = false;
+    bool m_changingAlbum = false;
 };
 
 }  // namespace photobook::library

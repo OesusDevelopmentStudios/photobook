@@ -320,6 +320,24 @@ QFuture<Result<QByteArray>> ServerClient::mediaFile(int mediaId)
     });
 }
 
+QFuture<Result<void>>
+ServerClient::moveInAlbum(const QString& album, const QList<int>& mediaIds, std::optional<int> beforeMediaId)
+{
+    QJsonArray ids;
+    for (const int mediaId : mediaIds)
+    {
+        ids.append(mediaId);
+    }
+
+    const QJsonObject body{{QStringLiteral("media_ids"), ids},
+                           {QStringLiteral("before_media_id"),
+                            beforeMediaId.has_value() ? QJsonValue(*beforeMediaId) : QJsonValue(QJsonValue::Null)}};
+    // The path is set decoded: QUrl encodes the name's spaces, "#" and "?".
+    return send("POST", QStringLiteral("/albums/%1/order").arg(album), body).then([](const HttpResponse& response) {
+        return emptyAnswer(response, statusNoContent);
+    });
+}
+
 QFuture<Result<void>> ServerClient::deleteMedia(int mediaId)
 {
     return send("DELETE", QStringLiteral("/media/%1").arg(mediaId)).then([](const HttpResponse& response) {

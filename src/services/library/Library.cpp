@@ -358,6 +358,167 @@ void Library::removeMedia(const QList<int>& mediaIds)
     }
 }
 
+void Library::moveChosenMedia(int row, int toRow)
+{
+    server_client::ServerClient* client = m_connection->client();
+    const QList<server_client::Media> chosen = chosenMedia(row);
+    if (m_content != Content::Album || m_changingAlbum || chosen.isEmpty() || client == nullptr)
+    {
+        return;
+    }
+
+    QList<int> mediaIds;
+    for (const server_client::Media& media : chosen)
+    {
+        mediaIds.append(media.id);
+    }
+
+    // The first item from toRow on that does not move: they go just before it.
+    const QSet<int> moving(mediaIds.begin(), mediaIds.end());
+    std::optional<int> beforeMediaId;
+    for (int candidate = std::max(0, toRow); candidate < count() && !beforeMediaId.has_value(); ++candidate)
+    {
+        if (!moving.contains(m_images.at(candidate).id))
+        {
+            beforeMediaId = m_images.at(candidate).id;
+        }
+    }
+
+    const QList<server_client::Media> previous = m_images;
+    m_rangeStartRow = -1;
+    if (!beforeMediaId.has_value() && !m_complete)
+    {
+        // The album's end is not loaded yet: they show again with its last page.
+        for (int candidate = count() - 1; candidate >= 0; --candidate)
+        {
+            if (moving.contains(m_images.at(candidate).id))
+            {
+                beginRemoveRows({}, candidate, candidate);
+                m_images.removeAt(candidate);
+                endRemoveRows();
+            }
+        }
+
+        Q_EMIT countChanged();
+    }
+    else
+    {
+        for (const int mediaId : mediaIds)
+        {
+            moveRowBefore(mediaId, beforeMediaId);
+        }
+
+        if (std::ranges::equal(m_images, previous, {}, &server_client::Media::id, &server_client::Media::id))
+        {
+            return;  // dropped where they were
+        }
+    }
+
+    setChangingAlbum(true);
+    client->moveInAlbum(m_albumName, mediaIds, beforeMediaId)
+        .then(this, [this, previous](const server_client::Result<void>& moved) {
+            setChangingAlbum(false);
+            if (!moved.has_value())
+            {
+                restoreOrder(previous);
+                Q_EMIT albumChangeFailed(i18nc("@info %1 is the reason",
+                                               "The album's order did not change: %1",
+                                               server_client::describeError(moved.error())));
+            }
+        });
+}
+
+void Library::removeChosenFromAlbum(int row)
+{
+    server_client::ServerClient* client = m_connection->client();
+    const QList<server_client::Media> chosen = chosenMedia(row);
+    if (m_content != Content::Album || m_changingAlbum || chosen.isEmpty() || client == nullptr)
+    {
+        return;
+    }
+
+    QList<int> mediaIds;
+    for (const server_client::Media& media : chosen)
+    {
+        mediaIds.append(media.id);
+    }
+
+    setChangingAlbum(true);
+    const server_client::TagChanges changes{{}, {QStringLiteral("album:") + m_albumName}};
+    client->changeTagsOfMedia(mediaIds, changes)
+        .then(this, [this, mediaIds](const server_client::Result<QList<server_client::Media>>& changed) {
+            setChangingAlbum(false);
+            if (!changed.has_value())
+            {
+                Q_EMIT albumChangeFailed(i18nc("@info %1 is the reason",
+                                               "Nothing left the album: %1",
+                                               server_client::describeError(changed.error())));
+                return;
+            }
+
+            removeMedia(mediaIds);
+            Q_EMIT removedFromAlbum(*changed);
+        });
+}
+
+bool Library::isChangingAlbum() const
+{
+    return m_changingAlbum;
+}
+
+void Library::setChangingAlbum(bool changing)
+{
+    if (changing != m_changingAlbum)
+    {
+        m_changingAlbum = changing;
+        Q_EMIT changingAlbumChanged();
+    }
+}
+
+int Library::rowOf(int mediaId) const
+{
+    const auto found = std::ranges::find(m_images, mediaId, &server_client::Media::id);
+    return found == m_images.end() ? -1 : static_cast<int>(std::distance(m_images.begin(), found));
+}
+
+void Library::moveRowBefore(int mediaId, std::optional<int> beforeMediaId)
+{
+    const int from = rowOf(mediaId);
+    const int to = beforeMediaId.has_value() ? rowOf(*beforeMediaId) : count();
+    if (from < 0 || to < 0 || from == to || from + 1 == to)
+    {
+        return;  // already there
+    }
+
+    beginMoveRows({}, from, from, {}, to);
+    m_images.move(from, to > from ? to - 1 : to);
+    endMoveRows();
+}
+
+// After a refused move; a page that came meanwhile stays after them.
+void Library::restoreOrder(const QList<server_client::Media>& media)
+{
+    QSet<int> known;
+    for (const server_client::Media& item : media)
+    {
+        known.insert(item.id);
+    }
+
+    QList<server_client::Media> restored = media;
+    for (const server_client::Media& item : std::as_const(m_images))
+    {
+        if (!known.contains(item.id))
+        {
+            restored.append(item);
+        }
+    }
+
+    beginResetModel();
+    m_images = restored;
+    endResetModel();
+    Q_EMIT countChanged();
+}
+
 QList<server_client::Media> Library::selectedImages() const
 {
     QList<server_client::Media> images;

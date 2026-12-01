@@ -75,6 +75,11 @@ public:
     // All or nothing; gives how many were deleted
     QFuture<Result<int>> deleteManyMedia(const QList<int>& mediaIds);
 
+    // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its name without
+    // "album:". Media the user cannot see keep their places.
+    QFuture<Result<void>>
+    moveInAlbum(const QString& album, const QList<int>& mediaIds, std::optional<int> beforeMediaId);
+
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
 
     // The file into folder under the name it was uploaded with (" (2)", " (3)"… added when taken), through

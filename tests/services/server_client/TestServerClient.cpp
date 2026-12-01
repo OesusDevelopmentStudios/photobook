@@ -246,6 +246,7 @@ private Q_SLOTS:
     void deletesOneItem();
     void deletesManyItemsAtOnce();
     void reportsADeletionWithoutThePermission();
+    void movesWithinAnAlbum();
     void downloadsAFileUnderItsName();
     void numbersANameThatIsTaken();
     void keepsADownloadInsideTheFolder();
@@ -852,6 +853,21 @@ void TestServerClient::reportsADeletionWithoutThePermission()
 
     QVERIFY(!deleted.has_value());
     QCOMPARE(deleted.error().code, QStringLiteral("delete_not_allowed"));
+}
+
+void TestServerClient::movesWithinAnAlbum()
+{
+    m_transport->nextResponse = answer(204);
+
+    QVERIFY(valueOf(m_client->moveInAlbum(QStringLiteral("trip #2"), {9, 5}, 7)).has_value());
+    const HttpRequest before = m_transport->lastRequest();
+    QVERIFY(valueOf(m_client->moveInAlbum(QStringLiteral("trip"), {9}, std::nullopt)).has_value());
+    const HttpRequest toTheEnd = m_transport->lastRequest();
+
+    QCOMPARE(before.url.path(QUrl::FullyEncoded), QStringLiteral("/api/v1/albums/trip%20%232/order"));
+    QCOMPARE(jsonBodyOf(before).value(QStringLiteral("media_ids")).toArray(), QJsonArray({9, 5}));
+    QCOMPARE(jsonBodyOf(before).value(QStringLiteral("before_media_id")).toInt(), 7);
+    QVERIFY(jsonBodyOf(toTheEnd).value(QStringLiteral("before_media_id")).isNull());
 }
 
 void TestServerClient::downloadsAFileUnderItsName()
