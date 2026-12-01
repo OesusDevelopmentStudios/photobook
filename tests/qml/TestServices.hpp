@@ -64,6 +64,8 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::viewer::Navigator* navigator READ navigator CONSTANT)
     Q_PROPERTY(photobook::connection::Connection* connection READ connection CONSTANT)
     Q_PROPERTY(photobook::image_actions::ImageActions* imageActions READ imageActions CONSTANT)
+    // Logged in as a user an admin let delete: showLibraryPhoto() for the viewer, showLocalPhoto() back
+    Q_PROPERTY(photobook::connection::Connection* deleterConnection READ deleterConnection CONSTANT)
     Q_PROPERTY(photobook::video_player::VideoPlayer* videoPlayer READ videoPlayer CONSTANT)
     Q_PROPERTY(photobook::viewer::Slideshow* slideshow READ slideshow CONSTANT)
     // Logged in, with a video whose storyboard has 100 frames 2224 ms apart, 160×90, ten to a row: openSampleVideo()
@@ -106,6 +108,15 @@ public:
     {
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();
+        m_deleterSettings = settings::createSettings(m_folder.filePath(QStringLiteral("deleterrc")));
+        m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
+        m_deleterConnection = fakes::keptLoginConnection(std::make_shared<fakes::FakeServer>(),
+                                                         m_deleterSettings.get(),
+                                                         QStringLiteral("https://photos.example.org"),
+                                                         {},
+                                                         {},
+                                                         true);
+        m_deleterConnection->restoreLogin();  // tests wait until it is logged in
         for (const QString& image : {QStringLiteral("holiday/beach.jpg"), QStringLiteral("holiday/day2/sunset.jpg")})
         {
             const QString path = m_folder.filePath(image);
@@ -178,6 +189,25 @@ public:
     image_actions::ImageActions* imageActions() const
     {
         return m_imageActions.get();
+    }
+
+    connection::Connection* deleterConnection() const
+    {
+        return m_deleterConnection.get();
+    }
+
+    Q_INVOKABLE void showLibraryPhoto()
+    {
+        viewer::Viewer::MediaDetails details;
+        details.fileName = QStringLiteral("beach.jpg");
+        details.displaySize = QSize(40, 30);
+        details.mimeType = QStringLiteral("image/jpeg");
+        m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/5/file")), details);
+    }
+
+    Q_INVOKABLE void showLocalPhoto()
+    {
+        m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
     }
 
     connection::Connection* accountConnection() const
@@ -395,6 +425,8 @@ private:
     std::unique_ptr<viewer::Slideshow> m_slideshow;
     std::unique_ptr<viewer::ViewTransform> m_viewTransform = std::make_unique<viewer::ViewTransform>();
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
+    std::unique_ptr<settings::Settings> m_deleterSettings;
+    std::unique_ptr<connection::Connection> m_deleterConnection;
     std::unique_ptr<video_player::VideoPlayer> m_previewPlayer;
     std::unique_ptr<settings::Settings> m_accountSettings;
     std::unique_ptr<connection::Connection> m_accountConnection;

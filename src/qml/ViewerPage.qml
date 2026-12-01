@@ -32,6 +32,7 @@ Kirigami.Page {
     signal uploadFolderRequested()
     signal copyRequested()
     signal downloadRequested()
+    signal deleteRequested()  // the window asks first
     signal openFolderRequested()
     signal saveRotationRequested()
     signal leaveRequested()  // the window asks first about unsaved tag changes
@@ -239,6 +240,20 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             visible: page.showsVideo && page.viewer.fromLibrary && page.connection.localLibraryDir.length === 0
             onTriggered: page.downloadRequested()
+        },
+        // A library item, on the server, for a user an admin allowed to; the Delete key too.
+        Kirigami.Action {
+            id: deleteAction
+
+            readonly property bool offered: page.viewer.fromLibrary && page.connection.mayDeleteMedia
+
+            icon.name: "edit-delete"
+            text: KI18n.i18nc("@action:inmenu", "Delete…")
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            shortcut: StandardKey.Delete
+            visible: offered
+            enabled: offered && page.viewer.hasMedia && !page.presenting
+            onTriggered: page.deleteRequested()
         },
         Kirigami.Action {
             id: openFolderAction
@@ -640,7 +655,9 @@ Kirigami.Page {
             rotateRightAction,
             saveRotationAction,
             importSeparatorAction,
-            importAction
+            importAction,
+            deleteSeparatorAction,
+            deleteAction
         ]
     }
 
@@ -656,6 +673,13 @@ Kirigami.Page {
 
         separator: true
         visible: importAction.visible
+    }
+
+    Kirigami.Action {
+        id: deleteSeparatorAction
+
+        separator: true
+        visible: deleteAction.visible
     }
 
     // The file changed under the same address: a new image item reads it again.

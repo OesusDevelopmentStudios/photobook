@@ -81,6 +81,7 @@ set(qmlFiles
     qml/UploadPage.qml
     qml/TransferIndicator.qml
     qml/DownloadIndicator.qml
+    qml/DeleteDialog.qml
 )
 
 # At the module's root, though they are in qml/ here: only files at the root see the module's C++ types.

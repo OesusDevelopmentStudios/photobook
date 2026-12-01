@@ -308,6 +308,21 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    DeleteDialog {
+        id: deleteDialog
+
+        property var deletion: null
+
+        onDeleteConfirmed: deletion()
+    }
+
+    // Deleting on the server: asked first, naming how many.
+    function confirmDeletion(count: int, deletion) {
+        deleteDialog.count = count;
+        deleteDialog.deletion = deletion;
+        deleteDialog.open();
+    }
+
     // Downloads go where the user says; the dialog starts where the last ones went.
     FolderDialog {
         id: downloadFolderDialog
@@ -352,6 +367,7 @@ Kirigami.ApplicationWindow {
             }
             onCopyRequested: root.appManager.copyCurrentMedia()
             onDownloadRequested: root.chooseDownloadFolder(folder => root.appManager.downloadCurrentMedia(folder))
+            onDeleteRequested: root.confirmDeletion(1, () => root.appManager.deleteCurrentMedia())
             onOpenFolderRequested: root.appManager.openCurrentMediaFolder()
             onSaveRotationRequested: root.appManager.saveCurrentRotation()
             onUploadFolderRequested: {
@@ -413,6 +429,8 @@ Kirigami.ApplicationWindow {
             onMediaDownloadRequested: row => root.chooseDownloadFolder(
                                           folder => root.appManager.downloadLibraryMedia(row, folder))
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
+            onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.library.chosenCount(row),
+                                                                () => root.appManager.library.deleteChosenMedia(row))
             onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
                                                                () => root.appManager.library.stopSelecting())
             Component.onCompleted: root.addTransferStatus(this)
@@ -502,6 +520,16 @@ Kirigami.ApplicationWindow {
 
         function onAlbumNotOpened(message: string) {
             root.showPassiveNotification(message);
+        }
+
+        function onDeleteFailed(message: string) {
+            root.showPassiveNotification(message, "long");
+        }
+
+        // The viewer's last item was deleted: back to where it was opened from
+        function onLibraryHasNoMediaLeft() {
+            const viewer = root.pageStack.currentItem as ViewerPage;
+            viewer?.leaveRequested();
         }
     }
 

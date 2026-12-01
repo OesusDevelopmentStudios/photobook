@@ -21,12 +21,13 @@ namespace photobook::fakes
 
 // Logged in from the last run: the keyring keeps a token for serverUrl, which the server knows as the user
 // "restrictedUser", restricted from restrictedTags. Not logged in until restoreLogin(), e.g. with logIn().
-// With a machine ID it asks whether the server runs on this computer too.
+// With a machine ID it asks whether the server runs on this computer too. An admin may have let the user delete.
 inline std::unique_ptr<connection::Connection> keptLoginConnection(const std::shared_ptr<FakeServer>& server,
                                                                    settings::Settings* settings,
                                                                    const QString& serverUrl,
                                                                    const QJsonArray& restrictedTags = {},
-                                                                   const QString& machineId = {})
+                                                                   const QString& machineId = {},
+                                                                   bool mayDeleteMedia = false)
 {
     server->answer("GET",
                    serverUrl + QStringLiteral("/api/v1/auth/me"),
@@ -34,7 +35,7 @@ inline std::unique_ptr<connection::Connection> keptLoginConnection(const std::sh
                                 {{QStringLiteral("id"), 2},
                                  {QStringLiteral("username"), QStringLiteral("restrictedUser")},
                                  {QStringLiteral("role"), QStringLiteral("user")},
-                                 {QStringLiteral("may_delete_media"), false},
+                                 {QStringLiteral("may_delete_media"), mayDeleteMedia},
                                  {QStringLiteral("restricted_tags"), restrictedTags}}));
     auto keyring = std::make_shared<Keyring>();
     keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));

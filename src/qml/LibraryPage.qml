@@ -29,6 +29,7 @@ Kirigami.Page {
     signal mediaOpenRequested(int row)
     signal mediaCopyRequested(int row)
     signal mediaDownloadRequested(int row)  // with a selection, its videos
+    signal mediaDeleteRequested(int row)  // with a selection, all of it; the window asks first
     signal mediaFolderRequested(int row)
     signal albumOpenRequested(int row)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
@@ -148,6 +149,14 @@ Kirigami.Page {
         id: searchHelp
     }
 
+    // The Delete key deletes the selection; without one there is no item to point at.
+    Shortcut {
+        sequences: [StandardKey.Delete]
+        enabled: page.isCurrentPage && !page.albumsTab && page.connection.mayDeleteMedia
+                 && page.library.selectedCount > 0 && !page.library.deleting
+        onActivated: page.mediaDeleteRequested(-1)  // with a selection, the row does not matter
+    }
+
     // One menu for the whole grid; it acts on the clicked tile alone, whatever is selected.
     Components.ConvergentContextMenu {
         id: tileMenu
@@ -155,6 +164,7 @@ Kirigami.Page {
         property int row: -1
         property bool isVideo: false
         property int videoCount: 0  // what Download takes: the selection's videos, else the tile's
+        property int chosenCount: 0  // what Delete takes: the selection, else the tile
 
         // While selecting, a click only selects; an image opens once done.
         Kirigami.Action {
@@ -190,6 +200,22 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:inmenu", "Open Containing Folder")
             visible: page.connection.localLibraryDir.length > 0
             onTriggered: page.mediaFolderRequested(tileMenu.row)
+        }
+
+        Kirigami.Action {
+            separator: true
+            visible: page.connection.mayDeleteMedia
+        }
+
+        // For a user an admin allowed to; with a selection, all of it.
+        Kirigami.Action {
+            icon.name: "edit-delete"
+            text: tileMenu.chosenCount > 1
+                  ? KI18n.i18ncp("@action:inmenu", "Delete %1 Item…", "Delete %1 Items…", tileMenu.chosenCount)
+                  : KI18n.i18nc("@action:inmenu", "Delete…")
+            visible: page.connection.mayDeleteMedia
+            enabled: !page.library.deleting
+            onTriggered: page.mediaDeleteRequested(tileMenu.row)
         }
     }
 
@@ -331,6 +357,7 @@ Kirigami.Page {
                         tileMenu.row = row;
                         tileMenu.isVideo = isVideo;
                         tileMenu.videoCount = page.library.chosenVideoCount(row);
+                        tileMenu.chosenCount = page.library.chosenCount(row);
                         tileMenu.popup();
                     }
                 }

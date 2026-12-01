@@ -8,43 +8,75 @@ import org.kde.kirigami as Kirigami
 import io.github.oesusdevelopmentstudios.photobook
 import photobook.tests
 
-// The whole viewer page in a window, showing a local photo (TestServices' viewer), not logged in.
+// The whole viewer page in a window, one window per test case: a window destroyed while its toolbar still builds its
+// buttons fills the log.
 Item {
     id: root
 
-    TestCase {
-        id: testCase
+    Component {
+        id: windowComponent
 
-        name: "ViewerPage"
-        when: windowShown
+        Kirigami.ApplicationWindow {
+            id: testWindow
 
-        Component {
-            id: windowComponent
+            required property Connection connection
 
-            Kirigami.ApplicationWindow {
-                visible: true
-                width: 900
-                height: 600
-                pageStack.initialPage: ViewerPage {
-                    viewer: TestServices.viewer
-                    viewTransform: TestServices.viewTransform
-                    navigator: TestServices.navigator
-                    slideshow: TestServices.slideshow
-                    connection: TestServices.connection
-                    tagEditor: TestServices.tagEditor
-                    tagPaneLayout: TestServices.tagPaneLayout
-                    uploader: TestServices.uploader
-                    imageActions: TestServices.imageActions
-                    videoPlayer: TestServices.videoPlayer
-                }
+            visible: true
+            width: 900
+            height: 600
+            pageStack.initialPage: ViewerPage {
+                viewer: TestServices.viewer
+                viewTransform: TestServices.viewTransform
+                navigator: TestServices.navigator
+                slideshow: TestServices.slideshow
+                connection: testWindow.connection
+                tagEditor: TestServices.tagEditor
+                tagPaneLayout: TestServices.tagPaneLayout
+                uploader: TestServices.uploader
+                imageActions: TestServices.imageActions
+                videoPlayer: TestServices.videoPlayer
+            }
+        }
+    }
+
+    // The texts of the right-click menu's entries that show, in their order
+    function rightClickMenu(testCase: TestCase, window: Kirigami.ApplicationWindow): list<string> {
+        const mediaArea = testCase.findChild(window, "mediaArea");
+        testCase.tryVerify(() => mediaArea.width > 0);
+        testCase.mouseClick(mediaArea, mediaArea.width / 2, mediaArea.height / 2, Qt.RightButton);
+        const menu = openedMenu(testCase, window);
+        const texts = [];
+        for (let index = 0; index < menu.count; ++index) {
+            const item = menu.itemAt(index);
+            if (item.visible && item.text) {
+                texts.push(item.text);
             }
         }
 
-        // One window for all: a window destroyed while its toolbar still builds its buttons fills the log.
+        return texts;
+    }
+
+    // ConvergentContextMenu makes a new menu on each popup(); on a desktop it is this Menu.
+    function openedMenu(testCase: TestCase, window: Kirigami.ApplicationWindow): Controls.Menu {
+        testCase.tryVerify(() => testCase.findChild(window, "mediaMenu")._desktopMenuItem?.opened === true);
+        return testCase.findChild(window, "mediaMenu")._desktopMenuItem;
+    }
+
+    // Gone, not only closed: a click while it fades out would only dismiss it.
+    function closeMenu(testCase: TestCase, window: Kirigami.ApplicationWindow) {
+        testCase.findChild(window, "mediaMenu")._desktopMenuItem?.close();
+        testCase.tryVerify(() => !testCase.findChild(window, "mediaMenu")._desktopMenuItem?.visible);
+    }
+
+    // A local photo, not logged in
+    TestCase {
+        name: "ViewerPage"
+        when: windowShown
+
         property Kirigami.ApplicationWindow window: null
 
         function initTestCase() {
-            window = windowComponent.createObject(root);
+            window = windowComponent.createObject(root, {connection: TestServices.connection});
         }
 
         function cleanupTestCase() {
@@ -52,43 +84,82 @@ Item {
         }
 
         function cleanup() {
-            // Gone, not only closed: a click while it fades out would only dismiss it.
-            findChild(window, "mediaMenu")._desktopMenuItem?.close();
-            tryVerify(() => !findChild(window, "mediaMenu")._desktopMenuItem?.visible);
-
+            root.closeMenu(this, window);
             while (TestServices.viewTransform.rotationAngle !== 0) {
                 TestServices.viewTransform.rotateClockwise();
             }
         }
 
-        // The texts of the right-click menu's entries that show, in their order
-        function rightClickMenu(): list<string> {
-            const mediaArea = findChild(window, "mediaArea");
-            tryVerify(() => mediaArea.width > 0);
-            mouseClick(mediaArea, mediaArea.width / 2, mediaArea.height / 2, Qt.RightButton);
-            // ConvergentContextMenu makes a new menu on each popup(); on a desktop it is this Menu.
-            tryVerify(() => findChild(window, "mediaMenu")._desktopMenuItem?.opened === true);
-            const menu = findChild(window, "mediaMenu")._desktopMenuItem;
-            const texts = [];
-            for (let index = 0; index < menu.count; ++index) {
-                const item = menu.itemAt(index);
-                if (item.visible && item.text) {
-                    texts.push(item.text);
-                }
-            }
-
-            return texts;
-        }
-
         function test_rightClickShowsTheItemsActions() {
-            compare(rightClickMenu(), ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right"]);
+            compare(root.rightClickMenu(this, window),
+                    ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right"]);
         }
 
         // As in the toolbar: only once the photo is turned
         function test_offersToSaveARotation() {
             TestServices.viewTransform.rotateClockwise();
 
-            verify(rightClickMenu().includes("Save Rotation"));
+            verify(root.rightClickMenu(this, window).includes("Save Rotation"));
+        }
+    }
+
+    // Logged in as a user an admin let delete
+    TestCase {
+        name: "ViewerPageForADeleter"
+        when: windowShown
+
+        property Kirigami.ApplicationWindow window: null
+
+        SignalSpy {
+            id: deleteRequests
+
+            signalName: "deleteRequested"
+        }
+
+        function initTestCase() {
+            tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
+            TestServices.showLibraryPhoto();
+            window = windowComponent.createObject(root, {connection: TestServices.deleterConnection});
+            deleteRequests.target = window.pageStack.currentItem;
+        }
+
+        function cleanupTestCase() {
+            window.destroy();
+            TestServices.showLocalPhoto();
+        }
+
+        function cleanup() {
+            root.closeMenu(this, window);
+            TestServices.showLibraryPhoto();
+            deleteRequests.clear();
+        }
+
+        function test_offersToDeleteALibraryItem() {
+            const texts = root.rightClickMenu(this, window);
+
+            compare(texts[texts.length - 1], "Delete…");
+            const menu = root.openedMenu(this, window);
+            mouseClick(menu.itemAt(menu.count - 1));
+            compare(deleteRequests.count, 1);  // the window asks before anything is deleted
+        }
+
+        function test_theDeleteKeyAsksToo() {
+            window.requestActivate();
+            tryVerify(() => window.active);
+
+            keyClick(Qt.Key_Delete);
+
+            compare(deleteRequests.count, 1);
+        }
+
+        // A local file is not the server's to delete.
+        function test_offersNoDeleteForALocalFile() {
+            TestServices.showLocalPhoto();
+
+            verify(!root.rightClickMenu(this, window).includes("Delete…"));
+            root.closeMenu(this, window);
+            keyClick(Qt.Key_Delete);
+            compare(deleteRequests.count, 0);
         }
     }
 }

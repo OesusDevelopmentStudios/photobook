@@ -30,6 +30,7 @@ class Library : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(bool selecting READ isSelecting NOTIFY selectingChanged)
     Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
+    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
 
 public:
     enum class Order
@@ -110,6 +111,7 @@ public:
     Q_INVOKABLE void deleteChosenMedia(int row);
     Q_INVOKABLE void deleteMediaAt(int row);
     bool isDeleting() const;
+    int selectedCount() const;
     // Rows only, for media deleted from another list; the last ones first, so a viewer stepping through follows.
     void removeMedia(const QList<int>& mediaIds);
 

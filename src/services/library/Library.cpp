@@ -257,6 +257,11 @@ void Library::deleteMediaAt(int row)
     }
 }
 
+int Library::selectedCount() const
+{
+    return static_cast<int>(m_selectedImageIds.size());
+}
+
 bool Library::isDeleting() const
 {
     return m_deleting;
