@@ -19,6 +19,7 @@ struct TrashCan
 {
     QStringList files;
     bool works = true;
+    QString refusal = QStringLiteral("No trash here");  // the reason when it does not work
 };
 
 class FakeTrash : public uploader::Trash
@@ -32,8 +33,7 @@ public:
     {
         if (!m_can->works)
         {
-            return QtFuture::makeReadyValueFuture(
-                std::expected<void, QString>(std::unexpected(QStringLiteral("No trash here"))));
+            return QtFuture::makeReadyValueFuture(std::expected<void, QString>(std::unexpected(m_can->refusal)));
         }
 
         m_can->files.append(filePath);

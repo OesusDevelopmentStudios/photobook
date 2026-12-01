@@ -86,9 +86,13 @@ ecm_add_tests(
 # Tests the rules in hlp/.
 target_include_directories(TestTagRules PRIVATE ${PROJECT_SOURCE_DIR}/src/services/tag_editor)
 
-ecm_add_test(services/uploader/TestUploader.cpp
+ecm_add_tests(
+    services/uploader/TestUploader.cpp
+    services/uploader/TestFlatpakTrash.cpp
     LINK_LIBRARIES photobook_uploader Qt6::Test KF6::I18n
 )
+# Tests the trash in impl/, which the factory picks only in a Flatpak
+target_include_directories(TestFlatpakTrash PRIVATE ${PROJECT_SOURCE_DIR}/src/services/uploader)
 
 ecm_add_test(services/image_actions/TestImageActions.cpp
     LINK_LIBRARIES photobook_image_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2

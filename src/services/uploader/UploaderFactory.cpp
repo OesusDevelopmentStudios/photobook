@@ -7,6 +7,7 @@
 
 #include <KSandbox>
 
+#include "impl/FlatpakTrash.hpp"
 #include "impl/KioTrash.hpp"
 #include "impl/PortalTrash.hpp"
 
@@ -18,7 +19,7 @@ std::unique_ptr<Uploader> createUploader(connection::Connection* connection, tag
     std::unique_ptr<Trash> trash;
     if (KSandbox::isFlatpak())
     {
-        trash = std::make_unique<PortalTrash>();
+        trash = std::make_unique<FlatpakTrash>(std::make_unique<PortalTrash>(), std::make_shared<KioTrash>());
     }
     else
     {
