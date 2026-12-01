@@ -61,6 +61,7 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->videoSpeed(), std::nullopt);
     QCOMPARE(settings->startVideosMuted(), std::nullopt);
     QCOMPARE(settings->videoFit(), std::nullopt);
+    QCOMPARE(settings->downloadFolder(), std::nullopt);
 }
 
 void TestSettings::keepsValuesAfterRestart()
@@ -84,6 +85,7 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setVideoSpeed(1.5);
         settings->setStartVideosMuted(true);
         settings->setVideoFit(QStringLiteral("fill"));
+        settings->setDownloadFolder(QStringLiteral("/home/apo/Videos"));
     }
 
     const auto settingsAfterRestart = createSettings(configFilePath());
@@ -106,6 +108,7 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->videoSpeed(), 1.5);
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
     QCOMPARE(settingsAfterRestart->videoFit(), QStringLiteral("fill"));
+    QCOMPARE(settingsAfterRestart->downloadFolder(), QStringLiteral("/home/apo/Videos"));
 }
 
 // Group and key names must not change, or users lose their settings with an update.
@@ -128,6 +131,7 @@ void TestSettings::writesReadableConfigFile()
     settings->setVideoSpeed(2);
     settings->setStartVideosMuted(true);
     settings->setVideoFit(QStringLiteral("actual_size"));
+    settings->setDownloadFolder(QStringLiteral("/home/apo/Videos"));
 
     const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
     const KConfigGroup slideshowGroup = configFile.group(QStringLiteral("Slideshow"));
@@ -136,6 +140,7 @@ void TestSettings::writesReadableConfigFile()
     const KConfigGroup albumsGroup = configFile.group(QStringLiteral("Albums"));
     const KConfigGroup tagPaneGroup = configFile.group(QStringLiteral("TagPane"));
     const KConfigGroup videoGroup = configFile.group(QStringLiteral("Video"));
+    const KConfigGroup downloadGroup = configFile.group(QStringLiteral("Download"));
 
     QCOMPARE(slideshowGroup.readEntry("IntervalSeconds", 0), 7);
     QCOMPARE(slideshowGroup.readEntry("Order", QString()), QStringLiteral("random"));
@@ -153,6 +158,7 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(videoGroup.readEntry("Speed", QString()), QStringLiteral("2"));
     QCOMPARE(videoGroup.readEntry("StartMuted", QString()), QStringLiteral("true"));
     QCOMPARE(videoGroup.readEntry("Fit", QString()), QStringLiteral("actual_size"));
+    QCOMPARE(downloadGroup.readEntry("Folder", QString()), QStringLiteral("/home/apo/Videos"));
     QVERIFY(!serverGroup.keyList().contains(QStringLiteral("Token")));  // the token belongs in the keyring
 }
 

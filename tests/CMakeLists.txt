@@ -96,6 +96,10 @@ ecm_add_test(services/uploader/TestUploader.cpp
     LINK_LIBRARIES photobook_uploader Qt6::Test KF6::I18n
 )
 
+ecm_add_test(services/downloader/TestDownloader.cpp
+    LINK_LIBRARIES photobook_downloader Qt6::Test KF6::I18n
+)
+
 ecm_add_test(services/image_actions/TestImageActions.cpp
     LINK_LIBRARIES photobook_image_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )

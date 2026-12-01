@@ -71,6 +71,10 @@ public:
     std::optional<QString> videoFit() const;
     void setVideoFit(const QString& fit);
 
+    // The folder the last download went to
+    std::optional<QString> downloadFolder() const;
+    void setDownloadFolder(const QString& folder);
+
 private:
     KConfigGroup slideshowGroup() const;
     void writeSlideshowEntry(const char* key, const QVariant& value);

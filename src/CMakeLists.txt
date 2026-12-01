@@ -36,6 +36,7 @@ add_subdirectory(services/connection)
 add_subdirectory(services/library)
 add_subdirectory(services/tag_editor)
 add_subdirectory(services/uploader)
+add_subdirectory(services/downloader)
 add_subdirectory(services/image_actions)
 add_subdirectory(services/video_player)
 

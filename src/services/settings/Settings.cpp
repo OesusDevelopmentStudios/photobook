@@ -33,6 +33,9 @@ constexpr const char* speedKey = "Speed";
 constexpr const char* startMutedKey = "StartMuted";
 constexpr const char* fitKey = "Fit";
 
+const QString downloadGroupName = QStringLiteral("Download");
+constexpr const char* folderKey = "Folder";
+
 }  // namespace
 
 namespace photobook::settings
@@ -335,6 +338,24 @@ std::optional<QString> Settings::videoFit() const
 void Settings::setVideoFit(const QString& fit)
 {
     writeVideoEntry(fitKey, fit);
+}
+
+std::optional<QString> Settings::downloadFolder() const
+{
+    const KConfigGroup group = m_config->group(downloadGroupName);
+    if (!group.hasKey(folderKey))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(folderKey, QString());
+}
+
+void Settings::setDownloadFolder(const QString& folder)
+{
+    KConfigGroup group = m_config->group(downloadGroupName);
+    group.writeEntry(folderKey, folder);
+    m_config->sync();
 }
 
 std::optional<double> Settings::readVideoNumber(const char* key) const
