@@ -52,6 +52,12 @@ Kirigami.ApplicationWindow {
         afterChangesSettled(appManager.tagEditor, showLibraryNow);
     }
 
+    // Pushed, so Back returns where it was opened from; the album's media load meanwhile.
+    function showAlbumOverview(albumName: string) {
+        appManager.openAlbumOverview(albumName);
+        pageStack.push(albumOverviewPage);
+    }
+
     function showLibraryNow() {
         const pages = pageStack.items;
         for (let index = pages.length - 1; index >= 0; --index) {
@@ -406,6 +412,23 @@ Kirigami.ApplicationWindow {
     }
 
     Component {
+        id: albumOverviewPage
+
+        AlbumOverviewPage {
+            album: root.appManager.albumMedia
+            libraryView: root.appManager.libraryView
+            connection: root.appManager.connection
+            onMediaOpenRequested: row => {
+                root.appManager.openAlbumMedia(row);
+                root.showViewer();
+            }
+            onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.albumMedia.chosenCount(row),
+                                                                () => root.appManager.albumMedia.deleteChosenMedia(row))
+            Component.onCompleted: root.addTransferStatus(this)
+        }
+    }
+
+    Component {
         id: libraryPage
 
         LibraryPage {
@@ -490,6 +513,14 @@ Kirigami.ApplicationWindow {
 
         function onFailed(message: string) {
             root.showPassiveNotification(message);
+        }
+    }
+
+    Connections {
+        target: root.appManager.albumMedia
+
+        function onAlbumChangeFailed(message: string) {
+            root.showPassiveNotification(message, "long");
         }
     }
 

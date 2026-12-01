@@ -24,6 +24,7 @@ class Library : public QAbstractListModel
     Q_OBJECT
 
     Q_PROPERTY(QString searchText READ searchText NOTIFY searchChanged)
+    Q_PROPERTY(QString albumName READ albumName NOTIFY searchChanged)  // album content only
     Q_PROPERTY(Order order READ order WRITE setOrder NOTIFY searchChanged)
     Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
@@ -101,6 +102,8 @@ public:
     Q_INVOKABLE void selectRange(int row, bool addToSelection);
     Q_INVOKABLE void clearSelection();
     QList<server_client::Media> selectedImages() const;  // in the order of the results
+    Q_INVOKABLE bool isSelectedAt(int row) const;
+    Q_INVOKABLE int mediaIdAt(int row) const;  // -1 for a row that is not there
     // What an action from a tile's menu acts on: the selection if there is one, else the tile's own item.
     QList<server_client::Media> chosenMedia(int row) const;
     // How many of those are videos, e.g. for showing Download
@@ -116,9 +119,10 @@ public:
     // Rows only, for media deleted from another list; the last ones first, so a viewer stepping through follows.
     void removeMedia(const QList<int>& mediaIds);
 
-    // An album's own order (album content only). The chosen media go just before the item at toRow (one of them:
-    // nothing moves), or to the album's end; the list shows it at once and goes back if the server refuses. Dropped at
-    // the end of an album not loaded to its end, they leave the list until their page comes.
+    // An album's own order (album content only). The item at row, or the selection if that item is in it, goes just
+    // before the item at toRow (one of them: nothing moves), or to the album's end; the list shows it at once and goes
+    // back if the server refuses. Dropped at the end of an album not loaded to its end, they leave the list until their
+    // page comes.
     Q_INVOKABLE void moveChosenMedia(int row, int toRow);
     // The chosen media leave the album; removedFromAlbum() gives them as they are then.
     Q_INVOKABLE void removeChosenFromAlbum(int row);

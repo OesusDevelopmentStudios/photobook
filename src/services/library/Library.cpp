@@ -49,6 +49,7 @@ void Library::openAlbum(const QString& albumName)
 {
     Q_ASSERT(m_content == Content::Album);
     m_albumName = albumName;
+    Q_EMIT searchChanged();  // the album is its search
     reload();
 }
 
@@ -239,6 +240,18 @@ int Library::chosenVideoCount(int row) const
     return int(std::ranges::count(chosen, server_client::MediaKind::Video, &server_client::Media::mediaKind));
 }
 
+int Library::mediaIdAt(int row) const
+{
+    const std::optional<server_client::Media> media = mediaAt(row);
+    return media.has_value() ? media->id : -1;
+}
+
+bool Library::isSelectedAt(int row) const
+{
+    const std::optional<server_client::Media> media = mediaAt(row);
+    return media.has_value() && m_selectedImageIds.contains(media->id);
+}
+
 int Library::chosenCount(int row) const
 {
     return static_cast<int>(chosenMedia(row).size());
@@ -361,7 +374,12 @@ void Library::removeMedia(const QList<int>& mediaIds)
 void Library::moveChosenMedia(int row, int toRow)
 {
     server_client::ServerClient* client = m_connection->client();
-    const QList<server_client::Media> chosen = chosenMedia(row);
+    // Dragged: a selected tile takes the selection along, any other moves alone.
+    const std::optional<server_client::Media> dragged = mediaAt(row);
+    const bool withSelection = dragged.has_value() && m_selectedImageIds.contains(dragged->id);
+    const QList<server_client::Media> chosen = withSelection         ? selectedImages()
+                                               : dragged.has_value() ? QList{*dragged}
+                                                                     : QList<server_client::Media>{};
     if (m_content != Content::Album || m_changingAlbum || chosen.isEmpty() || client == nullptr)
     {
         return;

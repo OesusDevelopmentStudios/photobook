@@ -20,6 +20,7 @@
 #include "Connection.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ImageActions.hpp"
+#include "Library.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
 #include "MediaLoader.hpp"
@@ -66,6 +67,9 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::image_actions::ImageActions* imageActions READ imageActions CONSTANT)
     // Logged in as a user an admin let delete: showLibraryPhoto() for the viewer, showLocalPhoto() back
     Q_PROPERTY(photobook::connection::Connection* deleterConnection READ deleterConnection CONSTANT)
+    // An album "trip" of media 11 to 16 for the deleter, once openSampleAlbum() has loaded it; moves and removals are
+    // answered as done
+    Q_PROPERTY(photobook::library::Library* albumMedia READ albumMedia CONSTANT)
     Q_PROPERTY(photobook::video_player::VideoPlayer* videoPlayer READ videoPlayer CONSTANT)
     Q_PROPERTY(photobook::viewer::Slideshow* slideshow READ slideshow CONSTANT)
     // Logged in, with a video whose storyboard has 100 frames 2224 ms apart, 160×90, ten to a row: openSampleVideo()
@@ -111,13 +115,17 @@ public:
         logInForHiddenFilters();
         m_deleterSettings = settings::createSettings(m_folder.filePath(QStringLiteral("deleterrc")));
         m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
-        m_deleterConnection = fakes::keptLoginConnection(std::make_shared<fakes::FakeServer>(),
-                                                         m_deleterSettings.get(),
-                                                         QStringLiteral("https://photos.example.org"),
-                                                         {},
-                                                         {},
-                                                         true);
+        const QString api = QStringLiteral("https://photos.example.org/api/v1");
+        m_deleterServer->answer(
+            "GET", api + QStringLiteral("/media"), fakes::imagePageJson({11, 12, 13, 14, 15, 16}, {}, 6));
+        m_deleterServer->answer("POST", api + QStringLiteral("/albums/trip/order"), fakes::response(204, {}));
+        m_deleterServer->answer("POST",
+                                api + QStringLiteral("/media/bulk-tags"),
+                                fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{}}}));
+        m_deleterConnection = fakes::keptLoginConnection(
+            m_deleterServer, m_deleterSettings.get(), QStringLiteral("https://photos.example.org"), {}, {}, true);
         m_deleterConnection->restoreLogin();  // tests wait until it is logged in
+        m_albumMedia = std::make_unique<library::Library>(m_deleterConnection.get(), library::Library::Content::Album);
         for (const QString& image : {QStringLiteral("holiday/beach.jpg"), QStringLiteral("holiday/day2/sunset.jpg")})
         {
             const QString path = m_folder.filePath(image);
@@ -204,6 +212,30 @@ public:
         details.displaySize = QSize(40, 30);
         details.mimeType = QStringLiteral("image/jpeg");
         m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/5/file")), details);
+    }
+
+    library::Library* albumMedia() const
+    {
+        return m_albumMedia.get();
+    }
+
+    Q_INVOKABLE void openSampleAlbum()
+    {
+        m_albumMedia->stopSelecting();
+        m_albumMedia->openAlbum(QStringLiteral("trip"));
+    }
+
+    // The album moves the server was asked for, as their bodies
+    Q_INVOKABLE QVariantList albumMoves() const
+    {
+        QVariantList moves;
+        const QString moveUrl = QStringLiteral("https://photos.example.org/api/v1/albums/trip/order");
+        for (const server_client::HttpRequest& request : m_deleterServer->requestsTo("POST", moveUrl))
+        {
+            moves.append(QJsonDocument::fromJson(request.body).object().toVariantMap());
+        }
+
+        return moves;
     }
 
     Q_INVOKABLE void showLocalPhoto()
@@ -426,8 +458,10 @@ private:
     std::unique_ptr<viewer::Slideshow> m_slideshow;
     std::unique_ptr<viewer::ViewTransform> m_viewTransform = std::make_unique<viewer::ViewTransform>();
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
+    std::shared_ptr<fakes::FakeServer> m_deleterServer = std::make_shared<fakes::FakeServer>();
     std::unique_ptr<settings::Settings> m_deleterSettings;
     std::unique_ptr<connection::Connection> m_deleterConnection;
+    std::unique_ptr<library::Library> m_albumMedia;
     std::unique_ptr<video_player::VideoPlayer> m_previewPlayer;
     std::unique_ptr<settings::Settings> m_accountSettings;
     std::unique_ptr<connection::Connection> m_accountConnection;

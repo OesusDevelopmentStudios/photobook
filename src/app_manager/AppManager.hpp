@@ -52,6 +52,8 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::connection::Connection* connection READ connection CONSTANT)
     Q_PROPERTY(photobook::library::Library* library READ library CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
+    // One album's media in its order: for the viewer stepping through an album, and the Album Overview
+    Q_PROPERTY(photobook::library::Library* albumMedia READ albumMedia CONSTANT)
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
@@ -75,6 +77,7 @@ public:
     connection::Connection* connection() const;
     library::Library* library() const;
     library::Albums* albums() const;
+    library::Library* albumMedia() const;
     library::LibraryView* libraryView() const;
     tag_editor::TagEditor* tagEditor() const;
     tag_editor::TagPaneLayout* tagPaneLayout() const;
@@ -94,6 +97,10 @@ public:
     Q_INVOKABLE void openLibraryMedia(int row);
     // Shows the album's first image once it has arrived (albumOpened()); next and previous follow the album's order.
     Q_INVOKABLE void openAlbum(int row);
+    // Its media in albumMedia, for the Album Overview; the viewer is not opened.
+    Q_INVOKABLE void openAlbumOverview(const QString& albumName);
+    // The viewer, at that row of albumMedia, stepping through the album
+    Q_INVOKABLE void openAlbumMedia(int row);
     // Into the upload list; a folder without its subfolders
     Q_INVOKABLE void uploadCurrentMedia();
     Q_INVOKABLE void uploadCurrentFolder();

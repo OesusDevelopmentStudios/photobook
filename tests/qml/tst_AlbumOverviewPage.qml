@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtTest
+import org.kde.kirigami as Kirigami
+import io.github.oesusdevelopmentstudios.photobook
+import photobook.tests
+
+// The album "trip" of media 11 to 16, for a user who may delete. One window for all tests: a window destroyed while
+// its toolbar still builds its buttons fills the log.
+Item {
+    id: root
+
+    Component {
+        id: windowComponent
+
+        Kirigami.ApplicationWindow {
+            visible: true
+            width: 900
+            height: 600
+            pageStack.initialPage: AlbumOverviewPage {
+                album: TestServices.albumMedia
+                libraryView: TestServices.libraryView
+                connection: TestServices.deleterConnection
+            }
+        }
+    }
+
+    TestCase {
+        name: "AlbumOverviewPage"
+        when: windowShown
+
+        property Kirigami.ApplicationWindow window: null
+        readonly property AlbumOverviewPage page: window?.pageStack.currentItem as AlbumOverviewPage ?? null
+        readonly property GridView grid: window ? findChild(window, "albumGrid") : null
+
+        SignalSpy {
+            id: openRequests
+
+            signalName: "mediaOpenRequested"
+        }
+
+        function initTestCase() {
+            tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
+            window = windowComponent.createObject(root);
+            openRequests.target = page;
+        }
+
+        function cleanupTestCase() {
+            window.destroy();
+        }
+
+        function init() {
+            TestServices.openSampleAlbum();
+            tryCompare(TestServices.albumMedia, "count", 6);
+            tryVerify(() => grid.itemAtIndex(5) !== null);
+            openRequests.clear();
+        }
+
+        function cleanup() {
+            const menu = findChild(page, "tileMenu")?._desktopMenuItem;
+            menu?.close();
+            tryVerify(() => !findChild(page, "tileMenu")?._desktopMenuItem?.visible);
+        }
+
+        function ids(): list<int> {
+            const found = [];
+            for (let row = 0; row < TestServices.albumMedia.count; ++row) {
+                found.push(TestServices.albumMedia.mediaIdAt(row));
+            }
+
+            return found;
+        }
+
+        // From the middle of one tile to a point of another, in steps, as a hand would
+        function drag(fromRow: int, toRow: int, rightHalf: bool) {
+            const from = grid.itemAtIndex(fromRow);
+            const to = grid.itemAtIndex(toRow);
+            const target = to.mapToItem(from, rightHalf ? to.width * 0.8 : to.width * 0.2, to.height / 2);
+            mousePress(from, from.width / 2, from.height / 2);
+            for (let step = 1; step <= 10; ++step) {
+                mouseMove(from, from.width / 2 + (target.x - from.width / 2) * step / 10,
+                          from.height / 2 + (target.y - from.height / 2) * step / 10);
+            }
+
+            verify(findChild(grid, "dropMarker").visible);
+            mouseRelease(from, target.x, target.y);
+        }
+
+        function test_showsTheAlbumInItsOrder() {
+            compare(page.title, "trip");
+            compare(ids(), [11, 12, 13, 14, 15, 16]);
+        }
+
+        function test_aDragMovesATileBeforeAnother() {
+            const moves = TestServices.albumMoves().length;
+
+            drag(4, 1, false);  // 15 before 12
+
+            compare(ids(), [11, 15, 12, 13, 14, 16]);
+            tryCompare(TestServices.albumMoves(), "length", moves + 1);
+            const move = TestServices.albumMoves()[moves];
+            compare(move.media_ids, [15]);
+            compare(move.before_media_id, 12);
+            verify(!findChild(grid, "dropMarker").visible);
+        }
+
+        function test_aSelectedTileTakesTheSelectionToTheEnd() {
+            TestServices.albumMedia.toggleSelected(0);
+            TestServices.albumMedia.toggleSelected(2);
+
+            drag(0, 5, true);  // after the last one
+
+            compare(ids(), [12, 14, 15, 16, 11, 13]);
+        }
+
+        function test_aClickStillOpensTheViewer() {
+            const tile = grid.itemAtIndex(2);
+
+            mouseClick(tile);
+
+            compare(openRequests.count, 1);
+            compare(openRequests.signalArguments[0][0], 2);
+        }
+
+        function test_removingFromTheAlbumAsksFirst() {
+            const tile = grid.itemAtIndex(1);
+            mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton);
+            tryVerify(() => findChild(page, "tileMenu")._desktopMenuItem?.opened === true);
+            const menu = findChild(page, "tileMenu")._desktopMenuItem;
+            let remove = null;
+            for (let index = 0; index < menu.count; ++index) {
+                remove = menu.itemAt(index).text === "Remove from Album…" ? menu.itemAt(index) : remove;
+            }
+
+            mouseClick(remove);
+
+            const dialog = findChild(page, "removeDialog");
+            tryCompare(dialog, "opened", true);
+            compare(dialog.title, "Remove 1 File from “trip”?");
+            dialog.customFooterActions[0].trigger();
+            tryCompare(TestServices.albumMedia, "count", 5);
+            compare(ids(), [11, 13, 14, 15, 16]);
+        }
+    }
+}

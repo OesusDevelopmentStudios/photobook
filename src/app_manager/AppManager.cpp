@@ -126,6 +126,23 @@ AppManager::AppManager(QObject* parent)
             m_navigator.get(),
             &viewer::Navigator::removeFile);
 
+    // An album's order or content changed: its cover and count may have too; a removed item keeps its other tags.
+    connect(m_albumImages.get(), &library::Library::changingAlbumChanged, this, [this]() {
+        if (!m_albumImages->isChangingAlbum())
+        {
+            m_albums->reload();
+        }
+    });
+    connect(m_albumImages.get(),
+            &library::Library::removedFromAlbum,
+            this,
+            [this](const QList<server_client::Media>& media) {
+                for (const server_client::Media& item : media)
+                {
+                    m_library->replaceMedia(item);
+                }
+            });
+
     // What is deleted from one list goes from the other too, and from the albums' counts and covers.
     for (const auto& [from, to] :
          {std::pair{m_library.get(), m_albumImages.get()}, std::pair{m_albumImages.get(), m_library.get()}})
@@ -265,6 +282,11 @@ library::Albums* AppManager::albums() const
     return m_albums.get();
 }
 
+library::Library* AppManager::albumMedia() const
+{
+    return m_albumImages.get();
+}
+
 library::LibraryView* AppManager::libraryView() const
 {
     return m_libraryView.get();
@@ -347,6 +369,19 @@ void AppManager::openAlbum(int row)
 
     m_openingAlbum = true;
     m_albumImages->openAlbum(album->name);
+}
+
+void AppManager::openAlbumOverview(const QString& albumName)
+{
+    m_openingAlbum = false;
+    m_albumImages->openAlbum(albumName);
+}
+
+void AppManager::openAlbumMedia(int row)
+{
+    m_openingAlbum = false;
+    m_browsedLibrary = m_albumImages.get();
+    m_navigator->openLibraryMedia(m_albumImages.get(), row);
 }
 
 void AppManager::albumLoadSettled()

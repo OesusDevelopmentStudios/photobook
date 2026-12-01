@@ -28,6 +28,8 @@ Item {
     // Decoded at the chosen size, not the stretched one, so resizing the window does not reload every thumbnail.
     property real thumbnailSize: 0
     property bool useLargeThumbnail: false  // the small one would look blurry
+    // In the Album Overview: dragged, it moves within the album instead of scrolling the grid.
+    property bool reorderable: false
 
     // The grid counts on this being smallSpacing.
     readonly property real padding: Kirigami.Units.smallSpacing
@@ -36,9 +38,27 @@ Item {
     signal selectionToggled(int row)
     signal rangeSelected(int row, bool addToSelection)
     signal menuRequested(int row)
+    signal reorderStarted(int row)
+    signal reorderMoved(int row, point position)  // in the tile
+    signal reorderEnded(int row)
 
     HoverHandler {
         id: hover
+    }
+
+    DragHandler {
+        id: reorderDrag
+
+        enabled: tile.reorderable
+        target: null
+        acceptedButtons: Qt.LeftButton
+        grabPermissions: PointerHandler.TakeOverForbidden  // or the grid would take it for scrolling
+        onActiveChanged: active ? tile.reorderStarted(tile.index) : tile.reorderEnded(tile.index)
+        onCentroidChanged: {
+            if (active) {
+                tile.reorderMoved(tile.index, centroid.position);
+            }
+        }
     }
 
     // Taps, not the start of a scroll: the grid takes over a drag. Each handler takes only its modifiers.

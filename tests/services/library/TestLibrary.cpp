@@ -101,6 +101,7 @@ private Q_SLOTS:
     void movesAnItemWithinAnAlbum();
     void movesTheSelectionInItsOrderToTheEnd();
     void sendsNothingWhenDroppedInPlace();
+    void movesAnUnselectedItemAlone();
     void undoesAMoveTheServerRefuses();
     void dropsWhatGoesToTheUnloadedEnd();
     void removesTheChosenFromTheAlbum();
@@ -780,6 +781,19 @@ void TestLibrary::movesTheSelectionInItsOrderToTheEnd()
                  QJsonArray({11, 13}));
     QVERIFY(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("before_media_id")).isNull());
     QCOMPARE(album->selectedCount(), 2);  // still selected, in their new places
+}
+
+// Only a selected tile takes the selection along.
+void TestLibrary::movesAnUnselectedItemAlone()
+{
+    m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::response(204, {}));
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    album->toggleSelected(0);
+
+    album->moveChosenMedia(3, 1);
+
+    QCOMPARE(idsIn(*album), QList<int>({11, 14, 12, 13}));
+    QTRY_COMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("media_ids")).toArray(), QJsonArray({14}));
 }
 
 void TestLibrary::sendsNothingWhenDroppedInPlace()
