@@ -24,6 +24,7 @@ Item {
                 album: TestServices.albumMedia
                 libraryView: TestServices.libraryView
                 connection: TestServices.deleterConnection
+                imageActions: TestServices.imageActions
             }
         }
     }
@@ -63,6 +64,7 @@ Item {
             const menu = findChild(page, "tileMenu")?._desktopMenuItem;
             menu?.close();
             tryVerify(() => !findChild(page, "tileMenu")?._desktopMenuItem?.visible);
+            tryVerify(() => !findChild(page, "removeDialog").visible);  // a closing popup takes the next click
         }
 
         function ids(): list<int> {
@@ -123,6 +125,22 @@ Item {
 
             compare(openRequests.count, 1);
             compare(openRequests.signalArguments[0][0], 2);
+        }
+
+        // As the library's, with Remove from Album; Download is for videos, Open Containing Folder for a server here
+        function test_theTileMenuOffersTheLibrarysActions() {
+            const tile = grid.itemAtIndex(0);
+            mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton);
+            tryVerify(() => findChild(page, "tileMenu")._desktopMenuItem?.opened === true);
+            const menu = findChild(page, "tileMenu")._desktopMenuItem;
+            const texts = [];
+            for (let index = 0; index < menu.count; ++index) {
+                if (menu.itemAt(index).visible && menu.itemAt(index).text) {
+                    texts.push(menu.itemAt(index).text);
+                }
+            }
+
+            compare(texts, ["Open", "Copy Image", "Remove from Album…", "Delete…"]);
         }
 
         function test_removingFromTheAlbumAsksFirst() {

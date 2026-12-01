@@ -466,17 +466,17 @@ void AppManager::saveCurrentRotation()
     }
 }
 
-void AppManager::copyLibraryMedia(int row)
+void AppManager::copyLibraryMedia(library::Library* list, int row)
 {
-    if (const std::optional<server_client::Media> media = m_library->mediaAt(row))
+    if (const std::optional<server_client::Media> media = list->mediaAt(row))
     {
         m_imageActions->copyLibraryMedia(*media);
     }
 }
 
-void AppManager::openLibraryMediaFolder(int row)
+void AppManager::openLibraryMediaFolder(library::Library* list, int row)
 {
-    if (const std::optional<server_client::Media> image = m_library->mediaAt(row))
+    if (const std::optional<server_client::Media> image = list->mediaAt(row))
     {
         openFolderOf(*image);
     }
@@ -490,9 +490,9 @@ void AppManager::downloadCurrentMedia(const QUrl& folder)
     }
 }
 
-void AppManager::downloadLibraryMedia(int row, const QUrl& folder)
+void AppManager::downloadLibraryMedia(library::Library* list, int row, const QUrl& folder)
 {
-    QList<server_client::Media> videos = m_library->chosenMedia(row);
+    QList<server_client::Media> videos = list->chosenMedia(row);
     videos.removeIf(
         [](const server_client::Media& media) { return media.mediaKind != server_client::MediaKind::Video; });
     m_downloader->download(videos, folder);

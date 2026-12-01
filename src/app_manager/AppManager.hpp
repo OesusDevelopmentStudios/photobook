@@ -108,11 +108,13 @@ public:
     // A library image's only when the server runs on this computer
     Q_INVOKABLE void openCurrentMediaFolder();
     Q_INVOKABLE void saveCurrentRotation();
-    Q_INVOKABLE void copyLibraryMedia(int row);
-    Q_INVOKABLE void openLibraryMediaFolder(int row);
+    // A row of a list (the library, or albumMedia)
+    Q_INVOKABLE void copyLibraryMedia(photobook::library::Library* list, int row);
+    Q_INVOKABLE void openLibraryMediaFolder(photobook::library::Library* list, int row);
     // Videos only: photos are copied instead
     Q_INVOKABLE void downloadCurrentMedia(const QUrl& folder);
-    Q_INVOKABLE void downloadLibraryMedia(int row, const QUrl& folder);  // with a selection, its videos
+    // With a selection, its videos
+    Q_INVOKABLE void downloadLibraryMedia(photobook::library::Library* list, int row, const QUrl& folder);
     // The library item on screen, on the server; the viewer then shows the next one (nothingLeftToShow() if none)
     Q_INVOKABLE void deleteCurrentMedia();
     // The local file on screen; the viewer then shows the next one of the folder (nothingLeftToShow() if none)

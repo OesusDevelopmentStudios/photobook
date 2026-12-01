@@ -6,7 +6,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.components as Components
 import org.kde.ki18n
 
 // One album's media in its own order, which dragging changes for everyone. Selecting works as in the library.
@@ -16,8 +15,12 @@ Kirigami.Page {
     required property Library album
     required property LibraryView libraryView
     required property Connection connection
+    required property ImageActions imageActions
 
     signal mediaOpenRequested(int row)  // the viewer, stepping through the album
+    signal mediaCopyRequested(int row)
+    signal mediaDownloadRequested(int row)  // with a selection, its videos
+    signal mediaFolderRequested(int row)
     signal mediaDeleteRequested(int row)  // the window asks first
 
     // While a tile is dragged: where it goes (a row of the album, its count for the end), -1 otherwise
@@ -158,11 +161,7 @@ Kirigami.Page {
             onOpenRequested: row => page.mediaOpenRequested(row)
             onSelectionToggled: row => page.album.toggleSelected(row)
             onRangeSelected: (row, addToSelection) => page.album.selectRange(row, addToSelection)
-            onMenuRequested: row => {
-                tileMenu.row = row;
-                tileMenu.chosenCount = page.album.chosenCount(row);
-                tileMenu.popup();
-            }
+            onMenuRequested: row => tileMenu.popupFor(row, albumTile.isVideo)
             onReorderStarted: row => page.startDrag(row)
             onReorderMoved: (row, position) => page.moveDrag(albumTile.mapToItem(grid.contentItem, position))
             onReorderEnded: page.endDrag()
@@ -205,45 +204,19 @@ Kirigami.Page {
                                                   : KI18n.i18nc("@info", "This album is empty.")
     }
 
-    // As the library's, for the tile under the pointer; with a selection, for all of it.
-    Components.ConvergentContextMenu {
+    MediaTileMenu {
         id: tileMenu
 
         objectName: "tileMenu"
-
-        property int row: -1
-        property int chosenCount: 0
-
-        Kirigami.Action {
-            icon.name: "document-open"
-            text: KI18n.i18nc("@action:inmenu", "Open")
-            visible: !page.album.selecting
-            onTriggered: page.mediaOpenRequested(tileMenu.row)
-        }
-
-        Kirigami.Action {
-            icon.name: "list-remove"
-            text: tileMenu.chosenCount > 1
-                  ? KI18n.i18ncp("@action:inmenu", "Remove %1 File from Album…", "Remove %1 Files from Album…",
-                                 tileMenu.chosenCount)
-                  : KI18n.i18nc("@action:inmenu", "Remove from Album…")
-            enabled: !page.album.changingAlbum
-            onTriggered: page.askToRemove(tileMenu.row)
-        }
-
-        Kirigami.Action {
-            separator: true
-            visible: page.connection.mayDeleteMedia
-        }
-
-        Kirigami.Action {
-            icon.name: "edit-delete"
-            text: tileMenu.chosenCount > 1
-                  ? KI18n.i18ncp("@action:inmenu", "Delete %1 File…", "Delete %1 Files…", tileMenu.chosenCount)
-                  : KI18n.i18nc("@action:inmenu", "Delete…")
-            visible: page.connection.mayDeleteMedia
-            enabled: !page.album.deleting
-            onTriggered: page.mediaDeleteRequested(tileMenu.row)
-        }
+        library: page.album
+        connection: page.connection
+        imageActions: page.imageActions
+        inAlbum: true
+        onOpenRequested: row => page.mediaOpenRequested(row)
+        onCopyRequested: row => page.mediaCopyRequested(row)
+        onDownloadRequested: row => page.mediaDownloadRequested(row)
+        onFolderRequested: row => page.mediaFolderRequested(row)
+        onRemoveFromAlbumRequested: row => page.askToRemove(row)
+        onDeleteRequested: row => page.mediaDeleteRequested(row)
     }
 }

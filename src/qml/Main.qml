@@ -418,10 +418,16 @@ Kirigami.ApplicationWindow {
             album: root.appManager.albumMedia
             libraryView: root.appManager.libraryView
             connection: root.appManager.connection
+            imageActions: root.appManager.imageActions
             onMediaOpenRequested: row => {
                 root.appManager.openAlbumMedia(row);
                 root.showViewer();
             }
+            onMediaCopyRequested: row => root.appManager.copyLibraryMedia(root.appManager.albumMedia, row)
+            onMediaDownloadRequested: row => root.chooseDownloadFolder(
+                                          folder => root.appManager.downloadLibraryMedia(root.appManager.albumMedia,
+                                                                                         row, folder))
+            onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(root.appManager.albumMedia, row)
             onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.albumMedia.chosenCount(row),
                                                                 () => root.appManager.albumMedia.deleteChosenMedia(row))
             Component.onCompleted: root.addTransferStatus(this)
@@ -449,10 +455,11 @@ Kirigami.ApplicationWindow {
                 root.showViewer();
             }
             onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first image is there
-            onMediaCopyRequested: row => root.appManager.copyLibraryMedia(row)
+            onMediaCopyRequested: row => root.appManager.copyLibraryMedia(root.appManager.library, row)
             onMediaDownloadRequested: row => root.chooseDownloadFolder(
-                                          folder => root.appManager.downloadLibraryMedia(row, folder))
-            onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
+                                          folder => root.appManager.downloadLibraryMedia(root.appManager.library, row,
+                                                                                         folder))
+            onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(root.appManager.library, row)
             onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.library.chosenCount(row),
                                                                 () => root.appManager.library.deleteChosenMedia(row))
             onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,

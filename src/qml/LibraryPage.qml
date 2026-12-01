@@ -7,7 +7,6 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.components as Components
 import org.kde.ki18n
 
 Kirigami.Page {
@@ -157,66 +156,17 @@ Kirigami.Page {
         onActivated: page.mediaDeleteRequested(-1)  // with a selection, the row does not matter
     }
 
-    // One menu for the whole grid; it acts on the clicked tile alone, whatever is selected.
-    Components.ConvergentContextMenu {
+    MediaTileMenu {
         id: tileMenu
 
-        property int row: -1
-        property bool isVideo: false
-        property int videoCount: 0  // what Download takes: the selection's videos, else the tile's
-        property int chosenCount: 0  // what Delete takes: the selection, else the tile
-
-        // While selecting, a click only selects; an image opens once done.
-        Kirigami.Action {
-            icon.name: "document-open"
-            text: KI18n.i18nc("@action:inmenu", "Open")
-            visible: !page.library.selecting
-            onTriggered: page.mediaOpenRequested(tileMenu.row)
-        }
-
-        // A video only from a server on this computer: from another one it is downloaded instead.
-        Kirigami.Action {
-            icon.name: "edit-copy"
-            text: tileMenu.isVideo ? KI18n.i18nc("@action:inmenu", "Copy Video")
-                                   : KI18n.i18nc("@action:inmenu", "Copy Image")
-            visible: !tileMenu.isVideo || page.connection.localLibraryDir.length > 0
-            enabled: !page.imageActions.busy
-            onTriggered: page.mediaCopyRequested(tileMenu.row)
-        }
-
-        // From another computer a video is downloaded instead of copied.
-        Kirigami.Action {
-            icon.name: "download"
-            text: tileMenu.videoCount > 1
-                  ? KI18n.i18ncp("@action:inmenu", "Download %1 Video…", "Download %1 Videos…", tileMenu.videoCount)
-                  : KI18n.i18nc("@action:inmenu", "Download…")
-            visible: tileMenu.videoCount > 0 && page.connection.localLibraryDir.length === 0
-            onTriggered: page.mediaDownloadRequested(tileMenu.row)
-        }
-
-        // A library image's file is only reachable when the server runs on this computer.
-        Kirigami.Action {
-            icon.name: "document-open-folder"
-            text: KI18n.i18nc("@action:inmenu", "Open Containing Folder")
-            visible: page.connection.localLibraryDir.length > 0
-            onTriggered: page.mediaFolderRequested(tileMenu.row)
-        }
-
-        Kirigami.Action {
-            separator: true
-            visible: page.connection.mayDeleteMedia
-        }
-
-        // For a user an admin allowed to; with a selection, all of it.
-        Kirigami.Action {
-            icon.name: "edit-delete"
-            text: tileMenu.chosenCount > 1
-                  ? KI18n.i18ncp("@action:inmenu", "Delete %1 File…", "Delete %1 Files…", tileMenu.chosenCount)
-                  : KI18n.i18nc("@action:inmenu", "Delete…")
-            visible: page.connection.mayDeleteMedia
-            enabled: !page.library.deleting
-            onTriggered: page.mediaDeleteRequested(tileMenu.row)
-        }
+        library: page.library
+        connection: page.connection
+        imageActions: page.imageActions
+        onOpenRequested: row => page.mediaOpenRequested(row)
+        onCopyRequested: row => page.mediaCopyRequested(row)
+        onDownloadRequested: row => page.mediaDownloadRequested(row)
+        onFolderRequested: row => page.mediaFolderRequested(row)
+        onDeleteRequested: row => page.mediaDeleteRequested(row)
     }
 
     actions: [
@@ -354,11 +304,7 @@ Kirigami.Page {
                     onSelectionToggled: row => page.library.toggleSelected(row)
                     onRangeSelected: (row, addToSelection) => page.library.selectRange(row, addToSelection)
                     onMenuRequested: row => {
-                        tileMenu.row = row;
-                        tileMenu.isVideo = isVideo;
-                        tileMenu.videoCount = page.library.chosenVideoCount(row);
-                        tileMenu.chosenCount = page.library.chosenCount(row);
-                        tileMenu.popup();
+                        tileMenu.popupFor(row, isVideo);
                     }
                 }
 
