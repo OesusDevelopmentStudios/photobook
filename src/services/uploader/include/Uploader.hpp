@@ -78,7 +78,7 @@ public:
 
     Uploader(connection::Connection* connection,
              tag_editor::UploadTagEditor* tagEditor,
-             std::unique_ptr<Trash> trash,
+             std::unique_ptr<local_media::Trash> trash,
              QObject* parent = nullptr);
 
     // Files chosen in a file dialog; ones on the list already are left out.
@@ -158,7 +158,7 @@ private:
 
     connection::Connection* m_connection;
     tag_editor::UploadTagEditor* m_tagEditor;
-    std::unique_ptr<Trash> m_trash;
+    std::unique_ptr<local_media::Trash> m_trash;
     QList<UploadFile> m_files;
     QStringList m_tags;  // of the upload that is running
     bool m_running = false;

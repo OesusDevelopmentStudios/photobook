@@ -9,7 +9,7 @@
 #include <QDir>
 #include <QFileInfo>
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 FileLocation locateFile(const QString& filePath)
@@ -30,4 +30,4 @@ FileLocation locateFile(const QString& filePath)
     };
 }
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media

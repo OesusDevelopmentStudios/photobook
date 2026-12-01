@@ -8,7 +8,7 @@
 #include <KIO/CopyJob>
 #include <QUrl>
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 QFuture<std::expected<void, QString>> KioTrash::moveToTrash(const QString& filePath)
@@ -25,4 +25,4 @@ QFuture<std::expected<void, QString>> KioTrash::moveToTrash(const QString& fileP
     });
 }
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media

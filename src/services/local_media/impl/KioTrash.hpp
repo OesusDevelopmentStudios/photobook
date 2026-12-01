@@ -7,7 +7,7 @@
 
 #include "Trash.hpp"
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 class KioTrash : public Trash
@@ -16,4 +16,4 @@ public:
     QFuture<std::expected<void, QString>> moveToTrash(const QString& filePath) override;
 };
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media

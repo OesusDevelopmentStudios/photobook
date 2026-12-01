@@ -37,7 +37,7 @@ namespace photobook::uploader
 
 Uploader::Uploader(connection::Connection* connection,
                    tag_editor::UploadTagEditor* tagEditor,
-                   std::unique_ptr<Trash> trash,
+                   std::unique_ptr<local_media::Trash> trash,
                    QObject* parent)
     : QAbstractListModel(parent)
     , m_connection(connection)

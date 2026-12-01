@@ -22,7 +22,7 @@ struct TrashCan
     QString refusal = QStringLiteral("No trash here");  // the reason when it does not work
 };
 
-class FakeTrash : public uploader::Trash
+class FakeTrash : public local_media::Trash
 {
 public:
     explicit FakeTrash(std::shared_ptr<TrashCan> can)

@@ -11,7 +11,7 @@
 #include "Trash.hpp"
 #include "hlp/FileLocation.hpp"
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 // The Trash portal, and KIO's trash for files on other drives: the portal trashes those only if the drive's
@@ -31,4 +31,4 @@ private:
     std::function<FileLocation(const QString&)> m_locate;
 };
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media

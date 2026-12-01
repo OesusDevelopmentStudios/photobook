@@ -7,7 +7,7 @@
 
 #include <QString>
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 // Where a file lies, as far as the trash cares.
@@ -21,4 +21,4 @@ struct FileLocation
 
 FileLocation locateFile(const QString& filePath);
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media

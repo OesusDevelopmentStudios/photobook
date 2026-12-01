@@ -17,7 +17,7 @@
 #include <QDBusUnixFileDescriptor>
 #include <QFile>
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 QFuture<std::expected<void, QString>> PortalTrash::moveToTrash(const QString& filePath)
@@ -60,4 +60,4 @@ QFuture<std::expected<void, QString>> PortalTrash::moveToTrash(const QString& fi
         });
 }
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media

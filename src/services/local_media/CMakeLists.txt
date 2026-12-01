@@ -1,15 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# An image file's size, orientation and type, a video's size and recording time, and a folder's photos and videos.
+# An image file's size, orientation and type, a video's size and recording time, a folder's photos and videos, and
+# the desktop's trash.
 add_library(photobook_local_media STATIC
     include/FolderScanner.hpp
     include/MediaLoader.hpp
+    include/Trash.hpp
     include/LocalMediaFactory.hpp
+    impl/FlatpakTrash.hpp
+    impl/FlatpakTrash.cpp
+    impl/KioTrash.hpp
+    impl/KioTrash.cpp
+    impl/PortalTrash.hpp
+    impl/PortalTrash.cpp
     impl/QtFolderScanner.hpp
     impl/QtFolderScanner.cpp
     impl/QtMediaLoader.hpp
     impl/QtMediaLoader.cpp
+    hlp/FileLocation.hpp
+    hlp/FileLocation.cpp
     hlp/ExifCaptureDate.hpp
     hlp/ExifCaptureDate.cpp
     hlp/MediaFiles.hpp
@@ -19,6 +29,7 @@ add_library(photobook_local_media STATIC
     FolderScanner.cpp
     MediaLoader.cpp
     LocalMediaFactory.cpp
+    Trash.cpp
 )
 
 target_include_directories(photobook_local_media
@@ -36,6 +47,9 @@ target_link_libraries(photobook_local_media
         KF6::I18n
         LibExiv2::LibExiv2
         Qt6::Concurrent
+        KF6::KIOCore      # the trash (in a Flatpak, for files on other drives)…
+        Qt6::DBus         # …or the Trash portal, in a Flatpak
+        KF6::CoreAddons   # KSandbox: are we in a Flatpak?
 )
 
 # exiv2 reports errors with exceptions, which KDE's compiler settings turn off by default.

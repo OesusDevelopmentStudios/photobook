@@ -15,7 +15,7 @@
 #include "hlp/FileLocation.hpp"
 #include "impl/FlatpakTrash.hpp"
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 namespace
@@ -150,8 +150,8 @@ void TestFlatpakTrash::findsAHomeFileOnTheHomeDevice()
     QVERIFY(!location.inDocumentPortal);
 }
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media
 
-QTEST_GUILESS_MAIN(photobook::uploader::TestFlatpakTrash)
+QTEST_GUILESS_MAIN(photobook::local_media::TestFlatpakTrash)
 
 #include "TestFlatpakTrash.moc"

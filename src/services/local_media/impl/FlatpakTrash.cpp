@@ -8,7 +8,7 @@
 #include <KLocalizedString>
 #include <QFileInfo>
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 namespace
@@ -63,4 +63,4 @@ QFuture<Outcome> FlatpakTrash::moveToTrash(const QString& filePath)
         .unwrap();
 }
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media

@@ -5,28 +5,14 @@
 
 #include "UploaderFactory.hpp"
 
-#include <KSandbox>
-
-#include "impl/FlatpakTrash.hpp"
-#include "impl/KioTrash.hpp"
-#include "impl/PortalTrash.hpp"
+#include "LocalMediaFactory.hpp"
 
 namespace photobook::uploader
 {
 
 std::unique_ptr<Uploader> createUploader(connection::Connection* connection, tag_editor::UploadTagEditor* tagEditor)
 {
-    std::unique_ptr<Trash> trash;
-    if (KSandbox::isFlatpak())
-    {
-        trash = std::make_unique<FlatpakTrash>(std::make_unique<PortalTrash>(), std::make_shared<KioTrash>());
-    }
-    else
-    {
-        trash = std::make_unique<KioTrash>();
-    }
-
-    return std::make_unique<Uploader>(connection, tagEditor, std::move(trash));
+    return std::make_unique<Uploader>(connection, tagEditor, local_media::createTrash());
 }
 
 }  // namespace photobook::uploader

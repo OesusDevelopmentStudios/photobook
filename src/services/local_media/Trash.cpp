@@ -5,9 +5,9 @@
 
 #include "Trash.hpp"
 
-namespace photobook::uploader
+namespace photobook::local_media
 {
 
 Trash::~Trash() = default;
 
-}  // namespace photobook::uploader
+}  // namespace photobook::local_media
