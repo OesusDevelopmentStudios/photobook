@@ -19,6 +19,7 @@
 #include "Albums.hpp"
 #include "Connection.hpp"
 #include "HiddenFilterEditor.hpp"
+#include "ImageActions.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
 #include "MediaLoader.hpp"
@@ -33,7 +34,9 @@
 #include "Uploader.hpp"
 #include "VideoPlayer.hpp"
 #include "VideoPreview.hpp"
+#include "ViewTransform.hpp"
 #include "Viewer.hpp"
+#include "fakes/FakeFileManager.hpp"
 #include "fakes/FakeFrameGrabber.hpp"
 #include "fakes/FakeMediaLoader.hpp"
 #include "fakes/FakeServer.hpp"
@@ -56,6 +59,11 @@ class TestServices : public QObject
     Q_OBJECT
 
     Q_PROPERTY(photobook::viewer::Viewer* viewer READ viewer CONSTANT)
+    // With the viewer, for a whole viewer page: its connection is not logged in.
+    Q_PROPERTY(photobook::viewer::ViewTransform* viewTransform READ viewTransform CONSTANT)
+    Q_PROPERTY(photobook::viewer::Navigator* navigator READ navigator CONSTANT)
+    Q_PROPERTY(photobook::connection::Connection* connection READ connection CONSTANT)
+    Q_PROPERTY(photobook::image_actions::ImageActions* imageActions READ imageActions CONSTANT)
     Q_PROPERTY(photobook::video_player::VideoPlayer* videoPlayer READ videoPlayer CONSTANT)
     Q_PROPERTY(photobook::viewer::Slideshow* slideshow READ slideshow CONSTANT)
     // Logged in, with a video whose storyboard has 100 frames 2224 ms apart, 160×90, ten to a row: openSampleVideo()
@@ -92,6 +100,9 @@ public:
               std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
         , m_navigator(std::make_unique<viewer::Navigator>(local_media::createFolderScanner(sampleMediaLoader())))
         , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
+        , m_imageActions(std::make_unique<image_actions::ImageActions>(
+              m_connection.get(),
+              std::make_unique<fakes::FakeFileManager>(std::make_shared<fakes::FileManagerWindows>())))
     {
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();
@@ -147,6 +158,26 @@ public:
     uploader::Uploader* uploader() const
     {
         return m_uploader.get();
+    }
+
+    viewer::ViewTransform* viewTransform() const
+    {
+        return m_viewTransform.get();
+    }
+
+    viewer::Navigator* navigator() const
+    {
+        return m_navigator.get();
+    }
+
+    connection::Connection* connection() const
+    {
+        return m_connection.get();
+    }
+
+    image_actions::ImageActions* imageActions() const
+    {
+        return m_imageActions.get();
     }
 
     connection::Connection* accountConnection() const
@@ -362,6 +393,8 @@ private:
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
     std::unique_ptr<viewer::Navigator> m_navigator;
     std::unique_ptr<viewer::Slideshow> m_slideshow;
+    std::unique_ptr<viewer::ViewTransform> m_viewTransform = std::make_unique<viewer::ViewTransform>();
+    std::unique_ptr<image_actions::ImageActions> m_imageActions;
     std::unique_ptr<video_player::VideoPlayer> m_previewPlayer;
     std::unique_ptr<settings::Settings> m_accountSettings;
     std::unique_ptr<connection::Connection> m_accountConnection;

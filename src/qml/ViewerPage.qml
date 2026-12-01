@@ -551,6 +551,8 @@ Kirigami.Page {
     Flickable {
         id: flickable
 
+        objectName: "mediaArea"
+
         anchors.fill: parent
         anchors.leftMargin: tagPane.visible ? tagPane.width + tagPaneSeparator.width : 0
         visible: page.viewer.hasMedia
@@ -628,6 +630,7 @@ Kirigami.Page {
     Components.ConvergentContextMenu {
         id: mediaMenu
 
+        objectName: "mediaMenu"
         actions: [
             copyAction,
             downloadAction,
@@ -635,6 +638,7 @@ Kirigami.Page {
             separatorAction,
             rotateLeftAction,
             rotateRightAction,
+            saveRotationAction,
             importSeparatorAction,
             importAction
         ]
