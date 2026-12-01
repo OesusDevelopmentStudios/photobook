@@ -13,7 +13,7 @@ Item {
     TestCase {
         id: testCase
 
-        name: "UploadIndicator"
+        name: "TransferIndicator"
         when: windowShown
 
         Component {
@@ -46,8 +46,8 @@ Item {
                     icon.name: "cloud-upload"
                     text: "Uploading: 1 of 4 done"
                     displayHint: Kirigami.DisplayHint.KeepVisible
-                    displayComponent: UploadIndicator {
-                        objectName: "uploadIndicator"
+                    displayComponent: TransferIndicator {
+                        objectName: "transferIndicator"
                         action: statusAction
                         progress: 0.25
                     }
@@ -57,7 +57,7 @@ Item {
         }
 
         function shownIndicator(window: Kirigami.ApplicationWindow): Item {
-            const indicator = findChild(window, "uploadIndicator");
+            const indicator = findChild(window, "transferIndicator");
             return indicator?.visible && indicator.width > 0 ? indicator : null;
         }
 

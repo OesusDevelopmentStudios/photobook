@@ -103,7 +103,7 @@ Kirigami.ApplicationWindow {
         text: KI18n.i18nc("@info:tooltip %1 and %2 are numbers of files", "Uploading: %1 of %2 done",
                           uploader.filesDoneInRun, uploader.filesInRun)
         displayHint: Kirigami.DisplayHint.KeepVisible
-        displayComponent: UploadIndicator {
+        displayComponent: TransferIndicator {
             action: uploadStatusAction
             progress: uploadStatusAction.uploader.filesInRun > 0
                       ? uploadStatusAction.uploader.filesDoneInRun / uploadStatusAction.uploader.filesInRun : 0
@@ -111,8 +111,29 @@ Kirigami.ApplicationWindow {
         onTriggered: root.leaveLibrary(root.showUploadPage)  // on another page, nothing to settle
     }
 
-    function addUploadStatus(page: Kirigami.Page) {
-        page.actions.push(uploadStatusAction);
+    // The menu is the indicator's own: a click on the action itself does nothing more.
+    Kirigami.Action {
+        id: downloadStatusAction
+
+        readonly property Downloader downloader: root.appManager.downloader
+
+        visible: downloader.running
+        icon.name: "download"
+        text: KI18n.i18nc("@info:tooltip %1 and %2 are numbers of files", "Downloading: %1 of %2 done",
+                          downloader.filesDoneInRun, downloader.filesInRun)
+        displayHint: Kirigami.DisplayHint.KeepVisible
+        displayComponent: DownloadIndicator {
+            action: downloadStatusAction
+            progress: downloadStatusAction.downloader.runProgress
+            fileName: downloadStatusAction.downloader.currentFileName
+            filesDone: downloadStatusAction.downloader.filesDoneInRun
+            filesInRun: downloadStatusAction.downloader.filesInRun
+            onStopRequested: downloadStatusAction.downloader.stop()
+        }
+    }
+
+    function addTransferStatus(page: Kirigami.Page) {
+        page.actions.push(uploadStatusAction, downloadStatusAction);
     }
 
     // Pushed, so going back returns to the current page.
@@ -132,10 +153,33 @@ Kirigami.ApplicationWindow {
         } else if (appManager.uploader.running && !quitDuringUpload) {
             close.accepted = false;
             runningUploadDialog.open();
+        } else if (appManager.downloader.running && !quitDuringDownload) {
+            close.accepted = false;
+            runningDownloadDialog.open();
         }
     }
 
     property bool quitDuringUpload: false
+    property bool quitDuringDownload: false
+
+    // Quitting stops the downloads; the file on its way is removed.
+    Kirigami.PromptDialog {
+        id: runningDownloadDialog
+
+        title: KI18n.i18nc("@title:window", "Download Running")
+        subtitle: KI18n.i18nc("@info", "Quitting stops the download. The file not finished yet is removed.")
+        standardButtons: Kirigami.Dialog.Cancel
+        customFooterActions: [
+            Kirigami.Action {
+                icon.name: "application-exit"
+                text: KI18n.i18nc("@action:button", "Quit Anyway")
+                onTriggered: {
+                    root.quitDuringDownload = true;
+                    root.close();
+                }
+            }
+        ]
+    }
 
     // Quitting stops an upload; leaving its page does not.
     Kirigami.PromptDialog {
@@ -315,7 +359,7 @@ Kirigami.ApplicationWindow {
                 root.showUploadPage();
             }
             onLeaveRequested: root.afterChangesSettled(root.appManager.tagEditor, () => root.pageStack.pop())
-            Component.onCompleted: root.addUploadStatus(this)
+            Component.onCompleted: root.addTransferStatus(this)
         }
     }
 
@@ -329,7 +373,7 @@ Kirigami.ApplicationWindow {
             onServerPageRequested: root.showServerPage()
             onLocalServerRequested: root.pageStack.push(localServerPage)
             onLibraryRequested: root.showLibrary()
-            Component.onCompleted: root.addUploadStatus(this)
+            Component.onCompleted: root.addTransferStatus(this)
         }
     }
 
@@ -371,7 +415,7 @@ Kirigami.ApplicationWindow {
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(row)
             onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
                                                                () => root.appManager.library.stopSelecting())
-            Component.onCompleted: root.addUploadStatus(this)
+            Component.onCompleted: root.addTransferStatus(this)
         }
     }
 
@@ -390,7 +434,7 @@ Kirigami.ApplicationWindow {
 
         ConnectPage {
             connection: root.appManager.connection
-            Component.onCompleted: root.addUploadStatus(this)
+            Component.onCompleted: root.addTransferStatus(this)
         }
     }
 
@@ -405,7 +449,7 @@ Kirigami.ApplicationWindow {
             onLeaveRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor, () => root.pageStack.pop())
             onLogOutRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor,
                                                         () => root.appManager.connection.logOut())
-            Component.onCompleted: root.addUploadStatus(this)
+            Component.onCompleted: root.addTransferStatus(this)
         }
     }
 

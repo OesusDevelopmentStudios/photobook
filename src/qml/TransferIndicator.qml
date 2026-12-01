@@ -6,6 +6,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 
+// A toolbar button with a ring that fills as an upload or a download goes on
 Controls.ToolButton {
     id: indicator
 
