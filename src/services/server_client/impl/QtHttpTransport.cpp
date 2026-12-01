@@ -7,11 +7,13 @@
 
 #include <chrono>
 #include <memory>
+#include <stop_token>
 
 #include <QFile>
 #include <QHttpMultiPart>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPointer>
 
 namespace
 {
@@ -37,8 +39,18 @@ HttpResponse responseFrom(QNetworkReply& reply)
         response.headers.append({header.first, header.second});
     }
 
-    response.body = reply.readAll();
+    if (reply.isOpen())  // not after abort()
+    {
+        response.body = reply.readAll();
+    }
+
     return response;
+}
+
+bool isSuccess(const QNetworkReply& reply)
+{
+    const int status = reply.attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    return status >= 200 && status < 300;
 }
 
 QHttpPart formPart(const QByteArray& contentDisposition)
@@ -71,6 +83,11 @@ QFuture<HttpResponse> QtHttpTransport::send(const HttpRequest& request)
     if (request.form.has_value())
     {
         return sendForm(networkRequest, request.method, *request.form);
+    }
+
+    if (request.sink.has_value())
+    {
+        return download(networkRequest, request.method, *request.sink);
     }
 
     return finished(m_network.sendCustomRequest(networkRequest, request.method, request.body));
@@ -109,6 +126,71 @@ QtHttpTransport::sendForm(const QNetworkRequest& networkRequest, const QByteArra
     }
 
     return finished(reply);
+}
+
+QFuture<HttpResponse>
+QtHttpTransport::download(const QNetworkRequest& networkRequest, const QByteArray& method, const FileSink& sink)
+{
+    HttpResponse notSent;
+    if (sink.stopToken.stop_requested())
+    {
+        notSent.networkError = QStringLiteral("Stopped before it began");
+        return QtFuture::makeReadyValueFuture(notSent);
+    }
+
+    auto file = std::make_shared<QFile>(sink.filePath);
+    // Unbuffered: what has arrived is in the file, and the network hands it over in large pieces anyway.
+    if (!file->open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Unbuffered))
+    {
+        notSent.fileError = file->errorString();
+        return QtFuture::makeReadyValueFuture(notSent);
+    }
+
+    QNetworkReply* reply = m_network.sendCustomRequest(networkRequest, method);
+    auto fileError = std::make_shared<QString>();
+    const auto writeArrived = [reply, file, fileError]() {
+        if (reply->isOpen() && isSuccess(*reply) && fileError->isEmpty() && file->write(reply->readAll()) == -1)
+        {
+            *fileError = file->errorString();
+            reply->abort();
+        }
+    };
+    QObject::connect(reply, &QNetworkReply::readyRead, reply, writeArrived);
+    if (sink.onProgress)
+    {
+        QObject::connect(reply, &QNetworkReply::downloadProgress, reply, sink.onProgress);
+    }
+
+    QFuture<HttpResponse> answer =
+        QtFuture::connect(reply, &QNetworkReply::finished).then([reply, file, fileError, writeArrived]() {
+            writeArrived();  // what came with the end
+            if (fileError->isEmpty() && !file->flush())
+            {
+                *fileError = file->errorString();
+            }
+
+            file->close();
+            HttpResponse response = responseFrom(*reply);
+            // An answer that began well but broke off, e.g. the connection was lost, is not a whole file.
+            if (response.networkError.isEmpty() && reply->error() != QNetworkReply::NoError && isSuccess(*reply))
+            {
+                response.networkError = reply->errorString();
+            }
+
+            response.fileError = *fileError;
+            reply->deleteLater();
+            return response;
+        });
+
+    // The reply may be gone by the time a stop is requested; it is aborted only while it runs.
+    auto stopping = std::make_shared<std::stop_callback<std::function<void()>>>(
+        sink.stopToken, std::function<void()>([reply = QPointer<QNetworkReply>(reply)]() {
+            if (reply != nullptr && reply->isRunning())
+            {
+                reply->abort();
+            }
+        }));
+    return answer.then([stopping](const HttpResponse& response) { return response; });
 }
 
 QFuture<HttpResponse> QtHttpTransport::finished(QNetworkReply* reply)

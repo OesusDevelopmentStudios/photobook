@@ -5,8 +5,10 @@
 
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <optional>
+#include <stop_token>
 
 #include <QFuture>
 #include <QJsonObject>
@@ -68,6 +70,14 @@ public:
     QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
 
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
+
+    // The file into folder under the name it was uploaded with (" (2)", " (3)"… added when taken), through
+    // "<name>.part" while it arrives; gives the path it got. A failure or a stop request (download_stopped) leaves
+    // nothing behind. onProgress: bytes so far and in all (-1 if unknown).
+    QFuture<Result<QString>> download(const Media& media,
+                                      const QString& folder,
+                                      std::function<void(qint64 bytesReceived, qint64 bytesTotal)> onProgress = {},
+                                      std::stop_token stopToken = {});
 
     // Where the file is, for a view that loads it itself; it must send the token too. The server's link carries
     // the revision, so a changed file is a new address and no cache shows the old one.

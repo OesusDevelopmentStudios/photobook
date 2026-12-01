@@ -24,6 +24,8 @@ public:
 private:
     QFuture<HttpResponse>
     sendForm(const QNetworkRequest& networkRequest, const QByteArray& method, const MultipartForm& form);
+    QFuture<HttpResponse>
+    download(const QNetworkRequest& networkRequest, const QByteArray& method, const FileSink& sink);
     static QFuture<HttpResponse> finished(QNetworkReply* reply);
 
     QNetworkAccessManager m_network;

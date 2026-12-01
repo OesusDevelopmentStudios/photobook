@@ -23,6 +23,8 @@ namespace photobook::server_client
 inline const QString networkErrorCode = QStringLiteral("network_error");        // no answer, e.g. offline
 inline const QString invalidResponseCode = QStringLiteral("invalid_response");  // not what the API promises
 inline const QString fileUnreadableCode = QStringLiteral("file_unreadable");    // an upload's file, on this computer
+inline const QString fileUnwritableCode = QStringLiteral("file_unwritable");    // a download's file, on this computer
+inline const QString downloadStoppedCode = QStringLiteral("download_stopped");  // the caller stopped it
 
 struct FieldError
 {

@@ -5,12 +5,14 @@
 
 #include "ServerClient.hpp"
 
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
 
 #include "hlp/ApiJson.hpp"
+#include "hlp/DownloadFiles.hpp"
 #include "hlp/ProblemDetails.hpp"
 
 namespace
@@ -41,6 +43,16 @@ QUrl absoluteApiUrl(const QUrl& serverUrl, const QUrl& sent)
 {
     const QString path = sent.path();
     return urlUnder(serverUrl, path.startsWith(apiPath) ? path.mid(apiPath.size()) : path, QUrlQuery(sent));
+}
+
+// A failure on this computer, not the server's
+ApiError localError(const QString& code, const QString& title, const QString& detail)
+{
+    ApiError error;
+    error.code = code;
+    error.title = title;
+    error.detail = detail;
+    return error;
 }
 
 constexpr int statusOk = 200;
@@ -256,10 +268,7 @@ QFuture<Result<Media>> ServerClient::uploadMedia(const MediaUpload& upload)
     const QFileInfo file(upload.filePath);
     if (!file.isFile() || !file.isReadable())
     {
-        ApiError error;
-        error.code = fileUnreadableCode;
-        error.title = QStringLiteral("Cannot read the file");
-        error.detail = upload.filePath;
+        const ApiError error = localError(fileUnreadableCode, QStringLiteral("Cannot read the file"), upload.filePath);
         return QtFuture::makeReadyValueFuture(Result<Media>(std::unexpected(error)));
     }
 
@@ -308,6 +317,53 @@ QFuture<Result<QByteArray>> ServerClient::mediaFile(int mediaId)
 {
     return send("GET", imageFilePath(mediaId)).then([](const HttpResponse& response) {
         return binaryAnswer(response, statusOk);
+    });
+}
+
+QFuture<Result<QString>> ServerClient::download(const Media& media,
+                                                const QString& folder,
+                                                std::function<void(qint64, qint64)> onProgress,
+                                                std::stop_token stopToken)
+{
+    const QString name = downloadName(media);
+    const QString partPath = freeFilePath(folder, name) + QStringLiteral(".part");
+    HttpRequest request = requestTo("GET", imageFilePath(media.id), {});
+    request.sink = FileSink{partPath, std::move(onProgress), stopToken};
+    return m_transport->send(request).then([folder, name, partPath, stopToken](const HttpResponse& response) {
+        const auto failed = [&partPath](const ApiError& error) -> Result<QString> {
+            QFile::remove(partPath);
+            return std::unexpected(error);
+        };
+        if (stopToken.stop_requested())
+        {
+            return failed(localError(downloadStoppedCode, QStringLiteral("Download stopped"), partPath));
+        }
+
+        if (!response.fileError.isEmpty())
+        {
+            return failed(localError(fileUnwritableCode,
+                                     QStringLiteral("Cannot write the file"),
+                                     QStringLiteral("%1: %2").arg(partPath, response.fileError)));
+        }
+
+        if (response.status != statusOk || !response.networkError.isEmpty())
+        {
+            return failed(apiErrorFrom(response));
+        }
+
+        // Taken again, the name chosen at the start is not overwritten: another download may have finished meanwhile.
+        QString target = partPath.chopped(QStringLiteral(".part").size());
+        if (QFileInfo::exists(target))
+        {
+            target = freeFilePath(folder, name);
+        }
+
+        if (!QFile::rename(partPath, target))
+        {
+            return failed(localError(fileUnwritableCode, QStringLiteral("Cannot rename the file"), partPath));
+        }
+
+        return Result<QString>(target);
     });
 }
 

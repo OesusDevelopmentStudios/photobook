@@ -4,8 +4,12 @@
  */
 
 #include <memory>
+#include <stop_token>
+#include <utility>
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -26,14 +30,38 @@ namespace photobook::server_client
 namespace
 {
 
-// Records the requests and answers each with the response set before; no network involved.
+// Records the requests and answers each with the response set before; no network involved. A download's file is
+// created as the real transport does, and gets the body only of a successful answer.
 class FakeTransport : public HttpTransport
 {
 public:
     QFuture<HttpResponse> send(const HttpRequest& request) override
     {
         requests.append(request);
-        return QtFuture::makeReadyValueFuture(nextResponse);
+        if (!request.sink.has_value())
+        {
+            return QtFuture::makeReadyValueFuture(nextResponse);
+        }
+
+        HttpResponse response = nextResponse;
+        QFile file(request.sink->filePath);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        {
+            HttpResponse notSent;
+            notSent.fileError = file.errorString();
+            return QtFuture::makeReadyValueFuture(notSent);
+        }
+
+        if (response.status >= 200 && response.status < 300)
+        {
+            file.write(std::exchange(response.body, {}));
+            if (request.sink->onProgress)
+            {
+                request.sink->onProgress(file.size(), file.size());
+            }
+        }
+
+        return QtFuture::makeReadyValueFuture(response);
     }
 
     HttpRequest lastRequest() const
@@ -115,6 +143,44 @@ QString serverSideValue(const QUrl& url, const QByteArray& key)
     return {};
 }
 
+Media videoNamed(const QString& originalFilename)
+{
+    Media media;
+    media.id = 5;
+    media.originalFilename = originalFilename;
+    media.storagePath = QStringLiteral("video/2026/walk_aaaaaaaa.mp4");
+    media.mediaKind = MediaKind::Video;
+    return media;
+}
+
+// Everything in the folder, also what a download left behind
+QStringList filesIn(const QTemporaryDir& folder)
+{
+    return QDir(folder.path()).entryList(QDir::Files | QDir::Hidden, QDir::Name);
+}
+
+// Answers the first request it gets with these bytes, then closes the connection or keeps it open.
+void answerOnce(QTcpServer& server, const QByteArray& bytes, bool close)
+{
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&server, bytes, close]() {
+        QTcpSocket* socket = server.nextPendingConnection();
+        QObject::connect(socket, &QTcpSocket::readyRead, socket, [socket, bytes, close]() {
+            socket->readAll();
+            socket->write(bytes);
+            if (close)
+            {
+                socket->disconnectFromHost();
+            }
+        });
+    });
+}
+
+QByteArray fileAnswerHeader(qint64 contentLength)
+{
+    return "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: " + QByteArray::number(contentLength) +
+           "\r\n\r\n";
+}
+
 QString writeFile(const QTemporaryDir& folder, const QString& name, const QByteArray& content)
 {
     const QString path = folder.filePath(name);
@@ -177,6 +243,11 @@ private Q_SLOTS:
     void changesTheTagsOfAnImage();
     void changesTheTagsOfManyImages();
     void downloadsTheFile();
+    void downloadsAFileUnderItsName();
+    void numbersANameThatIsTaken();
+    void keepsADownloadInsideTheFolder();
+    void leavesNothingAfterAnErrorAnswer();
+    void reportsAFolderItCannotWriteTo();
     void rotatesAnImage();
     void givesAChangedFileANewAddress();
 
@@ -196,6 +267,9 @@ private Q_SLOTS:
     void realTransportReadsAnAnswer();
     void realTransportReportsARefusedConnection();
     void realTransportUploadsTheFileAsMultipart();
+    void realTransportDownloadsIntoTheFile();
+    void realTransportLeavesNothingWhenADownloadBreaksOff();
+    void realTransportStopsADownloadAtOnce();
 
 private:
     std::shared_ptr<FakeTransport> m_transport;
@@ -740,6 +814,80 @@ void TestServerClient::downloadsTheFile()
     QCOMPARE(missing.error().code, QStringLiteral("not_found"));
 }
 
+void TestServerClient::downloadsAFileUnderItsName()
+{
+    QTemporaryDir folder;
+    m_transport->nextResponse = answer(200, "video bytes");
+    qint64 received = 0;
+
+    const Result<QString> path = valueOf(m_client->download(videoNamed(QStringLiteral("walk.mp4")),
+                                                            folder.path(),
+                                                            [&received](qint64 bytes, qint64) { received = bytes; }));
+
+    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5/file"));
+    QCOMPARE(m_transport->lastRequest().sink->filePath, folder.filePath(QStringLiteral("walk.mp4.part")));
+    QCOMPARE(path.value(), folder.filePath(QStringLiteral("walk.mp4")));
+    QCOMPARE(filesIn(folder), QStringList{QStringLiteral("walk.mp4")});  // the part file renamed
+    QFile file(path.value());
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), QByteArray("video bytes"));
+    QCOMPARE(received, 11);
+}
+
+// A download in progress holds its name too.
+void TestServerClient::numbersANameThatIsTaken()
+{
+    QTemporaryDir folder;
+    writeFile(folder, QStringLiteral("walk.mp4"), "older");
+    writeFile(folder, QStringLiteral("walk (2).mp4.part"), "half");
+    writeFile(folder, QStringLiteral("notes"), "older");
+    m_transport->nextResponse = answer(200, "video bytes");
+
+    QCOMPARE(valueOf(m_client->download(videoNamed(QStringLiteral("walk.mp4")), folder.path())).value(),
+             folder.filePath(QStringLiteral("walk (3).mp4")));
+    QCOMPARE(valueOf(m_client->download(videoNamed(QStringLiteral("notes")), folder.path())).value(),
+             folder.filePath(QStringLiteral("notes (2)")));
+}
+
+// The name came from another computer.
+void TestServerClient::keepsADownloadInsideTheFolder()
+{
+    QTemporaryDir folder;
+    m_transport->nextResponse = answer(200, "video bytes");
+
+    QCOMPARE(valueOf(m_client->download(videoNamed(QStringLiteral("../../walk.mp4")), folder.path())).value(),
+             folder.filePath(QStringLiteral("walk.mp4")));
+    QCOMPARE(valueOf(m_client->download(videoNamed(QStringLiteral("..")), folder.path())).value(),
+             folder.filePath(QStringLiteral("walk_aaaaaaaa.mp4")));  // the stored file's name instead
+}
+
+void TestServerClient::leavesNothingAfterAnErrorAnswer()
+{
+    QTemporaryDir folder;
+    m_transport->nextResponse =
+        answer(404, R"({"type":"t","title":"Media not found","status":404,"code":"not_found"})");
+
+    const Result<QString> path = valueOf(m_client->download(videoNamed(QStringLiteral("walk.mp4")), folder.path()));
+
+    QVERIFY(!path.has_value());
+    QCOMPARE(path.error().code, QStringLiteral("not_found"));
+    QVERIFY(filesIn(folder).isEmpty());
+}
+
+void TestServerClient::reportsAFolderItCannotWriteTo()
+{
+    QTemporaryDir folder;
+    m_transport->nextResponse = answer(200, "video bytes");
+
+    const Result<QString> path = valueOf(
+        m_client->download(videoNamed(QStringLiteral("walk.mp4")), folder.filePath(QStringLiteral("not there"))));
+
+    QVERIFY(!path.has_value());
+    QCOMPARE(path.error().code, fileUnwritableCode);
+    QVERIFY(path.error().detail.contains(QStringLiteral("walk.mp4.part")));
+    QVERIFY(filesIn(folder).isEmpty());
+}
+
 void TestServerClient::suggestsTags()
 {
     m_transport->nextResponse = answer(200, R"({"items":[{"tag":"author:sample_artist","media_count":412},
@@ -1024,6 +1172,73 @@ void TestServerClient::realTransportUploadsTheFileAsMultipart()
     QVERIFY(request.contains("content-disposition: form-data; name=\"metadata\""));
     QVERIFY(request.contains("content-disposition: form-data; name=\"file\"; filename=\"ławka.jpg\""));
     QVERIFY(request.contains("fake jpeg bytes"));
+}
+
+// Large enough to arrive in several pieces
+void TestServerClient::realTransportDownloadsIntoTheFile()
+{
+    QTemporaryDir folder;
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    QByteArray video(3'000'000, 'v');
+    video[0] = 'a';
+    video[video.size() - 1] = 'z';
+    answerOnce(server, fileAnswerHeader(video.size()) + video, true);
+    const auto client = createServerClient(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())));
+    qint64 received = 0;
+    qint64 total = 0;
+
+    const QFuture<Result<QString>> future = client->download(
+        videoNamed(QStringLiteral("walk.mp4")), folder.path(), [&received, &total](qint64 bytes, qint64 all) {
+            received = bytes;
+            total = all;
+        });
+
+    QTRY_VERIFY(future.isFinished());
+    QCOMPARE(future.result().value(), folder.filePath(QStringLiteral("walk.mp4")));
+    QCOMPARE(filesIn(folder), QStringList{QStringLiteral("walk.mp4")});
+    QFile file(future.result().value());
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), video);
+    QCOMPARE(received, 3'000'000);
+    QCOMPARE(total, 3'000'000);
+}
+
+void TestServerClient::realTransportLeavesNothingWhenADownloadBreaksOff()
+{
+    QTemporaryDir folder;
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    answerOnce(server, fileAnswerHeader(1000) + QByteArray(500, 'v'), true);  // half, then the connection ends
+    const auto client = createServerClient(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())));
+
+    const QFuture<Result<QString>> future = client->download(videoNamed(QStringLiteral("walk.mp4")), folder.path());
+
+    QTRY_VERIFY(future.isFinished());
+    QVERIFY(!future.result().has_value());
+    QCOMPARE(future.result().error().code, networkErrorCode);
+    QVERIFY(filesIn(folder).isEmpty());
+}
+
+// Without the stop it would wait for the rest until the transfer times out (30 s).
+void TestServerClient::realTransportStopsADownloadAtOnce()
+{
+    QTemporaryDir folder;
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    answerOnce(server, fileAnswerHeader(1000) + QByteArray(500, 'v'), false);  // half, then nothing more
+    const auto client = createServerClient(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())));
+    std::stop_source stop;
+
+    const QFuture<Result<QString>> future =
+        client->download(videoNamed(QStringLiteral("walk.mp4")), folder.path(), {}, stop.get_token());
+
+    QTRY_COMPARE(QFileInfo(folder.filePath(QStringLiteral("walk.mp4.part"))).size(), 500);
+    stop.request_stop();
+    QTRY_VERIFY_WITH_TIMEOUT(future.isFinished(), 2000);
+    QVERIFY(!future.result().has_value());
+    QCOMPARE(future.result().error().code, downloadStoppedCode);
+    QVERIFY(filesIn(folder).isEmpty());
 }
 
 }  // namespace photobook::server_client
