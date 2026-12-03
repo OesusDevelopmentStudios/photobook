@@ -34,14 +34,25 @@ Rectangle {
         anchors.margins: Kirigami.Units.largeSpacing
         spacing: Kirigami.Units.smallSpacing
 
-        Kirigami.SearchField {
+        SearchBar {
             id: filterField
 
             objectName: "albumFilter"
             Layout.fillWidth: true
             placeholderText: KI18n.i18nc("@info:placeholder", "Filter albums…")
-            text: sidebar.albums.filterText
-            onTextChanged: sidebar.albums.filterText = text  // at each key: the albums are all here
+            onTextEdited: sidebar.albums.filterText = text  // at each key: the albums are all here
+            Component.onCompleted: setText(sidebar.albums.filterText, sidebar.albums.filterText.length)
+        }
+
+        // A filter set elsewhere shows here.
+        Connections {
+            target: sidebar.albums
+
+            function onFilterTextChanged() {
+                if (filterField.text !== sidebar.albums.filterText) {
+                    filterField.setText(sidebar.albums.filterText, sidebar.albums.filterText.length);
+                }
+            }
         }
 
         Kirigami.Heading {

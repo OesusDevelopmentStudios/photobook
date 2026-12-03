@@ -135,6 +135,18 @@ Item {
             compare(tileAt(view, 0).name, "garden");
         }
 
+        // E.g. emptied when the tests clean up, or kept from before the view was made
+        function test_showsAFilterSetElsewhere() {
+            albums.filterText = "vac";
+            const view = createTemporaryObject(viewComponent, root);  // one album left: not shownView()
+            const filter = findChild(view, "albumFilter");
+            compare(filter.text, "vac");
+
+            albums.filterText = "";
+
+            compare(filter.text, "");
+        }
+
         function test_saysWhenNoAlbumMatches() {
             const view = shownView();
 
