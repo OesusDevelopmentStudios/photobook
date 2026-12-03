@@ -101,6 +101,25 @@ Item {
 
             verify(root.rightClickMenu(this, window).includes("Save Rotation"));
         }
+
+        // A dropped web image: a spinner while it loads, the reason if it cannot be shown
+        function test_showsADroppedImageOnItsWay() {
+            const busy = findChild(window, "mediaBusy");
+            const error = findChild(window, "mediaError");
+
+            TestServices.showDroppedImageLoading();
+
+            tryVerify(() => busy.visible);
+            verify(!error.visible);
+            TestServices.showDroppedImageFailed();
+            tryVerify(() => error.visible);
+            verify(!busy.visible);
+            compare(error.text, "Cannot open lake.png");
+            compare(error.explanation, "The dropped address is not a photo or video.");
+            compare(error.icon.name, "data-error");
+            TestServices.showLocalPhoto();
+            tryVerify(() => !error.visible);
+        }
     }
 
     // Logged in as a user an admin let delete

@@ -6,6 +6,8 @@
 #pragma once
 
 #include <memory>
+#include <optional>
+#include <stop_token>
 
 #include <QFutureWatcher>
 #include <QObject>
@@ -16,6 +18,7 @@
 
 #include "FolderScanner.hpp"
 #include "Library.hpp"
+#include "WebMediaFetcher.hpp"
 
 namespace photobook::viewer
 {
@@ -42,16 +45,22 @@ class Navigator : public QObject
     Q_PROPERTY(bool browsingLibrary READ isBrowsingLibrary NOTIFY positionChanged)
 
 public:
-    explicit Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner, QObject* parent = nullptr);
+    // webFetcher: for dropped web addresses; none, and they cannot be read
+    explicit Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner,
+                       local_media::WebMediaFetcher* webFetcher = nullptr,
+                       QObject* parent = nullptr);
     ~Navigator() override;
 
     void openFile(const QString& filePath);
     // Its first image in the current order, once listed
     void openFolder(const QString& folderPath);
     // The first dropped item that can be read: a folder as openFolder(), a file as openFile() (the others of the drop
-    // are its folder's anyway, or not shown). Gives how many could not be read: web addresses and paths that do not
-    // exist here, e.g. a file in another sandboxed app's own document folder.
+    // are its folder's anyway, or not shown). With no such item, the first web address (http or https) is fetched and
+    // shown alone, nothing to step to: webMediaLoading() meanwhile, then the file, or webMediaFailed(). Opening
+    // anything else stops it, as does stopLoadingWebMedia(). Gives how many items could be neither: paths that do not
+    // exist here (e.g. a file in another sandboxed app's own document folder), other addresses.
     int openDropped(const QList<QUrl>& urls);
+    void stopLoadingWebMedia();
     // Previous and next do nothing until an image or folder is opened again; a listing on its way is ignored.
     void clear();
     // Its results changing, e.g. by a new search, ends the browsing; the image on screen stays.
@@ -76,9 +85,13 @@ Q_SIGNALS:
     void folderHasNoMedia(const QString& folderPath);
     // The item shown was removed (a library item deleted, a file moved to the trash) and no other is left to show
     void nothingLeftToShow();
+    void webMediaLoading(const QString& fileName);  // a name for it, from the address
+    void webMediaFailed(const QString& fileName, const QString& message);
 
 private:
     void startListingFolder(const QString& folderPath);
+    void fetchWebMedia(const QUrl& url);
+    void openAlone(const QString& filePath);
     void clearListing();
     void takeFolderListing();
     void goToIndex(int index);
@@ -106,6 +119,9 @@ private:
 
     QPointer<library::Library> m_library;  // set while browsing the library
     int m_waitingForRow = -1;              // stepped past the loaded results; shown once its page is in
+
+    local_media::WebMediaFetcher* m_webFetcher;
+    std::optional<std::stop_source> m_webFetch;  // while one loads
 };
 
 }  // namespace photobook::viewer

@@ -244,6 +244,18 @@ public:
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
     }
 
+    // A dropped web image on its way, then one that failed
+    Q_INVOKABLE void showDroppedImageLoading()
+    {
+        m_viewer->showLoading(QStringLiteral("lake.png"));
+    }
+
+    Q_INVOKABLE void showDroppedImageFailed()
+    {
+        m_viewer->showFailure(QStringLiteral("lake.png"),
+                              QStringLiteral("The dropped address is not a photo or video."));
+    }
+
     connection::Connection* accountConnection() const
     {
         return m_accountConnection.get();

@@ -52,6 +52,7 @@ void Viewer::openFile(const QString& filePath)
     const auto result = m_mediaLoader->loadInfo(filePath);
 
     m_fileName = QFileInfo(filePath).fileName();
+    m_loading = false;
     if (result.has_value())
     {
         m_currentImage = ShownImage{QUrl::fromLocalFile(result->filePath), result->animated, false, detailsOf(*result)};
@@ -72,8 +73,38 @@ void Viewer::openServerMedia(const QUrl& fileUrl, const MediaDetails& details)
     m_fileName = details.fileName;
     m_currentImage = ShownImage{fileUrl, mayBeAnimated(details.mimeType), true, details};
     m_errorMessage.clear();
+    m_loading = false;
     Q_EMIT currentMediaChanged();
     Q_EMIT detailsChanged();
+}
+
+void Viewer::showLoading(const QString& fileName)
+{
+    m_fileName = fileName;
+    m_currentImage.reset();
+    m_errorMessage.clear();
+    m_loading = true;
+    Q_EMIT currentMediaChanged();
+    Q_EMIT detailsChanged();
+}
+
+void Viewer::showFailure(const QString& fileName, const QString& message)
+{
+    m_fileName = fileName;
+    m_currentImage.reset();
+    m_errorMessage = message;
+    m_loading = false;
+    Q_EMIT currentMediaChanged();
+    Q_EMIT detailsChanged();
+}
+
+void Viewer::stopLoading()
+{
+    if (m_loading)
+    {
+        m_loading = false;
+        Q_EMIT currentMediaChanged();
+    }
 }
 
 void Viewer::reloadImage()
@@ -136,6 +167,11 @@ bool Viewer::imageAnimated() const
 QString Viewer::errorMessage() const
 {
     return m_errorMessage;
+}
+
+bool Viewer::isLoading() const
+{
+    return m_loading;
 }
 
 bool Viewer::isFromLibrary() const

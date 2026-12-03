@@ -139,6 +139,13 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // A dropped web image still on its way is not needed once the viewer is left.
+    onPageKindChanged: {
+        if (pageKind !== "viewer") {
+            appManager.stopLoadingDropped();
+        }
+    }
+
     DropOverlay {
         anchors.fill: parent
         z: 1  // over the pages

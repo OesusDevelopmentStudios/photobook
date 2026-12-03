@@ -47,7 +47,7 @@ ecm_add_tests(
     services/viewer/TestNavigator.cpp
     services/viewer/TestLibraryNavigation.cpp
     services/viewer/TestSlideshow.cpp
-    LINK_LIBRARIES photobook_viewer Qt6::Test KF6::I18n
+    LINK_LIBRARIES photobook_viewer Qt6::Network Qt6::Test KF6::I18n
 )
 
 ecm_add_tests(

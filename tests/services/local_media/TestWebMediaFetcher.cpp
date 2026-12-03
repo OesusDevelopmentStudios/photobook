@@ -9,68 +9,14 @@
 #include <KLocalizedString>
 #include <QDir>
 #include <QFile>
-#include <QHash>
-#include <QTcpServer>
-#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 
 #include "WebMediaFetcher.hpp"
+#include "fakes/WebServer.hpp"
 
 namespace photobook::local_media
 {
-
-namespace
-{
-
-// A web server on this computer: each path answers with the bytes given for it (404 otherwise), then closes the
-// connection, unless the answer is held open (for stopping a fetch while it loads).
-class WebServer
-{
-public:
-    WebServer()
-    {
-        m_server.listen(QHostAddress::LocalHost);
-        QObject::connect(&m_server, &QTcpServer::newConnection, &m_server, [this]() {
-            while (QTcpSocket* socket = m_server.nextPendingConnection())
-            {
-                QObject::connect(socket, &QTcpSocket::readyRead, socket, [this, socket]() { answer(socket); });
-            }
-        });
-    }
-
-    QUrl url(const QString& path) const
-    {
-        return QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(m_server.serverPort()).arg(path));
-    }
-
-    QHash<QByteArray, QByteArray> answers;  // by path
-    QList<QByteArray> requests;
-    bool holdOpen = false;
-
-private:
-    void answer(QTcpSocket* socket)
-    {
-        const QByteArray request = socket->readAll();
-        requests.append(request);
-        const QByteArray path = request.split(' ').value(1);
-        socket->write(answers.value(path, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"));
-        if (!holdOpen)
-        {
-            socket->disconnectFromHost();
-        }
-    }
-
-    QTcpServer m_server;
-};
-
-QByteArray answer(const QByteArray& type, const QByteArray& body, const QByteArray& moreHeaders = {})
-{
-    return "HTTP/1.1 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: " + QByteArray::number(body.size()) +
-           "\r\nConnection: close\r\n" + moreHeaders + "\r\n" + body;
-}
-
-}  // namespace
 
 class TestWebMediaFetcher : public QObject
 {
@@ -98,7 +44,7 @@ private:
     QStringList filesInFolder() const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
-    std::unique_ptr<WebServer> m_web;
+    std::unique_ptr<fakes::WebServer> m_web;
     std::unique_ptr<WebMediaFetcher> m_fetcher;
 };
 
@@ -110,7 +56,7 @@ void TestWebMediaFetcher::initTestCase()
 void TestWebMediaFetcher::init()
 {
     m_folder = std::make_unique<QTemporaryDir>();
-    m_web = std::make_unique<WebServer>();
+    m_web = std::make_unique<fakes::WebServer>();
     m_fetcher = std::make_unique<WebMediaFetcher>(m_folder->filePath(QStringLiteral("dropped")), 100);
 }
 
@@ -133,7 +79,7 @@ QStringList TestWebMediaFetcher::filesInFolder() const
 // The library's token goes to the library server only.
 void TestWebMediaFetcher::savesAnImageUnderItsName()
 {
-    m_web->answers.insert("/art/lake.png", answer("image/png", "png bytes"));
+    m_web->answers.insert("/art/lake.png", fakes::webAnswer("image/png", "png bytes"));
 
     const WebFetchResult result = fetched(QStringLiteral("/art/lake.png"));
 
@@ -148,8 +94,9 @@ void TestWebMediaFetcher::savesAnImageUnderItsName()
 
 void TestWebMediaFetcher::namesItAsTheServerSays()
 {
-    m_web->answers.insert("/download",
-                          answer("image/webp", "webp", "Content-Disposition: inline; filename=\"sunset.webp\"\r\n"));
+    m_web->answers.insert(
+        "/download",
+        fakes::webAnswer("image/webp", "webp", "Content-Disposition: inline; filename=\"sunset.webp\"\r\n"));
 
     QCOMPARE(fetched(QStringLiteral("/download")).value_or(QString()),
              m_folder->filePath(QStringLiteral("dropped/sunset.webp")));
@@ -158,7 +105,7 @@ void TestWebMediaFetcher::namesItAsTheServerSays()
 // The viewer and the server know a file by its suffix too.
 void TestWebMediaFetcher::addsTheTypesSuffix()
 {
-    m_web->answers.insert("/image", answer("image/jpeg; charset=binary", "jpeg"));
+    m_web->answers.insert("/image", fakes::webAnswer("image/jpeg; charset=binary", "jpeg"));
 
     QCOMPARE(fetched(QStringLiteral("/image")).value_or(QString()),
              m_folder->filePath(QStringLiteral("dropped/image.jpg")));
@@ -166,7 +113,7 @@ void TestWebMediaFetcher::addsTheTypesSuffix()
 
 void TestWebMediaFetcher::numbersANameThatIsTaken()
 {
-    m_web->answers.insert("/lake.png", answer("image/png", "png"));
+    m_web->answers.insert("/lake.png", fakes::webAnswer("image/png", "png"));
 
     QVERIFY(fetched(QStringLiteral("/lake.png")).has_value());
     QCOMPARE(fetched(QStringLiteral("/lake.png")).value_or(QString()),
@@ -176,7 +123,7 @@ void TestWebMediaFetcher::numbersANameThatIsTaken()
 void TestWebMediaFetcher::followsARedirect()
 {
     m_web->answers.insert("/old", "HTTP/1.1 302 Found\r\nLocation: /new/lake.png\r\nContent-Length: 0\r\n\r\n");
-    m_web->answers.insert("/new/lake.png", answer("image/png", "png"));
+    m_web->answers.insert("/new/lake.png", fakes::webAnswer("image/png", "png"));
 
     QCOMPARE(fetched(QStringLiteral("/old")).value_or(QString()),
              m_folder->filePath(QStringLiteral("dropped/lake.png")));
@@ -185,7 +132,7 @@ void TestWebMediaFetcher::followsARedirect()
 // E.g. a link to the page an image is on
 void TestWebMediaFetcher::refusesAWebPage()
 {
-    m_web->answers.insert("/gallery", answer("text/html", "<html></html>"));
+    m_web->answers.insert("/gallery", fakes::webAnswer("text/html", "<html></html>"));
 
     const WebFetchResult result = fetched(QStringLiteral("/gallery"));
 
@@ -196,7 +143,7 @@ void TestWebMediaFetcher::refusesAWebPage()
 
 void TestWebMediaFetcher::refusesWhatIsTooLarge()
 {
-    m_web->answers.insert("/big.png", answer("image/png", QByteArray(101, 'x')));
+    m_web->answers.insert("/big.png", fakes::webAnswer("image/png", QByteArray(101, 'x')));
 
     QCOMPARE(fetched(QStringLiteral("/big.png")).error_or({}).error, WebFetchError::TooLarge);
     QVERIFY(filesInFolder().isEmpty());
@@ -249,7 +196,7 @@ void TestWebMediaFetcher::stopsWhileLoading()
 
 void TestWebMediaFetcher::emptiesItsFolder()
 {
-    m_web->answers.insert("/lake.png", answer("image/png", "png"));
+    m_web->answers.insert("/lake.png", fakes::webAnswer("image/png", "png"));
     QVERIFY(fetched(QStringLiteral("/lake.png")).has_value());
 
     m_fetcher->emptyFolder();

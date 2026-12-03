@@ -7,12 +7,14 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
 #include "Navigator.hpp"
 #include "fakes/FakeFolderScanner.hpp"
+#include "fakes/WebServer.hpp"
 
 namespace
 {
@@ -69,6 +71,10 @@ private Q_SLOTS:
     void anImageOpenedMeanwhileWinsOverTheFolder();
     void opensADroppedFolderAtItsFirstImage();
     void opensTheFirstDroppedItemItCanRead();
+    void fetchesADroppedWebImageAndShowsItAlone();
+    void saysWhyADroppedAddressCannotBeShown();
+    void stopsLoadingWhenSomethingElseOpens();
+    void prefersADroppedFileToAWebAddress();
 
     void clearForgetsTheFolder();
     void clearIgnoresAListingOnItsWay();
@@ -82,8 +88,12 @@ private Q_SLOTS:
 
 private:
     void openAndWaitForListing(const QString& filePath);
+    void useWebFetcher();
     void waitForListing();
 
+    std::unique_ptr<fakes::WebServer> m_web;
+    std::unique_ptr<QTemporaryDir> m_droppedFolder;
+    std::unique_ptr<local_media::WebMediaFetcher> m_webFetcher;
     std::unique_ptr<Navigator> m_navigator;
     FakeFolderScanner* m_folderScanner = nullptr;  // owned by m_navigator
 };
@@ -146,6 +156,90 @@ void TestNavigator::opensTheFirstDroppedItemItCanRead()
     waitForListing();
     QCOMPARE(m_navigator->mediaCount(), 2);
     QCOMPARE(m_navigator->currentIndex(), 1);
+}
+
+// The navigator of init(), with a fetcher of dropped web images and a web server
+void TestNavigator::useWebFetcher()
+{
+    m_web = std::make_unique<fakes::WebServer>();
+    m_droppedFolder = std::make_unique<QTemporaryDir>();
+    m_webFetcher = std::make_unique<local_media::WebMediaFetcher>(m_droppedFolder->path());
+    auto folderScanner = std::make_unique<FakeFolderScanner>();
+    folderScanner->listings.insert(holidayFolder, holidayImages);
+    m_folderScanner = folderScanner.get();
+    m_navigator = std::make_unique<Navigator>(std::move(folderScanner), m_webFetcher.get());
+}
+
+// The fetcher's folder holds every image dropped since the start, so there is nothing to step to.
+void TestNavigator::fetchesADroppedWebImageAndShowsItAlone()
+{
+    useWebFetcher();
+    m_web->answers.insert("/art/lake.png", fakes::webAnswer("image/png", "png"));
+    QSignalSpy loading(m_navigator.get(), &Navigator::webMediaLoading);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    QCOMPARE(m_navigator->openDropped({m_web->url(QStringLiteral("/art/lake.png"))}), 0);
+
+    QCOMPARE(loading.count(), 1);
+    QCOMPARE(loading.first().first().toString(), QStringLiteral("lake.png"));
+    QTRY_COMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), m_droppedFolder->filePath(QStringLiteral("lake.png")));
+    QCOMPARE(m_navigator->mediaCount(), 1);
+    QCOMPARE(m_navigator->currentIndex(), 0);
+    QVERIFY(!m_navigator->canGoToNext());
+}
+
+void TestNavigator::saysWhyADroppedAddressCannotBeShown()
+{
+    useWebFetcher();
+    m_web->answers.insert("/gallery", fakes::webAnswer("text/html", "<html></html>"));
+    QSignalSpy failed(m_navigator.get(), &Navigator::webMediaFailed);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    m_navigator->openDropped({m_web->url(QStringLiteral("/gallery"))});
+
+    QTRY_COMPARE(failed.count(), 1);
+    QCOMPARE(failed.first().at(0).toString(), QStringLiteral("gallery"));
+    QCOMPARE(failed.first().at(1).toString(), QStringLiteral("The dropped address is not a photo or video."));
+    QCOMPARE(requestSpy.count(), 0);
+}
+
+// E.g. the viewer shows another file before the image has come
+void TestNavigator::stopsLoadingWhenSomethingElseOpens()
+{
+    useWebFetcher();
+    m_web->holdOpen = true;
+    m_web->answers.insert("/slow.png", "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 50\r\n\r\nfirst");
+    QSignalSpy failed(m_navigator.get(), &Navigator::webMediaFailed);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+    m_navigator->openDropped({m_web->url(QStringLiteral("/slow.png"))});
+    QTRY_VERIFY(QFileInfo::exists(m_droppedFolder->filePath(QStringLiteral("slow.png.part"))));
+
+    m_navigator->openFile(holidayImages.at(0));
+
+    QTRY_VERIFY(!QFileInfo::exists(m_droppedFolder->filePath(QStringLiteral("slow.png.part"))));
+    QTest::qWait(50);
+    QCOMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), holidayImages.at(0));
+    QCOMPARE(failed.count(), 0);  // a stop is no failure
+}
+
+void TestNavigator::prefersADroppedFileToAWebAddress()
+{
+    useWebFetcher();
+    QTemporaryDir folder;
+    const QString sunset = folder.filePath(QStringLiteral("sunset.jpg"));
+    QFile file(sunset);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QSignalSpy loading(m_navigator.get(), &Navigator::webMediaLoading);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    m_navigator->openDropped({m_web->url(QStringLiteral("/art/lake.png")), QUrl::fromLocalFile(sunset)});
+
+    QCOMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), sunset);
+    QCOMPARE(loading.count(), 0);
+    QVERIFY(m_web->requests.isEmpty());
 }
 
 // E.g. moved to the trash: the next one takes its place, as in a file manager.

@@ -73,6 +73,9 @@ private Q_SLOTS:
     void reportsAnimatedImage();
     void showsErrorWhenImageCannotBeOpened();
     void clearsErrorWhenNextImageOpens();
+    void showsAnImageOnItsWayUntilItOpens();
+    void showsWhyAnImageOnItsWayFailed();
+    void showsNothingWhenLoadingStops();
     void notifiesOncePerOpen();
     void readsTheFileAgain();
 
@@ -132,6 +135,49 @@ void TestViewer::opensImage()
 }
 
 // After a rotation was saved into the file: a portrait now
+// E.g. a dropped web image
+void TestViewer::showsAnImageOnItsWayUntilItOpens()
+{
+    m_mediaLoader->nextResult = landscapePhoto();
+    m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
+    QSignalSpy changed(m_viewer.get(), &Viewer::currentMediaChanged);
+
+    m_viewer->showLoading(QStringLiteral("lake.png"));
+
+    QVERIFY(m_viewer->isLoading());
+    QVERIFY(!m_viewer->hasMedia());
+    QCOMPARE(m_viewer->fileName(), QStringLiteral("lake.png"));
+    QCOMPARE(changed.count(), 1);
+
+    m_viewer->openFile(QStringLiteral("/cache/dropped/lake.png"));
+
+    QVERIFY(!m_viewer->isLoading());
+    QVERIFY(m_viewer->hasMedia());
+}
+
+void TestViewer::showsWhyAnImageOnItsWayFailed()
+{
+    m_viewer->showLoading(QStringLiteral("lake.png"));
+
+    m_viewer->showFailure(QStringLiteral("lake.png"), QStringLiteral("The dropped address is not a photo or video."));
+
+    QVERIFY(!m_viewer->isLoading());
+    QVERIFY(!m_viewer->hasMedia());
+    QCOMPARE(m_viewer->fileName(), QStringLiteral("lake.png"));
+    QCOMPARE(m_viewer->errorMessage(), QStringLiteral("The dropped address is not a photo or video."));
+}
+
+void TestViewer::showsNothingWhenLoadingStops()
+{
+    m_viewer->showLoading(QStringLiteral("lake.png"));
+
+    m_viewer->stopLoading();
+
+    QVERIFY(!m_viewer->isLoading());
+    QVERIFY(!m_viewer->hasMedia());
+    QVERIFY(m_viewer->errorMessage().isEmpty());
+}
+
 void TestViewer::readsTheFileAgain()
 {
     m_mediaLoader->nextResult = landscapePhoto();

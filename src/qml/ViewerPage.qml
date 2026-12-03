@@ -741,8 +741,9 @@ Kirigami.Page {
     }
 
     Controls.BusyIndicator {
+        objectName: "mediaBusy"
         anchors.centerIn: parent
-        running: (mediaLoader.item as Image)?.status === Image.Loading
+        running: page.viewer.loading || (mediaLoader.item as Image)?.status === Image.Loading
                  || (page.showsVideo && (page.videoPlayer.waitingForSource
                                          || mediaPlayer.mediaStatus === MediaPlayer.LoadingMedia
                                          || mediaPlayer.mediaStatus === MediaPlayer.StalledMedia))
@@ -762,13 +763,14 @@ Kirigami.Page {
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: !page.viewer.hasMedia && page.viewer.errorMessage.length === 0
+        visible: !page.viewer.hasMedia && page.viewer.errorMessage.length === 0 && !page.viewer.loading
 
         icon.name: "image-x-generic"
         text: KI18n.i18nc("@info:placeholder", "Nothing open")
     }
 
     Kirigami.PlaceholderMessage {
+        objectName: "mediaError"
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
         visible: page.viewer.errorMessage.length > 0 || (mediaLoader.item as Image)?.status === Image.Error

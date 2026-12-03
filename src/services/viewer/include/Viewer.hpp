@@ -30,6 +30,7 @@ class Viewer : public QObject
     Q_PROPERTY(QSize mediaDisplaySize READ mediaDisplaySize NOTIFY currentMediaChanged)
     Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY currentMediaChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY currentMediaChanged)
+    Q_PROPERTY(bool loading READ isLoading NOTIFY currentMediaChanged)  // e.g. a dropped web image on its way
 
     Q_PROPERTY(bool fromLibrary READ isFromLibrary NOTIFY detailsChanged)
     Q_PROPERTY(bool video READ isVideo NOTIFY currentMediaChanged)
@@ -76,6 +77,10 @@ public:
     void reloadImage();
     // The image itself stays, so the view keeps its zoom.
     void updateDetails(const MediaDetails& details);
+    // Nothing shown yet: a file named fileName is on its way. Opening anything ends it, and so does showFailure().
+    void showLoading(const QString& fileName);
+    void showFailure(const QString& fileName, const QString& message);
+    void stopLoading();  // nothing shown then
     // The player opened the local video on screen and found its size, rotation applied. currentMediaChanged() tells
     // the view to fit it.
     Q_INVOKABLE void setVideoDisplaySize(QSize displaySize);
@@ -86,6 +91,7 @@ public:
     QSize mediaDisplaySize() const;  // empty for a local video until its size is known
     bool imageAnimated() const;
     QString errorMessage() const;  // empty when the image opened
+    bool isLoading() const;
 
     bool isFromLibrary() const;
     bool isVideo() const;
@@ -114,6 +120,7 @@ private:
     std::optional<ShownImage> m_currentImage;
     QString m_fileName;
     QString m_errorMessage;
+    bool m_loading = false;
 };
 
 }  // namespace photobook::viewer

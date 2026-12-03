@@ -29,9 +29,12 @@ QString normalizedPath(const QString& filePath)
 namespace photobook::viewer
 {
 
-Navigator::Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner, QObject* parent)
+Navigator::Navigator(std::unique_ptr<local_media::FolderScanner> folderScanner,
+                     local_media::WebMediaFetcher* webFetcher,
+                     QObject* parent)
     : QObject(parent)
     , m_folderScanner(std::move(folderScanner))
+    , m_webFetcher(webFetcher)
 {
     connect(&m_listingWatcher, &QFutureWatcher<FolderListing>::finished, this, &Navigator::takeFolderListing);
 }
@@ -40,6 +43,7 @@ Navigator::~Navigator() = default;
 
 void Navigator::openFile(const QString& filePath)
 {
+    stopLoadingWebMedia();
     stopBrowsingLibrary();
     m_currentPath = normalizedPath(filePath);
     Q_EMIT fileRequested(m_currentPath);
@@ -61,6 +65,7 @@ void Navigator::openFile(const QString& filePath)
 
 void Navigator::openFolder(const QString& folderPath)
 {
+    stopLoadingWebMedia();
     stopBrowsingLibrary();
     m_currentPath.clear();  // the first image follows once the folder is listed
     clearListing();
@@ -71,6 +76,7 @@ void Navigator::openFolder(const QString& folderPath)
 
 void Navigator::clear()
 {
+    stopLoadingWebMedia();
     stopBrowsingLibrary();
     m_currentPath.clear();
     m_requestedFolderPath.clear();
@@ -82,10 +88,16 @@ int Navigator::openDropped(const QList<QUrl>& urls)
 {
     int unreadable = 0;
     std::optional<QFileInfo> first;
+    std::optional<QUrl> firstWebAddress;
     for (const QUrl& url : urls)
     {
         const QFileInfo item(url.toLocalFile());
-        if (!url.isLocalFile() || !item.exists())
+        const bool webAddress = url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");
+        if (webAddress && m_webFetcher != nullptr)
+        {
+            firstWebAddress = firstWebAddress.value_or(url);
+        }
+        else if (!url.isLocalFile() || !item.exists())
         {
             ++unreadable;
         }
@@ -99,12 +111,68 @@ int Navigator::openDropped(const QList<QUrl>& urls)
     {
         first->isDir() ? openFolder(first->filePath()) : openFile(first->filePath());
     }
+    else if (firstWebAddress.has_value())
+    {
+        fetchWebMedia(*firstWebAddress);
+    }
 
     return unreadable;
 }
 
+void Navigator::stopLoadingWebMedia()
+{
+    if (m_webFetch.has_value())
+    {
+        m_webFetch->request_stop();
+        m_webFetch.reset();
+    }
+}
+
+void Navigator::fetchWebMedia(const QUrl& url)
+{
+    stopLoadingWebMedia();
+    stopBrowsingLibrary();
+    m_currentPath.clear();
+    m_requestedFolderPath.clear();  // a folder listing still on its way is ignored
+    clearListing();
+    const QString name = url.fileName().isEmpty() ? url.host() : url.fileName();
+    Q_EMIT webMediaLoading(name);
+    Q_EMIT positionChanged();
+
+    m_webFetch.emplace();
+    const std::stop_token stopToken = m_webFetch->get_token();
+    m_webFetcher->fetch(url, stopToken).then(this, [this, name, stopToken](const local_media::WebFetchResult& fetched) {
+        if (stopToken.stop_requested())
+        {
+            return;  // something else was opened meanwhile
+        }
+
+        m_webFetch.reset();
+        if (fetched.has_value())
+        {
+            openAlone(*fetched);
+        }
+        else
+        {
+            Q_EMIT webMediaFailed(name, local_media::describe(fetched.error()));
+        }
+    });
+}
+
+// Not its folder's: the fetcher's folder holds every image dropped since the start.
+void Navigator::openAlone(const QString& filePath)
+{
+    m_currentPath = normalizedPath(filePath);
+    m_folderPath = QFileInfo(m_currentPath).path();
+    m_imagePaths = {m_currentPath};
+    m_currentIndex = 0;
+    Q_EMIT fileRequested(m_currentPath);
+    Q_EMIT positionChanged();
+}
+
 void Navigator::openLibraryMedia(library::Library* library, int row)
 {
+    stopLoadingWebMedia();
     stopBrowsingLibrary();
     m_currentPath.clear();
     m_requestedFolderPath.clear();  // a folder listing still on its way is ignored

@@ -33,6 +33,7 @@
 #include "VideoPlayer.hpp"
 #include "ViewTransform.hpp"
 #include "Viewer.hpp"
+#include "WebMediaFetcher.hpp"
 
 namespace photobook::app_manager
 {
@@ -96,6 +97,8 @@ public:
     Q_INVOKABLE void openFolder(const QUrl& folderUrl);
     // The first that can be read (see Navigator::openDropped); gives how many could not be.
     Q_INVOKABLE int openDropped(const QList<QUrl>& urls);
+    // A dropped web image still loading, e.g. when the viewer is left
+    Q_INVOKABLE void stopLoadingDropped();
     Q_INVOKABLE void openLibraryMedia(int row);
     // Shows the album's first image once it has arrived (albumOpened()); next and previous follow the album's order.
     Q_INVOKABLE void openAlbum(int row);
@@ -140,6 +143,7 @@ private:
     std::unique_ptr<settings::Settings> m_settings;
     std::unique_ptr<viewer::Viewer> m_viewer;
     std::unique_ptr<viewer::ViewTransform> m_viewTransform;
+    std::unique_ptr<local_media::WebMediaFetcher> m_webMediaFetcher;
     std::unique_ptr<viewer::Navigator> m_navigator;
     std::unique_ptr<viewer::Slideshow> m_slideshow;
     std::unique_ptr<connection::Connection> m_connection;

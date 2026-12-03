@@ -96,8 +96,10 @@ AppManager::AppManager(QObject* parent)
     , m_settings(settings::createSettings())
     , m_viewer(std::make_unique<viewer::Viewer>(local_media::createMediaLoader()))
     , m_viewTransform(std::make_unique<viewer::ViewTransform>())
-    , m_navigator(
-          std::make_unique<viewer::Navigator>(local_media::createFolderScanner(local_media::createMediaLoader())))
+    , m_webMediaFetcher(std::make_unique<local_media::WebMediaFetcher>(
+          QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/dropped")))
+    , m_navigator(std::make_unique<viewer::Navigator>(
+          local_media::createFolderScanner(local_media::createMediaLoader()), m_webMediaFetcher.get()))
     , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
     , m_connection(connection::createConnection(m_settings.get()))
     , m_library(std::make_unique<library::Library>(m_connection.get()))
@@ -119,7 +121,15 @@ AppManager::AppManager(QObject* parent)
           m_serverCredentials,
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/server")))
 {
+    m_webMediaFetcher->emptyFolder();  // images dropped in an earlier run
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, m_viewer.get(), &viewer::Viewer::openFile);
+    connect(m_navigator.get(), &viewer::Navigator::webMediaLoading, this, [this](const QString& fileName) {
+        m_tagEditor->setMedia(std::nullopt);
+        m_libraryMediaOnScreen.reset();
+        m_videoPlayer->close();
+        m_viewer->showLoading(fileName);
+    });
+    connect(m_navigator.get(), &viewer::Navigator::webMediaFailed, m_viewer.get(), &viewer::Viewer::showFailure);
     connect(m_navigator.get(), &viewer::Navigator::nothingLeftToShow, this, &AppManager::nothingLeftToShow);
     connect(m_imageActions.get(),
             &image_actions::ImageActions::movedToTrash,
@@ -367,6 +377,12 @@ void AppManager::openFolder(const QUrl& folderUrl)
 int AppManager::openDropped(const QList<QUrl>& urls)
 {
     return m_navigator->openDropped(urls);
+}
+
+void AppManager::stopLoadingDropped()
+{
+    m_navigator->stopLoadingWebMedia();
+    m_viewer->stopLoading();
 }
 
 void AppManager::openLibraryMedia(int row)
