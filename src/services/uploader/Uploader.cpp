@@ -9,6 +9,7 @@
 #include <optional>
 
 #include <KLocalizedString>
+#include <QFile>
 #include <QFileInfo>
 #include <QMimeDatabase>
 #include <QPointer>
@@ -30,6 +31,17 @@ bool isVideoFile(const QString& filePath)
     return photobook::local_media::isVideoType(QMimeDatabase().mimeTypeForFile(filePath));
 }
 
+// A web address's name until it is fetched: its last part, else its host
+QString shownName(const QString& path, const QUrl& webAddress)
+{
+    if (!path.isEmpty())
+    {
+        return QFileInfo(path).fileName();
+    }
+
+    return webAddress.fileName().isEmpty() ? webAddress.host() : webAddress.fileName();
+}
+
 }  // namespace
 
 namespace photobook::uploader
@@ -38,11 +50,13 @@ namespace photobook::uploader
 Uploader::Uploader(connection::Connection* connection,
                    tag_editor::UploadTagEditor* tagEditor,
                    std::unique_ptr<local_media::Trash> trash,
+                   local_media::WebMediaFetcher* webFetcher,
                    QObject* parent)
     : QAbstractListModel(parent)
     , m_connection(connection)
     , m_tagEditor(tagEditor)
     , m_trash(std::move(trash))
+    , m_webFetcher(webFetcher)
 {}
 
 void Uploader::addFiles(const QList<QUrl>& fileUrls)
@@ -76,11 +90,17 @@ void Uploader::addFolder(const QUrl& folderUrl, bool includeSubfolders)
 int Uploader::addDropped(const QList<QUrl>& urls, bool includeSubfolders)
 {
     QList<QUrl> files;
+    QList<QUrl> webAddresses;
     int unreadable = 0;
     for (const QUrl& url : urls)
     {
         const QFileInfo item(url.toLocalFile());
-        if (!url.isLocalFile() || !item.exists())
+        const bool webAddress = url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");
+        if (webAddress && m_webFetcher != nullptr)
+        {
+            webAddresses.append(url);
+        }
+        else if (!url.isLocalFile() || !item.exists())
         {
             ++unreadable;
         }
@@ -95,6 +115,7 @@ int Uploader::addDropped(const QList<QUrl>& urls, bool includeSubfolders)
     }
 
     addFiles(files);
+    appendWebAddresses(webAddresses);
     return unreadable;
 }
 
@@ -236,7 +257,7 @@ QString Uploader::currentFileName() const
 {
     const auto sending =
         std::ranges::find_if(m_files, [](const UploadFile& file) { return file.state == FileState::Uploading; });
-    return sending == m_files.end() ? QString() : QFileInfo(sending->path).fileName();
+    return sending == m_files.end() ? QString() : shownName(sending->path, sending->webAddress);
 }
 
 bool Uploader::movesOriginalsToTrash() const
@@ -289,12 +310,12 @@ QVariant Uploader::data(const QModelIndex& index, int role) const
     switch (role)
     {
     case FilePathRole:
-        return file.path;
+        return file.webAddress.isEmpty() ? file.path : file.webAddress.toString();
     case FileNameRole:
     case Qt::DisplayRole:
-        return QFileInfo(file.path).fileName();
+        return shownName(file.path, file.webAddress);
     case FolderRole:
-        return QFileInfo(file.path).path();
+        return file.webAddress.isEmpty() ? QFileInfo(file.path).path() : file.webAddress.host();
     case StateRole:
         return QVariant::fromValue(file.state);
     case MessageRole:
@@ -335,12 +356,41 @@ void Uploader::appendFiles(const QStringList& filePaths)
     beginInsertRows({}, count(), count() + static_cast<int>(newPaths.size()) - 1);
     for (const QString& filePath : newPaths)
     {
-        m_files.append(UploadFile{.path = filePath, .state = FileState::Waiting, .message = {}});
+        m_files.append(UploadFile{.path = filePath, .webAddress = {}, .state = FileState::Waiting, .message = {}});
     }
 
     endInsertRows();
     Q_EMIT countChanged();
     Q_EMIT progressChanged();  // more files waiting
+}
+
+void Uploader::appendWebAddresses(const QList<QUrl>& urls)
+{
+    QList<QUrl> newAddresses;
+    for (const QUrl& url : urls)
+    {
+        const bool listed =
+            std::ranges::any_of(m_files, [&](const UploadFile& file) { return file.webAddress == url; });
+        if (!listed && !newAddresses.contains(url))
+        {
+            newAddresses.append(url);
+        }
+    }
+
+    if (newAddresses.isEmpty())
+    {
+        return;
+    }
+
+    beginInsertRows({}, count(), count() + static_cast<int>(newAddresses.size()) - 1);
+    for (const QUrl& url : newAddresses)
+    {
+        m_files.append(UploadFile{.path = {}, .webAddress = url, .state = FileState::Waiting, .message = {}});
+    }
+
+    endInsertRows();
+    Q_EMIT countChanged();
+    Q_EMIT progressChanged();
 }
 
 // The SHA-256 is computed in the background: large files take a while.
@@ -359,17 +409,44 @@ void Uploader::uploadNext()
     }
 
     const int row = static_cast<int>(std::distance(m_files.begin(), waiting));
-    m_currentFileBytes = QFileInfo(waiting->path).size();
+    m_currentFileBytes = QFileInfo(waiting->path).size();  // a web address's bytes are not counted: unknown at start
     Q_EMIT runProgressChanged();
     setState(row, FileState::Uploading);
-    if (!m_connection->hasVideoSupport() && isVideoFile(waiting->path))
+    if (waiting->webAddress.isEmpty())
+    {
+        sendFile(row);
+    }
+    else
+    {
+        fetchThenSend(row);
+    }
+}
+
+void Uploader::fetchThenSend(int row)
+{
+    m_webFetcher->fetch(m_files.at(row).webAddress).then(this, [this, row](const local_media::WebFetchResult& fetched) {
+        if (!fetched.has_value())
+        {
+            fail(row, local_media::describe(fetched.error()));
+            return;
+        }
+
+        setPath(row, *fetched);
+        sendFile(row);
+    });
+}
+
+void Uploader::sendFile(int row)
+{
+    const QString path = m_files.at(row).path;
+    if (!m_connection->hasVideoSupport() && isVideoFile(path))
     {
         // Not sent: it may be gigabytes, only to be refused.
         fail(row, i18nc("@info", "This server does not take videos."));
         return;
     }
 
-    QtConcurrent::run(utils::sha256Of, waiting->path).then(this, [this, row](const std::optional<QString>& sha256) {
+    QtConcurrent::run(utils::sha256Of, path).then(this, [this, row](const std::optional<QString>& sha256) {
         if (!sha256.has_value())
         {
             fail(row, i18nc("@info", "The file cannot be read."));
@@ -449,9 +526,17 @@ void Uploader::addTagsToDuplicate(int row, int imageId)
         });
 }
 
-// The only place where an original goes: the server has a file with the same SHA-256.
+// The only place where an original goes: the server has a file with the same SHA-256. A fetched copy is no
+// original: it is deleted.
 void Uploader::fileIsOnTheServer(int row)
 {
+    if (!m_files.at(row).webAddress.isEmpty())
+    {
+        deleteFetchedCopy(row);
+        uploadNext();
+        return;
+    }
+
     if (!m_moveOriginalsToTrash)
     {
         uploadNext();
@@ -477,8 +562,24 @@ void Uploader::addMessage(int row, const QString& message)
 
 void Uploader::fail(int row, const QString& message)
 {
+    deleteFetchedCopy(row);  // fetched again if it is sent again
     setState(row, FileState::Failed, message);
     uploadNext();
+}
+
+void Uploader::setPath(int row, const QString& path)
+{
+    m_files[row].path = path;
+    Q_EMIT dataChanged(index(row), index(row), {FilePathRole, FileNameRole});
+}
+
+void Uploader::deleteFetchedCopy(int row)
+{
+    if (!m_files.at(row).webAddress.isEmpty() && !m_files.at(row).path.isEmpty())
+    {
+        QFile::remove(m_files.at(row).path);
+        setPath(row, {});
+    }
 }
 
 void Uploader::finish()

@@ -17,6 +17,7 @@
 #include "Connection.hpp"
 #include "Trash.hpp"
 #include "UploadTagEditor.hpp"
+#include "WebMediaFetcher.hpp"
 
 namespace photobook::uploader
 {
@@ -76,17 +77,21 @@ public:
         MessageRole,  // why it failed, or what else happened
     };
 
+    // webFetcher: for dropped web images; none, and they cannot be added
     Uploader(connection::Connection* connection,
              tag_editor::UploadTagEditor* tagEditor,
              std::unique_ptr<local_media::Trash> trash,
+             local_media::WebMediaFetcher* webFetcher = nullptr,
              QObject* parent = nullptr);
 
     // Files chosen in a file dialog; ones on the list already are left out.
     Q_INVOKABLE void addFiles(const QList<QUrl>& fileUrls);
     // The folder's images and videos, with includeSubfolders also those below it; listed in the background.
     Q_INVOKABLE void addFolder(const QUrl& folderUrl, bool includeSubfolders);
-    // Dropped items: files as addFiles(), folders as addFolder(). Gives how many could not be read: web addresses and
-    // paths that do not exist here, e.g. a file in another sandboxed app's own document folder.
+    // Dropped items: files as addFiles(), folders as addFolder(), web addresses (http, https) as items fetched when
+    // their turn comes; the fetched copy is sent, never moved to the trash, and deleted afterwards however it went.
+    // Gives how many could not be read: paths that do not exist here (e.g. a file in another sandboxed app's own
+    // document folder), other addresses.
     Q_INVOKABLE int addDropped(const QList<QUrl>& urls, bool includeSubfolders);
     Q_INVOKABLE void removeFile(int row);  // not while running
     Q_INVOKABLE void clear();              // not while running
@@ -132,7 +137,8 @@ Q_SIGNALS:
 private:
     struct UploadFile
     {
-        QString path;
+        QString path;     // for a web address, its fetched copy while it is being sent
+        QUrl webAddress;  // a dropped web image; empty for a file
         FileState state = FileState::Waiting;
         QString message;
     };
@@ -145,7 +151,12 @@ private:
     };
 
     void appendFiles(const QStringList& filePaths);
+    void appendWebAddresses(const QList<QUrl>& urls);
     void uploadNext();
+    void fetchThenSend(int row);
+    void sendFile(int row);
+    void setPath(int row, const QString& path);
+    void deleteFetchedCopy(int row);
     void send(int row, const QString& sha256);
     void addTagsToDuplicate(int row, int imageId);
     void fileIsOnTheServer(int row);
@@ -162,6 +173,7 @@ private:
     connection::Connection* m_connection;
     tag_editor::UploadTagEditor* m_tagEditor;
     std::unique_ptr<local_media::Trash> m_trash;
+    local_media::WebMediaFetcher* m_webFetcher;
     QList<UploadFile> m_files;
     QStringList m_tags;  // of the upload that is running
     bool m_running = false;

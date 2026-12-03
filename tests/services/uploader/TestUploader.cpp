@@ -21,6 +21,7 @@
 #include "fakes/FakeTrash.hpp"
 #include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/WebServer.hpp"
 
 namespace photobook::uploader
 {
@@ -113,6 +114,10 @@ private Q_SLOTS:
     void measuresTheProgressInBytes();
     void addsAFolderWithOrWithoutSubfolders();
     void addsDroppedFilesAndFolders();
+    void listsADroppedWebAddressWithoutFetchingIt();
+    void fetchesAWebImageWhenItsTurnComes();
+    void failsAWebAddressThatIsNoImage();
+    void fetchesAgainWhatTheServerRefused();
     void sendsOneFileAtATimeWithTheTags();
     void tellsHowEachFileWent();
     void sendsVideosToAServerThatTakesThem();
@@ -135,12 +140,16 @@ private Q_SLOTS:
     void keepsTheOutcomeUntilDismissed();
 
 private:
+    void useWebFetcher();
     QUrl fileNamed(const QString& relativePath);
     QUrl fileOfSize(const QString& name, qsizetype bytes);
     QString pathOf(const QString& relativePath) const;
     QList<FileState> states() const;
     void uploadAndWait();
 
+    std::unique_ptr<fakes::WebServer> m_web;
+    std::unique_ptr<QTemporaryDir> m_droppedFolder;
+    std::unique_ptr<local_media::WebMediaFetcher> m_webFetcher;
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
     std::shared_ptr<FakeServer> m_server;
@@ -318,6 +327,16 @@ void TestUploader::addsAFolderWithOrWithoutSubfolders()
     QTRY_COMPARE(m_uploader->count(), 2);  // the subfolder's image; beach.jpg was listed already
 }
 
+// The uploader of init(), with a fetcher of dropped web images and a web server
+void TestUploader::useWebFetcher()
+{
+    m_web = std::make_unique<fakes::WebServer>();
+    m_droppedFolder = std::make_unique<QTemporaryDir>();
+    m_webFetcher = std::make_unique<local_media::WebMediaFetcher>(m_droppedFolder->path());
+    m_uploader = std::make_unique<Uploader>(
+        m_connection.get(), m_tagEditor.get(), std::make_unique<fakes::FakeTrash>(m_trashCan), m_webFetcher.get());
+}
+
 // What cannot be read is counted, for the page to say so.
 void TestUploader::addsDroppedFilesAndFolders()
 {
@@ -342,6 +361,78 @@ void TestUploader::addsDroppedFilesAndFolders()
     names.sort();
     QCOMPARE(names,
              QStringList({QStringLiteral("beach.jpg"), QStringLiteral("dog.jpg"), QStringLiteral("sunset.jpg")}));
+}
+
+// Named after the address, its host as the folder; nothing is fetched before the upload starts.
+void TestUploader::listsADroppedWebAddressWithoutFetchingIt()
+{
+    useWebFetcher();
+
+    QCOMPARE(m_uploader->addDropped({m_web->url(QStringLiteral("/art/lake.png"))}, false), 0);
+
+    QCOMPARE(m_uploader->count(), 1);
+    const QModelIndex row = m_uploader->index(0);
+    QCOMPARE(row.data(Uploader::FileNameRole).toString(), QStringLiteral("lake.png"));
+    QCOMPARE(row.data(Uploader::FolderRole).toString(), QStringLiteral("127.0.0.1"));
+    QCOMPARE(row.data(Uploader::StateRole).value<FileState>(), FileState::Waiting);
+    QTest::qWait(50);
+    QVERIFY(m_web->requests.isEmpty());
+}
+
+// Sent as a file, then deleted: a fetched copy is no original, so it never goes to the trash.
+void TestUploader::fetchesAWebImageWhenItsTurnComes()
+{
+    useWebFetcher();
+    m_web->answers.insert("/art/lake.png", fakes::webAnswer("image/png", "png bytes"));
+    m_uploader->setMoveOriginalsToTrash(true);
+    m_uploader->addDropped({m_web->url(QStringLiteral("/art/lake.png"))}, false);
+
+    m_uploader->start();
+
+    QTRY_VERIFY(!m_uploader->isRunning());
+    const QList<HttpRequest> uploads = m_server->requestsTo("POST", imagesUrl);
+    QCOMPARE(uploads.size(), 1);
+    QCOMPARE(uploads.first().form->fileName, QStringLiteral("lake.png"));
+    QCOMPARE(metadataOf(uploads.first()).value(QStringLiteral("tags")).toArray(),
+             QJsonArray{QStringLiteral("general:beach")});
+    QCOMPARE(m_uploader->outcomeUploaded(), 1);
+    QVERIFY(m_trashCan->files.isEmpty());
+    QVERIFY(QDir(m_droppedFolder->path()).isEmpty());
+}
+
+void TestUploader::failsAWebAddressThatIsNoImage()
+{
+    useWebFetcher();
+    m_web->answers.insert("/gallery", fakes::webAnswer("text/html", "<html></html>"));
+    m_uploader->addDropped({m_web->url(QStringLiteral("/gallery"))}, false);
+
+    m_uploader->start();
+
+    QTRY_VERIFY(!m_uploader->isRunning());
+    QCOMPARE(states(), QList<FileState>{FileState::Failed});
+    QCOMPARE(m_uploader->index(0).data(Uploader::MessageRole).toString(),
+             QStringLiteral("The dropped address is not a photo or video."));
+    QVERIFY(m_server->requestsTo("POST", imagesUrl).isEmpty());
+}
+
+// The copy goes whichever way it went; a new try fetches it again.
+void TestUploader::fetchesAgainWhatTheServerRefused()
+{
+    useWebFetcher();
+    m_web->answers.insert("/notes.png", fakes::webAnswer("image/png", "png"));  // the server refuses notes.png
+    m_uploader->addDropped({m_web->url(QStringLiteral("/notes.png"))}, false);
+
+    m_uploader->start();
+    QTRY_VERIFY(!m_uploader->isRunning());
+    QCOMPARE(states(), QList<FileState>{FileState::Failed});
+    QVERIFY(QDir(m_droppedFolder->path()).isEmpty());
+    QCOMPARE(m_uploader->index(0).data(Uploader::FileNameRole).toString(), QStringLiteral("notes.png"));
+
+    m_uploader->start();
+    QTRY_VERIFY(!m_uploader->isRunning());
+
+    QCOMPARE(m_web->requests.size(), 2);
+    QVERIFY(QDir(m_droppedFolder->path()).isEmpty());
 }
 
 void TestUploader::sendsOneFileAtATimeWithTheTags()

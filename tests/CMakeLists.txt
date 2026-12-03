@@ -98,7 +98,7 @@ ecm_add_tests(
 target_include_directories(TestTagRules PRIVATE ${PROJECT_SOURCE_DIR}/src/services/tag_editor)
 
 ecm_add_test(services/uploader/TestUploader.cpp
-    LINK_LIBRARIES photobook_uploader Qt6::Test KF6::I18n
+    LINK_LIBRARIES photobook_uploader Qt6::Network Qt6::Test KF6::I18n
 )
 
 ecm_add_test(services/downloader/TestDownloader.cpp
