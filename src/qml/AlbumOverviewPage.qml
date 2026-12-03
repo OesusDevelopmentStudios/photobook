@@ -360,19 +360,24 @@ Kirigami.Page {
         }
     }
 
-    // The dragged items under the pointer: up to three thumbnails in a pile, and how many there are
+    // What is dragged, as miniatures beside the pointer (below and right of it, so the pointer stays in view and the
+    // place it opens is not hidden; on the other side near the page's edge): up to three thumbnails in a pile, and
+    // how many there are
     Item {
         id: dragStack
 
         objectName: "dragStack"
 
-        readonly property real size: Math.min(grid.thumbnailSize * 0.6, Kirigami.Units.gridUnit * 6)
-        readonly property point position: parent ? parent.mapFromItem(null, page.dragScenePosition) : Qt.point(0, 0)
+        readonly property real size: Kirigami.Units.gridUnit * 3
+        readonly property point position: page.mapFromItem(null, page.dragScenePosition)
+        readonly property real gap: Kirigami.Units.gridUnit
+        readonly property real reach: gap + size + Kirigami.Units.gridUnit  // with the pile's spread and the badge
 
-        parent: Controls.Overlay.overlay  // over the toolbar too
+        // In the page, over the grid and the details bar. Not in the window's overlay: a page pushed onto the stack has
+        // no window yet when it is made, so it would find none.
         visible: page.moving
-        x: position.x - width / 2
-        y: position.y - height / 2
+        x: position.x + reach > page.width ? position.x - gap - size : position.x + gap
+        y: position.y + reach > page.height ? position.y - gap - size : position.y + gap
         width: size
         height: size
         opacity: page.overCancel ? 0.5 : 0.9

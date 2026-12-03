@@ -20,12 +20,19 @@ Item {
             visible: true
             width: 900
             height: 600
-            pageStack.initialPage: AlbumOverviewPage {
-                album: TestServices.albumMedia
-                libraryView: TestServices.libraryView
-                connection: TestServices.deleterConnection
-                imageActions: TestServices.imageActions
-            }
+            pageStack.initialPage: pageComponent  // made by the page stack, as the app's pages are
+        }
+    }
+
+    // Made by the page stack from a component, as the app's pages are: such a page has no window while it is made.
+    Component {
+        id: pageComponent
+
+        AlbumOverviewPage {
+            album: TestServices.albumMedia
+            libraryView: TestServices.libraryView
+            connection: TestServices.deleterConnection
+            imageActions: TestServices.imageActions
         }
     }
 
@@ -208,7 +215,11 @@ Item {
 
             compare(ids(), [11, 15, 12, 13, 14, 16]);
             compare(placeholders(), [1]);
-            verify(findChild(page, "dragStack").visible);
+            const stack = findChild(page, "dragStack");
+            verify(stack.visible);
+            const stackCorner = stack.mapToItem(grid, 0, 0);
+            verify(stackCorner.x > pointer.x && stackCorner.y > pointer.y);  // beside the pointer, not under it
+            verify(stack.width < grid.cellWidth / 2);
             verify(!findChild(page, "dragCount").visible);
             compare(findChild(page, "albumDetails").text, "Drop here to cancel");
             compare(TestServices.albumMoves().length, moves);
@@ -238,6 +249,19 @@ Item {
 
             compare(ids(), [12, 14, 15, 16, 11, 13]);
             tryVerify(() => !TestServices.albumMedia.changingAlbum);
+        }
+
+        // Near the page's right edge they go to the pointer's left.
+        function test_theMiniaturesStayInThePage() {
+            editAction().trigger();
+            pressAndMove(4, Qt.point(grid.width - 5, cellCenter(1).y));
+
+            const stack = findChild(page, "dragStack");
+            const stackInPage = stack.mapToItem(page, 0, 0);
+            verify(stack.mapToItem(grid, 0, 0).x + stack.width < pointer.x);
+            verify(stackInPage.x >= 0 && stackInPage.x + stack.width <= page.width);
+            TestServices.albumMedia.cancelMove();
+            release();
         }
 
         function test_escapeCancelsADrag() {
