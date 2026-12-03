@@ -55,6 +55,7 @@ private Q_SLOTS:
     void listsTheAlbumWithItsFirstImageAsCover();
     void showsHiddenImagesInAnOpenedAlbum();
     void reordersTheAlbumForEveryone();
+    void renamesTheAlbumForEveryone();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -162,6 +163,23 @@ void TestEndToEndAlbums::reordersTheAlbumForEveryone()
         QStringList({QStringLiteral("a_harbour.png"), QStringLiteral("b_forest.png"), QStringLiteral("c_lake.png")}));
     QVERIFY(move({images.at(2).id}, std::nullopt));
     QCOMPARE(fileNamesOf(m_session->openAlbum(albumName)).last(), QStringLiteral("a_harbour.png"));
+}
+
+// The server writes the name its way; the album keeps its order. Renamed back for the other tests.
+void TestEndToEndAlbums::renamesTheAlbumForEveryone()
+{
+    const QStringList order = fileNamesOf(m_session->openAlbum(albumName));
+
+    const std::expected<QString, QString> renamed = m_session->renameAlbum(albumName, QStringLiteral("E2E Holiday"));
+
+    QVERIFY2(renamed.has_value(), qPrintable(renamed.error_or({})));
+    QCOMPARE(*renamed, QStringLiteral("e2e_holiday"));
+    AppSession other;
+    QVERIFY(other.logIn(*m_server, restrictedUserName));
+    QCOMPARE(fileNamesOf(other.openAlbum(*renamed)), order);
+    QVERIFY(other.openAlbum(albumName).isEmpty());
+    QVERIFY(albumIn(other.albums(false), QStringLiteral("album:e2e_holiday")).has_value());
+    QCOMPARE(m_session->renameAlbum(*renamed, albumName).value_or({}), albumName);
 }
 
 }  // namespace photobook::e2e

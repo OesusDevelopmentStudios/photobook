@@ -52,7 +52,8 @@ namespace photobook::tests
 // Real services for QML parts that need them, over fakes: a viewer showing a photo from a fake image loader,
 // and a tag editor and an uploader of a connection that is not logged in, with a folder of images to upload.
 // The hidden filter editor has a connection of its own, logged in to a server that has two hidden filters saved
-// and keeps what is saved; the search suggestions, the albums (vacation_2015 and garden) and the library view use it
+// and keeps what is saved; the search suggestions, the albums (vacation_2015 and garden; vacation_2015 may be renamed
+// to any name but garden's) and the library view use it
 // too, and a tag editor for the tag pane, which shows a library photo once asked to. Registered for the QML tests in
 // TestQml.cpp.
 class TestServices : public QObject
@@ -378,6 +379,28 @@ private:
                   QJsonArray{
                       albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
                       albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
+        // Written as the server writes names; garden is taken. The list stays as it is.
+        server->answerWith("POST",
+                           api + QStringLiteral("/albums/vacation_2015/rename"),
+                           [](const server_client::HttpRequest& request) {
+                               const QString name = QJsonDocument::fromJson(request.body)
+                                                        .object()
+                                                        .value(QStringLiteral("name"))
+                                                        .toString()
+                                                        .toLower()
+                                                        .replace(QLatin1Char(' '), QLatin1Char('_'));
+                               if (name == QLatin1String("garden"))
+                               {
+                                   return fakes::jsonResponse(
+                                       409,
+                                       {{QStringLiteral("type"), QStringLiteral("t")},
+                                        {QStringLiteral("title"), QStringLiteral("Album exists")},
+                                        {QStringLiteral("status"), 409},
+                                        {QStringLiteral("code"), QStringLiteral("album_exists")}});
+                               }
+
+                               return fakes::jsonResponse(200, {{QStringLiteral("name"), name}});
+                           });
         const auto tagCount = [](const char* tag, int mediaCount) {
             return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},
                                {QStringLiteral("media_count"), mediaCount}};

@@ -247,6 +247,8 @@ private Q_SLOTS:
     void deletesManyItemsAtOnce();
     void reportsADeletionWithoutThePermission();
     void movesWithinAnAlbum();
+    void renamesAnAlbum();
+    void reportsAnAlbumNameThatIsTaken();
     void downloadsAFileUnderItsName();
     void numbersANameThatIsTaken();
     void keepsADownloadInsideTheFolder();
@@ -868,6 +870,31 @@ void TestServerClient::movesWithinAnAlbum()
     QCOMPARE(jsonBodyOf(before).value(QStringLiteral("media_ids")).toArray(), QJsonArray({9, 5}));
     QCOMPARE(jsonBodyOf(before).value(QStringLiteral("before_media_id")).toInt(), 7);
     QVERIFY(jsonBodyOf(toTheEnd).value(QStringLiteral("before_media_id")).isNull());
+}
+
+void TestServerClient::renamesAnAlbum()
+{
+    m_transport->nextResponse = answer(200, R"({"name":"summer_trip"})");
+
+    const Result<QString> renamed =
+        valueOf(m_client->renameAlbum(QStringLiteral("trip #2"), QStringLiteral("Summer trip")));
+
+    QCOMPARE(renamed.value(), QStringLiteral("summer_trip"));
+    const HttpRequest request = m_transport->lastRequest();
+    QCOMPARE(request.method, QByteArray("POST"));
+    QCOMPARE(request.url.path(QUrl::FullyEncoded), QStringLiteral("/api/v1/albums/trip%20%232/rename"));
+    QCOMPARE(jsonBodyOf(request), QJsonObject({{QStringLiteral("name"), QStringLiteral("Summer trip")}}));
+}
+
+void TestServerClient::reportsAnAlbumNameThatIsTaken()
+{
+    m_transport->nextResponse =
+        answer(409, R"({"type":"t","title":"Album exists","status":409,"code":"album_exists","detail":"Taken."})");
+
+    const Result<QString> renamed = valueOf(m_client->renameAlbum(QStringLiteral("trip"), QStringLiteral("garden")));
+
+    QVERIFY(!renamed.has_value());
+    QCOMPARE(renamed.error().code, QStringLiteral("album_exists"));
 }
 
 void TestServerClient::downloadsAFileUnderItsName()

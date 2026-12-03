@@ -265,6 +265,13 @@ Result<int> deletedCountFrom(const QJsonValue& json)
     return checked(reader, deleted);
 }
 
+Result<QString> albumNameFrom(const QJsonValue& json)
+{
+    JsonReader reader(json.toObject());
+    const QString name = reader.string(QStringLiteral("name"));
+    return checked(reader, name);
+}
+
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json)
 {
     return itemsFrom(json, deviceTokenFrom);

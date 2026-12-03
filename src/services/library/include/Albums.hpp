@@ -30,6 +30,7 @@ class Albums : public QAbstractListModel
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
+    Q_PROPERTY(bool renaming READ isRenaming NOTIFY renamingChanged)  // waiting for the server
 
 public:
     enum class Sort
@@ -67,6 +68,13 @@ public:
     int totalCount() const;                                      // loaded, before the filter
     std::optional<server_client::Album> albumAt(int row) const;  // nothing for a row that is not there
 
+    // For everyone; albumName as stored or as shown ("vacation_2015" or "vacation 2015"). The list reloads, then
+    // albumRenamed() gives the new name as the server wrote it; renameFailed() says why not, e.g. a name that is taken.
+    Q_INVOKABLE void renameAlbum(const QString& albumName, const QString& newName);
+    bool isRenaming() const;
+    // The same album: "_" and " " are the same, as is any case.
+    static bool isSameAlbum(const QString& albumName, const QString& otherName);
+
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
@@ -78,6 +86,9 @@ Q_SIGNALS:
     void loadingChanged();
     void errorMessageChanged();
     void countChanged();
+    void renamingChanged();
+    void albumRenamed(const QString& oldName, const QString& newName);
+    void renameFailed(const QString& message);
 
 private:
     bool isLoggedIn() const;
@@ -85,6 +96,7 @@ private:
     void showAlbums();
     void setLoading(bool loading);
     void setErrorMessage(const QString& message);
+    void setRenaming(bool renaming);
 
     connection::Connection* m_connection;
     settings::Settings* m_settings;
@@ -96,6 +108,7 @@ private:
     bool m_loading = false;
     QString m_errorMessage;
     int m_loadNumber = 0;  // answers to an older load are ignored
+    bool m_renaming = false;
 };
 
 }  // namespace photobook::library

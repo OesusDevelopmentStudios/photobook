@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <expected>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -14,6 +15,7 @@
 #include <QImage>
 #include <QList>
 #include <QRandomGenerator>
+#include <QSignalSpy>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -218,6 +220,25 @@ public:
         }
 
         return albums;
+    }
+
+    // As the rename dialog does it: the name the server gave, or why it refused
+    std::expected<QString, QString> renameAlbum(const QString& albumName, const QString& newName)
+    {
+        QSignalSpy renamed(m_albums.get(), &library::Albums::albumRenamed);
+        QSignalSpy failed(m_albums.get(), &library::Albums::renameFailed);
+        m_albums->renameAlbum(albumName, newName);
+        if (!QTest::qWaitFor([&renamed, &failed]() { return !renamed.isEmpty() || !failed.isEmpty(); }, answerTimeout))
+        {
+            return std::unexpected(QStringLiteral("no answer"));
+        }
+
+        if (!failed.isEmpty())
+        {
+            return std::unexpected(failed.first().first().toString());
+        }
+
+        return renamed.first().at(1).toString();
     }
 
     // As a click on an album: its images, in the order the viewer steps through them

@@ -129,6 +129,8 @@ Q_SIGNALS:
 
 private:
     void showLibraryMedia(int row);
+    // Its tags again, e.g. after an album it is in was renamed
+    void reloadMediaOnScreen();
     void albumLoadSettled();
     void openFolderOf(const server_client::Media& image);
 

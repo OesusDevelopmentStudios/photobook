@@ -338,6 +338,14 @@ ServerClient::moveInAlbum(const QString& album, const QList<int>& mediaIds, std:
     });
 }
 
+QFuture<Result<QString>> ServerClient::renameAlbum(const QString& album, const QString& newName)
+{
+    const QJsonObject body{{QStringLiteral("name"), newName}};
+    return send("POST", QStringLiteral("/albums/%1/rename").arg(album), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, albumNameFrom);
+    });
+}
+
 QFuture<Result<void>> ServerClient::deleteMedia(int mediaId)
 {
     return send("DELETE", QStringLiteral("/media/%1").arg(mediaId)).then([](const HttpResponse& response) {

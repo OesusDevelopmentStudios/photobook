@@ -37,6 +37,14 @@ Item {
         readonly property AlbumOverviewPage page: window?.pageStack.currentItem as AlbumOverviewPage ?? null
         readonly property GridView grid: window ? findChild(window, "albumGrid") : null
 
+        Component {
+            id: renameSpyComponent
+
+            SignalSpy {
+                signalName: "renameRequested"
+            }
+        }
+
         SignalSpy {
             id: openRequests
 
@@ -132,6 +140,24 @@ Item {
             compare(TestServices.albumMedia.selectedCount, 2);
             compare(openRequests.count, 0);
             verify(!editAction().visible);
+        }
+
+        // Beside the name, only in edit mode; the window asks for the new name.
+        function test_editModeOffersRenameBesideTheName() {
+            const button = findChild(window, "renameAlbumButton");
+            const renames = createTemporaryObject(renameSpyComponent, root, {target: page});
+            verify(!button.visible);
+            verify(!page.actions.some(action => action.text.startsWith("Rename")));
+
+            editAction().trigger();
+            tryCompare(button, "visible", true);
+            compare(button.display, Controls.AbstractButton.IconOnly);
+            compare(button.Controls.ToolTip.text, "Rename Album…");
+            mouseClick(button);
+
+            compare(renames.count, 1);
+            TestServices.albumMedia.stopSelecting();
+            tryCompare(button, "visible", false);
         }
 
         function test_showsTheAlbumsDetails() {

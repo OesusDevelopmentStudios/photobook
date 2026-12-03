@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
@@ -23,6 +24,7 @@ Kirigami.Page {
     signal mediaDownloadRequested(int row)  // with a selection, its videos
     signal mediaFolderRequested(int row)
     signal mediaDeleteRequested(int row)  // the window asks first
+    signal renameRequested()  // the window asks for the name
 
     // An item to highlight and scroll to once its page is in, e.g. the one the viewer showed; -1: none
     property int highlightMediaId: -1
@@ -36,6 +38,38 @@ Kirigami.Page {
 
     title: album.albumName
     padding: 0
+
+    // The name, as Kirigami shows a title, and in edit mode a button beside it to rename the album
+    titleDelegate: RowLayout {
+        Layout.fillWidth: true
+        Layout.minimumWidth: renameButton.visible ? renameButton.implicitWidth : 0
+        Layout.maximumWidth: implicitWidth
+        spacing: Kirigami.Units.smallSpacing
+
+        Kirigami.Heading {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.maximumWidth: Math.ceil(implicitWidth)
+            text: page.title
+            maximumLineCount: 1
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+        }
+
+        Controls.ToolButton {
+            id: renameButton
+
+            objectName: "renameAlbumButton"
+            visible: page.album.selecting
+            icon.name: "edit-rename"
+            text: KI18n.i18nc("@action:button", "Rename Album…")
+            display: Controls.AbstractButton.IconOnly
+            Controls.ToolTip.text: text
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+            onClicked: page.renameRequested()
+        }
+    }
 
     Component.onDestruction: album.stopSelecting()  // the viewer browses the same list
 

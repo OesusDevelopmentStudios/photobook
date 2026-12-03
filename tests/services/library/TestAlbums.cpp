@@ -34,6 +34,7 @@ using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
+const QString renameUrl = albumsUrl + QStringLiteral("/vacation_2015/rename");
 
 QJsonObject albumJson(const QString& name, int mediaCount, int coverId, int coverRevision, const QString& lastChanged)
 {
@@ -89,6 +90,9 @@ private Q_SLOTS:
     void keepsTheGridWhenNothingChanged();
     void showsWhyLoadingFailed();
     void emptiesWhenLoggedOut();
+    void renamesAnAlbumForEveryone();
+    void saysWhenTheNewNameIsTaken();
+    void knowsAnAlbumByItsShownName();
 
 private:
     QStringList shownNames() const;
@@ -300,6 +304,57 @@ void TestAlbums::emptiesWhenLoggedOut()
 
     QCOMPARE(m_albums->count(), 0);
     QCOMPARE(m_albums->totalCount(), 0);
+}
+
+// The server writes the name its way; the list loads again for it.
+void TestAlbums::renamesAnAlbumForEveryone()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 3);
+    m_server->answer("POST", renameUrl, jsonResponse(200, {{QStringLiteral("name"), QStringLiteral("summer_trip")}}));
+    QSignalSpy renamed(m_albums.get(), &Albums::albumRenamed);
+    m_server->holdAnswers = true;
+
+    m_albums->renameAlbum(QStringLiteral("vacation_2015"), QStringLiteral("Summer trip"));
+
+    QTRY_COMPARE(m_server->requestsTo("POST", renameUrl).size(), 1);
+    QVERIFY(m_albums->isRenaming());
+    m_server->holdAnswers = false;
+    m_server->releaseAnswers();
+    QTRY_COMPARE(renamed.size(), 1);
+    QCOMPARE(renamed.at(0).at(0).toString(), QStringLiteral("vacation_2015"));
+    QCOMPARE(renamed.at(0).at(1).toString(), QStringLiteral("summer_trip"));
+    QVERIFY(!m_albums->isRenaming());
+    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), 2);
+}
+
+void TestAlbums::saysWhenTheNewNameIsTaken()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 3);
+    m_server->answer("POST",
+                     renameUrl,
+                     jsonResponse(409,
+                                  {{QStringLiteral("type"), QStringLiteral("t")},
+                                   {QStringLiteral("title"), QStringLiteral("Album exists")},
+                                   {QStringLiteral("status"), 409},
+                                   {QStringLiteral("code"), QStringLiteral("album_exists")}}));
+    QSignalSpy failed(m_albums.get(), &Albums::renameFailed);
+    QSignalSpy renamed(m_albums.get(), &Albums::albumRenamed);
+
+    m_albums->renameAlbum(QStringLiteral("vacation_2015"), QStringLiteral("garden "));
+
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed.at(0).at(0).toString(), QStringLiteral("There is an album called “garden” already."));
+    QCOMPARE(renamed.size(), 0);
+    QVERIFY(!m_albums->isRenaming());
+    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), 1);
+}
+
+void TestAlbums::knowsAnAlbumByItsShownName()
+{
+    QVERIFY(Albums::isSameAlbum(QStringLiteral("vacation_2015"), QStringLiteral("Vacation 2015")));
+    QVERIFY(!Albums::isSameAlbum(QStringLiteral("vacation_2015"), QStringLiteral("vacation_2016")));
 }
 
 }  // namespace photobook::library

@@ -143,6 +143,18 @@ AppManager::AppManager(QObject* parent)
                 }
             });
 
+    // The items' tags changed: the open album follows its new name, the other lists load again.
+    connect(
+        m_albums.get(), &library::Albums::albumRenamed, this, [this](const QString& oldName, const QString& newName) {
+            if (library::Albums::isSameAlbum(m_albumImages->albumName(), oldName))
+            {
+                m_albumImages->openAlbum(newName);
+            }
+
+            m_library->reload();
+            reloadMediaOnScreen();
+        });
+
     // What is deleted from one list goes from the other too, and from the albums' counts and covers.
     for (const auto& [from, to] :
          {std::pair{m_library.get(), m_albumImages.get()}, std::pair{m_albumImages.get(), m_library.get()}})
@@ -382,6 +394,25 @@ void AppManager::openAlbumMedia(int row)
     m_openingAlbum = false;
     m_browsedLibrary = m_albumImages.get();
     m_navigator->openLibraryMedia(m_albumImages.get(), row);
+}
+
+void AppManager::reloadMediaOnScreen()
+{
+    if (!m_libraryMediaOnScreen.has_value() || m_connection->client() == nullptr)
+    {
+        return;
+    }
+
+    const int mediaId = m_libraryMediaOnScreen->id;
+    m_connection->client()->media(mediaId).then(
+        this, [this, mediaId](const server_client::Result<server_client::Media>& media) {
+            if (media.has_value() && m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == mediaId)
+            {
+                m_libraryMediaOnScreen = *media;
+                m_tagEditor->setMedia(*media);
+                m_viewer->updateDetails(detailsOf(*media));
+            }
+        });
 }
 
 int AppManager::currentLibraryMediaId() const

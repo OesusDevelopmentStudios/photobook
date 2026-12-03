@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+#include <KLocalizedString>
+
 #include "ErrorMessages.hpp"
 
 namespace
@@ -215,6 +217,44 @@ std::optional<server_client::Album> Albums::albumAt(int row) const
     return m_shown.at(row);
 }
 
+void Albums::renameAlbum(const QString& albumName, const QString& newName)
+{
+    if (!isLoggedIn() || m_renaming)
+    {
+        return;
+    }
+
+    setRenaming(true);
+    m_connection->client()
+        ->renameAlbum(albumName, newName)
+        .then(this, [this, albumName, newName](const server_client::Result<QString>& renamed) {
+            if (!renamed.has_value())
+            {
+                setRenaming(false);
+                Q_EMIT renameFailed(renamed.error().code == QLatin1String("album_exists")
+                                        ? i18nc("@info %1 is an album's name",
+                                                "There is an album called “%1” already.",
+                                                newName.trimmed())
+                                        : server_client::describeError(renamed.error()));
+                return;
+            }
+
+            reload();
+            setRenaming(false);
+            Q_EMIT albumRenamed(albumName, *renamed);
+        });
+}
+
+bool Albums::isRenaming() const
+{
+    return m_renaming;
+}
+
+bool Albums::isSameAlbum(const QString& albumName, const QString& otherName)
+{
+    return comparable(albumName) == comparable(otherName);
+}
+
 int Albums::rowCount(const QModelIndex& parent) const
 {
     return parent.isValid() ? 0 : count();
@@ -302,6 +342,15 @@ void Albums::setLoading(bool loading)
     {
         m_loading = loading;
         Q_EMIT loadingChanged();
+    }
+}
+
+void Albums::setRenaming(bool renaming)
+{
+    if (renaming != m_renaming)
+    {
+        m_renaming = renaming;
+        Q_EMIT renamingChanged();
     }
 }
 

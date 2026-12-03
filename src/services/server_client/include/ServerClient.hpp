@@ -79,6 +79,9 @@ public:
     // "album:". Media the user cannot see keep their places.
     QFuture<Result<void>>
     moveInAlbum(const QString& album, const QList<int>& mediaIds, std::optional<int> beforeMediaId);
+    // For everyone, with the media the user cannot see. Gives the new name as the server wrote it ("Summer trip" →
+    // "summer_trip"); a name another album or tag has gives album_exists.
+    QFuture<Result<QString>> renameAlbum(const QString& album, const QString& newName);
 
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
 

@@ -82,6 +82,7 @@ set(qmlFiles
     qml/TransferIndicator.qml
     qml/DownloadIndicator.qml
     qml/DeleteDialog.qml
+    qml/RenameAlbumDialog.qml
     qml/AlbumOverviewPage.qml
     qml/MediaTileMenu.qml
 )
