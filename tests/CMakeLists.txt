@@ -36,6 +36,11 @@ ecm_add_test(services/local_media/TestFlatpakTrash.cpp
 # Tests the trash in impl/, which the factory picks only in a Flatpak
 target_include_directories(TestFlatpakTrash PRIVATE ${PROJECT_SOURCE_DIR}/src/services/local_media)
 
+# A web server of its own on this computer
+ecm_add_test(services/local_media/TestWebMediaFetcher.cpp
+    LINK_LIBRARIES photobook_local_media Qt6::Network Qt6::Test KF6::I18n
+)
+
 ecm_add_tests(
     services/viewer/TestViewer.cpp
     services/viewer/TestViewTransform.cpp

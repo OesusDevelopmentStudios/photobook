@@ -2,12 +2,13 @@
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
 # An image file's size, orientation and type, a video's size and recording time, a folder's photos and videos, and
-# the desktop's trash.
+# the desktop's trash; photos and videos dropped from a web page.
 add_library(photobook_local_media STATIC
     include/FolderScanner.hpp
     include/MediaLoader.hpp
     include/Trash.hpp
     include/LocalMediaFactory.hpp
+    include/WebMediaFetcher.hpp
     impl/FlatpakTrash.hpp
     impl/FlatpakTrash.cpp
     impl/KioTrash.hpp
@@ -30,6 +31,7 @@ add_library(photobook_local_media STATIC
     MediaLoader.cpp
     LocalMediaFactory.cpp
     Trash.cpp
+    WebMediaFetcher.cpp
 )
 
 target_include_directories(photobook_local_media
@@ -50,6 +52,7 @@ target_link_libraries(photobook_local_media
         KF6::KIOCore      # the trash (in a Flatpak, for files on other drives)…
         Qt6::DBus         # …or the Trash portal, in a Flatpak
         KF6::CoreAddons   # KSandbox: are we in a Flatpak?
+        Qt6::Network      # photos and videos dropped from a web page
 )
 
 # exiv2 reports errors with exceptions, which KDE's compiler settings turn off by default.
