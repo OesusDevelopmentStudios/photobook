@@ -395,12 +395,102 @@ Item {
             }
         }
 
+        // The sidebar's rows as shown: a category's name, or "  " and a setting's
+        function sidebarRows(page: SettingsPage): list<string> {
+            const list = findChild(page, "settingsCategories");
+            const rows = [];
+            for (let index = 0; index < list.count; ++index) {
+                const row = list.itemAtIndex(index);
+                rows.push((row.isSetting ? "  " : "") + row.text);
+            }
+            return rows;
+        }
+
+        function search(page: SettingsPage, text: string) {
+            findChild(page, "settingsSearch").text = text;
+            const list = findChild(page, "settingsCategories");
+            tryVerify(() => list.count === 0 || list.itemAtIndex(list.count - 1) !== null);  // its rows made
+        }
+
+        function test_searchListsMatchingSettingsUnderTheirCategory() {
+            const page = shownPage("account");
+
+            search(page, "folder");
+
+            compare(sidebarRows(page), ["Library", "  Download folder"]);
+        }
+
+        // Every word typed, in a setting's name, its keywords or its category's name
+        function test_searchFindsKeywordsAndCategories_data() {
+            return [
+                {tag: "a keyword", text: "volume", rows: ["Viewer", "  Start videos muted"]},
+                {tag: "a category", text: "viewer", rows: ["Viewer", "  Start videos muted", "  Framing"]},
+                {tag: "two words", text: "viewer fit", rows: ["Viewer", "  Framing"]},
+                {tag: "any case", text: "LOG", rows: ["Account", "  Logged in as", "  Log Out"]},
+                {tag: "in two categories", text: "tags",
+                 rows: ["Server", "  Web admin", "Library", "  Hidden filters"]},
+            ];
+        }
+
+        function test_searchFindsKeywordsAndCategories(data) {
+            const page = shownPage("account");
+
+            search(page, data.text);
+
+            compare(sidebarRows(page), data.rows);
+        }
+
+        function test_saysWhenNoSettingMatches() {
+            const page = shownPage("account");
+
+            search(page, "wallpaper");
+
+            verify(findChild(page, "noSettingMatches").visible);
+            search(page, "");
+            verify(!findChild(page, "noSettingMatches").visible);
+            compare(sidebarRows(page), ["Account", "Server", "Library", "Viewer"]);
+        }
+
+        // Scrolled into view in a short window, and marked for a moment
+        function test_aClickOpensTheSettingWhereItIs() {
+            const page = createTemporaryObject(pageComponent, root, {category: "account", height: 260});
+            tryVerify(() => findChild(page, "categoryArea").width > 0);
+            search(page, "download");
+
+            mouseClick(findChild(page, "settingsCategories").itemAtIndex(1));
+
+            compare(page.category, "library");
+            const area = findChild(page, "categoryArea");
+            const section = findChild(page, "downloadSettings");
+            tryVerify(() => {
+                const top = section.mapToItem(area, 0, 0).y;
+                return top >= 0 && top < area.height;
+            }, 5000, "the download folder is in view");
+            const mark = findChild(page, "settingMark");
+            verify(mark.opacity > 0);
+            const markTop = mark.mapToItem(area, 0, 0).y;
+            fuzzyCompare(markTop, section.mapToItem(area, 0, 0).y - Kirigami.Units.smallSpacing, 1, "around the setting");
+        }
+
+        function test_enterOpensTheFirstMatch() {
+            const page = shownPage("account");
+            const field = findChild(page, "settingsSearch");
+            field.forceActiveFocus();
+            search(page, "framing");
+
+            keyClick(Qt.Key_Return);
+
+            compare(page.category, "viewer");
+        }
+
         // Library videos are copied from it, not downloaded.
         function test_hidesDownloadsForAServerOnThisComputer() {
             tryVerify(() => TestServices.localConnection.localLibraryDir.length > 0);
             const local = createTemporaryObject(localPageComponent, root, {category: "library"});
 
             verify(!findChild(local, "downloadSettings").visible);
+            search(local, "download");
+            verify(findChild(local, "noSettingMatches").visible, "not found either");
             verify(findChild(local, "showAlbumsTab").visible);
             local.destroy();
             verify(findChild(shownPage(), "downloadSettings").visible);

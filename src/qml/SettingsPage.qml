@@ -31,11 +31,59 @@ Kirigami.Page {
         {key: "viewer", name: KI18n.i18nc("@title Settings category", "Viewer"), icon: "view-preview"},
     ]
 
+    // What the search finds: each setting's name and some other words for it. target: what is scrolled to.
+    readonly property list<var> searchableSettings: [
+        {category: "account", target: loggedInField, name: KI18n.i18nc("@item:inlistbox A setting", "Logged in as"),
+         keywords: [KI18n.i18nc("@info:search keyword", "user"), KI18n.i18nc("@info:search keyword", "name")]},
+        {category: "account", target: logOutButton, name: KI18n.i18nc("@item:inlistbox A setting", "Log Out"),
+         keywords: [KI18n.i18nc("@info:search keyword", "sign out"), KI18n.i18nc("@info:search keyword", "logout")]},
+        {category: "server", target: serverField, name: KI18n.i18nc("@item:inlistbox A setting", "Server address"),
+         keywords: [KI18n.i18nc("@info:search keyword", "URL"), KI18n.i18nc("@info:search keyword", "connection")]},
+        {category: "server", target: serverManagementSection,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Web admin"),
+         keywords: [KI18n.i18nc("@info:search keyword", "accounts"), KI18n.i18nc("@info:search keyword", "namespaces"),
+                    KI18n.i18nc("@info:search keyword", "tags"), KI18n.i18nc("@info:search keyword", "imports"),
+                    KI18n.i18nc("@info:search keyword", "management")]},
+        {category: "library", target: tabsField, name: KI18n.i18nc("@item:inlistbox A setting", "Library page tabs"),
+         keywords: [KI18n.i18nc("@info:search keyword", "albums"), KI18n.i18nc("@info:search keyword", "sections")]},
+        {category: "library", target: hiddenFiltersSection,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Hidden filters"),
+         keywords: [KI18n.i18nc("@info:search keyword", "hide"), KI18n.i18nc("@info:search keyword", "tags"),
+                    KI18n.i18nc("@info:search keyword", "exclude")]},
+        {category: "library", target: downloadSection, shown: connection.localLibraryDir.length === 0,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Download folder"),
+         keywords: [KI18n.i18nc("@info:search keyword", "downloads"), KI18n.i18nc("@info:search keyword", "save")]},
+        {category: "viewer", target: startMutedSwitch,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Start videos muted"),
+         keywords: [KI18n.i18nc("@info:search keyword", "sound"), KI18n.i18nc("@info:search keyword", "volume"),
+                    KI18n.i18nc("@info:search keyword", "audio")]},
+        {category: "viewer", target: framingField, name: KI18n.i18nc("@item:inlistbox A setting", "Framing"),
+         keywords: [KI18n.i18nc("@info:search keyword", "fit"), KI18n.i18nc("@info:search keyword", "fill"),
+                    KI18n.i18nc("@info:search keyword", "original size"),
+                    KI18n.i18nc("@info:search keyword", "video size")]},
+    ]
+
     signal leaveRequested()  // the window asks first about unsaved filter changes
     signal logOutRequested()
 
     function categoryName(key: string): string {
         return categories.find(category => category.key === key)?.name ?? "";
+    }
+
+    // Its category, scrolled to it, and marked for a moment
+    function openSetting(setting: var) {
+        category = setting.category;
+        reveal(setting.target);
+    }
+
+    function reveal(target: Item) {
+        settingsColumn.ensurePolished();  // the category just shown is laid out now, not at the next frame
+        const flickable = categoryArea.contentItem as Flickable;
+        const top = target.mapToItem(flickable.contentItem, 0, 0).y;
+        flickable.contentY = Math.max(0, Math.min(top - settingsColumn.margin,
+                                                  flickable.contentHeight - flickable.height));
+        settingMark.target = target;
+        settingMark.flash();
     }
 
     title: KI18n.i18nc("@title", "Settings")
@@ -55,11 +103,16 @@ Kirigami.Page {
         spacing: 0
 
         SettingsSidebar {
+            id: sidebar
+
             Layout.fillHeight: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 11
+            // Room for the search's placeholder also with a wide font: the style's wraps it, and loops on its width.
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 13
             categories: page.categories
+            settings: page.searchableSettings.filter(setting => setting.shown !== false)
             currentKey: page.category
             onChosen: key => page.category = key
+            onSettingChosen: setting => page.openSetting(setting)
         }
 
         Kirigami.Separator {
@@ -106,6 +159,8 @@ Kirigami.Page {
                     }
 
                     SettingsField {
+                        id: loggedInField
+
                         label: KI18n.i18nc("@label", "Logged in as:")
 
                         Controls.Label {
@@ -116,6 +171,8 @@ Kirigami.Page {
                     }
 
                     Controls.Button {
+                        id: logOutButton
+
                         icon.name: "system-log-out"
                         text: KI18n.i18nc("@action:button", "Log Out")
                         objectName: "logOut"
@@ -130,6 +187,8 @@ Kirigami.Page {
                     spacing: Kirigami.Units.largeSpacing
 
                     SettingsField {
+                        id: serverField
+
                         label: KI18n.i18nc("@label", "Server:")
 
                         Controls.Label {
@@ -141,6 +200,8 @@ Kirigami.Page {
                     }
 
                     SettingsSection {
+                        id: serverManagementSection
+
                         title: KI18n.i18nc("@title:group", "Server Management")
 
                         // Shown to every account: the web admin asks for the admin's password itself.
@@ -171,6 +232,8 @@ Kirigami.Page {
 
                         // One label for both, so that it is not greyed out with the switch that cannot be turned off
                         SettingsField {
+                            id: tabsField
+
                             label: KI18n.i18nc("@label", "Library page tabs:")
 
                             Controls.Switch {
@@ -192,6 +255,8 @@ Kirigami.Page {
                     }
 
                     SettingsSection {
+                        id: hiddenFiltersSection
+
                         title: KI18n.i18nc("@title:group", "Hidden Filters")
 
                         HiddenFilterSettings {
@@ -202,6 +267,8 @@ Kirigami.Page {
 
                     // Library videos are copied, not downloaded, from a server on this computer.
                     SettingsSection {
+                        id: downloadSection
+
                         objectName: "downloadSettings"
                         visible: page.connection.localLibraryDir.length === 0
                         title: KI18n.i18nc("@title:group", "Downloads")
@@ -245,6 +312,8 @@ Kirigami.Page {
                         title: KI18n.i18nc("@title:group", "Videos")
 
                         Controls.Switch {
+                            id: startMutedSwitch
+
                             objectName: "startVideosMuted"
                             Layout.fillWidth: true
                             text: KI18n.i18nc("@option:check", "Start videos muted")
@@ -254,6 +323,8 @@ Kirigami.Page {
 
                         // As the video controls' menu sets it: each video opened starts with it.
                         SettingsField {
+                            id: framingField
+
                             label: KI18n.i18nc("@label How a video fits the view", "Framing:")
 
                             Controls.ComboBox {
@@ -273,6 +344,50 @@ Kirigami.Page {
                                 Component.onCompleted: currentIndex = Qt.binding(() => indexOfValue(page.videoPlayer.fit))
                             }
                         }
+                    }
+                }
+            }
+
+            // A setting opened from the search: a frame around it for a moment
+            Rectangle {
+                id: settingMark
+
+                property Item target: null
+
+                function flash() {
+                    fade.restart();
+                }
+
+                objectName: "settingMark"
+                x: target ? target.mapToItem(parent, 0, 0).x - Kirigami.Units.smallSpacing : 0
+                y: target ? target.mapToItem(parent, 0, 0).y - Kirigami.Units.smallSpacing : 0
+                width: target ? target.width + Kirigami.Units.smallSpacing * 2 : 0
+                height: target ? target.height + Kirigami.Units.smallSpacing * 2 : 0
+                z: 1
+                radius: Kirigami.Units.cornerRadius
+                color: Qt.alpha(Kirigami.Theme.highlightColor, 0.15)
+                border.color: Kirigami.Theme.highlightColor
+                border.width: 2
+                opacity: 0
+
+                SequentialAnimation {
+                    id: fade
+
+                    PropertyAction {
+                        target: settingMark
+                        property: "opacity"
+                        value: 1
+                    }
+
+                    PauseAnimation {
+                        duration: 1200
+                    }
+
+                    NumberAnimation {
+                        target: settingMark
+                        property: "opacity"
+                        to: 0
+                        duration: Kirigami.Units.longDuration
                     }
                 }
             }
