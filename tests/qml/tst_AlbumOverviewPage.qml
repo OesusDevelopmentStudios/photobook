@@ -89,20 +89,45 @@ Item {
             return page.actions.find(action => action.text === "Edit");
         }
 
-        // From the middle of one tile to a point of another, in steps, as a hand would; in edit mode, the drop marker
-        // shows meanwhile.
-        function drag(fromRow: int, toRow: int, rightHalf: bool) {
-            const from = grid.itemAtIndex(fromRow);
-            const to = grid.itemAtIndex(toRow);
-            const target = to.mapToItem(from, rightHalf ? to.width * 0.8 : to.width * 0.2, to.height / 2);
-            mousePress(from, from.width / 2, from.height / 2);
+        // The middle of a grid cell, in the grid; the tiles move while dragged, the cells stay.
+        function cellCenter(row: int): point {
+            return grid.mapFromItem(grid.contentItem, (row % grid.columns + 0.5) * grid.cellWidth,
+                                    (Math.floor(row / grid.columns) + 0.5) * grid.cellHeight);
+        }
+
+        // From the middle of a tile to a point in the grid, in steps, as a hand would; the button stays down.
+        property point pointer
+
+        function pressAndMove(fromRow: int, to: point) {
+            pointer = cellCenter(fromRow);
+            mousePress(grid, pointer.x, pointer.y);
+            moveTo(to);
+        }
+
+        function moveTo(to: point) {
+            const from = pointer;
             for (let step = 1; step <= 10; ++step) {
-                mouseMove(from, from.width / 2 + (target.x - from.width / 2) * step / 10,
-                          from.height / 2 + (target.y - from.height / 2) * step / 10);
+                mouseMove(grid, from.x + (to.x - from.x) * step / 10, from.y + (to.y - from.y) * step / 10);
             }
 
-            compare(findChild(grid, "dropMarker").visible, TestServices.albumMedia.selecting);
-            mouseRelease(from, target.x, target.y);
+            pointer = to;
+        }
+
+        function release() {
+            mouseRelease(grid, pointer.x, pointer.y);
+        }
+
+        // Rows whose tile is an empty place, once the grid has laid out the moves
+        function placeholders(): list<int> {
+            wait(0);
+            const found = [];
+            for (let row = 0; row < TestServices.albumMedia.count; ++row) {
+                if (grid.itemAtIndex(row)?.placeholder) {
+                    found.push(row);
+                }
+            }
+
+            return found;
         }
 
         // As when opened from the viewer: the item it showed has a border, and nothing is selected.
@@ -122,7 +147,8 @@ Item {
         function test_onlyEditModeMovesAndSelects() {
             const moves = TestServices.albumMoves().length;
 
-            drag(4, 1, false);
+            pressAndMove(4, cellCenter(1));
+            release();
             mouseClick(grid.itemAtIndex(2), 10, 10, Qt.LeftButton, Qt.ControlModifier);
 
             compare(ids(), [11, 12, 13, 14, 15, 16]);
@@ -172,27 +198,78 @@ Item {
             compare(ids(), [11, 12, 13, 14, 15, 16]);
         }
 
-        function test_aDragMovesATileBeforeAnother() {
+        // While dragged, the tile is an empty place that takes the cell under the pointer; the server hears of it once
+        // dropped.
+        function test_aDragMakesRoomAndMovesOnDrop() {
             const moves = TestServices.albumMoves().length;
             editAction().trigger();
 
-            drag(4, 1, false);  // 15 before 12
+            pressAndMove(4, cellCenter(1));  // 15 to 12's cell
 
             compare(ids(), [11, 15, 12, 13, 14, 16]);
+            compare(placeholders(), [1]);
+            verify(findChild(page, "dragStack").visible);
+            verify(!findChild(page, "dragCount").visible);
+            compare(findChild(page, "albumDetails").text, "Drop here to cancel");
+            compare(TestServices.albumMoves().length, moves);
+
+            release();
+
             tryCompare(TestServices.albumMoves(), "length", moves + 1);
             const move = TestServices.albumMoves()[moves];
             compare(move.media_ids, [15]);
             compare(move.before_media_id, 12);
-            verify(!findChild(grid, "dropMarker").visible);
+            compare(placeholders(), []);
+            verify(!findChild(page, "dragStack").visible);
+            compare(findChild(page, "albumDetails").text, "6 photos · 14 Jul 2025");
         }
 
+        // The others leave the grid while dragged; past the last tile is the end.
         function test_aSelectedTileTakesTheSelectionToTheEnd() {
             TestServices.albumMedia.toggleSelected(0);
             TestServices.albumMedia.toggleSelected(2);
 
-            drag(0, 5, true);  // after the last one
+            pressAndMove(0, cellCenter(7));
+
+            compare(ids(), [12, 14, 15, 16, 11]);
+            compare(placeholders(), [4]);
+            tryCompare(findChild(page, "dragCount"), "visible", true);
+            release();
 
             compare(ids(), [12, 14, 15, 16, 11, 13]);
+            tryVerify(() => !TestServices.albumMedia.changingAlbum);
+        }
+
+        function test_escapeCancelsADrag() {
+            const moves = TestServices.albumMoves().length;
+            editAction().trigger();
+            window.requestActivate();
+            tryVerify(() => window.active);
+            pressAndMove(4, cellCenter(1));
+
+            keyClick(Qt.Key_Escape);
+
+            compare(ids(), [11, 12, 13, 14, 15, 16]);
+            compare(placeholders(), []);
+            verify(!findChild(page, "dragStack").visible);
+            release();
+            compare(ids(), [11, 12, 13, 14, 15, 16]);
+            compare(TestServices.albumMoves().length, moves);
+        }
+
+        function test_aDropOnTheDetailsBarCancels() {
+            const moves = TestServices.albumMoves().length;
+            const details = findChild(page, "albumDetails");
+            editAction().trigger();
+            pressAndMove(4, cellCenter(1));
+
+            moveTo(grid.mapFromItem(details, details.width / 2, details.height / 2));
+
+            verify(page.overCancel);
+            release();
+            compare(ids(), [11, 12, 13, 14, 15, 16]);
+            compare(TestServices.albumMoves().length, moves);
+            verify(!page.overCancel);
         }
 
         function test_aClickStillOpensTheViewer() {

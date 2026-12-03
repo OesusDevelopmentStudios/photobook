@@ -100,8 +100,10 @@ private Q_SLOTS:
     void removesWhatWasDeletedElsewhere();
     void movesAnItemWithinAnAlbum();
     void movesTheSelectionInItsOrderToTheEnd();
+    void putsTheSelectionAroundTheDraggedItem();
     void sendsNothingWhenDroppedInPlace();
     void movesAnUnselectedItemAlone();
+    void cancelsAMove();
     void undoesAMoveTheServerRefuses();
     void dropsWhatGoesToTheUnloadedEnd();
     void removesTheChosenFromTheAlbum();
@@ -749,6 +751,7 @@ QJsonObject TestLibrary::lastMoveBody(const QString& album) const
     return moves.isEmpty() ? QJsonObject() : QJsonDocument::fromJson(moves.last().body).object();
 }
 
+// Moved in the list while dragged; the server hears of it once dropped.
 void TestLibrary::movesAnItemWithinAnAlbum()
 {
     m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::response(204, {}));
@@ -756,11 +759,21 @@ void TestLibrary::movesAnItemWithinAnAlbum()
     QSignalSpy moved(album.get(), &Library::rowsMoved);
     m_server->holdAnswers = true;
 
-    album->moveChosenMedia(3, 1);  // 14 before 12
+    QVERIFY(album->startMove(3));
+    QCOMPARE(album->movingMediaId(), 14);
+    QCOMPARE(album->movingCount(), 1);
+    album->previewMove(2);
+    album->previewMove(1);
 
-    QCOMPARE(idsIn(*album), QList<int>({11, 14, 12, 13}));  // shown at once
-    QCOMPARE(moved.size(), 1);
+    QCOMPARE(idsIn(*album), QList<int>({11, 14, 12, 13}));
+    QCOMPARE(moved.size(), 2);
+    QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).isEmpty());
+
+    album->finishMove();
+
+    QCOMPARE(album->movingMediaId(), -1);
     QVERIFY(album->isChangingAlbum());
+    QVERIFY(!album->startMove(0));  // not while the server is busy
     QTRY_COMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("media_ids")).toArray(), QJsonArray({14}));
     QCOMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("before_media_id")).toInt(), 12);
     m_server->releaseAnswers();
@@ -768,6 +781,7 @@ void TestLibrary::movesAnItemWithinAnAlbum()
     QCOMPARE(idsIn(*album), QList<int>({11, 14, 12, 13}));
 }
 
+// While dragged, the others leave the list; the dragged item stands for them all.
 void TestLibrary::movesTheSelectionInItsOrderToTheEnd()
 {
     m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::response(204, {}));
@@ -775,7 +789,12 @@ void TestLibrary::movesTheSelectionInItsOrderToTheEnd()
     album->toggleSelected(0);
     album->toggleSelected(2);
 
-    album->moveChosenMedia(0, 4);
+    QVERIFY(album->startMove(0));
+    QCOMPARE(idsIn(*album), QList<int>({11, 12, 14}));
+    QCOMPARE(album->movingCount(), 2);
+    album->previewMove(5);  // past the end: the last place
+    QCOMPARE(idsIn(*album), QList<int>({12, 14, 11}));
+    album->finishMove();
 
     QCOMPARE(idsIn(*album), QList<int>({12, 14, 11, 13}));
     QTRY_COMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("media_ids")).toArray(),
@@ -784,14 +803,39 @@ void TestLibrary::movesTheSelectionInItsOrderToTheEnd()
     QCOMPARE(album->selectedCount(), 2);  // still selected, in their new places
 }
 
-// Only a selected tile takes the selection along.
+// Dragged by its second item, the selection keeps its order around it.
+void TestLibrary::putsTheSelectionAroundTheDraggedItem()
+{
+    m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::response(204, {}));
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    album->toggleSelected(0);
+    album->toggleSelected(2);
+
+    QVERIFY(album->startMove(2));
+    const QList<QUrl> thumbnails = album->movingThumbnailUrls(3);
+    QCOMPARE(thumbnails.size(), 2);
+    QCOMPARE(thumbnails.first().path(), QStringLiteral("/api/v1/media/13/thumbnail"));  // the dragged one first
+    QCOMPARE(idsIn(*album), QList<int>({12, 13, 14}));
+    album->previewMove(0);
+    album->finishMove();
+
+    QCOMPARE(idsIn(*album), QList<int>({11, 13, 12, 14}));
+    QTRY_COMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("media_ids")).toArray(),
+                 QJsonArray({11, 13}));
+    QCOMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("before_media_id")).toInt(), 12);
+}
+
+// Only a selected item takes the selection along.
 void TestLibrary::movesAnUnselectedItemAlone()
 {
     m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::response(204, {}));
     const auto album = openedAlbum(QStringLiteral("trip"), 4);
     album->toggleSelected(0);
 
-    album->moveChosenMedia(3, 1);
+    QVERIFY(album->startMove(3));
+    QCOMPARE(album->count(), 4);
+    album->previewMove(1);
+    album->finishMove();
 
     QCOMPARE(idsIn(*album), QList<int>({11, 14, 12, 13}));
     QTRY_COMPARE(lastMoveBody(QStringLiteral("trip")).value(QStringLiteral("media_ids")).toArray(), QJsonArray({14}));
@@ -801,11 +845,35 @@ void TestLibrary::sendsNothingWhenDroppedInPlace()
 {
     const auto album = openedAlbum(QStringLiteral("trip"), 4);
 
-    album->moveChosenMedia(1, 2);  // 12 just before 13, where it is
+    QVERIFY(album->startMove(1));
+    album->previewMove(3);
+    album->previewMove(1);
+    album->finishMove();
 
     QCOMPARE(idsIn(*album), QList<int>({11, 12, 13, 14}));
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).isEmpty());
     QVERIFY(!album->isChangingAlbum());
+}
+
+void TestLibrary::cancelsAMove()
+{
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    album->toggleSelected(0);
+    album->toggleSelected(2);
+    QVERIFY(album->startMove(0));
+    album->previewMove(2);
+    QSignalSpy reset(album.get(), &Library::modelReset);
+    QSignalSpy counted(album.get(), &Library::countChanged);
+
+    album->cancelMove();
+
+    QCOMPARE(idsIn(*album), QList<int>({11, 12, 13, 14}));
+    QCOMPARE(album->movingMediaId(), -1);
+    QCOMPARE(album->selectedCount(), 2);
+    QCOMPARE(reset.size(), 0);  // moved back row by row, so the grid can show it
+    QCOMPARE(counted.size(), 1);
+    album->finishMove();  // e.g. the drop after Escape: nothing left to do
+    QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).isEmpty());
 }
 
 void TestLibrary::undoesAMoveTheServerRefuses()
@@ -814,7 +882,9 @@ void TestLibrary::undoesAMoveTheServerRefuses()
     const auto album = openedAlbum(QStringLiteral("trip"), 4);
     QSignalSpy failed(album.get(), &Library::albumChangeFailed);
 
-    album->moveChosenMedia(0, 4);
+    QVERIFY(album->startMove(0));
+    album->previewMove(3);
+    album->finishMove();
 
     QTRY_COMPARE(failed.size(), 1);
     QVERIFY(failed.first().first().toString().startsWith(QStringLiteral("The album's order did not change: ")));
@@ -828,7 +898,9 @@ void TestLibrary::dropsWhatGoesToTheUnloadedEnd()
     const auto album = openedAlbum(QStringLiteral("long_trip"), 2);
     QVERIFY(album->hasMoreToLoad());
 
-    album->moveChosenMedia(0, 2);
+    QVERIFY(album->startMove(0));
+    album->previewMove(1);
+    album->finishMove();
 
     QCOMPARE(idsIn(*album), QList<int>{22});
     QTRY_VERIFY(lastMoveBody(QStringLiteral("long_trip")).value(QStringLiteral("before_media_id")).isNull());

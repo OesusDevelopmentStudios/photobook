@@ -34,6 +34,8 @@ class Library : public QAbstractListModel
     Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
     Q_PROPERTY(bool changingAlbum READ isChangingAlbum NOTIFY changingAlbumChanged)  // waiting for the server
+    Q_PROPERTY(int movingMediaId READ movingMediaId NOTIFY movingChanged)            // the dragged item; -1 when none
+    Q_PROPERTY(int movingCount READ movingCount NOTIFY movingChanged)                // it and those moved with it
     // Over the media loaded so far, e.g. an album's details once allLoaded
     Q_PROPERTY(bool allLoaded READ allLoaded NOTIFY countChanged)
     Q_PROPERTY(int photoCount READ photoCount NOTIFY countChanged)
@@ -126,11 +128,19 @@ public:
     // Rows only, for media deleted from another list; the last ones first, so a viewer stepping through follows.
     void removeMedia(const QList<int>& mediaIds);
 
-    // An album's own order (album content only). The item at row, or the selection if that item is in it, goes just
-    // before the item at toRow (one of them: nothing moves), or to the album's end; the list shows it at once and goes
-    // back if the server refuses. Dropped at the end of an album not loaded to its end, they leave the list until their
-    // page comes.
-    Q_INVOKABLE void moveChosenMedia(int row, int toRow);
+    // An album's own order (album content only), changed by dragging the item at row, or the selection if that item
+    // is in it. While moving, the dragged item stands in the list for the place where they will land, and the others
+    // leave the list. previewMove() moves that place to toRow; finishMove() puts them there in their order and tells
+    // the server, going back if it refuses; cancelMove() puts everything back. Put at the end of an album not loaded
+    // to its end, they leave the list until their page comes. startMove() gives false if they cannot be moved now.
+    Q_INVOKABLE bool startMove(int row);
+    Q_INVOKABLE void previewMove(int toRow);
+    Q_INVOKABLE void finishMove();
+    Q_INVOKABLE void cancelMove();
+    int movingMediaId() const;
+    int movingCount() const;
+    // Of the moving items, the dragged one first
+    Q_INVOKABLE QList<QUrl> movingThumbnailUrls(int most) const;
     // The chosen media leave the album; removedFromAlbum() gives them as they are then.
     Q_INVOKABLE void removeChosenFromAlbum(int row);
     bool isChangingAlbum() const;
@@ -158,6 +168,7 @@ Q_SIGNALS:
     void mediaDeleted(const QList<int>& mediaIds);
     void deleteFailed(const QString& message);
     void changingAlbumChanged();
+    void movingChanged();
     void removedFromAlbum(const QList<server_client::Media>& media);
     void albumChangeFailed(const QString& message);
 
@@ -170,7 +181,9 @@ private:
     void deleteMedia(const QList<server_client::Media>& media);
     void setDeleting(bool deleting);
     void setChangingAlbum(bool changing);
-    void moveRowBefore(int mediaId, std::optional<int> beforeMediaId);
+    void moveRowTo(int from, int to);
+    void insertRows(int row, const QList<server_client::Media>& media);
+    void stopMoving();
     void restoreOrder(const QList<server_client::Media>& media);
     int rowOf(int mediaId) const;
     void addPage(const server_client::MediaPage& page);
@@ -198,6 +211,9 @@ private:
     bool m_selecting = false;
     bool m_deleting = false;
     bool m_changingAlbum = false;
+    QList<server_client::Media> m_moveStart;  // the list as it was before moving
+    QList<server_client::Media> m_moving;     // in the list's order
+    int m_movingMediaId = -1;
 };
 
 }  // namespace photobook::library

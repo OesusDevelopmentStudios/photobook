@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
@@ -31,6 +32,8 @@ Item {
     property bool useLargeThumbnail: false  // the small one would look blurry
     // In the Album Overview: dragged, it moves within the album instead of scrolling the grid.
     property bool reorderable: false
+    // While its item is dragged there: an empty, dashed place where the dragged items will land
+    property bool placeholder: false
 
     // The grid counts on this being smallSpacing.
     readonly property real padding: Kirigami.Units.smallSpacing
@@ -40,7 +43,7 @@ Item {
     signal rangeSelected(int row, bool addToSelection)
     signal menuRequested(int row)
     signal reorderStarted(int row)
-    signal reorderMoved(int row, point position)  // in the tile
+    signal reorderMoved(int row, point scenePosition)  // the tile itself moves while dragged
     signal reorderEnded(int row)
 
     HoverHandler {
@@ -57,7 +60,7 @@ Item {
         onActiveChanged: active ? tile.reorderStarted(tile.index) : tile.reorderEnded(tile.index)
         onCentroidChanged: {
             if (active) {
-                tile.reorderMoved(tile.index, centroid.position);
+                tile.reorderMoved(tile.index, centroid.scenePosition);
             }
         }
     }
@@ -177,6 +180,39 @@ Item {
                 text: tile.durationText
                 color: "white"
                 font: Kirigami.Theme.smallFont
+            }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: tile.placeholder
+        z: 1  // over the thumbnail and the hover details
+
+        sourceComponent: Rectangle {
+            color: Kirigami.Theme.backgroundColor
+
+            Shape {
+                id: outline
+
+                anchors.fill: parent
+                anchors.margins: tile.padding
+
+                ShapePath {
+                    strokeColor: Kirigami.Theme.highlightColor
+                    strokeWidth: 2
+                    strokeStyle: ShapePath.DashLine
+                    dashPattern: [3, 3]
+                    fillColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.1)
+
+                    PathRectangle {
+                        x: 1
+                        y: 1
+                        width: outline.width - 2
+                        height: outline.height - 2
+                        radius: Kirigami.Units.cornerRadius
+                    }
+                }
             }
         }
     }

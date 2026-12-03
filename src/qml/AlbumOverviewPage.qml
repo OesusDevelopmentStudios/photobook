@@ -10,7 +10,8 @@ import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
 // One album's media in its own order. Only in edit mode (the list selecting) a click selects and dragging changes the
-// order for everyone; otherwise a click opens the viewer, so nothing moves by accident.
+// order for everyone; otherwise a click opens the viewer, so nothing moves by accident. While dragging, the grid makes
+// room where the items will land; a drop on the details bar, or Escape, puts them back.
 Kirigami.Page {
     id: page
 
@@ -30,11 +31,11 @@ Kirigami.Page {
     property int highlightMediaId: -1
     property bool highlightShown: false
 
-    // While a tile is dragged: where it goes (a row of the album, its count for the end), -1 otherwise
-    property int dragRow: -1
-    property int dropRow: -1
-    property bool dragsSelection: false
-    property real dragY: 0  // in the grid, for scrolling near its edges
+    // While tiles are dragged: the dragged item stands in the grid as the place where they will land (see Library).
+    readonly property bool moving: album.movingMediaId >= 0
+    property point dragScenePosition
+    property bool overCancel: false  // over the details bar, which then says "Drop here to cancel"
+    property list<url> dragThumbnails
 
     title: album.albumName
     padding: 0
@@ -162,35 +163,53 @@ Kirigami.Page {
         removeDialog.open();
     }
 
-    // Left half of a tile: before it; right half: after it. Below the last tile: the end.
-    function dropRowAt(position: point): int {
-        const row = grid.indexAt(position.x, position.y);
-        if (row < 0) {
-            return album.count;
+    function startDrag(row: int) {
+        if (album.startMove(row)) {
+            dragThumbnails = album.movingThumbnailUrls(3);
+        }
+    }
+
+    function moveDrag(scenePosition: point) {
+        dragScenePosition = scenePosition;
+        placeDragged();
+    }
+
+    // The place takes the cell under the pointer, so the tiles between slide aside; past the last tile it goes last.
+    // Cells, not tiles, decide: tiles sliding aside are not where they will be.
+    function placeDragged() {
+        if (!moving) {
+            return;
         }
 
-        const left = position.x - (row % grid.columns) * grid.cellWidth;
-        return left < grid.cellWidth / 2 ? row : row + 1;
-    }
+        overCancel = detailsBar.contains(detailsBar.mapFromItem(null, dragScenePosition));
+        const inGrid = grid.mapFromItem(null, dragScenePosition);
+        if (overCancel || !grid.contains(inGrid)) {
+            return;  // e.g. over the toolbar
+        }
 
-    function startDrag(row: int) {
-        dragRow = row;
-        dragsSelection = album.isSelectedAt(row);
-        dropRow = row;
-    }
-
-    function moveDrag(position: point) {
-        dropRow = dropRowAt(position);
-        dragY = position.y - grid.contentY;
+        const inContent = grid.contentItem.mapFromItem(null, dragScenePosition);
+        const column = Math.min(Math.floor(inContent.x / grid.cellWidth), grid.columns - 1);
+        const row = Math.floor(inContent.y / grid.cellHeight);
+        album.previewMove(row * grid.columns + column);
     }
 
     function endDrag() {
-        if (dragRow >= 0 && dropRow >= 0) {
-            album.moveChosenMedia(dragRow, dropRow);
+        if (overCancel) {
+            album.cancelMove();
+        } else {
+            album.finishMove();  // nothing after Escape
         }
 
-        dragRow = -1;
-        dropRow = -1;
+        overCancel = false;
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: page.moving
+        onActivated: {
+            page.album.cancelMove();
+            page.overCancel = false;
+        }
     }
 
     Kirigami.PromptDialog {
@@ -241,6 +260,22 @@ Kirigami.Page {
         cacheBuffer: height * 4
         reuseItems: false
 
+        // Tiles slide aside to make room, and back
+        displaced: Transition {
+            NumberAnimation {
+                properties: "x,y"
+                duration: Kirigami.Units.shortDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+        move: Transition {
+            NumberAnimation {
+                properties: "x,y"
+                duration: Kirigami.Units.shortDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
         Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
         onContentYChanged: {
@@ -266,7 +301,7 @@ Kirigami.Page {
             selecting: page.album.selecting
             reorderable: page.album.selecting && !page.album.changingAlbum
             highlighted: page.highlightMediaId >= 0 && page.album.mediaIdAt(index) === page.highlightMediaId
-            opacity: page.dragRow >= 0 && (index === page.dragRow || (page.dragsSelection && selected)) ? 0.4 : 1
+            placeholder: page.moving && page.album.mediaIdAt(index) === page.album.movingMediaId
             onOpenRequested: row => page.mediaOpenRequested(row)
             // Only in edit mode: a Ctrl or Shift click does not start it.
             onSelectionToggled: row => {
@@ -281,35 +316,25 @@ Kirigami.Page {
             }
             onMenuRequested: row => tileMenu.popupFor(row, albumTile.isVideo)
             onReorderStarted: row => page.startDrag(row)
-            onReorderMoved: (row, position) => page.moveDrag(albumTile.mapToItem(grid.contentItem, position))
+            onReorderMoved: (row, scenePosition) => page.moveDrag(scenePosition)
             onReorderEnded: page.endDrag()
         }
 
-        // Where the dragged media go: a bar before that tile, or after the last one
-        Rectangle {
-            objectName: "dropMarker"
-
-            readonly property int row: Math.max(0, page.dropRow)
-
-            parent: grid.contentItem
-            visible: page.dragRow >= 0
-            x: (row % grid.columns) * grid.cellWidth - width / 2
-            y: Math.floor(row / grid.columns) * grid.cellHeight
-            width: Kirigami.Units.smallSpacing
-            height: grid.cellHeight
-            radius: width / 2
-            color: Kirigami.Theme.highlightColor
-        }
-
-        // Near the top or bottom while dragging: the grid scrolls on.
+        // Near the top or bottom while dragging (above the details bar, where a drop cancels): the grid scrolls on.
         Timer {
+            readonly property real pointerY: page.moving ? grid.mapFromItem(null, page.dragScenePosition).y : 0
+            readonly property real edge: grid.cellHeight / 3
+            readonly property bool nearTop: pointerY < edge
+            readonly property bool nearBottom: pointerY > grid.height - detailsBar.height - edge && !page.overCancel
+
             interval: 30
             repeat: true
-            running: page.dragRow >= 0 && (page.dragY < grid.cellHeight / 3 || page.dragY > grid.height - grid.cellHeight / 3)
+            running: page.moving && (nearTop || nearBottom)
             onTriggered: {
-                const step = page.dragY < grid.cellHeight / 3 ? -grid.cellHeight / 8 : grid.cellHeight / 8;
+                const step = nearTop ? -grid.cellHeight / 8 : grid.cellHeight / 8;
                 grid.contentY = Math.max(grid.originY - grid.topMargin,
                                          Math.min(grid.contentY + step, grid.contentHeight - grid.height + grid.originY));
+                page.placeDragged();
             }
         }
     }
@@ -322,15 +347,81 @@ Kirigami.Page {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: detailsLabel.implicitHeight + Kirigami.Units.smallSpacing * 2
-        visible: page.album.allLoaded && page.album.count > 0
-        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
+        visible: page.moving || (page.album.allLoaded && page.album.count > 0)
+        color: page.overCancel ? Qt.alpha(Kirigami.Theme.highlightColor, 0.4) : Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
 
         Controls.Label {
             id: detailsLabel
 
             objectName: "albumDetails"
             anchors.centerIn: parent
-            text: page.details()
+            text: page.moving ? KI18n.i18nc("@info A drop on this bar puts the dragged items back", "Drop here to cancel")
+                              : page.details()
+        }
+    }
+
+    // The dragged items under the pointer: up to three thumbnails in a pile, and how many there are
+    Item {
+        id: dragStack
+
+        objectName: "dragStack"
+
+        readonly property real size: Math.min(grid.thumbnailSize * 0.6, Kirigami.Units.gridUnit * 6)
+        readonly property point position: parent ? parent.mapFromItem(null, page.dragScenePosition) : Qt.point(0, 0)
+
+        parent: Controls.Overlay.overlay  // over the toolbar too
+        visible: page.moving
+        x: position.x - width / 2
+        y: position.y - height / 2
+        width: size
+        height: size
+        opacity: page.overCancel ? 0.5 : 0.9
+
+        Repeater {
+            model: page.dragThumbnails
+
+            delegate: Rectangle {
+                required property url modelData
+                required property int index
+
+                width: dragStack.size
+                height: dragStack.size
+                x: index * Kirigami.Units.smallSpacing
+                y: index * Kirigami.Units.smallSpacing
+                z: -index  // the dragged item on top
+                rotation: [0, 5, -4][index]
+                color: Kirigami.Theme.alternateBackgroundColor
+                border.color: Kirigami.Theme.backgroundColor
+                border.width: 2
+
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: parent.border.width
+                    source: parent.modelData
+                    sourceSize: Qt.size(dragStack.size, dragStack.size)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                }
+            }
+        }
+
+        Rectangle {
+            objectName: "dragCount"
+            anchors.horizontalCenter: parent.right
+            anchors.verticalCenter: parent.top
+            visible: page.album.movingCount > 1
+            width: Math.max(height, countLabel.implicitWidth + Kirigami.Units.smallSpacing * 2)
+            height: countLabel.implicitHeight + Kirigami.Units.smallSpacing
+            radius: height / 2
+            color: Kirigami.Theme.highlightColor
+
+            Controls.Label {
+                id: countLabel
+
+                anchors.centerIn: parent
+                text: page.album.movingCount
+                color: Kirigami.Theme.highlightedTextColor
+            }
         }
     }
 
