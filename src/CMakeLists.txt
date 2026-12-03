@@ -86,6 +86,8 @@ set(qmlFiles
     qml/DropOverlay.qml
     qml/SearchBar.qml
     qml/SettingsSidebar.qml
+    qml/SettingsSection.qml
+    qml/SettingsField.qml
     qml/AlbumOverviewPage.qml
     qml/MediaTileMenu.qml
 )

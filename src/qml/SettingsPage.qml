@@ -10,9 +10,9 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// The categories in a sidebar, the chosen one's settings beside it. In a narrow window the list fills the page and a
-// category opens instead of it; Back returns to the list. Every category's settings stay made while the page is open,
-// only hidden, so nothing typed is lost when another category is shown.
+// The categories in a sidebar, the chosen one's settings beside it; the window's minimum width keeps both in view.
+// Every category's settings stay made while the page is open, only hidden, so nothing typed is lost when another
+// category is shown.
 Kirigami.Page {
     id: page
 
@@ -23,8 +23,6 @@ Kirigami.Page {
     required property Downloader downloader
 
     property string category: "account"
-    readonly property bool narrow: width < Kirigami.Units.gridUnit * 30
-    property bool categoryOpen: false  // in a narrow window: the category shown instead of the list
 
     readonly property list<var> categories: [
         {key: "account", name: KI18n.i18nc("@title Settings category", "Account"), icon: "user-identity"},
@@ -40,21 +38,13 @@ Kirigami.Page {
         return categories.find(category => category.key === key)?.name ?? "";
     }
 
-    function openCategory(key: string) {
-        category = key;
-        categoryOpen = true;
-    }
-
-    title: narrow && categoryOpen ? categoryName(category) : KI18n.i18nc("@title", "Settings")
+    title: KI18n.i18nc("@title", "Settings")
     padding: 0
 
     Component.onCompleted: hiddenFilterEditor.load()
 
     onBackRequested: event => {
-        if (narrow && categoryOpen) {
-            event.accepted = true;  // back to the list; unsaved filter changes stay
-            categoryOpen = false;
-        } else if (hiddenFilterEditor.hasChanges) {
+        if (hiddenFilterEditor.hasChanges) {
             event.accepted = true;  // the page stays until the changes are saved or dropped
             leaveRequested();
         }
@@ -66,18 +56,14 @@ Kirigami.Page {
 
         SettingsSidebar {
             Layout.fillHeight: true
-            Layout.fillWidth: page.narrow
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 12
-            visible: !page.narrow || !page.categoryOpen
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 11
             categories: page.categories
             currentKey: page.category
-            showsCurrent: !page.narrow
-            onChosen: key => page.openCategory(key)
+            onChosen: key => page.category = key
         }
 
         Kirigami.Separator {
             Layout.fillHeight: true
-            visible: !page.narrow
         }
 
         Controls.ScrollView {
@@ -86,11 +72,10 @@ Kirigami.Page {
             objectName: "categoryArea"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: !page.narrow || page.categoryOpen
             contentWidth: availableWidth
             contentHeight: settingsColumn.implicitHeight + settingsColumn.margin * 2
 
-            // Margins of its own: the style gives the scroll view's content none.
+            // Margins of its own: the style gives the scroll view's content none. Not wider than reads well.
             ColumnLayout {
                 id: settingsColumn
 
@@ -98,13 +83,12 @@ Kirigami.Page {
 
                 x: margin
                 y: margin
-                width: categoryArea.availableWidth - margin * 2
+                width: Math.min(categoryArea.availableWidth - margin * 2, Kirigami.Units.gridUnit * 36)
                 spacing: Kirigami.Units.largeSpacing
 
-                // In a narrow window the page's title says it.
                 Kirigami.Heading {
                     objectName: "categoryHeading"
-                    visible: !page.narrow
+                    Layout.fillWidth: true
                     text: page.categoryName(page.category)
                 }
 
@@ -121,18 +105,17 @@ Kirigami.Page {
                         text: page.connection.keyringWarning
                     }
 
-                    Kirigami.FormLayout {
-                        Layout.fillWidth: true
+                    SettingsField {
+                        label: KI18n.i18nc("@label", "Logged in as:")
 
                         Controls.Label {
-                            Kirigami.FormData.label: KI18n.i18nc("@label", "Logged in as:")
+                            Layout.fillWidth: true
                             text: page.connection.username
+                            elide: Text.ElideRight
                         }
                     }
 
-                    // Outside the form, so that it sits in the middle rather than in the form's field column.
                     Controls.Button {
-                        Layout.alignment: Qt.AlignHCenter
                         icon.name: "system-log-out"
                         text: KI18n.i18nc("@action:button", "Log Out")
                         objectName: "logOut"
@@ -146,38 +129,34 @@ Kirigami.Page {
                     visible: page.category === "server"
                     spacing: Kirigami.Units.largeSpacing
 
-                    // One form per category: twinned forms fail to part when the page goes.
-                    Kirigami.FormLayout {
-                        Layout.fillWidth: true
+                    SettingsField {
+                        label: KI18n.i18nc("@label", "Server:")
 
                         Controls.Label {
                             objectName: "serverAddress"
-                            Kirigami.FormData.label: KI18n.i18nc("@label", "Server:")
+                            Layout.fillWidth: true
                             text: page.connection.serverAddress
-                        }
-
-                        Kirigami.Separator {
-                            Kirigami.FormData.isSection: true
-                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Server Management")
+                            elide: Text.ElideMiddle
                         }
                     }
 
-                    // Shown to every account: the web admin asks for the admin's password itself.
-                    Controls.Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.maximumWidth: Kirigami.Units.gridUnit * 25
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        text: KI18n.i18nc("@info", "Accounts, namespaces, tags and imports are managed in the server's "
-                                          + "web admin. It needs the server's admin account.")
-                    }
+                    SettingsSection {
+                        title: KI18n.i18nc("@title:group", "Server Management")
 
-                    Controls.Button {
-                        Layout.alignment: Qt.AlignHCenter
-                        icon.name: "globe"
-                        text: KI18n.i18nc("@action:button", "Open the Web Admin")
-                        objectName: "openWebAdmin"
-                        onClicked: Qt.openUrlExternally(page.connection.webAdminUrl)
+                        // Shown to every account: the web admin asks for the admin's password itself.
+                        Controls.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: KI18n.i18nc("@info", "Accounts, namespaces, tags and imports are managed in the "
+                                              + "server's web admin. It needs the server's admin account.")
+                        }
+
+                        Controls.Button {
+                            icon.name: "globe"
+                            text: KI18n.i18nc("@action:button", "Open the Web Admin")
+                            objectName: "openWebAdmin"
+                            onClicked: Qt.openUrlExternally(page.connection.webAdminUrl)
+                        }
                     }
                 }
 
@@ -187,19 +166,12 @@ Kirigami.Page {
                     visible: page.category === "library"
                     spacing: Kirigami.Units.largeSpacing
 
-                    Kirigami.FormLayout {
-                        Layout.fillWidth: true
-
-                        Kirigami.Separator {
-                            Kirigami.FormData.isSection: true
-                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Sections")
-                        }
+                    SettingsSection {
+                        title: KI18n.i18nc("@title:group", "Sections")
 
                         // One label for both, so that it is not greyed out with the switch that cannot be turned off
-                        ColumnLayout {
-                            Kirigami.FormData.label: KI18n.i18nc("@label", "Library page tabs:")
-                            Kirigami.FormData.labelAlignment: Qt.AlignTop
-                            spacing: Kirigami.Units.smallSpacing
+                        SettingsField {
+                            label: KI18n.i18nc("@label", "Library page tabs:")
 
                             Controls.Switch {
                                 objectName: "showLibraryTab"
@@ -217,42 +189,46 @@ Kirigami.Page {
                                 onToggled: page.libraryView.albumsTabShown = checked
                             }
                         }
+                    }
 
-                        Kirigami.Separator {
-                            Kirigami.FormData.isSection: true
-                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Hidden Filters")
-                        }
+                    SettingsSection {
+                        title: KI18n.i18nc("@title:group", "Hidden Filters")
 
                         HiddenFilterSettings {
                             Layout.fillWidth: true
                             editor: page.hiddenFilterEditor
                         }
+                    }
 
-                        Kirigami.Separator {
-                            Kirigami.FormData.isSection: true
-                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Downloads")
-                        }
+                    // Library videos are copied, not downloaded, from a server on this computer.
+                    SettingsSection {
+                        objectName: "downloadSettings"
+                        visible: page.connection.localLibraryDir.length === 0
+                        title: KI18n.i18nc("@title:group", "Downloads")
 
                         // A download's folder dialog starts here, and a folder chosen there is remembered here too.
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Kirigami.FormData.label: KI18n.i18nc("@label", "Download folder:")
-                            spacing: Kirigami.Units.smallSpacing
+                        SettingsField {
+                            label: KI18n.i18nc("@label", "Download folder:")
 
-                            Controls.Label {
-                                objectName: "downloadFolder"
+                            RowLayout {
                                 Layout.fillWidth: true
-                                text: page.downloader.folderPath
-                                elide: Text.ElideMiddle
-                            }
+                                spacing: Kirigami.Units.smallSpacing
 
-                            Controls.Button {
-                                objectName: "chooseDownloadFolder"
-                                icon.name: "folder-open"
-                                text: KI18n.i18nc("@action:button", "Choose…")
-                                onClicked: {
-                                    downloadFolderDialog.currentFolder = page.downloader.folder;
-                                    downloadFolderDialog.open();
+                                Controls.Label {
+                                    objectName: "downloadFolder"
+                                    Layout.fillWidth: true
+                                    text: page.downloader.folderPath
+                                    elide: Text.ElideMiddle
+                                }
+
+                                Controls.Button {
+                                    objectName: "chooseDownloadFolder"
+                                    icon.name: "folder-open"
+                                    text: KI18n.i18nc("@action:button", "Choose…")
+                                    onClicked: {
+                                        downloadFolderDialog.currentFolder = page.downloader.folder;
+                                        downloadFolderDialog.open();
+                                    }
                                 }
                             }
                         }
@@ -265,38 +241,37 @@ Kirigami.Page {
                     visible: page.category === "viewer"
                     spacing: Kirigami.Units.largeSpacing
 
-                    Kirigami.FormLayout {
-                        Layout.fillWidth: true
-
-                        Kirigami.Separator {
-                            Kirigami.FormData.isSection: true
-                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Videos")
-                        }
+                    SettingsSection {
+                        title: KI18n.i18nc("@title:group", "Videos")
 
                         Controls.Switch {
                             objectName: "startVideosMuted"
+                            Layout.fillWidth: true
                             text: KI18n.i18nc("@option:check", "Start videos muted")
                             checked: page.videoPlayer.startMuted
                             onToggled: page.videoPlayer.startMuted = checked
                         }
 
                         // As the video controls' menu sets it: each video opened starts with it.
-                        Controls.ComboBox {
-                            objectName: "videoFraming"
-                            Kirigami.FormData.label: KI18n.i18nc("@label How a video fits the view", "Framing:")
-                            textRole: "text"
-                            valueRole: "fit"
-                            model: [
-                                {text: KI18n.i18nc("@item:inlistbox One video pixel per screen pixel", "Original Size"),
-                                 fit: VideoPlayer.VideoFit.ActualSize},
-                                {text: KI18n.i18nc("@item:inlistbox The whole video, with bars where needed", "Fit"),
-                                 fit: VideoPlayer.VideoFit.Fit},
-                                {text: KI18n.i18nc("@item:inlistbox No bars, the edges cut off", "Fill"),
-                                 fit: VideoPlayer.VideoFit.Fill},
-                            ]
-                            onActivated: page.videoPlayer.fit = currentValue
-                            // Once the model is in: indexOfValue() does not follow it.
-                            Component.onCompleted: currentIndex = Qt.binding(() => indexOfValue(page.videoPlayer.fit))
+                        SettingsField {
+                            label: KI18n.i18nc("@label How a video fits the view", "Framing:")
+
+                            Controls.ComboBox {
+                                objectName: "videoFraming"
+                                textRole: "text"
+                                valueRole: "fit"
+                                model: [
+                                    {text: KI18n.i18nc("@item:inlistbox One video pixel per screen pixel", "Original Size"),
+                                     fit: VideoPlayer.VideoFit.ActualSize},
+                                    {text: KI18n.i18nc("@item:inlistbox The whole video, with bars where needed", "Fit"),
+                                     fit: VideoPlayer.VideoFit.Fit},
+                                    {text: KI18n.i18nc("@item:inlistbox No bars, the edges cut off", "Fill"),
+                                     fit: VideoPlayer.VideoFit.Fill},
+                                ]
+                                onActivated: page.videoPlayer.fit = currentValue
+                                // Once the model is in: indexOfValue() does not follow it.
+                                Component.onCompleted: currentIndex = Qt.binding(() => indexOfValue(page.videoPlayer.fit))
+                            }
                         }
                     }
                 }

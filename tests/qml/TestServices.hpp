@@ -80,6 +80,8 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::uploader::Uploader* uploader READ uploader CONSTANT)
     Q_PROPERTY(photobook::connection::Connection* accountConnection READ accountConnection CONSTANT)
+    // Logged in to a server on this computer (its library in /srv/photobook-library); tests wait until it is
+    Q_PROPERTY(photobook::connection::Connection* localConnection READ localConnection CONSTANT)
     Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
@@ -117,6 +119,7 @@ public:
     {
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();
+        logInOnThisComputer();
         m_deleterSettings = settings::createSettings(m_folder.filePath(QStringLiteral("deleterrc")));
         m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
         const QString api = QStringLiteral("https://photos.example.org/api/v1");
@@ -264,6 +267,11 @@ public:
         return m_accountConnection.get();
     }
 
+    connection::Connection* localConnection() const
+    {
+        return m_localConnection.get();
+    }
+
     tag_editor::HiddenFilterEditor* hiddenFilterEditor() const
     {
         return m_hiddenFilterEditor.get();
@@ -349,6 +357,21 @@ private:
             return mediaInfo;
         };
         return mediaLoader;
+    }
+
+    // The machine ID makes the connection ask; the server says it runs here.
+    void logInOnThisComputer()
+    {
+        const QString serverUrl = QStringLiteral("https://photos.example.org");
+        m_localServer->answer(
+            "GET",
+            serverUrl + QStringLiteral("/api/v1/server/local"),
+            fakes::jsonResponse(200, {{QStringLiteral("library_dir"), QStringLiteral("/srv/photobook-library")}}));
+        m_localSettings = settings::createSettings(m_folder.filePath(QStringLiteral("localrc")));
+        m_localSettings->setServerUrl(QUrl(serverUrl));
+        m_localConnection = fakes::keptLoginConnection(
+            m_localServer, m_localSettings.get(), serverUrl, {}, QStringLiteral("0123456789abcdef0123456789abcdef"));
+        m_localConnection->restoreLogin();
     }
 
     void logInForHiddenFilters()
@@ -510,6 +533,9 @@ private:
     std::unique_ptr<video_player::VideoPlayer> m_previewPlayer;
     std::unique_ptr<settings::Settings> m_accountSettings;
     std::unique_ptr<connection::Connection> m_accountConnection;
+    std::shared_ptr<fakes::FakeServer> m_localServer = std::make_shared<fakes::FakeServer>();
+    std::unique_ptr<settings::Settings> m_localSettings;
+    std::unique_ptr<connection::Connection> m_localConnection;
     std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::Albums> m_albums;

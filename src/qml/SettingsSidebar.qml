@@ -14,7 +14,6 @@ Rectangle {
     // Each {key, name, icon}
     required property list<var> categories
     property string currentKey
-    property bool showsCurrent: true  // in a narrow window the list alone is shown: nothing is current
 
     signal chosen(string key)
 
@@ -38,7 +37,7 @@ Rectangle {
             width: ListView.view.width
             icon.name: modelData.icon
             text: modelData.name
-            highlighted: sidebar.showsCurrent && modelData.key === sidebar.currentKey
+            highlighted: modelData.key === sidebar.currentKey
             onClicked: sidebar.chosen(modelData.key)
         }
     }

@@ -20,6 +20,8 @@ Kirigami.ApplicationWindow {
 
     width: Kirigami.Units.gridUnit * 50
     height: Kirigami.Units.gridUnit * 35
+    // A sidebar and a usable column beside it, e.g. Settings' categories and their settings
+    minimumWidth: Kirigami.Units.gridUnit * 34
 
     // Only the media on screen: a slideshow, or a video in full screen
     readonly property bool immersive: (pageStack.currentItem as ViewerPage)?.immersive ?? false

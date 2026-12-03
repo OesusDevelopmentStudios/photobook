@@ -124,9 +124,14 @@ Item {
             mouseRelease(grid, pointer.x, pointer.y);
         }
 
-        // Rows whose tile is an empty place, once the grid has laid out the moves
+        // Once the grid has laid out the moves, which may take more than a frame on a busy machine
+        function verifyPlaceholders(rows: list<int>) {
+            tryVerify(() => JSON.stringify(placeholders()) === JSON.stringify(rows), 5000,
+                      "empty places at " + JSON.stringify(placeholders()));
+        }
+
+        // Rows whose tile is an empty place, as the grid has laid out the moves so far
         function placeholders(): list<int> {
-            wait(0);
             const found = [];
             for (let row = 0; row < TestServices.albumMedia.count; ++row) {
                 if (grid.itemAtIndex(row)?.placeholder) {
@@ -214,7 +219,7 @@ Item {
             pressAndMove(4, cellCenter(1));  // 15 to 12's cell
 
             compare(ids(), [11, 15, 12, 13, 14, 16]);
-            compare(placeholders(), [1]);
+            verifyPlaceholders([1]);
             const stack = findChild(page, "dragStack");
             verify(stack.visible);
             const stackCorner = stack.mapToItem(grid, 0, 0);
@@ -230,7 +235,7 @@ Item {
             const move = TestServices.albumMoves()[moves];
             compare(move.media_ids, [15]);
             compare(move.before_media_id, 12);
-            compare(placeholders(), []);
+            verifyPlaceholders([]);
             verify(!findChild(page, "dragStack").visible);
             compare(findChild(page, "albumDetails").text, "6 photos · 14 Jul 2025");
         }
@@ -243,7 +248,7 @@ Item {
             pressAndMove(0, cellCenter(7));
 
             compare(ids(), [12, 14, 15, 16, 11]);
-            compare(placeholders(), [4]);
+            verifyPlaceholders([4]);
             tryCompare(findChild(page, "dragCount"), "visible", true);
             release();
 
@@ -274,7 +279,7 @@ Item {
             keyClick(Qt.Key_Escape);
 
             compare(ids(), [11, 12, 13, 14, 15, 16]);
-            compare(placeholders(), []);
+            verifyPlaceholders([]);
             verify(!findChild(page, "dragStack").visible);
             release();
             compare(ids(), [11, 12, 13, 14, 15, 16]);

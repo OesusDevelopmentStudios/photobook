@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import io.github.oesusdevelopmentstudios.photobook
 import photobook.tests
 
@@ -34,14 +35,29 @@ Item {
             }
         }
 
-        // As in a narrow window
+        // As with a large font (a monospace one, 11 pt); width as given
         Component {
-            id: narrowPageComponent
+            id: largeFontPageComponent
 
             SettingsPage {
-                width: 400
                 height: 700
+                font.family: "monospace"
+                font.pointSize: 11
                 connection: TestServices.accountConnection
+                hiddenFilterEditor: TestServices.hiddenFilterEditor
+                libraryView: TestServices.libraryView
+                videoPlayer: TestServices.videoPlayer
+                downloader: TestServices.downloader
+            }
+        }
+
+        // On a server on this computer
+        Component {
+            id: localPageComponent
+
+            SettingsPage {
+                anchors.fill: parent
+                connection: TestServices.localConnection
                 hiddenFilterEditor: TestServices.hiddenFilterEditor
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
@@ -201,14 +217,6 @@ Item {
             compare(TestServices.accountConnection.state, Connection.State.LoggedIn);
         }
 
-        // In the middle of the category's scroll area. Waits for the layout to settle: a scroll bar may come and go.
-        function verifyInTheMiddle(item: Item, page: SettingsPage) {
-            const flickable = findChild(page, "categoryArea");
-            const offMiddle = () => item.mapToItem(page, item.width / 2, 0).x
-                                    - flickable.mapToItem(page, flickable.width / 2, 0).x;
-            tryVerify(() => Math.abs(offMiddle()) < 1, 5000, item.objectName + " is not in the middle");
-        }
-
         function test_startsVideosMutedWhenAsked() {
             const page = shownPage("viewer");
             const startMuted = findChild(page, "startVideosMuted");
@@ -221,19 +229,12 @@ Item {
             verify(!startMuted.checked);
         }
 
-        function test_putsLogOutInTheMiddle() {
-            const page = shownPage("account");
-
-            verifyInTheMiddle(findChild(page, "logOut"), page);
-        }
-
         // Not clicked: that would open the test machine's browser.
         function test_offersTheWebAdminToEveryAccount() {
             const page = shownPage("server");
             const button = findChild(page, "openWebAdmin");
 
             verify(button.visible && button.enabled);
-            verifyInTheMiddle(button, page);
             verify(String(TestServices.accountConnection.webAdminUrl).endsWith("/admin/login"));
         }
 
@@ -356,28 +357,53 @@ Item {
             }
         }
 
-        // The list fills the page; a category opens instead of it, and Back returns to the list.
-        function test_aNarrowWindowShowsTheListFirst() {
-            const page = createTemporaryObject(narrowPageComponent, root);
-            const list = findChild(page, "settingsCategories");
-            verify(page.narrow);
-            tryVerify(() => list.visible && list.itemAtIndex(1) !== null);
-            verify(!findChild(page, "categoryArea").visible);
-            verify(!list.itemAtIndex(0).highlighted);
+        // With a large font, at the window's minimum width and at a usual one: no setting reaches past the right edge.
+        // Kirigami's FormLayout spilled its fields over it.
+        function test_nothingSticksOut_data() {
+            return [
+                {tag: "minimum width", width: Kirigami.Units.gridUnit * 34},
+                {tag: "920 px", width: 920},
+            ];
+        }
 
-            mouseClick(list.itemAtIndex(1));
+        function test_nothingSticksOut(data) {
+            const page = createTemporaryObject(largeFontPageComponent, root, {width: data.width});
+            const area = findChild(page, "categoryArea");
+            tryCompare(editor, "loading", false);
+            tryVerify(() => area.width > 0);
+            const outside = [];
+            const walk = item => {
+                for (const child of item.children) {
+                    if (!child.visible || child.width === 0) {
+                        continue;
+                    }
+                    if (child.children.length === 0) {
+                        const right = child.mapToItem(area, child.width, 0).x;
+                        if (right > area.width + 0.5) {
+                            outside.push(child + " ends at " + Math.round(right));
+                        }
+                    }
+                    walk(child);
+                }
+            };
 
-            verify(findChild(page, "categoryArea").visible);
-            verify(!list.visible);
-            compare(page.title, "Server");
-            verify(findChild(page, "openWebAdmin").visible);
-            verify(!findChild(page, "categoryHeading").visible);  // the title says it
+            for (const category of ["account", "server", "library", "viewer"]) {
+                page.category = category;
+                wait(50);  // laid out
+                walk(findChild(page, category + "Settings"));
+                compare(outside, [], category + " in " + Math.round(area.width));
+            }
+        }
 
-            verify(requestBack(page), "back to the list, not out of Settings");
+        // Library videos are copied from it, not downloaded.
+        function test_hidesDownloadsForAServerOnThisComputer() {
+            tryVerify(() => TestServices.localConnection.localLibraryDir.length > 0);
+            const local = createTemporaryObject(localPageComponent, root, {category: "library"});
 
-            verify(list.visible);
-            compare(page.title, "Settings");
-            verify(!requestBack(page), "then out of Settings");
+            verify(!findChild(local, "downloadSettings").visible);
+            verify(findChild(local, "showAlbumsTab").visible);
+            local.destroy();
+            verify(findChild(shownPage(), "downloadSettings").visible);
         }
 
         // Unsaved filter changes stay while another category is shown; leaving still asks.
