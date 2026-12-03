@@ -85,6 +85,7 @@ set(qmlFiles
     qml/RenameAlbumDialog.qml
     qml/DropOverlay.qml
     qml/SearchBar.qml
+    qml/SettingsSidebar.qml
     qml/AlbumOverviewPage.qml
     qml/MediaTileMenu.qml
 )

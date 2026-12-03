@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-Kirigami.ScrollablePage {
+// The categories in a sidebar, the chosen one's settings beside it. In a narrow window the list fills the page and a
+// category opens instead of it; Back returns to the list. Every category's settings stay made while the page is open,
+// only hidden, so nothing typed is lost when another category is shown.
+Kirigami.Page {
     id: page
 
     required property Connection connection
@@ -15,159 +20,236 @@ Kirigami.ScrollablePage {
     required property LibraryView libraryView
     required property VideoPlayer videoPlayer
 
+    property string category: "account"
+    readonly property bool narrow: width < Kirigami.Units.gridUnit * 30
+    property bool categoryOpen: false  // in a narrow window: the category shown instead of the list
+
+    readonly property list<var> categories: [
+        {key: "account", name: KI18n.i18nc("@title Settings category", "Account"), icon: "user-identity"},
+        {key: "server", name: KI18n.i18nc("@title Settings category", "Server"), icon: "network-server"},
+        {key: "library", name: KI18n.i18nc("@title Settings category", "Library"), icon: "folder-pictures"},
+        {key: "viewer", name: KI18n.i18nc("@title Settings category", "Viewer"), icon: "view-preview"},
+    ]
+
     signal leaveRequested()  // the window asks first about unsaved filter changes
     signal logOutRequested()
 
-    title: KI18n.i18nc("@title", "Settings")
+    function categoryName(key: string): string {
+        return categories.find(category => category.key === key)?.name ?? "";
+    }
+
+    function openCategory(key: string) {
+        category = key;
+        categoryOpen = true;
+    }
+
+    title: narrow && categoryOpen ? categoryName(category) : KI18n.i18nc("@title", "Settings")
+    padding: 0
 
     Component.onCompleted: hiddenFilterEditor.load()
 
     onBackRequested: event => {
-        if (hiddenFilterEditor.hasChanges) {
+        if (narrow && categoryOpen) {
+            event.accepted = true;  // back to the list; unsaved filter changes stay
+            categoryOpen = false;
+        } else if (hiddenFilterEditor.hasChanges) {
             event.accepted = true;  // the page stays until the changes are saved or dropped
             leaveRequested();
         }
     }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
 
-        Kirigami.InlineMessage {
+        SettingsSidebar {
+            Layout.fillHeight: true
+            Layout.fillWidth: page.narrow
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+            visible: !page.narrow || !page.categoryOpen
+            categories: page.categories
+            currentKey: page.category
+            showsCurrent: !page.narrow
+            onChosen: key => page.openCategory(key)
+        }
+
+        Kirigami.Separator {
+            Layout.fillHeight: true
+            visible: !page.narrow
+        }
+
+        Controls.ScrollView {
+            id: categoryArea
+
+            objectName: "categoryArea"
             Layout.fillWidth: true
-            visible: page.connection.keyringWarning.length > 0
-            type: Kirigami.MessageType.Warning
-            text: page.connection.keyringWarning
-        }
+            Layout.fillHeight: true
+            visible: !page.narrow || page.categoryOpen
+            contentWidth: availableWidth
+            contentHeight: settingsColumn.implicitHeight + settingsColumn.margin * 2
 
-        Kirigami.FormLayout {
-            id: accountForm
-
-            Layout.fillWidth: true
-            twinFormLayouts: [serverManagementForm, sectionsForm, hiddenFiltersForm, videosForm]
-
-            Kirigami.Separator {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: KI18n.i18nc("@title:group", "Account")
-            }
-
-            Controls.Label {
-                Kirigami.FormData.label: KI18n.i18nc("@label", "Server:")
-                text: page.connection.serverAddress
-            }
-
-            Controls.Label {
-                Kirigami.FormData.label: KI18n.i18nc("@label", "Logged in as:")
-                text: page.connection.username
-            }
-        }
-
-        // Outside the form, so that it sits in the middle of the page rather than in the form's field column.
-        Controls.Button {
-            Layout.alignment: Qt.AlignHCenter
-            icon.name: "system-log-out"
-            text: KI18n.i18nc("@action:button", "Log Out")
-            objectName: "logOut"
-            onClicked: page.logOutRequested()
-        }
-
-        Kirigami.FormLayout {
-            id: serverManagementForm
-
-            Layout.fillWidth: true
-            twinFormLayouts: [accountForm, sectionsForm, hiddenFiltersForm, videosForm]
-
-            Kirigami.Separator {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: KI18n.i18nc("@title:group", "Server Management")
-            }
-        }
-
-        // Shown to every account: the web admin asks for the admin's password itself.
-        Controls.Label {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 25
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            text: KI18n.i18nc("@info", "Accounts, namespaces, tags and imports are managed in the server's web "
-                              + "admin. It needs the server's admin account.")
-        }
-
-        Controls.Button {
-            Layout.alignment: Qt.AlignHCenter
-            icon.name: "globe"
-            text: KI18n.i18nc("@action:button", "Open the Web Admin")
-            objectName: "openWebAdmin"
-            onClicked: Qt.openUrlExternally(page.connection.webAdminUrl)
-        }
-
-        Kirigami.FormLayout {
-            id: sectionsForm
-
-            Layout.fillWidth: true
-            twinFormLayouts: [accountForm, serverManagementForm, hiddenFiltersForm, videosForm]
-
-            Kirigami.Separator {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: KI18n.i18nc("@title:group", "Sections")
-            }
-
-            // One label for both, so that it is not greyed out with the switch that cannot be turned off
+            // Margins of its own: the style gives the scroll view's content none.
             ColumnLayout {
-                Kirigami.FormData.label: KI18n.i18nc("@label", "Library page tabs:")
-                Kirigami.FormData.labelAlignment: Qt.AlignTop
-                spacing: Kirigami.Units.smallSpacing
+                id: settingsColumn
 
-                Controls.Switch {
-                    objectName: "showLibraryTab"
-                    text: KI18n.i18nc("@option:check The tab with the grid of photos and videos", "Library")
-                    checked: page.libraryView.libraryTabShown
-                    enabled: !checked || page.libraryView.albumsTabShown
-                    onToggled: page.libraryView.libraryTabShown = checked
+                readonly property real margin: Kirigami.Units.largeSpacing * 2
+
+                x: margin
+                y: margin
+                width: categoryArea.availableWidth - margin * 2
+                spacing: Kirigami.Units.largeSpacing
+
+                // In a narrow window the page's title says it.
+                Kirigami.Heading {
+                    objectName: "categoryHeading"
+                    visible: !page.narrow
+                    text: page.categoryName(page.category)
                 }
 
-                Controls.Switch {
-                    objectName: "showAlbumsTab"
-                    text: KI18n.i18nc("@option:check The tab with the albums", "Albums")
-                    checked: page.libraryView.albumsTabShown
-                    enabled: !checked || page.libraryView.libraryTabShown
-                    onToggled: page.libraryView.albumsTabShown = checked
+                ColumnLayout {
+                    objectName: "accountSettings"
+                    Layout.fillWidth: true
+                    visible: page.category === "account"
+                    spacing: Kirigami.Units.largeSpacing
+
+                    Kirigami.InlineMessage {
+                        Layout.fillWidth: true
+                        visible: page.connection.keyringWarning.length > 0
+                        type: Kirigami.MessageType.Warning
+                        text: page.connection.keyringWarning
+                    }
+
+                    Kirigami.FormLayout {
+                        Layout.fillWidth: true
+
+                        Controls.Label {
+                            Kirigami.FormData.label: KI18n.i18nc("@label", "Logged in as:")
+                            text: page.connection.username
+                        }
+                    }
+
+                    // Outside the form, so that it sits in the middle rather than in the form's field column.
+                    Controls.Button {
+                        Layout.alignment: Qt.AlignHCenter
+                        icon.name: "system-log-out"
+                        text: KI18n.i18nc("@action:button", "Log Out")
+                        objectName: "logOut"
+                        onClicked: page.logOutRequested()
+                    }
                 }
-            }
-        }
 
-        Kirigami.FormLayout {
-            id: videosForm
+                ColumnLayout {
+                    objectName: "serverSettings"
+                    Layout.fillWidth: true
+                    visible: page.category === "server"
+                    spacing: Kirigami.Units.largeSpacing
 
-            Layout.fillWidth: true
-            twinFormLayouts: [accountForm, serverManagementForm, sectionsForm, hiddenFiltersForm]
+                    // One form per category: twinned forms fail to part when the page goes.
+                    Kirigami.FormLayout {
+                        Layout.fillWidth: true
 
-            Kirigami.Separator {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: KI18n.i18nc("@title:group", "Videos")
-            }
+                        Controls.Label {
+                            objectName: "serverAddress"
+                            Kirigami.FormData.label: KI18n.i18nc("@label", "Server:")
+                            text: page.connection.serverAddress
+                        }
 
-            Controls.Switch {
-                objectName: "startVideosMuted"
-                text: KI18n.i18nc("@option:check", "Start videos muted")
-                checked: page.videoPlayer.startMuted
-                onToggled: page.videoPlayer.startMuted = checked
-            }
-        }
+                        Kirigami.Separator {
+                            Kirigami.FormData.isSection: true
+                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Server Management")
+                        }
+                    }
 
-        Kirigami.FormLayout {
-            id: hiddenFiltersForm
+                    // Shown to every account: the web admin asks for the admin's password itself.
+                    Controls.Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.maximumWidth: Kirigami.Units.gridUnit * 25
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        text: KI18n.i18nc("@info", "Accounts, namespaces, tags and imports are managed in the server's "
+                                          + "web admin. It needs the server's admin account.")
+                    }
 
-            Layout.fillWidth: true
-            twinFormLayouts: [accountForm, serverManagementForm, sectionsForm, videosForm]
+                    Controls.Button {
+                        Layout.alignment: Qt.AlignHCenter
+                        icon.name: "globe"
+                        text: KI18n.i18nc("@action:button", "Open the Web Admin")
+                        objectName: "openWebAdmin"
+                        onClicked: Qt.openUrlExternally(page.connection.webAdminUrl)
+                    }
+                }
 
-            Kirigami.Separator {
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: KI18n.i18nc("@title:group", "Hidden Filters")
-            }
+                ColumnLayout {
+                    objectName: "librarySettings"
+                    Layout.fillWidth: true
+                    visible: page.category === "library"
+                    spacing: Kirigami.Units.largeSpacing
 
-            HiddenFilterSettings {
-                Layout.fillWidth: true
-                editor: page.hiddenFilterEditor
+                    Kirigami.FormLayout {
+                        Layout.fillWidth: true
+
+                        Kirigami.Separator {
+                            Kirigami.FormData.isSection: true
+                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Sections")
+                        }
+
+                        // One label for both, so that it is not greyed out with the switch that cannot be turned off
+                        ColumnLayout {
+                            Kirigami.FormData.label: KI18n.i18nc("@label", "Library page tabs:")
+                            Kirigami.FormData.labelAlignment: Qt.AlignTop
+                            spacing: Kirigami.Units.smallSpacing
+
+                            Controls.Switch {
+                                objectName: "showLibraryTab"
+                                text: KI18n.i18nc("@option:check The tab with the grid of photos and videos", "Library")
+                                checked: page.libraryView.libraryTabShown
+                                enabled: !checked || page.libraryView.albumsTabShown
+                                onToggled: page.libraryView.libraryTabShown = checked
+                            }
+
+                            Controls.Switch {
+                                objectName: "showAlbumsTab"
+                                text: KI18n.i18nc("@option:check The tab with the albums", "Albums")
+                                checked: page.libraryView.albumsTabShown
+                                enabled: !checked || page.libraryView.libraryTabShown
+                                onToggled: page.libraryView.albumsTabShown = checked
+                            }
+                        }
+
+                        Kirigami.Separator {
+                            Kirigami.FormData.isSection: true
+                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Hidden Filters")
+                        }
+
+                        HiddenFilterSettings {
+                            Layout.fillWidth: true
+                            editor: page.hiddenFilterEditor
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    objectName: "viewerSettings"
+                    Layout.fillWidth: true
+                    visible: page.category === "viewer"
+                    spacing: Kirigami.Units.largeSpacing
+
+                    Kirigami.FormLayout {
+                        Layout.fillWidth: true
+
+                        Kirigami.Separator {
+                            Kirigami.FormData.isSection: true
+                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Videos")
+                        }
+
+                        Controls.Switch {
+                            objectName: "startVideosMuted"
+                            text: KI18n.i18nc("@option:check", "Start videos muted")
+                            checked: page.videoPlayer.startMuted
+                            onToggled: page.videoPlayer.startMuted = checked
+                        }
+                    }
+                }
             }
         }
     }

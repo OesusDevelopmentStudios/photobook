@@ -33,17 +33,44 @@ Item {
             }
         }
 
+        // As in a narrow window
+        Component {
+            id: narrowPageComponent
+
+            SettingsPage {
+                width: 400
+                height: 700
+                connection: TestServices.accountConnection
+                hiddenFilterEditor: TestServices.hiddenFilterEditor
+                libraryView: TestServices.libraryView
+                videoPlayer: TestServices.videoPlayer
+            }
+        }
+
         function initTestCase() {
             tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
         }
 
-        // Opened, with the saved filters shown. The chips are placed side by side only after they appear; until
-        // then a click on the first would reach the second, on top of it.
-        function shownPage(): SettingsPage {
-            const page = createTemporaryObject(pageComponent, root);
+        // Opened at a category, laid out, with the saved filters loaded. The chips are placed side by side only after they
+        // appear; until then a click on the first would reach the second, on top of it.
+        function shownPage(category = "library"): SettingsPage {
+            const page = createTemporaryObject(pageComponent, root, {category: category});
             tryCompare(editor, "loading", false);
+            // Laid out: the sidebar has its rows, the settings their width
+            tryVerify(() => findChild(page, "categoryArea").width > 0
+                            && findChild(page, "settingsCategories").itemAtIndex(3) !== null);
+            if (category !== "library") {
+                return page;
+            }
+
             tryCompare(findChild(page, "filterChips"), "count", 2);
             tryVerify(() => chipAt(page, 1).x > chipAt(page, 0).x);
+            // The form places its fields once more after the chips came: wait until they are inside the settings.
+            const area = findChild(page, "categoryArea");
+            tryVerify(() => {
+                const chip = chipAt(page, 1);
+                return chip.mapToItem(area, chip.width, 0).x <= area.width;
+            });
             return page;
         }
 
@@ -162,7 +189,7 @@ Item {
         }
 
         function test_leavesLoggingOutToTheWindow() {
-            const page = shownPage();
+            const page = shownPage("account");
             const logOutRequested = createTemporaryObject(spyComponent, testCase, {target: page,
                                                                                    signalName: "logOutRequested"});
 
@@ -172,16 +199,16 @@ Item {
             compare(TestServices.accountConnection.state, Connection.State.LoggedIn);
         }
 
-        // In the middle of the page's scroll area. Waits for the layout to settle: a scroll bar may come and go.
+        // In the middle of the category's scroll area. Waits for the layout to settle: a scroll bar may come and go.
         function verifyInTheMiddle(item: Item, page: SettingsPage) {
-            const flickable = page.flickable;
+            const flickable = findChild(page, "categoryArea");
             const offMiddle = () => item.mapToItem(page, item.width / 2, 0).x
                                     - flickable.mapToItem(page, flickable.width / 2, 0).x;
             tryVerify(() => Math.abs(offMiddle()) < 1, 5000, item.objectName + " is not in the middle");
         }
 
         function test_startsVideosMutedWhenAsked() {
-            const page = shownPage();
+            const page = shownPage("viewer");
             const startMuted = findChild(page, "startVideosMuted");
             verify(!startMuted.checked);
 
@@ -193,14 +220,14 @@ Item {
         }
 
         function test_putsLogOutInTheMiddle() {
-            const page = shownPage();
+            const page = shownPage("account");
 
             verifyInTheMiddle(findChild(page, "logOut"), page);
         }
 
         // Not clicked: that would open the test machine's browser.
         function test_offersTheWebAdminToEveryAccount() {
-            const page = shownPage();
+            const page = shownPage("server");
             const button = findChild(page, "openWebAdmin");
 
             verify(button.visible && button.enabled);
@@ -247,6 +274,89 @@ Item {
 
             verify(TestServices.libraryView.albumsTabShown);
             verify(library.enabled && albums.enabled);
+        }
+
+        function test_listsTheCategories() {
+            const page = shownPage("account");
+            const list = findChild(page, "settingsCategories");
+
+            tryCompare(list, "count", 4);
+            compare([0, 1, 2, 3].map(index => list.itemAtIndex(index).text), ["Account", "Server", "Library", "Viewer"]);
+            verify(list.itemAtIndex(0).highlighted);
+            compare(findChild(page, "categoryHeading").text, "Account");
+        }
+
+        function test_aClickShowsItsCategory() {
+            const page = shownPage("account");
+
+            mouseClick(findChild(page, "category_viewer"));
+
+            compare(page.category, "viewer");
+            verify(findChild(page, "startVideosMuted").visible);
+            verify(!findChild(page, "logOut").visible);
+            compare(findChild(page, "categoryHeading").text, "Viewer");
+        }
+
+        // Each setting shows in its category only.
+        function test_everySettingIsInItsCategory_data() {
+            return [
+                {tag: "log out", setting: "logOut", category: "account"},
+                {tag: "server address", setting: "serverAddress", category: "server"},
+                {tag: "web admin", setting: "openWebAdmin", category: "server"},
+                {tag: "library tab", setting: "showLibraryTab", category: "library"},
+                {tag: "albums tab", setting: "showAlbumsTab", category: "library"},
+                {tag: "hidden filters", setting: "addFilter", category: "library"},
+                {tag: "start muted", setting: "startVideosMuted", category: "viewer"},
+            ];
+        }
+
+        function test_everySettingIsInItsCategory(data) {
+            const page = shownPage("account");
+
+            for (const category of ["account", "server", "library", "viewer"]) {
+                page.category = category;
+                compare(findChild(page, data.setting).visible, category === data.category, category);
+            }
+        }
+
+        // The list fills the page; a category opens instead of it, and Back returns to the list.
+        function test_aNarrowWindowShowsTheListFirst() {
+            const page = createTemporaryObject(narrowPageComponent, root);
+            const list = findChild(page, "settingsCategories");
+            verify(page.narrow);
+            tryVerify(() => list.visible && list.itemAtIndex(1) !== null);
+            verify(!findChild(page, "categoryArea").visible);
+            verify(!list.itemAtIndex(0).highlighted);
+
+            mouseClick(list.itemAtIndex(1));
+
+            verify(findChild(page, "categoryArea").visible);
+            verify(!list.visible);
+            compare(page.title, "Server");
+            verify(findChild(page, "openWebAdmin").visible);
+            verify(!findChild(page, "categoryHeading").visible);  // the title says it
+
+            verify(requestBack(page), "back to the list, not out of Settings");
+
+            verify(list.visible);
+            compare(page.title, "Settings");
+            verify(!requestBack(page), "then out of Settings");
+        }
+
+        // Unsaved filter changes stay while another category is shown; leaving still asks.
+        function test_keepsUnsavedChangesAcrossCategories() {
+            const page = shownPage();
+            const leaveRequested = createTemporaryObject(spyComponent, testCase, {target: page,
+                                                                                  signalName: "leaveRequested"});
+            typeFilter(page, "character:*");
+
+            page.category = "viewer";
+            page.category = "library";
+
+            compare(shownFilters(page), ["rating:private", "category:refs", "+character:*"]);
+            verify(requestBack(page));
+            compare(leaveRequested.count, 1);
+            mouseClick(findChild(page, "cancelFilters"));
         }
 
         function test_showsWhenNoFiltersAreHidden() {
