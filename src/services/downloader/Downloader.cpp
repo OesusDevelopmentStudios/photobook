@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <utility>
 
+#include <QDir>
 #include <QFileInfo>
 #include <QPointer>
 #include <QStandardPaths>
@@ -49,8 +50,7 @@ void Downloader::download(const QList<Media>& media, const QUrl& folder)
         return;
     }
 
-    m_settings->setDownloadFolder(folder.toLocalFile());
-    Q_EMIT folderChanged();
+    setFolder(folder);
     for (const Media& file : media)
     {
         m_queue.append({file, folder.toLocalFile()});
@@ -187,6 +187,17 @@ double Downloader::runProgress() const
     }
 
     return std::min(1.0, double(m_bytesDoneInRun + m_currentBytes) / double(m_bytesInRun));
+}
+
+void Downloader::setFolder(const QUrl& folder)
+{
+    m_settings->setDownloadFolder(folder.toLocalFile());
+    Q_EMIT folderChanged();
+}
+
+QString Downloader::folderPath() const
+{
+    return QDir::toNativeSeparators(folder().toLocalFile());
 }
 
 QUrl Downloader::folder() const

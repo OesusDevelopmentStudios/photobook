@@ -18,6 +18,7 @@
 
 #include "Albums.hpp"
 #include "Connection.hpp"
+#include "Downloader.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ImageActions.hpp"
 #include "Library.hpp"
@@ -82,6 +83,8 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
+    // Of the logged-in account, its folder remembered in the account's settings
+    Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* paneTagEditor READ paneTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
@@ -269,6 +272,11 @@ public:
     tag_editor::SearchSuggestions* searchSuggestions() const
     {
         return m_searchSuggestions.get();
+    }
+
+    downloader::Downloader* downloader() const
+    {
+        return m_downloader.get();
     }
 
     library::Albums* albums() const
@@ -472,6 +480,7 @@ private:
         m_hiddenFilterEditor = std::make_unique<tag_editor::HiddenFilterEditor>(m_accountConnection.get());
         m_searchSuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
         m_albums = std::make_unique<library::Albums>(m_accountConnection.get(), m_accountSettings.get());
+        m_downloader = std::make_unique<downloader::Downloader>(m_accountConnection.get(), m_accountSettings.get());
         m_libraryView = std::make_unique<library::LibraryView>(m_accountSettings.get());
         m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get());
         m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get());
@@ -504,6 +513,7 @@ private:
     std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::Albums> m_albums;
+    std::unique_ptr<downloader::Downloader> m_downloader;
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_paneTagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;

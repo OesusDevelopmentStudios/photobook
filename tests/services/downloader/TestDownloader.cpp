@@ -66,6 +66,7 @@ private Q_SLOTS:
     void stopsWhenTheUserLogsOut();
     void leavesNothingBehindWhenDestroyed();
     void remembersTheFolder();
+    void remembersAFolderChosenInSettings();
     void startsInTheDownloadsFolder();
 
 private:
@@ -227,6 +228,19 @@ void TestDownloader::remembersTheFolder()
     m_downloader->download({walk}, QUrl::fromLocalFile(m_target->path()));
 
     QCOMPARE(m_downloader->folder(), QUrl::fromLocalFile(m_target->path()));
+    const Downloader later(m_connection.get(), m_settings.get());
+    QCOMPARE(later.folder(), QUrl::fromLocalFile(m_target->path()));
+}
+
+// The download's folder dialog starts there.
+void TestDownloader::remembersAFolderChosenInSettings()
+{
+    QSignalSpy changed(m_downloader.get(), &Downloader::folderChanged);
+
+    m_downloader->setFolder(QUrl::fromLocalFile(m_target->path()));
+
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(m_downloader->folderPath(), QDir::toNativeSeparators(m_target->path()));
     const Downloader later(m_connection.get(), m_settings.get());
     QCOMPARE(later.folder(), QUrl::fromLocalFile(m_target->path()));
 }

@@ -30,6 +30,7 @@ Item {
                 hiddenFilterEditor: TestServices.hiddenFilterEditor
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
+                downloader: TestServices.downloader
             }
         }
 
@@ -44,6 +45,7 @@ Item {
                 hiddenFilterEditor: TestServices.hiddenFilterEditor
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
+                downloader: TestServices.downloader
             }
         }
 
@@ -241,8 +243,41 @@ Item {
             SignalSpy {}
         }
 
-        // The shown tabs are remembered in the settings the tests share.
+        // The folder a download's dialog starts in; chosen in a folder dialog, which a test cannot click through
+        function test_showsTheDownloadFolder() {
+            const page = shownPage();
+            const shown = findChild(page, "downloadFolder");
+            verify(findChild(page, "chooseDownloadFolder").visible);
+
+            TestServices.downloader.folder = TestServices.sampleFolder;
+
+            compare(shown.text, TestServices.downloader.folderPath);
+            verify(shown.text.endsWith("holiday"));
+        }
+
+        // As the video controls' menu sets it
+        function test_choosesHowVideosAreFramed() {
+            const page = shownPage("viewer");
+            const framing = findChild(page, "videoFraming");
+            compare(framing.currentText, "Fit");
+
+            TestServices.videoPlayer.fit = VideoPlayer.VideoFit.Fill;
+            compare(framing.currentText, "Fill");
+
+            framing.popup.open();
+            tryVerify(() => framing.popup.opened && framing.popup.contentItem.itemAtIndex(0) !== null);
+            mouseClick(framing.popup.contentItem.itemAtIndex(0));
+            compare(TestServices.videoPlayer.fit, VideoPlayer.VideoFit.ActualSize);
+            compare(framing.currentText, "Original Size");
+            tryVerify(() => !framing.popup.visible);
+
+            TestServices.videoPlayer.fit = VideoPlayer.VideoFit.Fit;  // e.g. from the video controls meanwhile
+            compare(framing.currentText, "Fit");
+        }
+
+        // The shown tabs and the framing are remembered in the settings the tests share.
         function cleanup() {
+            TestServices.videoPlayer.fit = VideoPlayer.VideoFit.Fit;
             TestServices.libraryView.libraryTabShown = true;
             TestServices.libraryView.albumsTabShown = true;
         }
@@ -307,6 +342,8 @@ Item {
                 {tag: "albums tab", setting: "showAlbumsTab", category: "library"},
                 {tag: "hidden filters", setting: "addFilter", category: "library"},
                 {tag: "start muted", setting: "startVideosMuted", category: "viewer"},
+                {tag: "download folder", setting: "chooseDownloadFolder", category: "library"},
+                {tag: "framing", setting: "videoFraming", category: "viewer"},
             ];
         }
 

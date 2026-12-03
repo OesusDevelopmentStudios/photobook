@@ -562,6 +562,7 @@ Kirigami.ApplicationWindow {
             hiddenFilterEditor: root.appManager.hiddenFilterEditor
             libraryView: root.appManager.libraryView
             videoPlayer: root.appManager.videoPlayer
+            downloader: root.appManager.downloader
             onLeaveRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor, () => root.pageStack.pop())
             onLogOutRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor,
                                                         () => root.appManager.connection.logOut())

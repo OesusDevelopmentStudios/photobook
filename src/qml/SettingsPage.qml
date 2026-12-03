@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
@@ -19,6 +20,7 @@ Kirigami.Page {
     required property HiddenFilterEditor hiddenFilterEditor
     required property LibraryView libraryView
     required property VideoPlayer videoPlayer
+    required property Downloader downloader
 
     property string category: "account"
     readonly property bool narrow: width < Kirigami.Units.gridUnit * 30
@@ -225,6 +227,35 @@ Kirigami.Page {
                             Layout.fillWidth: true
                             editor: page.hiddenFilterEditor
                         }
+
+                        Kirigami.Separator {
+                            Kirigami.FormData.isSection: true
+                            Kirigami.FormData.label: KI18n.i18nc("@title:group", "Downloads")
+                        }
+
+                        // A download's folder dialog starts here, and a folder chosen there is remembered here too.
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Kirigami.FormData.label: KI18n.i18nc("@label", "Download folder:")
+                            spacing: Kirigami.Units.smallSpacing
+
+                            Controls.Label {
+                                objectName: "downloadFolder"
+                                Layout.fillWidth: true
+                                text: page.downloader.folderPath
+                                elide: Text.ElideMiddle
+                            }
+
+                            Controls.Button {
+                                objectName: "chooseDownloadFolder"
+                                icon.name: "folder-open"
+                                text: KI18n.i18nc("@action:button", "Choose…")
+                                onClicked: {
+                                    downloadFolderDialog.currentFolder = page.downloader.folder;
+                                    downloadFolderDialog.open();
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -248,9 +279,35 @@ Kirigami.Page {
                             checked: page.videoPlayer.startMuted
                             onToggled: page.videoPlayer.startMuted = checked
                         }
+
+                        // As the video controls' menu sets it: each video opened starts with it.
+                        Controls.ComboBox {
+                            objectName: "videoFraming"
+                            Kirigami.FormData.label: KI18n.i18nc("@label How a video fits the view", "Framing:")
+                            textRole: "text"
+                            valueRole: "fit"
+                            model: [
+                                {text: KI18n.i18nc("@item:inlistbox One video pixel per screen pixel", "Original Size"),
+                                 fit: VideoPlayer.VideoFit.ActualSize},
+                                {text: KI18n.i18nc("@item:inlistbox The whole video, with bars where needed", "Fit"),
+                                 fit: VideoPlayer.VideoFit.Fit},
+                                {text: KI18n.i18nc("@item:inlistbox No bars, the edges cut off", "Fill"),
+                                 fit: VideoPlayer.VideoFit.Fill},
+                            ]
+                            onActivated: page.videoPlayer.fit = currentValue
+                            // Once the model is in: indexOfValue() does not follow it.
+                            Component.onCompleted: currentIndex = Qt.binding(() => indexOfValue(page.videoPlayer.fit))
+                        }
                     }
                 }
             }
         }
+    }
+
+    FolderDialog {
+        id: downloadFolderDialog
+
+        title: KI18n.i18nc("@title:window", "Choose the Download Folder")
+        onAccepted: page.downloader.folder = selectedFolder
     }
 }

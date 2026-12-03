@@ -33,8 +33,9 @@ class Downloader : public QObject
     Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY progressChanged)
     // How much of the run's bytes has arrived, 0 to 1, so that a large file moves it too
     Q_PROPERTY(double runProgress READ runProgress NOTIFY runProgressChanged)
-    // Where the folder dialog starts: the last folder used, else the Downloads folder
-    Q_PROPERTY(QUrl folder READ folder NOTIFY folderChanged)
+    // Where the folder dialog starts: the last folder used or chosen in Settings, else the Downloads folder
+    Q_PROPERTY(QUrl folder READ folder WRITE setFolder NOTIFY folderChanged)
+    Q_PROPERTY(QString folderPath READ folderPath NOTIFY folderChanged)  // as shown
 
 public:
     Downloader(connection::Connection* connection, settings::Settings* settings, QObject* parent = nullptr);
@@ -51,6 +52,8 @@ public:
     QString currentFileName() const;
     double runProgress() const;
     QUrl folder() const;
+    void setFolder(const QUrl& folder);  // remembered
+    QString folderPath() const;
 
 Q_SIGNALS:
     void runningChanged();
