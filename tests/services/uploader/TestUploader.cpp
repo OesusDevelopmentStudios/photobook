@@ -112,6 +112,7 @@ private Q_SLOTS:
     void countsTheFilesOfARun();
     void measuresTheProgressInBytes();
     void addsAFolderWithOrWithoutSubfolders();
+    void addsDroppedFilesAndFolders();
     void sendsOneFileAtATimeWithTheTags();
     void tellsHowEachFileWent();
     void sendsVideosToAServerThatTakesThem();
@@ -315,6 +316,32 @@ void TestUploader::addsAFolderWithOrWithoutSubfolders()
 
     m_uploader->addFolder(holiday, true);
     QTRY_COMPARE(m_uploader->count(), 2);  // the subfolder's image; beach.jpg was listed already
+}
+
+// What cannot be read is counted, for the page to say so.
+void TestUploader::addsDroppedFilesAndFolders()
+{
+    fileNamed(QStringLiteral("holiday/beach.jpg"));
+    fileNamed(QStringLiteral("holiday/day2/sunset.jpg"));
+    const QList<QUrl> dropped{
+        fileNamed(QStringLiteral("dog.jpg")),
+        QUrl::fromLocalFile(m_folder->filePath(QStringLiteral("holiday"))),
+        QUrl::fromLocalFile(QStringLiteral("/run/user/1000/doc/a1b2c3/lake.jpg")),  // another app's document
+        QUrl(QStringLiteral("https://example.org/lake.jpg")),
+    };
+
+    QCOMPARE(m_uploader->addDropped(dropped, true), 2);
+
+    QTRY_VERIFY(!m_uploader->isFindingFiles());
+    QStringList names;
+    for (int row = 0; row < m_uploader->count(); ++row)
+    {
+        names.append(m_uploader->index(row).data(Uploader::FileNameRole).toString());
+    }
+
+    names.sort();
+    QCOMPARE(names,
+             QStringList({QStringLiteral("beach.jpg"), QStringLiteral("dog.jpg"), QStringLiteral("sunset.jpg")}));
 }
 
 void TestUploader::sendsOneFileAtATimeWithTheTags()

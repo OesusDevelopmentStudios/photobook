@@ -73,6 +73,31 @@ void Uploader::addFolder(const QUrl& folderUrl, bool includeSubfolders)
         });
 }
 
+int Uploader::addDropped(const QList<QUrl>& urls, bool includeSubfolders)
+{
+    QList<QUrl> files;
+    int unreadable = 0;
+    for (const QUrl& url : urls)
+    {
+        const QFileInfo item(url.toLocalFile());
+        if (!url.isLocalFile() || !item.exists())
+        {
+            ++unreadable;
+        }
+        else if (item.isDir())
+        {
+            addFolder(url, includeSubfolders);
+        }
+        else
+        {
+            files.append(url);
+        }
+    }
+
+    addFiles(files);
+    return unreadable;
+}
+
 void Uploader::removeFile(int row)
 {
     if (m_running || row < 0 || row >= count())

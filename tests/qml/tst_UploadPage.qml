@@ -31,6 +31,14 @@ Item {
             }
         }
 
+        Component {
+            id: unreadableSpyComponent
+
+            SignalSpy {
+                signalName: "droppedItemsUnreadable"
+            }
+        }
+
         function init() {
             TestServices.uploader.clear();
             TestServices.uploader.dismissOutcome();
@@ -97,6 +105,21 @@ Item {
             mouseClick(findChild(page, "includeSubfolders"));
             page.addFolder(TestServices.sampleFolder);
             tryCompare(TestServices.uploader, "count", 2);  // the subfolder's image; beach.jpg was listed already
+        }
+
+        // A drop takes folders as Add Folder does, with the page's subfolder choice; what cannot be read is reported.
+        function test_takesDroppedFilesAndFolders() {
+            const page = shownPage();
+            const unreadable = createTemporaryObject(unreadableSpyComponent, root, {target: page});
+            mouseClick(findChild(page, "includeSubfolders"));
+            verify(findChild(page, "fileDrop").enabled);
+
+            page.takeDrop([TestServices.sampleFolder, "file:///run/user/1000/doc/a1b2c3/lake.jpg",
+                           "https://example.org/lake.jpg"]);
+
+            tryCompare(TestServices.uploader, "count", 2);  // beach.jpg and the subfolder's sunset.jpg
+            compare(unreadable.count, 1);
+            compare(unreadable.signalArguments[0][0], 2);
         }
 
         function test_startsOnlyWithFilesWaiting() {

@@ -487,6 +487,9 @@ Kirigami.ApplicationWindow {
             uploader: root.appManager.uploader
             tagEditor: root.appManager.uploadTagEditor
             mediaNameFilters: root.mediaNameFilters
+            onDroppedItemsUnreadable: count => root.showPassiveNotification(
+                                          KI18n.i18ncp("@info", "The dropped item could not be read.",
+                                                       "%1 dropped items could not be read.", count))
         }
     }
 

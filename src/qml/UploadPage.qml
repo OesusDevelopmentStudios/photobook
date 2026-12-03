@@ -19,6 +19,8 @@ Kirigami.Page {
 
     property bool cancelling: false  // the file being sent goes on; the rest waits
 
+    signal droppedItemsUnreadable(int count)  // the window says so
+
     title: KI18n.i18nc("@title", "Upload")
 
     Component.onCompleted: tagEditor.load()  // the rows need the server's namespaces
@@ -42,6 +44,14 @@ Kirigami.Page {
 
     function addFolder(folderUrl: url) {
         uploader.addFolder(folderUrl, includeSubfoldersBox.checked);
+    }
+
+    // Dropped files and folders join the list as Add Files and Add Folder add them.
+    function takeDrop(urls: list<url>) {
+        const unreadable = uploader.addDropped(urls, includeSubfoldersBox.checked);
+        if (unreadable > 0) {
+            droppedItemsUnreadable(unreadable);
+        }
     }
 
     function stateText(fileState: int): string {
@@ -170,8 +180,23 @@ Kirigami.Page {
                 Kirigami.Theme.colorSet: Kirigami.Theme.View
                 Kirigami.Theme.inherit: false
                 color: Kirigami.Theme.backgroundColor
-                border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor,
-                                                                       Kirigami.Theme.textColor, 0.2)
+                border.color: fileDrop.containsDrag ? Kirigami.Theme.highlightColor
+                                                    : Kirigami.ColorUtils.linearInterpolation(
+                                                          Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.2)
+                border.width: fileDrop.containsDrag ? 2 : 1
+
+                DropArea {
+                    id: fileDrop
+
+                    objectName: "fileDrop"
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    enabled: !page.uploader.running
+                    onDropped: drop => {
+                        page.takeDrop(drop.urls);
+                        drop.accept(Qt.CopyAction);
+                    }
+                }
 
                 ListView {
                     id: fileList
@@ -281,7 +306,8 @@ Kirigami.Page {
                     visible: page.uploader.count === 0 && !page.uploader.findingFiles
                     icon.name: "cloud-upload"
                     text: KI18n.i18nc("@info:placeholder", "No files to upload yet")
-                    explanation: KI18n.i18nc("@info:placeholder", "Add files, or a folder of photos and videos.")
+                    explanation: KI18n.i18nc("@info:placeholder",
+                                             "Add files, or a folder of photos and videos, or drop them here.")
                 }
             }
 

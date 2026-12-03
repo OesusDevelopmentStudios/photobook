@@ -85,6 +85,9 @@ public:
     Q_INVOKABLE void addFiles(const QList<QUrl>& fileUrls);
     // The folder's images and videos, with includeSubfolders also those below it; listed in the background.
     Q_INVOKABLE void addFolder(const QUrl& folderUrl, bool includeSubfolders);
+    // Dropped items: files as addFiles(), folders as addFolder(). Gives how many could not be read: web addresses and
+    // paths that do not exist here, e.g. a file in another sandboxed app's own document folder.
+    Q_INVOKABLE int addDropped(const QList<QUrl>& urls, bool includeSubfolders);
     Q_INVOKABLE void removeFile(int row);  // not while running
     Q_INVOKABLE void clear();              // not while running
 
