@@ -100,6 +100,53 @@ Kirigami.ApplicationWindow {
         pageStack.push(uploadPage);
     }
 
+    // For the drop zones; see DropOverlay.zonesFor()
+    readonly property string pageKind: {
+        const page = pageStack.currentItem;
+        if (page instanceof LibraryPage) {
+            return "library";
+        }
+        if (page instanceof AlbumOverviewPage) {
+            return "albumOverview";
+        }
+        if (page instanceof ViewerPage) {
+            return "viewer";
+        }
+        return page instanceof WelcomePage ? "welcome" : "";
+    }
+
+    // Dropped on a zone: uploaded (the Upload page opens with them listed) or opened in the viewer. Unsaved changes on
+    // the page left are settled first.
+    function takeDroppedItems(urls: list<url>, upload: bool) {
+        const take = () => {
+            const unreadable = upload ? appManager.uploader.addDropped(urls, false) : appManager.openDropped(urls);
+            reportUnreadableDrops(unreadable);
+            if (unreadable < urls.length) {
+                upload ? showUploadPage() : showViewer();
+            }
+        };
+        if (pageStack.currentItem instanceof LibraryPage) {
+            leaveLibrary(take);
+        } else {
+            afterChangesSettled(appManager.tagEditor, take);
+        }
+    }
+
+    function reportUnreadableDrops(count: int) {
+        if (count > 0) {
+            showPassiveNotification(KI18n.i18ncp("@info", "The dropped item could not be read.",
+                                                 "%1 dropped items could not be read.", count));
+        }
+    }
+
+    DropOverlay {
+        anchors.fill: parent
+        z: 1  // over the pages
+        zones: zonesFor(root.pageKind, root.appManager.connection.state === Connection.State.LoggedIn, root.immersive)
+        onUploadDropped: urls => root.takeDroppedItems(urls, true)
+        onOpenDropped: urls => root.takeDroppedItems(urls, false)
+    }
+
     Kirigami.Action {
         id: uploadStatusAction
 
@@ -487,9 +534,7 @@ Kirigami.ApplicationWindow {
             uploader: root.appManager.uploader
             tagEditor: root.appManager.uploadTagEditor
             mediaNameFilters: root.mediaNameFilters
-            onDroppedItemsUnreadable: count => root.showPassiveNotification(
-                                          KI18n.i18ncp("@info", "The dropped item could not be read.",
-                                                       "%1 dropped items could not be read.", count))
+            onDroppedItemsUnreadable: count => root.reportUnreadableDrops(count)
         }
     }
 

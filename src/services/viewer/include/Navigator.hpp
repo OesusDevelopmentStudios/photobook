@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 
 #include "FolderScanner.hpp"
 #include "Library.hpp"
@@ -47,6 +48,10 @@ public:
     void openFile(const QString& filePath);
     // Its first image in the current order, once listed
     void openFolder(const QString& folderPath);
+    // The first dropped item that can be read: a folder as openFolder(), a file as openFile() (the others of the drop
+    // are its folder's anyway, or not shown). Gives how many could not be read: web addresses and paths that do not
+    // exist here, e.g. a file in another sandboxed app's own document folder.
+    int openDropped(const QList<QUrl>& urls);
     // Previous and next do nothing until an image or folder is opened again; a listing on its way is ignored.
     void clear();
     // Its results changing, e.g. by a new search, ends the browsing; the image on screen stays.

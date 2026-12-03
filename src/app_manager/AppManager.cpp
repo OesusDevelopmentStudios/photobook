@@ -364,6 +364,11 @@ void AppManager::openFolder(const QUrl& folderUrl)
     m_navigator->openFolder(folderUrl.toLocalFile());
 }
 
+int AppManager::openDropped(const QList<QUrl>& urls)
+{
+    return m_navigator->openDropped(urls);
+}
+
 void AppManager::openLibraryMedia(int row)
 {
     m_openingAlbum = false;

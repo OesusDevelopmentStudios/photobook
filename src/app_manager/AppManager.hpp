@@ -94,6 +94,8 @@ public:
 
     Q_INVOKABLE void openFile(const QUrl& fileUrl);
     Q_INVOKABLE void openFolder(const QUrl& folderUrl);
+    // The first that can be read (see Navigator::openDropped); gives how many could not be.
+    Q_INVOKABLE int openDropped(const QList<QUrl>& urls);
     Q_INVOKABLE void openLibraryMedia(int row);
     // Shows the album's first image once it has arrived (albumOpened()); next and previous follow the album's order.
     Q_INVOKABLE void openAlbum(int row);

@@ -5,7 +5,10 @@
 
 #include <memory>
 
+#include <QDir>
+#include <QFile>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "Navigator.hpp"
@@ -64,6 +67,8 @@ private Q_SLOTS:
     void opensAFolderInTheChosenOrder();
     void reportsAFolderWithoutImages();
     void anImageOpenedMeanwhileWinsOverTheFolder();
+    void opensADroppedFolderAtItsFirstImage();
+    void opensTheFirstDroppedItemItCanRead();
 
     void clearForgetsTheFolder();
     void clearIgnoresAListingOnItsWay();
@@ -97,6 +102,50 @@ void TestNavigator::init()
 void TestNavigator::cleanup()
 {
     m_folderScanner->gate.release(FakeFolderScanner::openGate);  // never leave a background listing blocked
+}
+
+// Dropped items are on disk, so these use a real folder; its listing is the fake scanner's.
+void TestNavigator::opensADroppedFolderAtItsFirstImage()
+{
+    QTemporaryDir folder;
+    QVERIFY(QDir(folder.path()).mkdir(QStringLiteral("holiday")));
+    const QString holiday = folder.filePath(QStringLiteral("holiday"));
+    m_folderScanner->listings.insert(holiday, {holiday + QStringLiteral("/beach.jpg")});
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    QCOMPARE(m_navigator->openDropped({QUrl::fromLocalFile(holiday)}), 0);
+
+    QTRY_COMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), holiday + QStringLiteral("/beach.jpg"));
+}
+
+// A web address or another app's document comes first here; the file after it opens, with its folder to step through.
+void TestNavigator::opensTheFirstDroppedItemItCanRead()
+{
+    QTemporaryDir folder;
+    const QString sunset = folder.filePath(QStringLiteral("sunset.jpg"));
+    const QString lake = folder.filePath(QStringLiteral("lake.jpg"));
+    for (const QString& path : {sunset, lake})
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+
+    m_folderScanner->listings.insert(folder.path(), {lake, sunset});
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    const int unreadable =
+        m_navigator->openDropped({QUrl(QStringLiteral("https://example.org/lake.jpg")),
+                                  QUrl::fromLocalFile(QStringLiteral("/run/user/1000/doc/a1b2c3/x.jpg")),
+                                  QUrl::fromLocalFile(sunset),
+                                  QUrl::fromLocalFile(lake)});
+
+    QCOMPARE(unreadable, 2);
+    QCOMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), sunset);
+    waitForListing();
+    QCOMPARE(m_navigator->mediaCount(), 2);
+    QCOMPARE(m_navigator->currentIndex(), 1);
 }
 
 // E.g. moved to the trash: the next one takes its place, as in a file manager.

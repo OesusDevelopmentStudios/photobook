@@ -5,6 +5,8 @@
 
 #include "Navigator.hpp"
 
+#include <optional>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QtConcurrentRun>
@@ -74,6 +76,31 @@ void Navigator::clear()
     m_requestedFolderPath.clear();
     clearListing();
     Q_EMIT positionChanged();
+}
+
+int Navigator::openDropped(const QList<QUrl>& urls)
+{
+    int unreadable = 0;
+    std::optional<QFileInfo> first;
+    for (const QUrl& url : urls)
+    {
+        const QFileInfo item(url.toLocalFile());
+        if (!url.isLocalFile() || !item.exists())
+        {
+            ++unreadable;
+        }
+        else if (!first.has_value())
+        {
+            first = item;
+        }
+    }
+
+    if (first.has_value())
+    {
+        first->isDir() ? openFolder(first->filePath()) : openFile(first->filePath());
+    }
+
+    return unreadable;
 }
 
 void Navigator::openLibraryMedia(library::Library* library, int row)
