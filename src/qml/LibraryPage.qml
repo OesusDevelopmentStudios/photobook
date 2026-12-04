@@ -20,6 +20,7 @@ Kirigami.Page {
     required property Navigator navigator
     required property Connection connection
     required property ImageActions imageActions
+    required property UpdateCheck updateCheck
 
     signal openFileRequested()
     signal openFolderRequested()
@@ -41,6 +42,10 @@ Kirigami.Page {
 
     title: albumsTab ? KI18n.i18nc("@title", "Albums") : KI18n.i18nc("@title", "Library")
     padding: 0
+    // Above both tabs, also while not logged in
+    header: UpdateBanner {
+        updateCheck: page.updateCheck
+    }
 
     // The viewer may have stepped far on, and tags given there may have changed the albums.
     onIsCurrentPageChanged: {

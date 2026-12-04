@@ -32,6 +32,7 @@ Item {
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
+                updateCheck: TestServices.updateCheck
             }
         }
 
@@ -48,6 +49,7 @@ Item {
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
+                updateCheck: TestServices.updateCheck
             }
         }
 
@@ -62,6 +64,7 @@ Item {
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
+                updateCheck: TestServices.updateCheck
             }
         }
 
@@ -229,6 +232,18 @@ Item {
             verify(!startMuted.checked);
         }
 
+        function test_turnsTheUpdateCheckOffAndOn() {
+            const page = shownPage("updates");
+            const updateCheck = findChild(page, "updateCheck");
+            verify(updateCheck.checked);  // on unless turned off
+
+            mouseClick(updateCheck);
+
+            verify(!TestServices.updateCheck.enabled);
+            TestServices.updateCheck.enabled = true;
+            verify(updateCheck.checked);
+        }
+
         // Not clicked: that would open the test machine's browser.
         function test_offersTheWebAdminToEveryAccount() {
             const page = shownPage("server");
@@ -316,8 +331,9 @@ Item {
             const page = shownPage("account");
             const list = findChild(page, "settingsCategories");
 
-            tryCompare(list, "count", 4);
-            compare([0, 1, 2, 3].map(index => list.itemAtIndex(index).text), ["Account", "Server", "Library", "Viewer"]);
+            tryCompare(list, "count", 5);
+            compare([0, 1, 2, 3, 4].map(index => list.itemAtIndex(index).text),
+                    ["Account", "Server", "Library", "Viewer", "Updates"]);
             verify(list.itemAtIndex(0).highlighted);
             compare(findChild(page, "categoryHeading").text, "Account");
         }
@@ -345,13 +361,14 @@ Item {
                 {tag: "start muted", setting: "startVideosMuted", category: "viewer"},
                 {tag: "download folder", setting: "chooseDownloadFolder", category: "library"},
                 {tag: "framing", setting: "videoFraming", category: "viewer"},
+                {tag: "update check", setting: "updateCheck", category: "updates"},
             ];
         }
 
         function test_everySettingIsInItsCategory(data) {
             const page = shownPage("account");
 
-            for (const category of ["account", "server", "library", "viewer"]) {
+            for (const category of ["account", "server", "library", "viewer", "updates"]) {
                 page.category = category;
                 compare(findChild(page, data.setting).visible, category === data.category, category);
             }
@@ -387,7 +404,7 @@ Item {
                 }
             };
 
-            for (const category of ["account", "server", "library", "viewer"]) {
+            for (const category of ["account", "server", "library", "viewer", "updates"]) {
                 page.category = category;
                 wait(50);  // laid out
                 walk(findChild(page, category + "Settings"));
@@ -427,6 +444,7 @@ Item {
                 {tag: "a category", text: "viewer", rows: ["Viewer", "  Start videos muted", "  Framing"]},
                 {tag: "two words", text: "viewer fit", rows: ["Viewer", "  Framing"]},
                 {tag: "any case", text: "LOG", rows: ["Account", "  Logged in as", "  Log Out"]},
+                {tag: "updates", text: "upgrade", rows: ["Updates", "  Check for new versions"]},
                 {tag: "in two categories", text: "tags",
                  rows: ["Server", "  Web admin", "Library", "  Hidden filters"]},
             ];
@@ -448,7 +466,7 @@ Item {
             verify(findChild(page, "noSettingMatches").visible);
             search(page, "");
             verify(!findChild(page, "noSettingMatches").visible);
-            compare(sidebarRows(page), ["Account", "Server", "Library", "Viewer"]);
+            compare(sidebarRows(page), ["Account", "Server", "Library", "Viewer", "Updates"]);
         }
 
         // Scrolled into view in a short window, and marked for a moment

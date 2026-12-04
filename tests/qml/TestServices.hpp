@@ -32,6 +32,7 @@
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
+#include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
 #include "VideoPlayer.hpp"
@@ -91,6 +92,8 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::tag_editor::TagEditor* paneTagEditor READ paneTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
+    // The app's own update check, for an app of version 0.3.0; it never asks the network (see announceRelease)
+    Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
 
 public:
     TestServices()
@@ -285,6 +288,23 @@ public:
     downloader::Downloader* downloader() const
     {
         return m_downloader.get();
+    }
+
+    updates::UpdateCheck* updateCheck() const
+    {
+        return m_updateCheck.get();
+    }
+
+    // As if this release was found today by an earlier check, and no notice shown for a day: the update check starts
+    // again and offers it without a request.
+    Q_INVOKABLE void announceRelease(const QString& version)
+    {
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        m_updateSettings->setLastUpdateCheck(now);
+        m_updateSettings->setLatestAppRelease(
+            version, QUrl(QStringLiteral("https://github.com/example/photobook/releases/tag/v") + version));
+        m_updateSettings->setLastAppUpdateNotice(now.addDays(-2));
+        m_updateCheck->start();
     }
 
     library::Albums* albums() const
@@ -511,6 +531,9 @@ private:
             m_accountConnection.get(),
             m_accountSettings.get(),
             std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
+        m_updateSettings = settings::createSettings(m_folder.filePath(QStringLiteral("updatesrc")));
+        m_updateCheck = std::make_unique<updates::UpdateCheck>(
+            m_updateSettings.get(), QStringLiteral("0.3.0"), QUrl(QStringLiteral("http://127.0.0.1:9/")));
     }
 
     QTemporaryDir m_folder;  // the settings, never the user's own, and the images to upload
@@ -543,6 +566,8 @@ private:
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_paneTagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
+    std::unique_ptr<settings::Settings> m_updateSettings;
+    std::unique_ptr<updates::UpdateCheck> m_updateCheck;
 };
 
 }  // namespace photobook::tests

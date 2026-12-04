@@ -513,6 +513,7 @@ Kirigami.ApplicationWindow {
             navigator: root.appManager.navigator
             connection: root.appManager.connection
             imageActions: root.appManager.imageActions
+            updateCheck: root.appManager.updateCheck
             onOpenFileRequested: root.leaveLibrary(() => openFileDialog.open())
             onOpenFolderRequested: root.leaveLibrary(() => openFolderDialog.open())
             onServerPageRequested: root.leaveLibrary(root.showServerPage)
@@ -565,6 +566,7 @@ Kirigami.ApplicationWindow {
             libraryView: root.appManager.libraryView
             videoPlayer: root.appManager.videoPlayer
             downloader: root.appManager.downloader
+            updateCheck: root.appManager.updateCheck
             onLeaveRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor, () => root.pageStack.pop())
             onLogOutRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor,
                                                         () => root.appManager.connection.logOut())

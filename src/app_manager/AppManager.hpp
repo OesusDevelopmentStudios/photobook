@@ -28,6 +28,7 @@
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
+#include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
 #include "VideoPlayer.hpp"
@@ -65,6 +66,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::image_actions::ImageActions* imageActions READ imageActions CONSTANT)
     Q_PROPERTY(photobook::uploader::Uploader* uploader READ uploader CONSTANT)
     Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
+    Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
 
 public:
     explicit AppManager(QObject* parent = nullptr);
@@ -89,6 +91,7 @@ public:
     image_actions::ImageActions* imageActions() const;
     uploader::Uploader* uploader() const;
     downloader::Downloader* downloader() const;
+    updates::UpdateCheck* updateCheck() const;
 
     // For the QML engine: images it loads from the server get the login token, and are cached on disk.
     QQmlNetworkAccessManagerFactory* networkAccessFactory() const;
@@ -163,6 +166,7 @@ private:
     std::unique_ptr<image_actions::ImageActions> m_imageActions;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
     std::unique_ptr<downloader::Downloader> m_downloader;
+    std::unique_ptr<updates::UpdateCheck> m_updateCheck;
     std::optional<server_client::Media> m_libraryMediaOnScreen;  // none while a local file is shown
     std::shared_ptr<connection::ServerCredentials> m_serverCredentials;
     std::unique_ptr<QQmlNetworkAccessManagerFactory> m_networkAccessFactory;

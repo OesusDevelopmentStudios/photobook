@@ -30,7 +30,7 @@ finish-args:
   # copy, so that the folder of the opened image can be browsed. Writable, because the Trash portal
   # moves an uploaded original to the trash only if the app itself may change the file.
   - --filesystem=host
-  - --share=network                    # the photobook-db server
+  - --share=network                    # the photobook-db server, and the update check on GitHub
   - --socket=pulseaudio               # the sound of videos (PipeWire answers it too)
   - --talk-name=org.freedesktop.secrets  # the login token in the keyring: the Secret Service…
   - --talk-name=org.kde.kwalletd6        # …or KWallet

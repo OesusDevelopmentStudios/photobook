@@ -60,6 +60,7 @@ set(qmlFiles
     qml/LocalServerPage.qml
     qml/ToolbarPriority.qml
     qml/SettingsPage.qml
+    qml/UpdateBanner.qml
     qml/HiddenFilterSettings.qml
     qml/LibraryPage.qml
     qml/LibrarySidebar.qml
@@ -131,6 +132,7 @@ target_link_libraries(photobook_ui PUBLIC
     photobook_tag_editor
     photobook_uploader
     photobook_downloader
+    photobook_updates
     photobook_image_actions
     photobook_video_player
     Qt6::Qml

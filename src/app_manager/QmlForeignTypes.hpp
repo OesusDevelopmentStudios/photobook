@@ -23,6 +23,7 @@
 #include "TagPaneLayout.hpp"
 #include "TagRowsEditor.hpp"
 #include "TagSuggestions.hpp"
+#include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
 #include "VideoPlayer.hpp"
@@ -144,6 +145,14 @@ struct ForeignDownloader
     Q_GADGET
     QML_FOREIGN(photobook::downloader::Downloader)
     QML_NAMED_ELEMENT(Downloader)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignUpdateCheck
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::updates::UpdateCheck)
+    QML_NAMED_ELEMENT(UpdateCheck)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

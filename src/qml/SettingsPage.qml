@@ -21,6 +21,7 @@ Kirigami.Page {
     required property LibraryView libraryView
     required property VideoPlayer videoPlayer
     required property Downloader downloader
+    required property UpdateCheck updateCheck
 
     property string category: "account"
 
@@ -29,6 +30,7 @@ Kirigami.Page {
         {key: "server", name: KI18n.i18nc("@title Settings category", "Server"), icon: "network-server"},
         {key: "library", name: KI18n.i18nc("@title Settings category", "Library"), icon: "folder-pictures"},
         {key: "viewer", name: KI18n.i18nc("@title Settings category", "Viewer"), icon: "view-preview"},
+        {key: "updates", name: KI18n.i18nc("@title Settings category", "Updates"), icon: "update-none"},
     ]
 
     // What the search finds: each setting's name and some other words for it. target: what is scrolled to.
@@ -61,6 +63,10 @@ Kirigami.Page {
          keywords: [KI18n.i18nc("@info:search keyword", "fit"), KI18n.i18nc("@info:search keyword", "fill"),
                     KI18n.i18nc("@info:search keyword", "original size"),
                     KI18n.i18nc("@info:search keyword", "video size")]},
+        {category: "updates", target: updateCheckSwitch,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Check for new versions"),
+         keywords: [KI18n.i18nc("@info:search keyword", "update"), KI18n.i18nc("@info:search keyword", "upgrade"),
+                    KI18n.i18nc("@info:search keyword", "release"), KI18n.i18nc("@info:search keyword", "notice")]},
     ]
 
     signal leaveRequested()  // the window asks first about unsaved filter changes
@@ -343,6 +349,27 @@ Kirigami.Page {
                                 // Once the model is in: indexOfValue() does not follow it.
                                 Component.onCompleted: currentIndex = Qt.binding(() => indexOfValue(page.videoPlayer.fit))
                             }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    objectName: "updatesSettings"
+                    Layout.fillWidth: true
+                    visible: page.category === "updates"
+                    spacing: Kirigami.Units.largeSpacing
+
+                    SettingsSection {
+                        title: KI18n.i18nc("@title:group", "Photobook")
+
+                        Controls.Switch {
+                            id: updateCheckSwitch
+
+                            objectName: "updateCheck"
+                            Layout.fillWidth: true
+                            text: KI18n.i18nc("@option:check", "Check for new Photobook versions")
+                            checked: page.updateCheck.enabled
+                            onToggled: page.updateCheck.enabled = checked
                         }
                     }
                 }
