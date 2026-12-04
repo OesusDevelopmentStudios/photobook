@@ -43,6 +43,8 @@ constexpr const char* latestVersionKey = "LatestVersion";
 constexpr const char* releaseUrlKey = "ReleaseUrl";
 constexpr const char* dismissedVersionKey = "DismissedVersion";
 constexpr const char* lastNoticeKey = "LastNotice";
+constexpr const char* serverDismissedVersionKey = "ServerDismissedVersion";
+constexpr const char* lastServerNoticeKey = "LastServerNotice";
 
 }  // namespace
 
@@ -422,6 +424,26 @@ std::optional<QDateTime> Settings::lastAppUpdateNotice() const
 void Settings::setLastAppUpdateNotice(const QDateTime& time)
 {
     writeUpdatesEntry(lastNoticeKey, time.toUTC().toString(Qt::ISODate));
+}
+
+std::optional<QString> Settings::dismissedServerVersion() const
+{
+    return readUpdatesEntry<QString>(serverDismissedVersionKey);
+}
+
+void Settings::setDismissedServerVersion(const QString& version)
+{
+    writeUpdatesEntry(serverDismissedVersionKey, version);
+}
+
+std::optional<QDateTime> Settings::lastServerUpdateNotice() const
+{
+    return readUpdatesTime(lastServerNoticeKey);
+}
+
+void Settings::setLastServerUpdateNotice(const QDateTime& time)
+{
+    writeUpdatesEntry(lastServerNoticeKey, time.toUTC().toString(Qt::ISODate));
 }
 
 template <typename T> std::optional<T> Settings::readUpdatesEntry(const char* key) const

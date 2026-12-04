@@ -61,6 +61,7 @@ private Q_SLOTS:
     void checksTheServersVersion_data();
     void checksTheServersVersion();
     void knowsWhetherTheServerTakesVideos();
+    void passesOnTheServersUpdate();
     void linksToTheWebAdmin_data();
     void linksToTheWebAdmin();
 
@@ -156,6 +157,24 @@ void TestConnection::knowsWhetherTheServerTakesVideos()
 
     QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
     QVERIFY(!connection->hasVideoSupport());
+}
+
+void TestConnection::passesOnTheServersUpdate()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/server/info"),
+                     response(200,
+                              R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false,
+                                  "video_support":true,"update":{"version":"0.3.1","same_line":true,
+                                  "url":"https://github.com/example/releases/tag/v0.3.1"}})"));
+    const auto connection = createConnection();
+    QVERIFY(connection->serverUpdateVersion().isEmpty());
+
+    connection->checkServer(serverUrl);
+
+    QTRY_COMPARE(connection->serverUpdateVersion(), QStringLiteral("0.3.1"));
+    QVERIFY(connection->serverUpdateSameLine());
+    QCOMPARE(connection->serverUpdatePageUrl(), QUrl(serverUrl + QStringLiteral("/admin/settings?section=updates")));
 }
 
 void TestConnection::triesPlainHttpWhenHttpsDoesNotAnswer()

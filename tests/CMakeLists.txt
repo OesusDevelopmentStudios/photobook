@@ -111,6 +111,10 @@ ecm_add_test(services/updates/TestUpdateCheck.cpp
 # Also tests the version comparison in hlp/.
 target_include_directories(TestUpdateCheck PRIVATE ${PROJECT_SOURCE_DIR}/src/services/updates)
 
+ecm_add_test(services/updates/TestServerUpdateNotice.cpp
+    LINK_LIBRARIES photobook_updates Qt6::Test
+)
+
 ecm_add_test(services/image_actions/TestImageActions.cpp
     LINK_LIBRARIES photobook_image_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )

@@ -90,6 +90,11 @@ public:
     void setDismissedAppVersion(const QString& version);
     std::optional<QDateTime> lastAppUpdateNotice() const;
     void setLastAppUpdateNotice(const QDateTime& time);
+    // Likewise for the server's update, which the server's own check finds
+    std::optional<QString> dismissedServerVersion() const;
+    void setDismissedServerVersion(const QString& version);
+    std::optional<QDateTime> lastServerUpdateNotice() const;
+    void setLastServerUpdateNotice(const QDateTime& time);
 
 private:
     KConfigGroup slideshowGroup() const;

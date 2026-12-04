@@ -15,6 +15,7 @@
 #include <QSize>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 
 namespace photobook::server_client
 {
@@ -52,6 +53,14 @@ enum class Role
     Admin,
 };
 
+// A newer photobook-db release, from the server's own daily check
+struct ServerUpdate
+{
+    QString version;
+    bool sameLine = true;  // false: a new 0.x line, which apps of this line cannot connect to
+    QUrl releaseUrl;
+};
+
 struct ServerInfo
 {
     QString name;
@@ -59,6 +68,7 @@ struct ServerInfo
     int apiVersion = 0;
     bool setupRequired = false;  // no admin account yet: the server must be set up in a browser first
     bool videoSupport = false;   // it has FFmpeg, so it takes videos
+    std::optional<ServerUpdate> update;
 };
 
 struct UserSummary

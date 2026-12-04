@@ -215,6 +215,9 @@ private Q_SLOTS:
 
     void readsTheServerInfo();
     void readsTheInfoOfAServerOlderThan020();
+    void readsTheServersUpdate();
+    void takesAnUnreadableUpdateForNone_data();
+    void takesAnUnreadableUpdateForNone();
     void asksWhereTheLibraryIsOnThisComputer();
     void logsInAndReadsTheToken();
     void readsTheCurrentUser();
@@ -340,6 +343,7 @@ void TestServerClient::readsTheServerInfo()
     QCOMPARE(info->apiVersion, 1);
     QVERIFY(info->setupRequired);
     QVERIFY(info->videoSupport);
+    QVERIFY(!info->update.has_value());  // a 0.2 server does not say
 }
 
 // It does not say whether it takes videos; the app reads its version to tell the user it is too old.
@@ -353,6 +357,45 @@ void TestServerClient::readsTheInfoOfAServerOlderThan020()
     QVERIFY(info.has_value());
     QCOMPARE(info->version, QStringLiteral("0.1.0"));
     QVERIFY(!info->videoSupport);
+}
+
+void TestServerClient::readsTheServersUpdate()
+{
+    m_transport->nextResponse = answer(200, R"({"name":"photobook-db","version":"0.3.0","api_version":1,
+        "setup_required":false,"video_support":true,
+        "update":{"version":"0.4.0","same_line":false,"url":"https://github.com/example/releases/tag/v0.4.0"}})");
+
+    const Result<ServerInfo> info = valueOf(m_client->serverInfo());
+
+    QVERIFY(info.has_value() && info->update.has_value());
+    QCOMPARE(info->update->version, QStringLiteral("0.4.0"));
+    QVERIFY(!info->update->sameLine);
+    QCOMPARE(info->update->releaseUrl, QUrl(QStringLiteral("https://github.com/example/releases/tag/v0.4.0")));
+}
+
+// The update only shows a notice: a strange one is no reason to refuse the server.
+void TestServerClient::takesAnUnreadableUpdateForNone_data()
+{
+    QTest::addColumn<QByteArray>("update");
+
+    QTest::newRow("null") << QByteArray("null");
+    QTest::newRow("no version") << QByteArray(R"({"same_line":true,"url":"https://github.com/x"})");
+    QTest::newRow("no link") << QByteArray(R"({"version":"0.3.1","same_line":true})");
+    QTest::newRow("a relative link") << QByteArray(R"({"version":"0.3.1","same_line":true,"url":"releases/x"})");
+    QTest::newRow("not an object") << QByteArray(R"("0.3.1")");
+}
+
+void TestServerClient::takesAnUnreadableUpdateForNone()
+{
+    QFETCH(QByteArray, update);
+    const QByteArray info =
+        R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false,"video_support":true,)";
+    m_transport->nextResponse = answer(200, info + R"("update":)" + update + "}");
+
+    const Result<ServerInfo> read = valueOf(m_client->serverInfo());
+
+    QVERIFY(read.has_value());
+    QVERIFY(!read->update.has_value());
 }
 
 void TestServerClient::asksWhereTheLibraryIsOnThisComputer()

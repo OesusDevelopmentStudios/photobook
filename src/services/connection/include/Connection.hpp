@@ -29,6 +29,11 @@ class Connection : public QObject
     Q_PROPERTY(QString serverDescription READ serverDescription NOTIFY serverChanged)
     Q_PROPERTY(bool plainHttp READ isPlainHttp NOTIFY serverChanged)
     Q_PROPERTY(bool videoSupport READ hasVideoSupport NOTIFY serverChanged)
+    // A newer photobook-db, as the server's own check found it: its version (empty if none), whether apps of this
+    // 0.x line can still connect after it, and the web admin's page about it
+    Q_PROPERTY(QString serverUpdateVersion READ serverUpdateVersion NOTIFY serverChanged)
+    Q_PROPERTY(bool serverUpdateSameLine READ serverUpdateSameLine NOTIFY serverChanged)
+    Q_PROPERTY(QUrl serverUpdatePageUrl READ serverUpdatePageUrl NOTIFY serverChanged)
     Q_PROPERTY(QString username READ username NOTIFY userChanged)
     // Whether to offer Delete; the server checks it again
     Q_PROPERTY(bool mayDeleteMedia READ mayDeleteMedia NOTIFY userChanged)
@@ -77,6 +82,9 @@ public:
     QString serverDescription() const;
     bool isPlainHttp() const;
     bool hasVideoSupport() const;  // false until the server's info has arrived
+    QString serverUpdateVersion() const;
+    bool serverUpdateSameLine() const;
+    QUrl serverUpdatePageUrl() const;
     QString username() const;
     QStringList restrictedTags() const;
     bool mayDeleteMedia() const;
@@ -121,6 +129,7 @@ private:
     QUrl m_serverUrl;
     QString m_serverDescription;
     bool m_videoSupport = false;
+    std::optional<server_client::ServerUpdate> m_serverUpdate;
     std::unique_ptr<server_client::ServerClient> m_client;
     std::unique_ptr<server_client::ServerClient> m_candidateClient;
     int m_checkNumber = 0;  // answers to an older check are ignored

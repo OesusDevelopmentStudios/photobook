@@ -69,6 +69,8 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->latestAppReleaseUrl(), std::nullopt);
     QCOMPARE(settings->dismissedAppVersion(), std::nullopt);
     QCOMPARE(settings->lastAppUpdateNotice(), std::nullopt);
+    QCOMPARE(settings->dismissedServerVersion(), std::nullopt);
+    QCOMPARE(settings->lastServerUpdateNotice(), std::nullopt);
 }
 
 void TestSettings::keepsValuesAfterRestart()
@@ -98,6 +100,8 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setLatestAppRelease(QStringLiteral("0.3.1"), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
         settings->setDismissedAppVersion(QStringLiteral("0.3.1"));
         settings->setLastAppUpdateNotice(QDateTime(QDate(2026, 12, 3), QTime(8, 0), QTimeZone::UTC));
+        settings->setDismissedServerVersion(QStringLiteral("0.3.2"));
+        settings->setLastServerUpdateNotice(QDateTime(QDate(2026, 12, 2), QTime(9, 0), QTimeZone::UTC));
     }
 
     const auto settingsAfterRestart = createSettings(configFilePath());
@@ -128,6 +132,9 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->latestAppReleaseUrl(), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
     QCOMPARE(settingsAfterRestart->dismissedAppVersion(), QStringLiteral("0.3.1"));
     QCOMPARE(settingsAfterRestart->lastAppUpdateNotice(), QDateTime(QDate(2026, 12, 3), QTime(8, 0), QTimeZone::UTC));
+    QCOMPARE(settingsAfterRestart->dismissedServerVersion(), QStringLiteral("0.3.2"));
+    QCOMPARE(settingsAfterRestart->lastServerUpdateNotice(),
+             QDateTime(QDate(2026, 12, 2), QTime(9, 0), QTimeZone::UTC));
 }
 
 // Group and key names must not change, or users lose their settings with an update.
@@ -156,6 +163,8 @@ void TestSettings::writesReadableConfigFile()
     settings->setLatestAppRelease(QStringLiteral("0.3.1"), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
     settings->setDismissedAppVersion(QStringLiteral("0.3.1"));
     settings->setLastAppUpdateNotice(QDateTime(QDate(2026, 12, 3), QTime(8, 0), QTimeZone::UTC));
+    settings->setDismissedServerVersion(QStringLiteral("0.3.2"));
+    settings->setLastServerUpdateNotice(QDateTime(QDate(2026, 12, 2), QTime(9, 0), QTimeZone::UTC));
 
     const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
     const KConfigGroup slideshowGroup = configFile.group(QStringLiteral("Slideshow"));
@@ -190,6 +199,8 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(updatesGroup.readEntry("ReleaseUrl", QString()), QStringLiteral("https://github.com/x/v0.3.1"));
     QCOMPARE(updatesGroup.readEntry("DismissedVersion", QString()), QStringLiteral("0.3.1"));
     QCOMPARE(updatesGroup.readEntry("LastNotice", QString()), QStringLiteral("2026-12-03T08:00:00Z"));
+    QCOMPARE(updatesGroup.readEntry("ServerDismissedVersion", QString()), QStringLiteral("0.3.2"));
+    QCOMPARE(updatesGroup.readEntry("LastServerNotice", QString()), QStringLiteral("2026-12-02T09:00:00Z"));
     QVERIFY(!serverGroup.keyList().contains(QStringLiteral("Token")));  // the token belongs in the keyring
 }
 

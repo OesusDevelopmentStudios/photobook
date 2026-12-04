@@ -102,6 +102,7 @@ void Connection::restoreLogin()
     m_serverUrl = *serverUrl;
     m_serverDescription.clear();
     m_videoSupport = false;
+    m_serverUpdate.reset();
     m_client = m_serverClientFactory(m_serverUrl);
     m_username = m_settings->serverUsername().value_or(QString());
     Q_EMIT serverChanged();
@@ -137,6 +138,7 @@ void Connection::restoreLogin()
 
                 m_serverDescription = QStringLiteral("%1 %2").arg(info->name, info->version);
                 m_videoSupport = info->videoSupport;
+                m_serverUpdate = info->update;
                 Q_EMIT serverChanged();
             }
 
@@ -270,6 +272,28 @@ bool Connection::hasVideoSupport() const
     return m_videoSupport;
 }
 
+QString Connection::serverUpdateVersion() const
+{
+    return m_serverUpdate ? m_serverUpdate->version : QString();
+}
+
+bool Connection::serverUpdateSameLine() const
+{
+    return !m_serverUpdate || m_serverUpdate->sameLine;
+}
+
+QUrl Connection::serverUpdatePageUrl() const
+{
+    if (m_serverUrl.isEmpty())
+    {
+        return {};
+    }
+
+    QUrl page = serverPage(m_serverUrl, QStringLiteral("/admin/settings"));
+    page.setQuery(QStringLiteral("section=updates"));
+    return page;
+}
+
 bool Connection::isPlainHttp() const
 {
     return m_serverUrl.scheme() == QLatin1String("http");
@@ -364,6 +388,7 @@ void Connection::acceptServer(const QUrl& serverUrl,
     m_client = std::move(client);
     m_serverDescription = QStringLiteral("%1 %2").arg(info.name, info.version);
     m_videoSupport = info.videoSupport;
+    m_serverUpdate = info.update;
     Q_EMIT serverChanged();
     setState(State::ServerFound);
 }
