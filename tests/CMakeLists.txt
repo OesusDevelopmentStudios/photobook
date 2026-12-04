@@ -105,6 +105,12 @@ ecm_add_test(services/downloader/TestDownloader.cpp
     LINK_LIBRARIES photobook_downloader Qt6::Test KF6::I18n
 )
 
+ecm_add_test(services/updates/TestUpdateCheck.cpp
+    LINK_LIBRARIES photobook_updates Qt6::Network Qt6::Test
+)
+# Also tests the version comparison in hlp/.
+target_include_directories(TestUpdateCheck PRIVATE ${PROJECT_SOURCE_DIR}/src/services/updates)
+
 ecm_add_test(services/image_actions/TestImageActions.cpp
     LINK_LIBRARIES photobook_image_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )

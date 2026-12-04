@@ -9,6 +9,7 @@
 #include <KConfigGroup>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 #include "Settings.hpp"
 #include "SettingsFactory.hpp"
@@ -62,6 +63,12 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->startVideosMuted(), std::nullopt);
     QCOMPARE(settings->videoFit(), std::nullopt);
     QCOMPARE(settings->downloadFolder(), std::nullopt);
+    QCOMPARE(settings->updateCheckEnabled(), std::nullopt);
+    QCOMPARE(settings->lastUpdateCheck(), std::nullopt);
+    QCOMPARE(settings->latestAppVersion(), std::nullopt);
+    QCOMPARE(settings->latestAppReleaseUrl(), std::nullopt);
+    QCOMPARE(settings->dismissedAppVersion(), std::nullopt);
+    QCOMPARE(settings->lastAppUpdateNotice(), std::nullopt);
 }
 
 void TestSettings::keepsValuesAfterRestart()
@@ -86,6 +93,11 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setStartVideosMuted(true);
         settings->setVideoFit(QStringLiteral("fill"));
         settings->setDownloadFolder(QStringLiteral("/home/apo/Videos"));
+        settings->setUpdateCheckEnabled(false);
+        settings->setLastUpdateCheck(QDateTime(QDate(2026, 12, 4), QTime(13, 30), QTimeZone(3600)));
+        settings->setLatestAppRelease(QStringLiteral("0.3.1"), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
+        settings->setDismissedAppVersion(QStringLiteral("0.3.1"));
+        settings->setLastAppUpdateNotice(QDateTime(QDate(2026, 12, 3), QTime(8, 0), QTimeZone::UTC));
     }
 
     const auto settingsAfterRestart = createSettings(configFilePath());
@@ -109,6 +121,13 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
     QCOMPARE(settingsAfterRestart->videoFit(), QStringLiteral("fill"));
     QCOMPARE(settingsAfterRestart->downloadFolder(), QStringLiteral("/home/apo/Videos"));
+    QCOMPARE(settingsAfterRestart->updateCheckEnabled(), false);
+    QCOMPARE(settingsAfterRestart->lastUpdateCheck(), QDateTime(QDate(2026, 12, 4), QTime(12, 30), QTimeZone::UTC));
+    QCOMPARE(settingsAfterRestart->lastUpdateCheck()->timeSpec(), Qt::UTC);  // the same moment, in UTC
+    QCOMPARE(settingsAfterRestart->latestAppVersion(), QStringLiteral("0.3.1"));
+    QCOMPARE(settingsAfterRestart->latestAppReleaseUrl(), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
+    QCOMPARE(settingsAfterRestart->dismissedAppVersion(), QStringLiteral("0.3.1"));
+    QCOMPARE(settingsAfterRestart->lastAppUpdateNotice(), QDateTime(QDate(2026, 12, 3), QTime(8, 0), QTimeZone::UTC));
 }
 
 // Group and key names must not change, or users lose their settings with an update.
@@ -132,6 +151,11 @@ void TestSettings::writesReadableConfigFile()
     settings->setStartVideosMuted(true);
     settings->setVideoFit(QStringLiteral("actual_size"));
     settings->setDownloadFolder(QStringLiteral("/home/apo/Videos"));
+    settings->setUpdateCheckEnabled(false);
+    settings->setLastUpdateCheck(QDateTime(QDate(2026, 12, 4), QTime(13, 30), QTimeZone::UTC));
+    settings->setLatestAppRelease(QStringLiteral("0.3.1"), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
+    settings->setDismissedAppVersion(QStringLiteral("0.3.1"));
+    settings->setLastAppUpdateNotice(QDateTime(QDate(2026, 12, 3), QTime(8, 0), QTimeZone::UTC));
 
     const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
     const KConfigGroup slideshowGroup = configFile.group(QStringLiteral("Slideshow"));
@@ -141,6 +165,7 @@ void TestSettings::writesReadableConfigFile()
     const KConfigGroup tagPaneGroup = configFile.group(QStringLiteral("TagPane"));
     const KConfigGroup videoGroup = configFile.group(QStringLiteral("Video"));
     const KConfigGroup downloadGroup = configFile.group(QStringLiteral("Download"));
+    const KConfigGroup updatesGroup = configFile.group(QStringLiteral("Updates"));
 
     QCOMPARE(slideshowGroup.readEntry("IntervalSeconds", 0), 7);
     QCOMPARE(slideshowGroup.readEntry("Order", QString()), QStringLiteral("random"));
@@ -159,6 +184,12 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(videoGroup.readEntry("StartMuted", QString()), QStringLiteral("true"));
     QCOMPARE(videoGroup.readEntry("Fit", QString()), QStringLiteral("actual_size"));
     QCOMPARE(downloadGroup.readEntry("Folder", QString()), QStringLiteral("/home/apo/Videos"));
+    QCOMPARE(updatesGroup.readEntry("Enabled", QString()), QStringLiteral("false"));
+    QCOMPARE(updatesGroup.readEntry("LastCheck", QString()), QStringLiteral("2026-12-04T13:30:00Z"));
+    QCOMPARE(updatesGroup.readEntry("LatestVersion", QString()), QStringLiteral("0.3.1"));
+    QCOMPARE(updatesGroup.readEntry("ReleaseUrl", QString()), QStringLiteral("https://github.com/x/v0.3.1"));
+    QCOMPARE(updatesGroup.readEntry("DismissedVersion", QString()), QStringLiteral("0.3.1"));
+    QCOMPARE(updatesGroup.readEntry("LastNotice", QString()), QStringLiteral("2026-12-03T08:00:00Z"));
     QVERIFY(!serverGroup.keyList().contains(QStringLiteral("Token")));  // the token belongs in the keyring
 }
 

@@ -36,6 +36,14 @@ constexpr const char* fitKey = "Fit";
 const QString downloadGroupName = QStringLiteral("Download");
 constexpr const char* folderKey = "Folder";
 
+const QString updatesGroupName = QStringLiteral("Updates");
+constexpr const char* enabledKey = "Enabled";
+constexpr const char* lastCheckKey = "LastCheck";
+constexpr const char* latestVersionKey = "LatestVersion";
+constexpr const char* releaseUrlKey = "ReleaseUrl";
+constexpr const char* dismissedVersionKey = "DismissedVersion";
+constexpr const char* lastNoticeKey = "LastNotice";
+
 }  // namespace
 
 namespace photobook::settings
@@ -355,6 +363,90 @@ void Settings::setDownloadFolder(const QString& folder)
 {
     KConfigGroup group = m_config->group(downloadGroupName);
     group.writeEntry(folderKey, folder);
+    m_config->sync();
+}
+
+std::optional<bool> Settings::updateCheckEnabled() const
+{
+    return readUpdatesEntry<bool>(enabledKey);
+}
+
+void Settings::setUpdateCheckEnabled(bool enabled)
+{
+    writeUpdatesEntry(enabledKey, enabled);
+}
+
+std::optional<QDateTime> Settings::lastUpdateCheck() const
+{
+    return readUpdatesTime(lastCheckKey);
+}
+
+void Settings::setLastUpdateCheck(const QDateTime& time)
+{
+    writeUpdatesEntry(lastCheckKey, time.toUTC().toString(Qt::ISODate));
+}
+
+std::optional<QString> Settings::latestAppVersion() const
+{
+    return readUpdatesEntry<QString>(latestVersionKey);
+}
+
+std::optional<QUrl> Settings::latestAppReleaseUrl() const
+{
+    return readUpdatesEntry<QUrl>(releaseUrlKey);
+}
+
+void Settings::setLatestAppRelease(const QString& version, const QUrl& releaseUrl)
+{
+    KConfigGroup group = m_config->group(updatesGroupName);
+    group.writeEntry(latestVersionKey, version);
+    group.writeEntry(releaseUrlKey, releaseUrl);
+    m_config->sync();
+}
+
+std::optional<QString> Settings::dismissedAppVersion() const
+{
+    return readUpdatesEntry<QString>(dismissedVersionKey);
+}
+
+void Settings::setDismissedAppVersion(const QString& version)
+{
+    writeUpdatesEntry(dismissedVersionKey, version);
+}
+
+std::optional<QDateTime> Settings::lastAppUpdateNotice() const
+{
+    return readUpdatesTime(lastNoticeKey);
+}
+
+void Settings::setLastAppUpdateNotice(const QDateTime& time)
+{
+    writeUpdatesEntry(lastNoticeKey, time.toUTC().toString(Qt::ISODate));
+}
+
+template <typename T> std::optional<T> Settings::readUpdatesEntry(const char* key) const
+{
+    const KConfigGroup group = m_config->group(updatesGroupName);
+    if (!group.hasKey(key))
+    {
+        return std::nullopt;
+    }
+
+    return group.readEntry(key, T{});
+}
+
+// Written as ISO text in UTC, which keeps the time zone; an unreadable one counts as never
+std::optional<QDateTime> Settings::readUpdatesTime(const char* key) const
+{
+    const std::optional<QString> text = readUpdatesEntry<QString>(key);
+    const QDateTime time = text ? QDateTime::fromString(*text, Qt::ISODate) : QDateTime();
+    return time.isValid() ? std::optional(time.toUTC()) : std::nullopt;
+}
+
+void Settings::writeUpdatesEntry(const char* key, const QVariant& value)
+{
+    KConfigGroup group = m_config->group(updatesGroupName);
+    group.writeEntry(key, value);
     m_config->sync();
 }
 

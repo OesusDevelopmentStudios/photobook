@@ -39,6 +39,7 @@ add_subdirectory(services/uploader)
 add_subdirectory(services/downloader)
 add_subdirectory(services/image_actions)
 add_subdirectory(services/video_player)
+add_subdirectory(services/updates)
 
 # Also a QML module, so the application and the QML tests use the same one. The URI is the app ID;
 # main.cpp loads Main.qml from it with loadFromModule().

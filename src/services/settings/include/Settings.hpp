@@ -9,6 +9,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <QDateTime>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -75,6 +76,21 @@ public:
     std::optional<QString> downloadFolder() const;
     void setDownloadFolder(const QString& folder);
 
+    // The app's own update check, on unless turned off
+    std::optional<bool> updateCheckEnabled() const;
+    void setUpdateCheckEnabled(bool enabled);
+    // The last check, answered or not (UTC), and the latest release it named
+    std::optional<QDateTime> lastUpdateCheck() const;
+    void setLastUpdateCheck(const QDateTime& time);
+    std::optional<QString> latestAppVersion() const;
+    std::optional<QUrl> latestAppReleaseUrl() const;
+    void setLatestAppRelease(const QString& version, const QUrl& releaseUrl);
+    // The newer version whose notice the user dismissed, and when a notice was last shown (UTC)
+    std::optional<QString> dismissedAppVersion() const;
+    void setDismissedAppVersion(const QString& version);
+    std::optional<QDateTime> lastAppUpdateNotice() const;
+    void setLastAppUpdateNotice(const QDateTime& time);
+
 private:
     KConfigGroup slideshowGroup() const;
     void writeSlideshowEntry(const char* key, const QVariant& value);
@@ -89,6 +105,9 @@ private:
     void writeAlbumsEntry(const char* key, const QVariant& value);
     std::optional<double> readVideoNumber(const char* key) const;
     void writeVideoEntry(const char* key, const QVariant& value);
+    template <typename T> std::optional<T> readUpdatesEntry(const char* key) const;
+    std::optional<QDateTime> readUpdatesTime(const char* key) const;
+    void writeUpdatesEntry(const char* key, const QVariant& value);
 
     KSharedConfigPtr m_config;
 };
