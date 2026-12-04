@@ -28,6 +28,7 @@
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
+#include "ServerUpdateNotice.hpp"
 #include "SettingsFactory.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
@@ -94,6 +95,8 @@ class TestServices : public QObject
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
     // The app's own update check, for an app of version 0.3.0; it never asks the network (see announceRelease)
     Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
+    // The server's update notice, fed by announceServerRelease
+    Q_PROPERTY(photobook::updates::ServerUpdateNotice* serverUpdateNotice READ serverUpdateNotice CONSTANT)
 
 public:
     TestServices()
@@ -295,6 +298,19 @@ public:
         return m_updateCheck.get();
     }
 
+    updates::ServerUpdateNotice* serverUpdateNotice() const
+    {
+        return m_serverUpdateNotice.get();
+    }
+
+    // As if the server's info named this release (empty: none), and no notice was shown for a day
+    Q_INVOKABLE void announceServerRelease(const QString& version, bool sameLine)
+    {
+        m_updateSettings->setLastServerUpdateNotice(QDateTime::currentDateTimeUtc().addDays(-2));
+        m_serverUpdateNotice->offer(
+            version, sameLine, QUrl(QStringLiteral("https://photos.example.org/admin/settings?section=updates")));
+    }
+
     // As if this release was found today by an earlier check, and no notice shown for a day: the update check starts
     // again and offers it without a request.
     Q_INVOKABLE void announceRelease(const QString& version)
@@ -379,10 +395,25 @@ private:
         return mediaLoader;
     }
 
-    // The machine ID makes the connection ask; the server says it runs here.
+    // The machine ID makes the connection ask; the server says it runs here. Its own check found a release of a new
+    // line.
     void logInOnThisComputer()
     {
         const QString serverUrl = QStringLiteral("https://photos.example.org");
+        m_localServer->answer(
+            "GET",
+            serverUrl + QStringLiteral("/api/v1/server/info"),
+            fakes::jsonResponse(200,
+                                {{QStringLiteral("name"), QStringLiteral("photobook-db")},
+                                 {QStringLiteral("version"), QStringLiteral("0.3.0")},
+                                 {QStringLiteral("api_version"), 1},
+                                 {QStringLiteral("setup_required"), false},
+                                 {QStringLiteral("video_support"), true},
+                                 {QStringLiteral("update"),
+                                  QJsonObject{{QStringLiteral("version"), QStringLiteral("0.4.0")},
+                                              {QStringLiteral("same_line"), false},
+                                              {QStringLiteral("url"),
+                                               QStringLiteral("https://github.com/example/releases/tag/v0.4.0")}}}}));
         m_localServer->answer(
             "GET",
             serverUrl + QStringLiteral("/api/v1/server/local"),
@@ -534,6 +565,7 @@ private:
         m_updateSettings = settings::createSettings(m_folder.filePath(QStringLiteral("updatesrc")));
         m_updateCheck = std::make_unique<updates::UpdateCheck>(
             m_updateSettings.get(), QStringLiteral("0.3.0"), QUrl(QStringLiteral("http://127.0.0.1:9/")));
+        m_serverUpdateNotice = std::make_unique<updates::ServerUpdateNotice>(m_updateSettings.get());
     }
 
     QTemporaryDir m_folder;  // the settings, never the user's own, and the images to upload
@@ -568,6 +600,7 @@ private:
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
     std::unique_ptr<settings::Settings> m_updateSettings;
     std::unique_ptr<updates::UpdateCheck> m_updateCheck;
+    std::unique_ptr<updates::ServerUpdateNotice> m_serverUpdateNotice;
 };
 
 }  // namespace photobook::tests

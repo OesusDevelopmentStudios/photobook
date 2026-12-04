@@ -514,6 +514,7 @@ Kirigami.ApplicationWindow {
             connection: root.appManager.connection
             imageActions: root.appManager.imageActions
             updateCheck: root.appManager.updateCheck
+            serverUpdateNotice: root.appManager.serverUpdateNotice
             onOpenFileRequested: root.leaveLibrary(() => openFileDialog.open())
             onOpenFolderRequested: root.leaveLibrary(() => openFolderDialog.open())
             onServerPageRequested: root.leaveLibrary(root.showServerPage)

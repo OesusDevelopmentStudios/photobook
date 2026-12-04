@@ -18,6 +18,7 @@
 #include "LibraryView.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
+#include "ServerUpdateNotice.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
@@ -145,6 +146,14 @@ struct ForeignDownloader
     Q_GADGET
     QML_FOREIGN(photobook::downloader::Downloader)
     QML_NAMED_ELEMENT(Downloader)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignServerUpdateNotice
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::updates::ServerUpdateNotice)
+    QML_NAMED_ELEMENT(ServerUpdateNotice)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

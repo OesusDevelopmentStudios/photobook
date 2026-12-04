@@ -244,6 +244,24 @@ Item {
             verify(updateCheck.checked);
         }
 
+        // From the server's info, whatever was dismissed; its button is not clicked: that would open a browser.
+        function test_showsTheServersUpdate() {
+            const page = createTemporaryObject(localPageComponent, root, {category: "server"});
+            const message = findChild(page, "serverUpdate");
+
+            tryVerify(() => message.visible);
+            verify(message.text.startsWith("photobook-db 0.4.0 is available for the server. It starts a new line"),
+                   message.text);
+            compare(message.type, Kirigami.MessageType.Warning);
+            compare(message.actions[0].text, "Server Management");
+        }
+
+        function test_showsNoUpdateWhenTheServerNamesNone() {
+            const page = shownPage("server");
+
+            verify(!findChild(page, "serverUpdate").visible);
+        }
+
         // Not clicked: that would open the test machine's browser.
         function test_offersTheWebAdminToEveryAccount() {
             const page = shownPage("server");

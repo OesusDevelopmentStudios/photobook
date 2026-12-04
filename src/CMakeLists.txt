@@ -60,6 +60,7 @@ set(qmlFiles
     qml/LocalServerPage.qml
     qml/ToolbarPriority.qml
     qml/SettingsPage.qml
+    qml/ServerUpdateBanner.qml
     qml/UpdateBanner.qml
     qml/HiddenFilterSettings.qml
     qml/LibraryPage.qml

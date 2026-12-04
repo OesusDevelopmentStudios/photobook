@@ -118,6 +118,7 @@ AppManager::AppManager(QObject* parent)
     , m_videoPlayer(video_player::createVideoPlayer(m_connection.get(), m_settings.get()))
     , m_downloader(std::make_unique<downloader::Downloader>(m_connection.get(), m_settings.get()))
     , m_updateCheck(std::make_unique<updates::UpdateCheck>(m_settings.get(), QCoreApplication::applicationVersion()))
+    , m_serverUpdateNotice(std::make_unique<updates::ServerUpdateNotice>(m_settings.get()))
     , m_serverCredentials(std::make_shared<connection::ServerCredentials>())
     , m_networkAccessFactory(connection::createNetworkAccessFactory(
           m_serverCredentials,
@@ -125,6 +126,11 @@ AppManager::AppManager(QObject* parent)
 {
     m_webMediaFetcher->emptyFolder();  // images dropped in an earlier run
     m_updateCheck->start();
+    connect(m_connection.get(), &connection::Connection::serverChanged, this, [this]() {
+        m_serverUpdateNotice->offer(m_connection->serverUpdateVersion(),
+                                    m_connection->serverUpdateSameLine(),
+                                    m_connection->serverUpdatePageUrl());
+    });
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, m_viewer.get(), &viewer::Viewer::openFile);
     connect(m_navigator.get(), &viewer::Navigator::webMediaLoading, this, [this](const QString& fileName) {
         m_tagEditor->setMedia(std::nullopt);
@@ -365,6 +371,11 @@ downloader::Downloader* AppManager::downloader() const
 updates::UpdateCheck* AppManager::updateCheck() const
 {
     return m_updateCheck.get();
+}
+
+updates::ServerUpdateNotice* AppManager::serverUpdateNotice() const
+{
+    return m_serverUpdateNotice.get();
 }
 
 QQmlNetworkAccessManagerFactory* AppManager::networkAccessFactory() const

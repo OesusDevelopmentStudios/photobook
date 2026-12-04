@@ -44,8 +44,12 @@ Kirigami.Page {
         {category: "server", target: serverManagementSection,
          name: KI18n.i18nc("@item:inlistbox A setting", "Web admin"),
          keywords: [KI18n.i18nc("@info:search keyword", "accounts"), KI18n.i18nc("@info:search keyword", "namespaces"),
-                    KI18n.i18nc("@info:search keyword", "tags"), KI18n.i18nc("@info:search keyword", "imports"),
+                    KI18n.i18nc("@info:search keyword", "tags"), KI18n.i18nc("@info:search keyword", "jobs"),
                     KI18n.i18nc("@info:search keyword", "management")]},
+        {category: "server", target: serverUpdateMessage, shown: connection.serverUpdateVersion.length > 0,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Server update"),
+         keywords: [KI18n.i18nc("@info:search keyword", "update"), KI18n.i18nc("@info:search keyword", "upgrade"),
+                    KI18n.i18nc("@info:search keyword", "new version")]},
         {category: "library", target: tabsField, name: KI18n.i18nc("@item:inlistbox A setting", "Library page tabs"),
          keywords: [KI18n.i18nc("@info:search keyword", "albums"), KI18n.i18nc("@info:search keyword", "sections")]},
         {category: "library", target: hiddenFiltersSection,
@@ -205,6 +209,32 @@ Kirigami.Page {
                         }
                     }
 
+                    // From the server's own check; shown here even once its notice is dismissed
+                    Kirigami.InlineMessage {
+                        id: serverUpdateMessage
+
+                        objectName: "serverUpdate"
+                        Layout.fillWidth: true
+                        visible: page.connection.serverUpdateVersion.length > 0
+                        type: page.connection.serverUpdateSameLine ? Kirigami.MessageType.Information
+                                                                   : Kirigami.MessageType.Warning
+                        text: page.connection.serverUpdateSameLine
+                              ? KI18n.i18nc("@info %1 is a version number",
+                                            "photobook-db %1 is available for the server.",
+                                            page.connection.serverUpdateVersion)
+                              : KI18n.i18nc("@info %1 is a version number",
+                                            "photobook-db %1 is available for the server. It starts a new line: "
+                                            + "once the server has it, this Photobook needs updating too before it "
+                                            + "can connect.", page.connection.serverUpdateVersion)
+                        actions: [
+                            Kirigami.Action {
+                                icon.name: "network-server"
+                                text: KI18n.i18nc("@action:button", "Server Management")
+                                onTriggered: Qt.openUrlExternally(page.connection.serverUpdatePageUrl)
+                            }
+                        ]
+                    }
+
                     SettingsSection {
                         id: serverManagementSection
 
@@ -214,8 +244,8 @@ Kirigami.Page {
                         Controls.Label {
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
-                            text: KI18n.i18nc("@info", "Accounts, namespaces, tags and imports are managed in the "
-                                              + "server's web admin. It needs the server's admin account.")
+                            text: KI18n.i18nc("@info", "Accounts, namespaces, tags and the server's settings are "
+                                              + "managed in its web admin. It needs the server's admin account.")
                         }
 
                         Controls.Button {
