@@ -10,12 +10,12 @@ Manage your photos and videos in an organised way.
 
 Photobook is a photo and video viewer and library for KDE Plasma.
 
-- **On its own** it is a simple viewer: open a photo or video from Dolphin, zoom, rotate, play, step
-  through the folder, run a slideshow.
+- **On its own** it is a simple viewer: open a photo or video from Dolphin or by dropping it on the window, zoom, rotate, play, step through the folder, run a slideshow, copy a file or move it to the trash.
 - **Connected to a [photobook-db](https://github.com/OesusDevelopmentStudios/photobook-db) server**
   it becomes a tag-based library: search by tags, browse a thumbnail grid, edit tags, upload
-  photos and videos. To set up a server, see
+  photos and videos (also by dropping them on the window), put albums in your own order, download and delete. To set up a server, see
   [photobook-db's install guide](https://github.com/OesusDevelopmentStudios/photobook-db#install).
+  Photobook and photobook-db go together by their 0.x line: Photobook 0.3 needs photobook-db 0.3.
 
 ## Install
 

@@ -23,15 +23,18 @@ application's license, so that app stores may redistribute this text freely.
     </p>
     <p>On its own it is a simple viewer:</p>
     <ul>
-      <li>Open photos and videos from your file manager</li>
-      <li>Zoom and rotate photos, play videos</li>
+      <li>Open photos and videos from your file manager, or drop them on the window</li>
+      <li>Zoom and rotate photos, play videos, also full screen</li>
       <li>Step through a folder or run a slideshow</li>
+      <li>Copy a photo or video, or move it to the trash</li>
     </ul>
     <p>Connected to a photobook-db server it becomes a library:</p>
     <ul>
       <li>Search your photos and videos by tags, dates, authors and albums</li>
       <li>Browse a thumbnail grid of your whole collection</li>
-      <li>Upload and tag photos and videos</li>
+      <li>Upload and tag photos and videos, also by dropping them on the window</li>
+      <li>Put albums in your own order</li>
+      <li>Download and delete photos and videos</li>
     </ul>
   </description>
 
