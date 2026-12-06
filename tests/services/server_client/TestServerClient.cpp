@@ -243,11 +243,9 @@ private Q_SLOTS:
     void refusesToUploadAFileItCannotRead();
     void tellsHowMuchOfAnUploadIsSent();
     void keepsTheDuplicateImageInTheError();
-    void changesTheTagsOfAnImage();
-    void changesTheTagsOfManyImages();
+    void changesTheTagsOfMedia();
     void downloadsTheFile();
-    void deletesOneItem();
-    void deletesManyItemsAtOnce();
+    void deletesMedia();
     void reportsADeletionWithoutThePermission();
     void movesWithinAnAlbum();
     void renamesAnAlbum();
@@ -790,33 +788,20 @@ void TestServerClient::keepsTheDuplicateImageInTheError()
     QCOMPARE(result.error().problem.value(QStringLiteral("existing_media_id")).toInt(), 5);
 }
 
-void TestServerClient::changesTheTagsOfAnImage()
-{
-    m_transport->nextResponse = answer(200, beachImageJson());
-    const TagChanges changes{{QStringLiteral("author:sample_artist")}, {QStringLiteral("general:summer")}};
-
-    const Result<Media> image = valueOf(m_client->changeMediaTags(5, changes));
-
-    const HttpRequest request = m_transport->lastRequest();
-    QCOMPARE(request.method, QByteArray("PATCH"));
-    QCOMPARE(request.url.path(), QStringLiteral("/api/v1/media/5"));
-    QCOMPARE(jsonBodyOf(request),
-             QJsonObject({{QStringLiteral("add_tags"), QJsonArray({QStringLiteral("author:sample_artist")})},
-                          {QStringLiteral("remove_tags"), QJsonArray({QStringLiteral("general:summer")})}}));
-    QVERIFY(image.has_value());
-}
-
-void TestServerClient::changesTheTagsOfManyImages()
+void TestServerClient::changesTheTagsOfMedia()
 {
     m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + "]}");
-    const TagChanges changes{{QStringLiteral("album:vacation_2025")}, {}};
+    const TagChanges changes{{QStringLiteral("author:sample_artist")}, {QStringLiteral("general:summer")}};
 
-    const Result<QList<Media>> changed = valueOf(m_client->changeTagsOfMedia({5}, changes));
+    const Result<QList<Media>> changed = valueOf(m_client->changeMediaTags({5}, changes));
 
     const HttpRequest request = m_transport->lastRequest();
     QCOMPARE(request.method, QByteArray("POST"));
     QCOMPARE(request.url.path(), QStringLiteral("/api/v1/media/bulk-tags"));
-    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("media_ids")).toArray(), QJsonArray({5}));
+    QCOMPARE(jsonBodyOf(request),
+             QJsonObject({{QStringLiteral("media_ids"), QJsonArray({5})},
+                          {QStringLiteral("add_tags"), QJsonArray({QStringLiteral("author:sample_artist")})},
+                          {QStringLiteral("remove_tags"), QJsonArray({QStringLiteral("general:summer")})}}));
     QCOMPARE(changed.value().size(), 1);
     QCOMPARE(changed->first().id, 5);
 }
@@ -864,22 +849,11 @@ void TestServerClient::downloadsTheFile()
     QCOMPARE(missing.error().code, QStringLiteral("not_found"));
 }
 
-void TestServerClient::deletesOneItem()
-{
-    m_transport->nextResponse = answer(204);
-
-    const Result<void> deleted = valueOf(m_client->deleteMedia(5));
-
-    QVERIFY(deleted.has_value());
-    QCOMPARE(m_transport->lastRequest().method, QByteArray("DELETE"));
-    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5"));
-}
-
-void TestServerClient::deletesManyItemsAtOnce()
+void TestServerClient::deletesMedia()
 {
     m_transport->nextResponse = answer(200, R"({"deleted":2})");
 
-    const Result<int> deleted = valueOf(m_client->deleteManyMedia({5, 9}));
+    const Result<int> deleted = valueOf(m_client->deleteMedia({5, 9}));
 
     QCOMPARE(deleted.value(), 2);
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/bulk-delete"));
@@ -892,7 +866,7 @@ void TestServerClient::reportsADeletionWithoutThePermission()
     m_transport->nextResponse =
         answer(403, R"({"type":"t","title":"Not allowed to delete","status":403,"code":"delete_not_allowed"})");
 
-    const Result<void> deleted = valueOf(m_client->deleteMedia(5));
+    const Result<int> deleted = valueOf(m_client->deleteMedia({5}));
 
     QVERIFY(!deleted.has_value());
     QCOMPARE(deleted.error().code, QStringLiteral("delete_not_allowed"));

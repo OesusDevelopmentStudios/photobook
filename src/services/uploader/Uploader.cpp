@@ -514,8 +514,8 @@ void Uploader::send(int row, const QString& sha256)
 void Uploader::addTagsToDuplicate(int row, int imageId)
 {
     m_connection->client()
-        ->changeMediaTags(imageId, server_client::TagChanges{m_tags, {}})
-        .then(this, [this, row](const server_client::Result<server_client::Media>& answer) {
+        ->changeMediaTags({imageId}, server_client::TagChanges{m_tags, {}})
+        .then(this, [this, row](const server_client::Result<QList<server_client::Media>>& answer) {
             setState(row,
                      FileState::AlreadyThere,
                      answer.has_value() ? QString()

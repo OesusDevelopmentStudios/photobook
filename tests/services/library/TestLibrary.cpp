@@ -471,7 +471,8 @@ void TestLibrary::actsOnTheSelectionElseOnTheTile()
 // The first page has images 1 and 2 of 3.
 void TestLibrary::deletesTheItemAtARow()
 {
-    m_server->answer("DELETE", imagesUrl + QStringLiteral("/2"), fakes::response(204, {}));
+    m_server->answer(
+        "POST", imagesUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 1}}));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
@@ -480,7 +481,10 @@ void TestLibrary::deletesTheItemAtARow()
     m_library->deleteMediaAt(1);
 
     QVERIFY(m_library->isDeleting());
-    QTRY_COMPARE(m_server->requestsTo("DELETE", imagesUrl + QStringLiteral("/2")).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).size(), 1);
+    const HttpRequest request = m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).first();
+    QCOMPARE(QJsonDocument::fromJson(request.body).object().value(QStringLiteral("media_ids")).toArray(),
+             QJsonArray({2}));
     m_server->releaseAnswers();
     QTRY_COMPARE(deleted.size(), 1);
     QVERIFY(!m_library->isDeleting());
@@ -513,7 +517,7 @@ void TestLibrary::deletesTheSelectionAtOnce()
 
 void TestLibrary::keepsEverythingWhenTheServerRefuses()
 {
-    m_server->answer("DELETE", imagesUrl + QStringLiteral("/1"), fakes::problem(403, "delete_not_allowed"));
+    m_server->answer("POST", imagesUrl + QStringLiteral("/bulk-delete"), fakes::problem(403, "delete_not_allowed"));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy failed(m_library.get(), &Library::deleteFailed);
@@ -530,7 +534,8 @@ void TestLibrary::keepsEverythingWhenTheServerRefuses()
 
 void TestLibrary::deletesOneThingAtATime()
 {
-    m_server->answer("DELETE", imagesUrl + QStringLiteral("/1"), fakes::response(204, {}));
+    m_server->answer(
+        "POST", imagesUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 1}}));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_server->holdAnswers = true;
@@ -538,7 +543,7 @@ void TestLibrary::deletesOneThingAtATime()
     m_library->deleteMediaAt(0);
     m_library->deleteMediaAt(1);  // a second Delete meanwhile
 
-    QCOMPARE(m_server->requestsTo("DELETE", imagesUrl + QStringLiteral("/2")).size(), 0);
+    QCOMPARE(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).size(), 1);
     m_server->releaseAnswers();
     QTRY_COMPARE(m_library->count(), 1);
 }

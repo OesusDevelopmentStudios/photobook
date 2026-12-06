@@ -94,8 +94,8 @@ void TestEndToEndDelete::deletesAnItemFromSearchAndAlbum()
     QVERIFY(item.has_value());
     QVERIFY(hasAlbum(session.albums(false), albumName));
 
-    const std::optional<server_client::Result<void>> deleted =
-        answerOf(session.connection().client()->deleteMedia(item->id));
+    const std::optional<server_client::Result<int>> deleted =
+        answerOf(session.connection().client()->deleteMedia({item->id}));
 
     QVERIFY(deleted.has_value() && deleted->has_value());
     QVERIFY(session.search(QStringLiteral("general:e2e_doomed")).isEmpty());
@@ -116,7 +116,7 @@ void TestEndToEndDelete::deletesManyAtOnce()
     QCOMPARE(pair.size(), 2);
 
     const std::optional<server_client::Result<int>> deleted =
-        answerOf(session.connection().client()->deleteManyMedia({pair.first().id, pair.last().id}));
+        answerOf(session.connection().client()->deleteMedia({pair.first().id, pair.last().id}));
 
     QVERIFY(deleted.has_value());
     QCOMPARE(deleted->value(), 2);
@@ -132,8 +132,8 @@ void TestEndToEndDelete::refusesAUserWithoutThePermission()
         upload(session, QStringLiteral("e2e_kept"), QStringLiteral("e2e_kept"));
     QVERIFY(item.has_value());
 
-    const std::optional<server_client::Result<void>> deleted =
-        answerOf(session.connection().client()->deleteMedia(item->id));
+    const std::optional<server_client::Result<int>> deleted =
+        answerOf(session.connection().client()->deleteMedia({item->id}));
 
     QVERIFY(deleted.has_value() && !deleted->has_value());
     QCOMPARE(deleted->error().code, QStringLiteral("delete_not_allowed"));

@@ -509,24 +509,25 @@ private:
                                                         tagCount("general:summer", 999),
                                                         tagCount("meta:jpeg", 3100000)}}}));
         // The sample photo's tags as changed: the server applies what it is sent.
-        server->answerWith("PATCH", api + QStringLiteral("/media/5"), [](const server_client::HttpRequest& request) {
-            const QJsonObject changes = QJsonDocument::fromJson(request.body).object();
-            QStringList tags = samplePhotoTags();
-            for (const QJsonValue& removed : changes.value(QStringLiteral("remove_tags")).toArray())
-            {
-                tags.removeAll(removed.toString());
-            }
+        server->answerWith(
+            "POST", api + QStringLiteral("/media/bulk-tags"), [](const server_client::HttpRequest& request) {
+                const QJsonObject changes = QJsonDocument::fromJson(request.body).object();
+                QStringList tags = samplePhotoTags();
+                for (const QJsonValue& removed : changes.value(QStringLiteral("remove_tags")).toArray())
+                {
+                    tags.removeAll(removed.toString());
+                }
 
-            for (const QJsonValue& added : changes.value(QStringLiteral("add_tags")).toArray())
-            {
-                tags.append(added.toString());
-            }
+                for (const QJsonValue& added : changes.value(QStringLiteral("add_tags")).toArray())
+                {
+                    tags.append(added.toString());
+                }
 
-            tags.sort();
-            QJsonObject image = fakes::imageJson(5);
-            image[QStringLiteral("tags")] = QJsonArray::fromStringList(tags);
-            return fakes::jsonResponse(200, image);
-        });
+                tags.sort();
+                QJsonObject image = fakes::imageJson(5);
+                image[QStringLiteral("tags")] = QJsonArray::fromStringList(tags);
+                return fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{image}}});
+            });
         server->answer(
             "POST",
             api + QStringLiteral("/media/9/stream"),

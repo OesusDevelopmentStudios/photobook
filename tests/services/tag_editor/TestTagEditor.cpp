@@ -33,8 +33,8 @@ using fakes::rowOf;
 using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
-const QString imageUrl = serverUrl + QStringLiteral("/api/v1/media/5");
-const QString countsUrl = imageUrl + QStringLiteral("/tag-counts");
+const QString countsUrl = serverUrl + QStringLiteral("/api/v1/media/5/tag-counts");
+const QString tagChangesUrl = serverUrl + QStringLiteral("/api/v1/media/bulk-tags");
 
 // A photo of the library, as the search gave it
 server_client::Media beachPhoto()
@@ -203,10 +203,10 @@ void TestTagEditor::init()
                                            QJsonArray{tagCount("category:photo", 1200),
                                                       tagCount("general:summer", 412),
                                                       tagCount("meta:jpeg", 9800)}}}));
-    m_server->answerWith("PATCH", imageUrl, [](const HttpRequest&) {
+    m_server->answerWith("POST", tagChangesUrl, [](const HttpRequest&) {
         QJsonObject image = fakes::imageJson(5);
         image[QStringLiteral("tags")] = QJsonArray{QStringLiteral("category:photo"), QStringLiteral("general:sunset")};
-        return fakes::jsonResponse(200, image);
+        return fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{image}}});
     });
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
@@ -368,7 +368,7 @@ void TestTagEditor::collectsChangesUntilSaved()
     QVERIFY(m_editor->removeTag(QStringLiteral("general:summer")));
 
     QVERIFY(m_editor->hasChanges());
-    QVERIFY(m_server->requestsTo("PATCH", imageUrl).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", tagChangesUrl).isEmpty());
     const QHash<QString, TagEditor::Change> shown = changesShown(*m_editor);
     QCOMPARE(shown.value(QStringLiteral("category:photo")), TagEditor::Change::Kept);
     QCOMPARE(shown.value(QStringLiteral("general:beach")), TagEditor::Change::Added);
@@ -385,7 +385,7 @@ void TestTagEditor::savesAllChangesInOnePatch()
     m_editor->save();
 
     QTRY_COMPARE(saved.count(), 1);
-    const QList<HttpRequest> patches = m_server->requestsTo("PATCH", imageUrl);
+    const QList<HttpRequest> patches = m_server->requestsTo("POST", tagChangesUrl);
     QCOMPARE(patches.size(), 1);
     const QJsonObject body = QJsonDocument::fromJson(patches.first().body).object();
     QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray{QStringLiteral("general:sunset")});
@@ -405,7 +405,7 @@ void TestTagEditor::cancelDropsTheChanges()
 
     QVERIFY(!m_editor->isEditing());
     QVERIFY(!m_editor->hasChanges());
-    QVERIFY(m_server->requestsTo("PATCH", imageUrl).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", tagChangesUrl).isEmpty());
 }
 
 // The namespace is the row's: no prefix needed, and a ':' is part of the name.
@@ -586,7 +586,7 @@ void TestTagEditor::savesTheTypedNamesToo()
     m_editor->save();
 
     QTRY_COMPARE(saved.count(), 1);
-    const QJsonObject body = QJsonDocument::fromJson(m_server->requestsTo("PATCH", imageUrl).first().body).object();
+    const QJsonObject body = QJsonDocument::fromJson(m_server->requestsTo("POST", tagChangesUrl).first().body).object();
     QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray{QStringLiteral("general:sunset")});
     QVERIFY(m_editor->typedName(QStringLiteral("general")).isEmpty());
 }
@@ -600,7 +600,7 @@ void TestTagEditor::doesNotSaveARefusedTypedName()
 
     QVERIFY(!m_editor->errorMessage().isEmpty());
     QVERIFY(m_editor->isEditing());
-    QVERIFY(m_server->requestsTo("PATCH", imageUrl).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", tagChangesUrl).isEmpty());
     QCOMPARE(m_editor->typedName(QStringLiteral("general")), QStringLiteral("beach,sand"));  // to correct it
 }
 
@@ -633,7 +633,7 @@ void TestTagEditor::keepsTheRowsWhileTagsChange()
 // e.g. a tag restricted for the user, which only the server knows
 void TestTagEditor::keepsTheChangesWhenTheServerRefuses()
 {
-    m_server->answerWith("PATCH", imageUrl, [](const HttpRequest&) {
+    m_server->answerWith("POST", tagChangesUrl, [](const HttpRequest&) {
         return fakes::jsonResponse(422,
                                    {{QStringLiteral("type"), QStringLiteral("about:blank")},
                                     {QStringLiteral("title"), QStringLiteral("Invalid tag")},

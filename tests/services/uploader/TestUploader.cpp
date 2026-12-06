@@ -174,7 +174,9 @@ void TestUploader::init()
     m_server = std::make_shared<FakeServer>();
     m_server->answer("GET", serverInfoUrl, serverInfo(true));
     m_server->answerWith("POST", imagesUrl, answerFor);
-    m_server->answer("PATCH", imagesUrl + QStringLiteral("/5"), fakes::jsonResponse(200, fakes::imageJson(5)));
+    m_server->answer("POST",
+                     imagesUrl + QStringLiteral("/bulk-tags"),
+                     fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{fakes::imageJson(5)}}}));
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
@@ -512,10 +514,11 @@ void TestUploader::addsTheTagsToADuplicate()
     uploadAndWait();
 
     QCOMPARE(m_uploader->outcomeAlreadyThere(), 1);
-    const QList<HttpRequest> tagChanges = m_server->requestsTo("PATCH", imagesUrl + QStringLiteral("/5"));
+    const QList<HttpRequest> tagChanges = m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags"));
     QCOMPARE(tagChanges.size(), 1);
-    QCOMPARE(QJsonDocument::fromJson(tagChanges.first().body).object().value(QStringLiteral("add_tags")).toArray(),
-             QJsonArray{QStringLiteral("general:beach")});
+    const QJsonObject body = QJsonDocument::fromJson(tagChanges.first().body).object();
+    QCOMPARE(body.value(QStringLiteral("media_ids")).toArray(), QJsonArray{5});
+    QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray{QStringLiteral("general:beach")});
 }
 
 // The server does not say which image it is, as the user may not see it.
@@ -526,7 +529,7 @@ void TestUploader::reportsADuplicateItCannotSee()
     uploadAndWait();
 
     QCOMPARE(m_uploader->outcomeAlreadyThere(), 1);
-    QVERIFY(m_server->requestsTo("PATCH", imagesUrl + QStringLiteral("/6")).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags")).isEmpty());
 }
 
 // Not the same SHA-256: this file is not on the server.
@@ -537,7 +540,7 @@ void TestUploader::failsADuplicateOfAnotherFile()
     uploadAndWait();
 
     QCOMPARE(states(), QList<FileState>{FileState::Failed});
-    QVERIFY(m_server->requestsTo("PATCH", imagesUrl + QStringLiteral("/6")).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags")).isEmpty());
 }
 
 void TestUploader::stopsAfterTheCurrentFileWhenCancelled()

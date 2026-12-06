@@ -292,13 +292,7 @@ QFuture<Result<Media>> ServerClient::uploadMedia(const MediaUpload& upload)
     });
 }
 
-QFuture<Result<Media>> ServerClient::changeMediaTags(int mediaId, const TagChanges& changes)
-{
-    return send("PATCH", QStringLiteral("/media/%1").arg(mediaId), tagChangesJson(changes))
-        .then([](const HttpResponse& response) { return jsonAnswer(response, statusOk, mediaFrom); });
-}
-
-QFuture<Result<QList<Media>>> ServerClient::changeTagsOfMedia(const QList<int>& mediaIds, const TagChanges& changes)
+QFuture<Result<QList<Media>>> ServerClient::changeMediaTags(const QList<int>& mediaIds, const TagChanges& changes)
 {
     QJsonObject body = tagChangesJson(changes);
     QJsonArray ids;
@@ -346,14 +340,7 @@ QFuture<Result<QString>> ServerClient::renameAlbum(const QString& album, const Q
     });
 }
 
-QFuture<Result<void>> ServerClient::deleteMedia(int mediaId)
-{
-    return send("DELETE", QStringLiteral("/media/%1").arg(mediaId)).then([](const HttpResponse& response) {
-        return emptyAnswer(response, statusNoContent);
-    });
-}
-
-QFuture<Result<int>> ServerClient::deleteManyMedia(const QList<int>& mediaIds)
+QFuture<Result<int>> ServerClient::deleteMedia(const QList<int>& mediaIds)
 {
     QJsonArray ids;
     for (const int mediaId : mediaIds)

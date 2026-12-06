@@ -296,14 +296,7 @@ void Library::deleteMedia(const QList<server_client::Media>& media)
     }
 
     setDeleting(true);
-    QFuture<server_client::Result<void>> answer =
-        mediaIds.size() == 1 ? client->deleteMedia(mediaIds.first())
-                             : client->deleteManyMedia(mediaIds).then([](const server_client::Result<int>& deleted) {
-                                   return deleted.has_value()
-                                              ? server_client::Result<void>()
-                                              : server_client::Result<void>(std::unexpected(deleted.error()));
-                               });
-    answer.then(this, [this, mediaIds](const server_client::Result<void>& deleted) {
+    client->deleteMedia(mediaIds).then(this, [this, mediaIds](const server_client::Result<int>& deleted) {
         setDeleting(false);
         if (!deleted.has_value())
         {
@@ -566,7 +559,7 @@ void Library::removeChosenFromAlbum(int row)
 
     setChangingAlbum(true);
     const server_client::TagChanges changes{{}, {QStringLiteral("album:") + m_albumName}};
-    client->changeTagsOfMedia(mediaIds, changes)
+    client->changeMediaTags(mediaIds, changes)
         .then(this, [this, mediaIds](const server_client::Result<QList<server_client::Media>>& changed) {
             setChangingAlbum(false);
             if (!changed.has_value())

@@ -245,7 +245,7 @@ void BulkTagEditor::apply()
 
     setErrorMessage({});
     setApplying(true);
-    client->changeTagsOfMedia(imageIds, server_client::TagChanges{m_additions, m_removals})
+    client->changeMediaTags(imageIds, server_client::TagChanges{m_additions, m_removals})
         .then(this, [this](const server_client::Result<QList<server_client::Media>>& answer) {
             setApplying(false);
             if (!answer.has_value())

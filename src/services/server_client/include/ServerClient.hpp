@@ -59,21 +59,17 @@ public:
     // user may see that image, existing_media_id.
     QFuture<Result<Media>> uploadMedia(const MediaUpload& upload);
 
-    // The server moves the file if a folder-forming tag changed
-    QFuture<Result<Media>> changeMediaTags(int mediaId, const TagChanges& changes);
-
-    // All or nothing; gives every image as it is then, in the order of mediaIds
-    QFuture<Result<QList<Media>>> changeTagsOfMedia(const QList<int>& mediaIds, const TagChanges& changes);
+    // All or nothing; gives every item as it is then, in the order of mediaIds. The server moves a file whose
+    // folder-forming tag changed.
+    QFuture<Result<QList<Media>>> changeMediaTags(const QList<int>& mediaIds, const TagChanges& changes);
 
     // clockwiseDegrees: 90, 180 or 270, saved into the file; gives the image with its next revision. A type that cannot
     // be turned without losing quality gives rotation_not_supported.
     QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
 
-    // Only with the delete permission (else 403 delete_not_allowed). The server hides it at once; an admin can bring it
-    // back for 7 days.
-    QFuture<Result<void>> deleteMedia(int mediaId);
-    // All or nothing; gives how many were deleted
-    QFuture<Result<int>> deleteManyMedia(const QList<int>& mediaIds);
+    // Only with the delete permission (else 403 delete_not_allowed). All or nothing; gives how many were deleted. The
+    // server hides them at once; an admin can bring them back for 7 days.
+    QFuture<Result<int>> deleteMedia(const QList<int>& mediaIds);
 
     // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its name without
     // "album:". Media the user cannot see keep their places.

@@ -270,8 +270,8 @@ void TagEditor::save()
     setErrorMessage({});
     setSaving(true);
     const int imageId = m_image->id;
-    client->changeMediaTags(imageId, server_client::TagChanges{m_additions, m_removals})
-        .then(this, [this, imageId](const server_client::Result<server_client::Media>& answer) {
+    client->changeMediaTags({imageId}, server_client::TagChanges{m_additions, m_removals})
+        .then(this, [this, imageId](const server_client::Result<QList<server_client::Media>>& answer) {
             setSaving(false);
             if (!m_image.has_value() || m_image->id != imageId)
             {
@@ -285,11 +285,11 @@ void TagEditor::save()
                 return;
             }
 
-            m_image = *answer;
+            m_image = answer->first();
             m_counts.remove(imageId);  // its tags changed, so the counts did
             endEditing();
             loadCounts(imageId);
-            Q_EMIT saved(*answer);
+            Q_EMIT saved(answer->first());
         });
 }
 
