@@ -49,22 +49,26 @@ void Namespaces::load()
         return;
     }
 
+    // Asked again each time: another login may see other values, and an answer to an earlier load is dropped.
+    m_knownValues.clear();
+    const int loadNumber = ++m_loadNumber;
     loadKnownValues();
-    client->namespaces().then(this, [this](const server_client::Result<QList<server_client::Namespace>>& answer) {
-        if (!answer.has_value())
-        {
-            return;  // the built-in ones are still known
-        }
+    client->namespaces().then(
+        this, [this, loadNumber](const server_client::Result<QList<server_client::Namespace>>& answer) {
+            if (!answer.has_value() || loadNumber != m_loadNumber)
+            {
+                return;  // the built-in ones are still known
+            }
 
-        m_infos.clear();
-        for (const server_client::Namespace& info : *answer)
-        {
-            m_infos.append({info.name, info.singleValue, info.isBuiltin, info.allowedValues, info.userEditable});
-        }
+            m_infos.clear();
+            for (const server_client::Namespace& info : *answer)
+            {
+                m_infos.append({info.name, info.singleValue, info.isBuiltin, info.allowedValues, info.userEditable});
+            }
 
-        loadKnownValues();  // for dropdowns only the server knew of
-        Q_EMIT changed();
-    });
+            loadKnownValues();  // for dropdowns only the server knew of
+            Q_EMIT changed();
+        });
 }
 
 const QList<Namespaces::Info>& Namespaces::all() const
@@ -144,18 +148,25 @@ void Namespaces::loadKnownValues()
             continue;
         }
 
-        m_knownValues.insert(info.name, {});  // asked once
+        m_knownValues.insert(info.name, {});  // asked once per load
         client->tags({}, info.name, knownValueCount)
-            .then(this, [this, name = info.name](const server_client::Result<QList<server_client::TagCount>>& answer) {
-                QStringList names;
-                for (const server_client::TagCount& known : answer.value_or(QList<server_client::TagCount>()))
-                {
-                    names.append(tagFromServer(known.tag).name);
-                }
+            .then(this,
+                  [this, name = info.name, loadNumber = m_loadNumber](
+                      const server_client::Result<QList<server_client::TagCount>>& answer) {
+                      if (loadNumber != m_loadNumber)
+                      {
+                          return;
+                      }
 
-                m_knownValues.insert(name, names);
-                Q_EMIT changed();
-            });
+                      QStringList names;
+                      for (const server_client::TagCount& known : answer.value_or(QList<server_client::TagCount>()))
+                      {
+                          names.append(tagFromServer(known.tag).name);
+                      }
+
+                      m_knownValues.insert(name, names);
+                      Q_EMIT changed();
+                  });
     }
 }
 

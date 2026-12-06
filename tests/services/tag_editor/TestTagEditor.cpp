@@ -131,6 +131,7 @@ private Q_SLOTS:
     void offersTheAllowedRatings();
     void refusesAValueThatIsNotAllowed();
     void offersTheKnownValuesOfAOneTagNamespace();
+    void asksForTheKnownValuesAgainForTheNextLogin();
     void givesACustomNamespaceNoDropdown();
 
     void countsATypedNameAsAChange();
@@ -508,6 +509,40 @@ void TestTagEditor::offersTheKnownValuesOfAOneTagNamespace()
                  QStringList({QStringLiteral("photo"), QStringLiteral("artwork")}));
     QVERIFY(!rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("fixedValues")).toBool());
     QVERIFY(m_editor->setSingleValue(QStringLiteral("category"), QStringLiteral("screenshot")));
+}
+
+// Another account sees other values, e.g. not those an admin restricted for it: never the last account's.
+void TestTagEditor::asksForTheKnownValuesAgainForTheNextLogin()
+{
+    startEditingTheBeachPhoto();
+    QTRY_COMPARE(rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("options")).toStringList(),
+                 QStringList({QStringLiteral("photo"), QStringLiteral("artwork")}));
+    m_editor->cancel();
+    m_server->answerWith("GET", serverUrl + QStringLiteral("/api/v1/tags"), [](const HttpRequest&) {
+        return fakes::jsonResponse(200,
+                                   {{QStringLiteral("items"),
+                                     QJsonArray{QJsonObject{{QStringLiteral("tag"), QStringLiteral("category:photo")},
+                                                            {QStringLiteral("media_count"), 9}}}}});
+    });
+
+    m_server->answer("POST",
+                     serverUrl + QStringLiteral("/api/v1/auth/tokens"),
+                     fakes::jsonResponse(201,
+                                         {{QStringLiteral("id"), 4},
+                                          {QStringLiteral("token"), QStringLiteral("pk_other")},
+                                          {QStringLiteral("user"),
+                                           QJsonObject{{QStringLiteral("id"), 3},
+                                                       {QStringLiteral("username"), QStringLiteral("kid")},
+                                                       {QStringLiteral("role"), QStringLiteral("user")},
+                                                       {QStringLiteral("may_delete_media"), false}}}}));
+
+    m_connection->logOut();
+    m_connection->logIn(QStringLiteral("kid"), QStringLiteral("a password"));
+    QTRY_COMPARE(m_connection->state(), connection::Connection::State::LoggedIn);
+    startEditingTheBeachPhoto();
+
+    QTRY_COMPARE(rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("options")).toStringList(),
+                 QStringList({QStringLiteral("photo")}));
 }
 
 // A custom namespace gets an add field even if it holds one tag; a new tag replaces the one there.

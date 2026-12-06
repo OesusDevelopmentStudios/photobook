@@ -60,6 +60,7 @@ private:
     connection::Connection* m_connection;
     QList<Info> m_infos;
     QHash<QString, QStringList> m_knownValues;
+    int m_loadNumber = 0;
 };
 
 }  // namespace photobook::tag_editor
