@@ -54,6 +54,15 @@ Item {
         }
     }
 
+    // Pushed over the viewer, as the Album Overview, Settings or Upload page is
+    Component {
+        id: coveringPage
+
+        Kirigami.Page {
+            title: "Album"
+        }
+    }
+
     // The texts of the right-click menu's entries that show, in their order
     function rightClickMenu(testCase: TestCase, window: Kirigami.ApplicationWindow): list<string> {
         const mediaArea = testCase.findChild(window, "mediaArea");
@@ -198,12 +207,19 @@ Item {
             signalName: "libraryRequested"
         }
 
+        SignalSpy {
+            id: copyRequests
+
+            signalName: "copyRequested"
+        }
+
         function initTestCase() {
             tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
             TestServices.showLibraryPhoto();
             window = windowComponent.createObject(root, {connection: TestServices.deleterConnection});
             deleteRequests.target = window.pageStack.currentItem;
             trashRequests.target = window.pageStack.currentItem;
+            copyRequests.target = window.pageStack.currentItem;
         }
 
         function cleanupTestCase() {
@@ -217,6 +233,7 @@ Item {
             deleteRequests.clear();
             trashRequests.clear();
             libraryRequests.clear();
+            copyRequests.clear();
         }
 
         function test_offersToDeleteALibraryItem() {
@@ -238,6 +255,24 @@ Item {
 
             keyClick(Qt.Key_Delete);
 
+            compare(deleteRequests.count, 1);
+        }
+
+        // Its keys are the viewer's only while it shows; else Delete would delete the item behind another page.
+        function test_noKeysWhileAnotherPageCoversIt() {
+            window.pageStack.push(coveringPage);
+            tryVerify(() => !(window.pageStack.currentItem instanceof ViewerPage));
+            window.requestActivate();
+            tryVerify(() => window.active);
+
+            keyClick(Qt.Key_Delete);
+            keyClick(Qt.Key_C, Qt.ControlModifier);
+
+            compare(deleteRequests.count, 0);
+            compare(copyRequests.count, 0);
+            window.pageStack.pop();
+            tryVerify(() => window.pageStack.currentItem instanceof ViewerPage);
+            keyClick(Qt.Key_Delete);
             compare(deleteRequests.count, 1);
         }
 

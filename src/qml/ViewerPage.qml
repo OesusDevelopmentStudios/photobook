@@ -130,7 +130,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Previous item in the folder or the library", "Previous")
             displayHint: toolbarPriority.displayHint(previousAction)
             shortcut: "Left"
-            enabled: page.canStep && page.navigator.canGoToPrevious
+            enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToPrevious
             onTriggered: page.navigator.goToPrevious()
         },
         Kirigami.Action {
@@ -140,7 +140,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Next item in the folder or the library", "Next")
             displayHint: toolbarPriority.displayHint(nextAction)
             shortcut: "Right"
-            enabled: page.canStep && page.navigator.canGoToNext
+            enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToNext
             onTriggered: page.navigator.goToNext()
         },
         // Library images play in the library's order, so there is no order to choose.
@@ -192,7 +192,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Zoom Out")
             displayHint: toolbarPriority.displayHint(zoomOutAction)
             shortcut: StandardKey.ZoomOut
-            enabled: page.viewTransform.canZoomOut
+            enabled: page.isCurrentPage && page.viewTransform.canZoomOut
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.zoomOut())
         },
         Kirigami.Action {
@@ -202,7 +202,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Zoom In")
             displayHint: toolbarPriority.displayHint(zoomInAction)
             shortcut: StandardKey.ZoomIn
-            enabled: page.viewTransform.canZoomIn
+            enabled: page.isCurrentPage && page.viewTransform.canZoomIn
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.zoomIn())
         },
         Kirigami.Action {
@@ -213,7 +213,7 @@ Kirigami.Page {
             displayHint: toolbarPriority.displayHint(fitAction)
             shortcut: "F"
             visible: !page.showsVideo  // a video's framing is chosen in its controls
-            enabled: page.viewer.hasMedia && !page.showsVideo && !page.viewTransform.fitToWindow
+            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo && !page.viewTransform.fitToWindow
             onTriggered: page.viewTransform.fitToWindow = true
         },
         Kirigami.Action {
@@ -224,7 +224,7 @@ Kirigami.Page {
             displayHint: toolbarPriority.displayHint(actualSizeAction)
             shortcut: "Ctrl+0"
             visible: !page.showsVideo
-            enabled: page.viewer.hasMedia && !page.showsVideo && page.viewTransform.scale !== 1
+            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo && page.viewTransform.scale !== 1
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.showActualSize())
         },
         // Left of the rotate buttons, so they stay where they are when it appears.
@@ -237,7 +237,7 @@ Kirigami.Page {
             shortcut: StandardKey.Save
             visible: page.viewer.hasMedia && !page.showsVideo && page.viewTransform.rotationAngle !== 0
                      && page.imageActions.canSaveRotation(page.viewer.mimeType)
-            enabled: !page.imageActions.busy
+            enabled: page.isCurrentPage && !page.imageActions.busy
             onTriggered: page.saveRotationRequested()
         },
         Kirigami.Action {
@@ -247,7 +247,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Rotate Left")
             displayHint: toolbarPriority.displayHint(rotateLeftAction)
             shortcut: "Ctrl+L"
-            enabled: page.viewer.hasMedia && !page.showsVideo  // the server turns images only
+            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo  // the server turns images only
             onTriggered: page.viewTransform.rotateCounterclockwise()
         },
         Kirigami.Action {
@@ -257,7 +257,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Rotate Right")
             displayHint: toolbarPriority.displayHint(rotateRightAction)
             shortcut: "Ctrl+R"
-            enabled: page.viewer.hasMedia && !page.showsVideo
+            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo
             onTriggered: page.viewTransform.rotateClockwise()
         },
         // In the menu; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it first.
@@ -270,7 +270,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             shortcut: StandardKey.Copy
             // A library video only from a server on this computer: from another one it is downloaded instead.
-            enabled: page.viewer.hasMedia && !page.imageActions.busy
+            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.imageActions.busy
                      && (!page.showsVideo || !page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
             onTriggered: page.copyRequested()
         },
@@ -295,7 +295,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             shortcut: StandardKey.Delete
             visible: offered
-            enabled: offered && page.viewer.hasMedia && !page.presenting
+            enabled: page.isCurrentPage && offered && page.viewer.hasMedia && !page.presenting
             onTriggered: page.deleteRequested()
         },
         // A local file, where Dolphin can restore it; the Delete key too, as for a library item.
@@ -309,7 +309,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             shortcut: StandardKey.Delete
             visible: offered
-            enabled: offered && !page.presenting
+            enabled: page.isCurrentPage && offered && !page.presenting
             onTriggered: page.trashRequested()
         },
         Kirigami.Action {
@@ -448,13 +448,13 @@ Kirigami.Page {
 
     Shortcut {
         sequence: "F5"
-        enabled: page.canStartSlideshow && !page.presenting
+        enabled: page.isCurrentPage && page.canStartSlideshow && !page.presenting
         onActivated: page.slideshow.start(page.slideshow.order)
     }
 
     Shortcut {
         sequences: [StandardKey.Cancel]
-        enabled: page.immersive
+        enabled: page.isCurrentPage && page.immersive
         onActivated: {
             if (page.presenting) {
                 page.slideshow.stop();
@@ -466,25 +466,25 @@ Kirigami.Page {
 
     Shortcut {
         sequence: "F11"
-        enabled: page.showsVideo && !page.presenting
+        enabled: page.isCurrentPage && page.showsVideo && !page.presenting
         onActivated: page.videoFullScreen = !page.videoFullScreen
     }
 
     Shortcut {
         sequence: "Space"
-        enabled: page.presenting || page.showsVideo
+        enabled: page.isCurrentPage && (page.presenting || page.showsVideo)
         onActivated: page.togglePlayback()
     }
 
     Shortcut {
         sequence: "Shift+Left"
-        enabled: page.showsVideo
+        enabled: page.isCurrentPage && page.showsVideo
         onActivated: page.seekBy(-page.seekStepMs)
     }
 
     Shortcut {
         sequence: "Shift+Right"
-        enabled: page.showsVideo
+        enabled: page.isCurrentPage && page.showsVideo
         onActivated: page.seekBy(page.seekStepMs)
     }
 
