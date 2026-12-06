@@ -20,21 +20,36 @@ Item {
             id: testWindow
 
             required property Connection connection
+            // Opened from another page, as from the library, rather than at the start: Back leads there.
+            property bool behindAnotherPage: false
 
             visible: true
             width: 900
             height: 600
-            pageStack.initialPage: ViewerPage {
-                viewer: TestServices.viewer
-                viewTransform: TestServices.viewTransform
-                navigator: TestServices.navigator
-                slideshow: TestServices.slideshow
-                connection: testWindow.connection
-                tagEditor: TestServices.tagEditor
-                tagPaneLayout: TestServices.tagPaneLayout
-                uploader: TestServices.uploader
-                imageActions: TestServices.imageActions
-                videoPlayer: TestServices.videoPlayer
+            pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn  // as the app's window
+            pageStack.initialPage: behindAnotherPage ? [firstPage, viewerPage] : viewerPage
+
+            Component {
+                id: firstPage
+
+                Kirigami.Page {}
+            }
+
+            Component {
+                id: viewerPage
+
+                ViewerPage {
+                    viewer: TestServices.viewer
+                    viewTransform: TestServices.viewTransform
+                    navigator: TestServices.navigator
+                    slideshow: TestServices.slideshow
+                    connection: testWindow.connection
+                    tagEditor: TestServices.tagEditor
+                    tagPaneLayout: TestServices.tagPaneLayout
+                    uploader: TestServices.uploader
+                    imageActions: TestServices.imageActions
+                    videoPlayer: TestServices.videoPlayer
+                }
             }
         }
     }
@@ -90,6 +105,16 @@ Item {
             }
         }
 
+        function test_noHomeWithoutAServer() {
+            verify(!findChild(window, "homeButton").visible);
+            const title = findChild(window, "pageTitle");
+            window.pageStack.currentItem.title = "2 of 5";  // the position, as a folder gives it
+
+            // As far from the edge as Kirigami's own title
+            tryVerify(() => title.mapToItem(window.contentItem, 0, 0).x === Kirigami.Units.gridUnit);
+            compare(title.text, "2 of 5");
+        }
+
         function test_rightClickShowsTheItemsActions() {
             compare(root.rightClickMenu(this, window),
                     ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right", "Move to Trash"]);
@@ -122,6 +147,32 @@ Item {
         }
     }
 
+    // Opened from another page while logged in: Back leads there, so no Home
+    TestCase {
+        name: "ViewerPageWithBack"
+        when: windowShown
+
+        property Kirigami.ApplicationWindow window: null
+
+        function initTestCase() {
+            window = windowComponent.createObject(root, {connection: TestServices.deleterConnection,
+                                                         behindAnotherPage: true});
+        }
+
+        function cleanupTestCase() {
+            window.destroy();
+        }
+
+        function test_noHomeWhereBackIs() {
+            tryVerify(() => window.pageStack.currentItem instanceof ViewerPage);
+            TestServices.showLocalPhoto();
+            const home = findChild(window, "homeButton");
+
+            verify(home !== null);
+            verify(!home.visible);
+        }
+    }
+
     // Logged in as a user an admin let delete
     TestCase {
         name: "ViewerPageForADeleter"
@@ -139,6 +190,12 @@ Item {
             id: trashRequests
 
             signalName: "trashRequested"
+        }
+
+        SignalSpy {
+            id: libraryRequests
+
+            signalName: "libraryRequested"
         }
 
         function initTestCase() {
@@ -159,6 +216,7 @@ Item {
             TestServices.showLibraryPhoto();
             deleteRequests.clear();
             trashRequests.clear();
+            libraryRequests.clear();
         }
 
         function test_offersToDeleteALibraryItem() {
@@ -181,6 +239,32 @@ Item {
             keyClick(Qt.Key_Delete);
 
             compare(deleteRequests.count, 1);
+        }
+
+        // A file opened at the start has no Back: Home, in its place, leads to the library; no menu entry for it.
+        function test_homeLeadsToTheLibrary() {
+            const page = window.pageStack.currentItem;
+            const home = findChild(window, "homeButton");
+            libraryRequests.target = page;
+            TestServices.showLocalPhoto();
+
+            tryVerify(() => home.visible);
+            // First in the header, where Back is; layouts place their items a frame later, hence the waiting
+            tryVerify(() => home.mapToItem(window.contentItem, 0, 0).x < home.width);
+            compare(home.display, Controls.AbstractButton.IconOnly);
+            const title = findChild(window, "pageTitle");
+            page.title = "2 of 5";  // the position, as a folder gives it
+            compare(title.text, "2 of 5");
+            verify(title.visible);
+            tryVerify(() => title.mapToItem(home, 0, 0).x >= home.width);  // after it
+            mouseClick(home);
+            compare(libraryRequests.count, 1);
+            verify(!page.actions.some(action => action.text === "Library"));
+        }
+
+        // Shown at the start only for a local file; a library item is shown after the library, with Back.
+        function test_noHomeForALibraryItem() {
+            verify(!findChild(window, "homeButton").visible);
         }
 
         function test_offersNoTrashForALibraryItem() {

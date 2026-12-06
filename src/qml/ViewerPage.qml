@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import QtMultimedia
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.components as Components
@@ -53,6 +54,9 @@ Kirigami.Page {
     readonly property bool immersive: presenting || videoFullScreen
     readonly property bool showsVideo: viewer.video
     readonly property bool showsLocalVideo: showsVideo && !viewer.fromLibrary
+    // A file opened at the start, with nothing to go back to: Home leads to the library instead, while connected.
+    readonly property bool showsHome: Kirigami.ColumnView.index === 0 && !viewer.fromLibrary
+                                      && connection.state === Connection.State.LoggedIn
     // Stepping on would lose unsaved tag changes.
     readonly property bool canStep: !tagEditor.hasChanges
 
@@ -79,6 +83,43 @@ Kirigami.Page {
 
     background: Rectangle {
         color: page.immersive ? "black" : Kirigami.Theme.backgroundColor
+    }
+
+    // As Kirigami's own title (the position, shrinking and eliding), with Home before it in Back's place where there
+    // is no Back.
+    titleDelegate: RowLayout {
+        Layout.fillWidth: true
+        Layout.minimumWidth: homeButton.visible ? homeButton.implicitWidth : 0
+        Layout.maximumWidth: implicitWidth
+        spacing: Kirigami.Units.smallSpacing
+
+        Controls.ToolButton {
+            id: homeButton
+
+            objectName: "homeButton"
+            visible: page.showsHome
+            display: Controls.AbstractButton.IconOnly
+            icon.name: "go-home"
+            text: KI18n.i18nc("@action:button", "Library")
+            onClicked: page.libraryRequested()
+
+            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "Go to the library")
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+        }
+
+        Kirigami.Heading {
+            objectName: "pageTitle"
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            // Kirigami's distance from the edge, when neither Back nor Home is before it
+            Layout.leftMargin: !homeButton.visible && page.Kirigami.ColumnView.index === 0
+                               ? Kirigami.Units.gridUnit - Kirigami.Units.mediumSpacing : 0
+            text: page.title
+            maximumLineCount: 1
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+        }
     }
 
     actions: [
@@ -303,13 +344,6 @@ Kirigami.Page {
                 text: KI18n.i18nc("@action:inmenu Import to the server", "This Folder")
                 onTriggered: page.uploadFolderRequested()
             }
-        },
-        Kirigami.Action {
-            icon.name: "view-preview"
-            text: KI18n.i18nc("@action:inmenu", "Library")
-            displayHint: Kirigami.DisplayHint.AlwaysHide
-            visible: page.connection.state === Connection.State.LoggedIn
-            onTriggered: page.libraryRequested()
         },
         Kirigami.Action {
             readonly property bool loggedIn: page.connection.state === Connection.State.LoggedIn
