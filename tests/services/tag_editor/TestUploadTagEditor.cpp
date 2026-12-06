@@ -34,7 +34,6 @@ const QString serverUrl = QStringLiteral("https://photos.example.org");
 
 }  // namespace
 
-// The user "restrictedUser" is restricted from rating:private, and from images that are tagged both draft and photo.
 class TestUploadTagEditor : public QObject
 {
     Q_OBJECT
@@ -48,8 +47,6 @@ private Q_SLOTS:
     void replacesTheValueOfAOneTagNamespace();
     void setsNoValue();
     void removesATag();
-    void refusesARestrictedTag();
-    void refusesARestrictedCombination();
     void refusesAValueThatIsNotAllowed();
     void addsWhatIsTyped();
     void givesNothingIfWhatIsTypedIsRefused();
@@ -93,11 +90,7 @@ void TestUploadTagEditor::init()
                      serverUrl + QStringLiteral("/api/v1/tags"),
                      fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray()}}));
 
-    m_connection =
-        fakes::keptLoginConnection(m_server,
-                                   m_settings.get(),
-                                   serverUrl,
-                                   QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")});
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
     m_editor = std::make_unique<UploadTagEditor>(m_connection.get());
     m_editor->load();
@@ -161,23 +154,6 @@ void TestUploadTagEditor::removesATag()
     QVERIFY(m_editor->removeTag(QStringLiteral("general:beach")));
 
     QVERIFY(!m_editor->hasChanges());
-}
-
-void TestUploadTagEditor::refusesARestrictedTag()
-{
-    QVERIFY(!m_editor->setSingleValue(QStringLiteral("rating"), QStringLiteral("private")));
-
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("rating:private")));
-    QCOMPARE(m_editor->tagsToUpload(), QStringList());
-}
-
-// "general:draft,photo": each tag alone is allowed, both together are not.
-void TestUploadTagEditor::refusesARestrictedCombination()
-{
-    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("photo")));
-    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("draft")));
-
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:draft, general:photo")));
 }
 
 void TestUploadTagEditor::refusesAValueThatIsNotAllowed()

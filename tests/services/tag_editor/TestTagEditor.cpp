@@ -100,7 +100,6 @@ QHash<QString, TagEditor::Change> changesShown(const TagEditor& editor)
 
 }  // namespace
 
-// The user "restrictedUser" is restricted from rating:private, and from images that are tagged both draft and photo.
 // The server has a custom one-tag namespace "weather", and the ratings public and private.
 class TestTagEditor : public QObject
 {
@@ -124,8 +123,6 @@ private Q_SLOTS:
     void cancelDropsTheChanges();
     void tidiesTypedNames();
     void refusesAnInvalidName();
-    void refusesARestrictedTag();
-    void refusesARestrictedCombination();
     void dropsAnAddedTagWhenRemoved();
 
     void setsTheValueOfAOneTagNamespace();
@@ -211,11 +208,7 @@ void TestTagEditor::init()
         return fakes::jsonResponse(200, image);
     });
 
-    m_connection =
-        fakes::keptLoginConnection(m_server,
-                                   m_settings.get(),
-                                   serverUrl,
-                                   QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")});
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
     m_editor = std::make_unique<TagEditor>(m_connection.get());
 }
@@ -437,29 +430,6 @@ void TestTagEditor::refusesAnInvalidName()
     QVERIFY(!m_editor->hasChanges());
 }
 
-void TestTagEditor::refusesARestrictedTag()
-{
-    startEditingTheBeachPhoto();
-
-    QVERIFY(!m_editor->setSingleValue(QStringLiteral("rating"), QStringLiteral("private")));
-
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("rating:private")));
-    QVERIFY(!m_editor->hasChanges());
-    QVERIFY(m_server->requestsTo("PATCH", imageUrl).isEmpty());
-}
-
-// "general:draft,photo": each tag alone is allowed, both together are not.
-void TestTagEditor::refusesARestrictedCombination()
-{
-    startEditingTheBeachPhoto();
-
-    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("photo")));
-    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("draft")));
-
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:draft, general:photo")));
-    QVERIFY(!changesShown(*m_editor).contains(QStringLiteral("general:draft")));
-}
-
 void TestTagEditor::dropsAnAddedTagWhenRemoved()
 {
     startEditingTheBeachPhoto();
@@ -625,23 +595,24 @@ void TestTagEditor::keepsTheRowsWhileTagsChange()
     QCOMPARE(dataChanged.count(), 1);  // only the general row
 }
 
-// e.g. a restriction the app did not know of yet
+// e.g. a tag restricted for the user, which only the server knows
 void TestTagEditor::keepsTheChangesWhenTheServerRefuses()
 {
     m_server->answerWith("PATCH", imageUrl, [](const HttpRequest&) {
-        return fakes::jsonResponse(403,
+        return fakes::jsonResponse(422,
                                    {{QStringLiteral("type"), QStringLiteral("about:blank")},
-                                    {QStringLiteral("title"), QStringLiteral("Tag not allowed")},
-                                    {QStringLiteral("status"), 403},
-                                    {QStringLiteral("code"), QStringLiteral("tag_restricted")},
-                                    {QStringLiteral("tags"), QJsonArray{QStringLiteral("general:beach")}}});
+                                    {QStringLiteral("title"), QStringLiteral("Invalid tag")},
+                                    {QStringLiteral("status"), 422},
+                                    {QStringLiteral("detail"), QStringLiteral("This tag cannot be given.")},
+                                    {QStringLiteral("code"), QStringLiteral("invalid_tag")},
+                                    {QStringLiteral("tag"), QStringLiteral("general:beach")}});
     });
     startEditingTheBeachPhoto();
     m_editor->addTag(QStringLiteral("general"), QStringLiteral("beach"));
 
     m_editor->save();
 
-    QTRY_VERIFY(m_editor->errorMessage().contains(QStringLiteral("general:beach")));
+    QTRY_COMPARE(m_editor->errorMessage(), QStringLiteral("Invalid tag. This tag cannot be given."));
     QVERIFY(!m_editor->isSaving());
     QVERIFY(m_editor->isEditing());
     QVERIFY(m_editor->hasChanges());

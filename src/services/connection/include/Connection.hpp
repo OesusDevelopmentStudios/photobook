@@ -86,7 +86,6 @@ public:
     bool serverUpdateSameLine() const;
     QUrl serverUpdatePageUrl() const;
     QString username() const;
-    QStringList restrictedTags() const;
     bool mayDeleteMedia() const;
     QString localLibraryDir() const;
     QString token() const;  // empty when logged out
@@ -111,7 +110,6 @@ private:
                       const server_client::ServerInfo& info);
     void finishLogin(const server_client::Login& login);
     void keepToken(const QString& token);
-    void readCurrentUser();
     void checkKeptLogin();
     void askWhereTheLibraryIs();
     void setLocalLibraryDir(const QString& folder);
@@ -135,7 +133,6 @@ private:
     int m_checkNumber = 0;  // answers to an older check are ignored
     QString m_token;
     QString m_username;
-    QStringList m_restrictedTags;
     bool m_mayDeleteMedia = false;
     QString m_errorMessage;
     QString m_keyringWarning;

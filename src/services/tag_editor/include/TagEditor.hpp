@@ -72,8 +72,7 @@ Q_SIGNALS:
 
 private:
     // Applies the change if the server would allow the image's tags after it; otherwise says why.
-    bool applyIfAllowed(const QStringList& additions, const QStringList& removals);
-    std::optional<QString> restrictionProblem(const QStringList& additions, const QStringList& removals) const;
+    void applyChanges(const QStringList& additions, const QStringList& removals);
     QStringList tagsAfter(const QStringList& additions, const QStringList& removals) const;
     void updateRows();
     void showImageTags();  // the rows while not editing

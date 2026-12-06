@@ -9,7 +9,6 @@
 #include <vector>
 
 #include <QDate>
-#include <QDateTime>
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -22,9 +21,7 @@ namespace photobook::tag_editor
 // Search fields that use the namespace syntax and match the date a photo was taken, e.g. "year:2025"
 inline const QSet<QString> searchDateFields{QStringLiteral("year"), QStringLiteral("month"), QStringLiteral("date")};
 
-// One term of the search language, e.g. a restricted term such as "rating:private|restricted".
-// Matches an image whose tags are known, without asking the server: the same rules as the server's own check,
-// so a restricted tag is refused before anything is sent.
+// One term of the search language, e.g. a hidden filter such as "rating:private|restricted".
 class SearchTerm
 {
 public:
@@ -49,12 +46,6 @@ public:
 
     // Nothing if the text is not one valid term
     static std::optional<SearchTerm> parse(const QString& text, const QSet<QString>& namespaceNames);
-
-    // takenAt: invalid if not known; a date in the term then does not match.
-    bool matches(const QList<TagName>& tags, const QDateTime& takenAt) const;
-
-    // Those of the tags that the term names, e.g. to say which tags an admin restricted
-    QList<TagName> mentionedAmong(const QList<TagName>& tags) const;
 
 private:
     explicit SearchTerm(Node root);

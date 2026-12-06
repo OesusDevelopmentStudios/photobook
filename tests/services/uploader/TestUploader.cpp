@@ -99,7 +99,6 @@ server_client::HttpResponse answerFor(const HttpRequest& request)
 
 }  // namespace
 
-// The user "restrictedUser" is restricted from rating:private.
 class TestUploader : public QObject
 {
     Q_OBJECT
@@ -177,8 +176,7 @@ void TestUploader::init()
     m_server->answerWith("POST", imagesUrl, answerFor);
     m_server->answer("PATCH", imagesUrl + QStringLiteral("/5"), fakes::jsonResponse(200, fakes::imageJson(5)));
 
-    m_connection =
-        fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl, QJsonArray{QStringLiteral("rating:private")});
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
     m_tagEditor = std::make_unique<tag_editor::UploadTagEditor>(m_connection.get());
     QVERIFY(m_tagEditor->addTag(QStringLiteral("general"), QStringLiteral("beach")));

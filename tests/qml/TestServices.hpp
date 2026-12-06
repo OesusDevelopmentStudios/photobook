@@ -136,7 +136,7 @@ public:
                                 api + QStringLiteral("/media/bulk-tags"),
                                 fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{}}}));
         m_deleterConnection = fakes::keptLoginConnection(
-            m_deleterServer, m_deleterSettings.get(), QStringLiteral("https://photos.example.org"), {}, {}, true);
+            m_deleterServer, m_deleterSettings.get(), QStringLiteral("https://photos.example.org"), {}, true);
         m_deleterConnection->restoreLogin();  // tests wait until it is logged in
         m_albumMedia = std::make_unique<library::Library>(m_deleterConnection.get(), library::Library::Content::Album);
         for (const QString& image : {QStringLiteral("holiday/beach.jpg"), QStringLiteral("holiday/day2/sunset.jpg")})
@@ -421,7 +421,7 @@ private:
         m_localSettings = settings::createSettings(m_folder.filePath(QStringLiteral("localrc")));
         m_localSettings->setServerUrl(QUrl(serverUrl));
         m_localConnection = fakes::keptLoginConnection(
-            m_localServer, m_localSettings.get(), serverUrl, {}, QStringLiteral("0123456789abcdef0123456789abcdef"));
+            m_localServer, m_localSettings.get(), serverUrl, QStringLiteral("0123456789abcdef0123456789abcdef"));
         m_localConnection->restoreLogin();
     }
 

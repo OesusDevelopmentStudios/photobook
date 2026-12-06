@@ -22,7 +22,7 @@ Result<Storyboard> storyboardFrom(const QJsonValue& json);  // sprite as the ser
 Result<Login> loginFrom(const QJsonValue& json);
 Result<int> deletedCountFrom(const QJsonValue& json);
 Result<QString> albumNameFrom(const QJsonValue& json);
-Result<CurrentUser> currentUserFrom(const QJsonValue& json);
+Result<UserSummary> currentUserFrom(const QJsonValue& json);
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json);
 Result<Media> mediaFrom(const QJsonValue& json);
 Result<MediaPage> mediaPageFrom(const QJsonValue& json);

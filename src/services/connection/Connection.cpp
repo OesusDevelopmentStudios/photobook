@@ -149,12 +149,11 @@ void Connection::restoreLogin()
 
 void Connection::checkKeptLogin()
 {
-    m_client->currentUser().then(this, [this](const Result<CurrentUser>& currentUser) {
+    m_client->currentUser().then(this, [this](const Result<UserSummary>& currentUser) {
         if (currentUser.has_value())
         {
-            m_username = currentUser->user.username;
-            m_restrictedTags = currentUser->restrictedTags;
-            m_mayDeleteMedia = currentUser->user.mayDeleteMedia;
+            m_username = currentUser->username;
+            m_mayDeleteMedia = currentUser->mayDeleteMedia;
             Q_EMIT userChanged();
             setState(State::LoggedIn);
             askWhereTheLibraryIs();
@@ -226,7 +225,6 @@ void Connection::logOut()
     m_token.clear();
     m_client->setToken({});
     m_tokenStore->deleteToken(keyringKey());
-    m_restrictedTags.clear();
     m_mayDeleteMedia = false;
     Q_EMIT userChanged();
     setLocalLibraryDir({});
@@ -307,11 +305,6 @@ QString Connection::username() const
 bool Connection::mayDeleteMedia() const
 {
     return m_mayDeleteMedia;
-}
-
-QStringList Connection::restrictedTags() const
-{
-    return m_restrictedTags;
 }
 
 QString Connection::localLibraryDir() const
@@ -398,14 +391,12 @@ void Connection::finishLogin(const server_client::Login& login)
     m_token = login.token;
     m_client->setToken(m_token);
     m_username = login.user.username;
-    m_restrictedTags.clear();
     m_mayDeleteMedia = login.user.mayDeleteMedia;
     m_settings->setServerUrl(m_serverUrl);
     m_settings->setServerUsername(m_username);
     Q_EMIT userChanged();
     keepToken(m_token);
     setState(State::LoggedIn);
-    readCurrentUser();  // the restricted tags; until they arrive, the server still refuses what it must
     askWhereTheLibraryIs();
 }
 
@@ -417,18 +408,6 @@ void Connection::keepToken(const QString& token)
         if (!kept.has_value())
         {
             setKeyringWarning(kept.error());  // logged in all the same, until the app ends
-        }
-    });
-}
-
-void Connection::readCurrentUser()
-{
-    m_client->currentUser().then(this, [this](const Result<CurrentUser>& currentUser) {
-        if (currentUser.has_value())
-        {
-            m_restrictedTags = currentUser->restrictedTags;
-            m_mayDeleteMedia = currentUser->user.mayDeleteMedia;
-            Q_EMIT userChanged();
         }
     });
 }

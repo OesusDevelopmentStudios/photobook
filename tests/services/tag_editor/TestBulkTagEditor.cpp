@@ -83,7 +83,6 @@ QJsonObject bodyOf(const HttpRequest& request)
 
 }  // namespace
 
-// The user "restrictedUser" is restricted from rating:private, and from images that are tagged both draft and photo.
 class TestBulkTagEditor : public QObject
 {
     Q_OBJECT
@@ -101,7 +100,6 @@ private Q_SLOTS:
     void removesAValueFromAll();
     void keepsAValueAsIs();
     void addsNothingEveryImageHas();
-    void refusesATagThatWouldRestrictAnyImage();
     void refusesMoreImagesThanTheServerTakes();
     void keepsTheChangesWhenTheSelectionChanges();
     void clearDropsTheChanges();
@@ -160,11 +158,7 @@ void TestBulkTagEditor::init()
         return fakes::jsonResponse(200, {{QStringLiteral("items"), changed}});
     });
 
-    m_connection =
-        fakes::keptLoginConnection(m_server,
-                                   m_settings.get(),
-                                   serverUrl,
-                                   QJsonArray{QStringLiteral("rating:private"), QStringLiteral("general:draft,photo")});
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
     m_editor = std::make_unique<BulkTagEditor>(m_connection.get());
 }
@@ -313,17 +307,6 @@ void TestBulkTagEditor::addsNothingEveryImageHas()
 
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("beach")));
 
-    QVERIFY(!m_editor->hasChanges());
-}
-
-// "general:draft,photo": only the first image is a photo, and that is enough to refuse.
-void TestBulkTagEditor::refusesATagThatWouldRestrictAnyImage()
-{
-    selectThreeImages();
-
-    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("draft")));
-
-    QVERIFY(m_editor->errorMessage().contains(QStringLiteral("general:draft, general:photo")));
     QVERIFY(!m_editor->hasChanges());
 }
 

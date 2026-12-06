@@ -7,7 +7,6 @@
 
 #include <memory>
 
-#include <QJsonArray>
 #include <QTest>
 
 #include "Connection.hpp"
@@ -20,12 +19,11 @@ namespace photobook::fakes
 {
 
 // Logged in from the last run: the keyring keeps a token for serverUrl, which the server knows as the user
-// "restrictedUser", restricted from restrictedTags. Not logged in until restoreLogin(), e.g. with logIn().
+// "restrictedUser". Not logged in until restoreLogin(), e.g. with logIn().
 // With a machine ID it asks whether the server runs on this computer too. An admin may have let the user delete.
 inline std::unique_ptr<connection::Connection> keptLoginConnection(const std::shared_ptr<FakeServer>& server,
                                                                    settings::Settings* settings,
                                                                    const QString& serverUrl,
-                                                                   const QJsonArray& restrictedTags = {},
                                                                    const QString& machineId = {},
                                                                    bool mayDeleteMedia = false)
 {
@@ -35,8 +33,7 @@ inline std::unique_ptr<connection::Connection> keptLoginConnection(const std::sh
                                 {{QStringLiteral("id"), 2},
                                  {QStringLiteral("username"), QStringLiteral("restrictedUser")},
                                  {QStringLiteral("role"), QStringLiteral("user")},
-                                 {QStringLiteral("may_delete_media"), mayDeleteMedia},
-                                 {QStringLiteral("restricted_tags"), restrictedTags}}));
+                                 {QStringLiteral("may_delete_media"), mayDeleteMedia}}));
     auto keyring = std::make_shared<Keyring>();
     keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
     return std::make_unique<connection::Connection>(

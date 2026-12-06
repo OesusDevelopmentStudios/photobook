@@ -39,8 +39,7 @@ const QByteArray serverInfoJson =
 // An admin has allowed this user to delete.
 const QByteArray loginJson = R"({"id":3,"token":"pk_new",
     "user":{"id":2,"username":"restrictedUser","role":"user","may_delete_media":true}})";
-const QByteArray currentUserJson = R"({"id":2,"username":"restrictedUser","role":"user","may_delete_media":true,
-    "restricted_tags":["rating:private"]})";
+const QByteArray currentUserJson = R"({"id":2,"username":"restrictedUser","role":"user","may_delete_media":true})";
 const QByteArray devicesJson = R"({"items":[{"id":3,"device_name":"laptop","created_at":"2026-11-15T19:22:03Z",
     "last_used_at":"2026-11-15T19:22:04Z","expires_at":null,"is_current":true}]})";
 
@@ -312,9 +311,6 @@ void TestConnection::logsInAndKeepsTheLogin()
     QCOMPARE(connection->token(), QStringLiteral("pk_new"));
     QCOMPARE(m_settings->serverUrl(), QUrl(serverUrl));
     QCOMPARE(m_settings->serverUsername(), QStringLiteral("restrictedUser"));
-    QTRY_COMPARE(connection->restrictedTags(), QStringList({QStringLiteral("rating:private")}));
-    const QList<HttpRequest> meRequests = m_server->requestsTo("GET", serverUrl + QStringLiteral("/api/v1/auth/me"));
-    QCOMPARE(fakes::authorizationOf(meRequests.last()), QByteArray("Bearer pk_new"));
     QVERIFY(connection->keyringWarning().isEmpty());
 }
 
@@ -362,7 +358,6 @@ void TestConnection::restoresTheLoginAtStart()
     connection->restoreLogin();
 
     QTRY_COMPARE(connection->state(), Connection::State::LoggedIn);
-    QCOMPARE(connection->restrictedTags(), QStringList({QStringLiteral("rating:private")}));
     QVERIFY(connection->mayDeleteMedia());
     QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.3.0"));
     QVERIFY(connection->hasVideoSupport());
@@ -435,7 +430,6 @@ void TestConnection::logsOutAndEndsThisDevicesLogin()
 
     QCOMPARE(connection->state(), Connection::State::ServerFound);
     QVERIFY(m_keyring->tokens.isEmpty());
-    QVERIFY(connection->restrictedTags().isEmpty());
     QVERIFY(!connection->mayDeleteMedia());
     QVERIFY(connection->token().isEmpty());
     const QString revokeUrl = serverUrl + QStringLiteral("/api/v1/auth/tokens/3");

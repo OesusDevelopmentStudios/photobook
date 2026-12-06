@@ -247,49 +247,6 @@ private:
     qsizetype m_position = 0;
 };
 
-bool tagMatches(const Node& match, const TagName& tag)
-{
-    if (tag.namespaceName != match.tag.namespaceName)
-    {
-        return false;
-    }
-
-    return match.anyNameStarting ? tag.name.startsWith(match.tag.name) : tag.name == match.tag.name;
-}
-
-bool nodeMatches(const Node& node, const QList<TagName>& tags, const QDateTime& takenAt)
-{
-    const auto operandMatches = [&](const Node& operand) { return nodeMatches(operand, tags, takenAt); };
-    switch (node.kind)
-    {
-    case Node::Kind::Tag:
-        return std::ranges::any_of(tags, [&](const TagName& tag) { return tagMatches(node, tag); });
-    case Node::Kind::Date:
-        return takenAt.isValid() && node.firstDay <= takenAt.date() && takenAt.date() <= node.lastDay;
-    case Node::Kind::Not:
-        return !nodeMatches(node.operands.front(), tags, takenAt);
-    case Node::Kind::All:
-        return std::ranges::all_of(node.operands, operandMatches);
-    case Node::Kind::AnyOf:
-        return std::ranges::any_of(node.operands, operandMatches);
-    }
-
-    return false;
-}
-
-void collectTagMatches(const Node& node, QList<const Node*>& matches)
-{
-    if (node.kind == Node::Kind::Tag)
-    {
-        matches.append(&node);
-    }
-
-    for (const Node& operand : node.operands)
-    {
-        collectTagMatches(operand, matches);
-    }
-}
-
 }  // namespace
 
 namespace photobook::tag_editor
@@ -314,28 +271,6 @@ std::optional<SearchTerm> SearchTerm::parse(const QString& text, const QSet<QStr
     }
 
     return SearchTerm(std::move(*root));
-}
-
-bool SearchTerm::matches(const QList<TagName>& tags, const QDateTime& takenAt) const
-{
-    return nodeMatches(m_root, tags, takenAt);
-}
-
-QList<TagName> SearchTerm::mentionedAmong(const QList<TagName>& tags) const
-{
-    QList<const Node*> namedTags;
-    collectTagMatches(m_root, namedTags);
-
-    QList<TagName> mentioned;
-    for (const TagName& tag : tags)
-    {
-        if (std::ranges::any_of(namedTags, [&](const Node* match) { return tagMatches(*match, tag); }))
-        {
-            mentioned.append(tag);
-        }
-    }
-
-    return mentioned;
 }
 
 }  // namespace photobook::tag_editor

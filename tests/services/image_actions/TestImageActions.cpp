@@ -201,7 +201,7 @@ void TestImageActions::connectToAServerOnThisComputer(const QString& libraryDir)
                      serverUrl + QStringLiteral("/api/v1/server/local"),
                      fakes::jsonResponse(200, {{QStringLiteral("library_dir"), libraryDir}}));
     m_actions.reset();
-    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl, {}, QStringLiteral("9d623a36"));
+    m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl, QStringLiteral("9d623a36"));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_connection->localLibraryDir(), libraryDir);
     m_actions = std::make_unique<ImageActions>(m_connection.get(),

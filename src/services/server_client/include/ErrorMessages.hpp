@@ -13,9 +13,6 @@
 namespace photobook::server_client
 {
 
-// The same words whether the app or the server refuses a restricted tag
-QString restrictedTagsMessage(const QStringList& tags);
-
 QString describeError(const ApiError& error);
 
 }  // namespace photobook::server_client

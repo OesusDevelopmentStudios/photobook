@@ -12,7 +12,6 @@
 #include <QVariantMap>
 
 #include "ErrorMessages.hpp"
-#include "hlp/Restrictions.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
@@ -141,7 +140,8 @@ bool TagEditor::addTag(const QString& namespaceName, const QString& typedName)
         }
 
         additions.append(text);
-        added = applyIfAllowed(additions, m_removals);
+        applyChanges(additions, m_removals);
+        added = true;
     }
 
     if (added)
@@ -176,7 +176,8 @@ bool TagEditor::setSingleValue(const QString& namespaceName, const QString& type
         }
     }
 
-    return applyIfAllowed(additions, removals);
+    applyChanges(additions, removals);
+    return true;
 }
 
 void TagEditor::keepValue(const QString& namespaceName)
@@ -191,7 +192,7 @@ void TagEditor::keepValue(const QString& namespaceName)
     additions.removeIf(inNamespace);
     QStringList removals = m_removals;
     removals.removeIf(inNamespace);
-    applyIfAllowed(additions, removals);
+    applyChanges(additions, removals);
 }
 
 bool TagEditor::removeTag(const QString& tag)
@@ -205,12 +206,14 @@ bool TagEditor::removeTag(const QString& tag)
     {
         QStringList additions = m_additions;
         additions.removeAll(tag);
-        return applyIfAllowed(additions, m_removals);
+        applyChanges(additions, m_removals);
+        return true;
     }
 
     if (m_image->tags.contains(tag) && !m_removals.contains(tag))
     {
-        return applyIfAllowed(m_additions, m_removals + QStringList{tag});
+        applyChanges(m_additions, m_removals + QStringList{tag});
+        return true;
     }
 
     return false;
@@ -234,7 +237,8 @@ bool TagEditor::restoreTag(const QString& tag)
         additions.removeIf([&](const QString& added) { return tagFromServer(added).namespaceName == namespaceName; });
     }
 
-    return applyIfAllowed(additions, removals);
+    applyChanges(additions, removals);
+    return true;
 }
 
 void TagEditor::save()
@@ -337,37 +341,14 @@ TagSuggestions* TagEditor::suggestions() const
     return m_suggestions.get();
 }
 
-bool TagEditor::applyIfAllowed(const QStringList& additions, const QStringList& removals)
+void TagEditor::applyChanges(const QStringList& additions, const QStringList& removals)
 {
-    if (const std::optional<QString> problem = restrictionProblem(additions, removals))
-    {
-        setErrorMessage(*problem);
-        return false;
-    }
-
     m_additions = additions;
     m_removals = removals;
     m_suggestions->setExcludedTags(tagsAfter(additions, removals));
     setErrorMessage({});
     updateRows();
     announceHasChanges();
-    return true;
-}
-
-// As the server checks it: the image must stay visible to the user with its tags after the change. The
-// message names the image's tags that the restrictions which apply mention.
-std::optional<QString> TagEditor::restrictionProblem(const QStringList& additions, const QStringList& removals) const
-{
-    const QStringList offending = restrictedTagsAmong(m_connection->restrictedTags(),
-                                                      m_namespaces->names(),
-                                                      tagNamesOf(tagsAfter(additions, removals)),
-                                                      m_image->takenAt);
-    if (offending.isEmpty())
-    {
-        return std::nullopt;
-    }
-
-    return server_client::restrictedTagsMessage(offending);
 }
 
 QStringList TagEditor::tagsAfter(const QStringList& additions, const QStringList& removals) const

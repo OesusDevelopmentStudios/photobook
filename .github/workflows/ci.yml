@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: OesusDevelopmentStudios/photobook-db
-          ref: 3b4e56b1d4043909dc6783b7be195956930c0b62  # photobook-db 0.3.0.dev0: update notice in /server/info
+          ref: 4971431f56e621dbf5e48e4d5c5b5ff2487e2f42  # photobook-db 0.3.0.dev0: restricted tags are never named
           path: photobook-db
 
       # flatpak-builder needs a session bus; the container has none, nor the machine-id to start one itself.

@@ -438,18 +438,16 @@ void TestServerClient::logsInAndReadsTheToken()
 
 void TestServerClient::readsTheCurrentUser()
 {
-    m_transport->nextResponse = answer(200, R"({"id":1,"username":"normalUser","role":"admin","may_delete_media":false,
-                                                "restricted_tags":["rating:private","character:*"]})");
+    m_transport->nextResponse =
+        answer(200, R"({"id":1,"username":"normalUser","role":"admin","may_delete_media":false})");
 
-    const Result<CurrentUser> currentUser = valueOf(m_client->currentUser());
+    const Result<UserSummary> currentUser = valueOf(m_client->currentUser());
 
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/auth/me"));
     QVERIFY(currentUser.has_value());
-    QCOMPARE(currentUser->user.username, QStringLiteral("normalUser"));
-    QVERIFY(currentUser->user.role == Role::Admin);
-    QVERIFY(!currentUser->user.mayDeleteMedia);
-    QCOMPARE(currentUser->restrictedTags,
-             QStringList({QStringLiteral("rating:private"), QStringLiteral("character:*")}));
+    QCOMPARE(currentUser->username, QStringLiteral("normalUser"));
+    QVERIFY(currentUser->role == Role::Admin);
+    QVERIFY(!currentUser->mayDeleteMedia);
 }
 
 void TestServerClient::readsTheDevices()
@@ -560,9 +558,9 @@ void TestServerClient::namesTheFieldThatIsMissing()
 void TestServerClient::refusesAnUnknownRole()
 {
     m_transport->nextResponse =
-        answer(200, R"({"id":1,"username":"normalUser","role":"owner","may_delete_media":false,"restricted_tags":[]})");
+        answer(200, R"({"id":1,"username":"normalUser","role":"owner","may_delete_media":false})");
 
-    const Result<CurrentUser> result = valueOf(m_client->currentUser());
+    const Result<UserSummary> result = valueOf(m_client->currentUser());
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().detail, QStringLiteral("role: unknown role owner"));

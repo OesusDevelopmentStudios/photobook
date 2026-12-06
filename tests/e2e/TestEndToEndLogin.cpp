@@ -26,7 +26,7 @@ using State = connection::Connection::State;
 // The HTTP status of GET /auth/me with the client's token, once the server has answered; 0 if it did not
 int currentUserStatus(server_client::ServerClient& client)
 {
-    QFuture<server_client::Result<server_client::CurrentUser>> answer = client.currentUser();
+    QFuture<server_client::Result<server_client::UserSummary>> answer = client.currentUser();
     if (!QTest::qWaitFor([&answer]() { return answer.isFinished(); }, answerTimeout))
     {
         return 0;
@@ -47,7 +47,6 @@ private Q_SLOTS:
 
     void logsInWithTheRightPassword();
     void refusesAWrongPassword();
-    void learnsWhatIsRestrictedForTheUser();
     void staysLoggedInAfterARestart();
     void logsOutOnTheServerToo();
 
@@ -96,17 +95,6 @@ void TestEndToEndLogin::refusesAWrongPassword()
     QCOMPARE(connection->state(), State::ServerFound);  // to try again
     QVERIFY(!connection->errorMessage().isEmpty());
     QVERIFY(m_keyring->tokens.isEmpty());
-}
-
-void TestEndToEndLogin::learnsWhatIsRestrictedForTheUser()
-{
-    const AppConnection connection(settingsFile(), m_keyring);
-
-    QVERIFY(connection.logIn(*m_server, restrictedUserName, m_server->password));
-
-    // Asked for right after logging in
-    QTRY_COMPARE_WITH_TIMEOUT(
-        connection->restrictedTags(), QStringList({QStringLiteral("rating:private")}), answerTimeout);
 }
 
 void TestEndToEndLogin::staysLoggedInAfterARestart()

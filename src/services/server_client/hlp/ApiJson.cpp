@@ -258,13 +258,11 @@ Result<Login> loginFrom(const QJsonValue& json)
     return checked(reader, login);
 }
 
-Result<CurrentUser> currentUserFrom(const QJsonValue& json)
+Result<UserSummary> currentUserFrom(const QJsonValue& json)
 {
     JsonReader reader(json.toObject());
-    CurrentUser currentUser;
-    currentUser.user = userSummaryFrom(reader);
-    currentUser.restrictedTags = reader.stringList(QStringLiteral("restricted_tags"));
-    return checked(reader, currentUser);
+    const UserSummary user = userSummaryFrom(reader);
+    return checked(reader, user);
 }
 
 Result<int> deletedCountFrom(const QJsonValue& json)

@@ -22,9 +22,8 @@ class Namespaces;
 class NamespaceRows;
 
 // The tags of an upload, given to every file of it, laid out like the tag editors: a row per namespace, category
-// and rating as a dropdown starting at "–". A tag the server would refuse (restricted, invalid, not allowed) is
-// refused at once, with the reason. A restriction on dates cannot be judged before the server has read a file's
-// date; the server decides those.
+// and rating as a dropdown starting at "–". A tag that is invalid or not allowed in its namespace is refused at once,
+// with the reason; the server decides the rest.
 class UploadTagEditor : public TagRowsEditor
 {
     Q_OBJECT
@@ -54,12 +53,11 @@ public:
 
 private:
     // Takes the tags if the server would allow a file with them; otherwise says why.
-    bool applyIfAllowed(const QStringList& tags);
+    void applyChanges(const QStringList& tags);
     QStringList withoutNamespace(const QString& namespaceName) const;
     void updateRows();
     void setErrorMessage(const QString& message);
 
-    connection::Connection* m_connection;
     std::unique_ptr<TagSuggestions> m_suggestions;
     std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<NamespaceRows> m_rows;

@@ -202,7 +202,7 @@ QFuture<Result<Login>> ServerClient::logIn(const QString& username, const QStrin
     });
 }
 
-QFuture<Result<CurrentUser>> ServerClient::currentUser()
+QFuture<Result<UserSummary>> ServerClient::currentUser()
 {
     return send("GET", QStringLiteral("/auth/me")).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, currentUserFrom);

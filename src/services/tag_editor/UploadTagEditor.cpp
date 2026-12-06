@@ -10,7 +10,6 @@
 #include <QVariantMap>
 
 #include "ErrorMessages.hpp"
-#include "hlp/Restrictions.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
@@ -20,7 +19,6 @@ namespace photobook::tag_editor
 
 UploadTagEditor::UploadTagEditor(connection::Connection* connection, QObject* parent)
     : TagRowsEditor(parent)
-    , m_connection(connection)
     , m_suggestions(std::make_unique<TagSuggestions>(connection))
     , m_namespaces(std::make_unique<Namespaces>(connection))
     , m_rows(std::make_unique<NamespaceRows>())
@@ -99,7 +97,8 @@ bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedN
     {
         // In a single-value namespace the newest tag wins, as on the server.
         const bool singleValue = m_namespaces->singleValueNames().contains(namespaceName);
-        added = applyIfAllowed((singleValue ? withoutNamespace(namespaceName) : m_tags) + QStringList{tag->text()});
+        applyChanges((singleValue ? withoutNamespace(namespaceName) : m_tags) + QStringList{tag->text()});
+        added = true;
     }
 
     if (added)
@@ -125,7 +124,7 @@ void UploadTagEditor::keepValue(const QString& namespaceName)
 {
     if (!m_busy)
     {
-        applyIfAllowed(withoutNamespace(namespaceName));
+        applyChanges(withoutNamespace(namespaceName));
     }
 }
 
@@ -138,7 +137,8 @@ bool UploadTagEditor::removeTag(const QString& tag)
 
     QStringList tags = m_tags;
     tags.removeAll(tag);
-    return applyIfAllowed(tags);
+    applyChanges(tags);
+    return true;
 }
 
 bool UploadTagEditor::restoreTag(const QString& /*tag*/)
@@ -171,23 +171,13 @@ TagSuggestions* UploadTagEditor::suggestions() const
     return m_suggestions.get();
 }
 
-// As the server checks an upload: the new image must be visible to the user with these tags.
-bool UploadTagEditor::applyIfAllowed(const QStringList& tags)
+void UploadTagEditor::applyChanges(const QStringList& tags)
 {
-    const QStringList restricted =
-        restrictedTagsAmong(m_connection->restrictedTags(), m_namespaces->names(), tagNamesOf(tags), QDateTime());
-    if (!restricted.isEmpty())
-    {
-        setErrorMessage(server_client::restrictedTagsMessage(restricted));
-        return false;
-    }
-
     m_tags = tags;
     m_suggestions->setExcludedTags(tags);
     setErrorMessage({});
     updateRows();
     announceHasChanges();
-    return true;
 }
 
 QStringList UploadTagEditor::withoutNamespace(const QString& namespaceName) const

@@ -26,8 +26,7 @@ class NamespaceRows;
 
 // The images selected in the library grid, laid out like the single-image editor; a tag only some of them have is not
 // shown. Category and rating start at "keep as is". Changes are sent together with apply(), as one change for all
-// images; they stay when the selection changes and apply to the images selected then. A change that would leave any
-// selected image restricted is refused at once.
+// images; they stay when the selection changes and apply to the images selected then.
 class BulkTagEditor : public TagRowsEditor
 {
     Q_OBJECT
@@ -72,8 +71,7 @@ private:
     int maximumMediaCountForQml() const;  // QML cannot read static members
 
     // Applies the change if every selected image stays allowed with its tags after it; otherwise says why.
-    bool applyIfAllowed(const QStringList& additions, const QStringList& removals);
-    std::optional<QString> restrictionProblem(const QStringList& additions, const QStringList& removals) const;
+    void applyChanges(const QStringList& additions, const QStringList& removals);
     QStringList withoutNamespace(const QStringList& tags, const QString& namespaceName) const;
     int countWith(const QString& tag) const;
     void updateRows();

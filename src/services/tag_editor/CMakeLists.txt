@@ -17,8 +17,6 @@ add_library(photobook_tag_editor STATIC
     hlp/SearchTerm.cpp
     hlp/SearchOperand.hpp
     hlp/SearchOperand.cpp
-    hlp/Restrictions.hpp
-    hlp/Restrictions.cpp
     impl/Namespaces.hpp
     impl/Namespaces.cpp
     impl/NamespaceRows.hpp

@@ -7,14 +7,12 @@
 #include <optional>
 
 #include <KLocalizedString>
-#include <QFileInfo>
 #include <QFuture>
 #include <QTest>
 
 #include "ServerClient.hpp"
 #include "e2e/AppSession.hpp"
 #include "e2e/EndToEndServer.hpp"
-#include "utils/FileHash.hpp"
 
 namespace photobook::e2e
 {
@@ -87,31 +85,17 @@ void TestEndToEndRestrictions::init()
     m_restrictedUser = std::make_unique<AppSession>();
     QVERIFY2(m_restrictedUser->logIn(*m_server, restrictedUserName),
              qPrintable(m_restrictedUser->connection().errorMessage()));
-    QTRY_VERIFY_WITH_TIMEOUT(!m_restrictedUser->connection().restrictedTags().isEmpty(), answerTimeout);
 }
 
+// As for a malformed tag: nothing tells the user that the tag is restricted
 void TestEndToEndRestrictions::refusesUploadingARestrictedTag()
 {
-    const QString filePath = m_restrictedUser->newSampleImage(QStringLiteral("stars"));
-
-    const auto [state, message] =
-        m_restrictedUser->upload(filePath, {{QStringLiteral("rating"), QStringLiteral("private")}});
+    const auto [state, message] = m_restrictedUser->upload(m_restrictedUser->newSampleImage(QStringLiteral("stars")),
+                                                           {{QStringLiteral("rating"), QStringLiteral("private")}});
 
     QCOMPARE(state, FileState::Failed);
-    QVERIFY2(message.contains(QStringLiteral("rating:private")), qPrintable(message));
-    QCOMPARE(m_restrictedUser->uploader().count(), 0);  // refused before any file was sent
-
-    // The same upload sent past the app's check
-    const server_client::Result<server_client::Media> sent =
-        answerTo(m_restrictedUser->connection().client()->uploadMedia({filePath,
-                                                                       QFileInfo(filePath).fileName(),
-                                                                       std::nullopt,
-                                                                       *utils::sha256Of(filePath),
-                                                                       {QStringLiteral("rating:private")},
-                                                                       {}}));
-    QVERIFY(!sent.has_value());
-    QCOMPARE(sent.error().httpStatus, 403);
-    QCOMPARE(sent.error().code, QStringLiteral("tag_restricted"));
+    QVERIFY2(message.contains(QStringLiteral("Invalid tag")), qPrintable(message));
+    QVERIFY2(!message.contains(QStringLiteral("restrict")), qPrintable(message));
 }
 
 void TestEndToEndRestrictions::refusesTaggingAnImageWithARestrictedTag()
@@ -125,15 +109,8 @@ void TestEndToEndRestrictions::refusesTaggingAnImageWithARestrictedTag()
         });
 
     QVERIFY(!saved.has_value());
-    QVERIFY2(m_restrictedUser->tagEditorError().contains(QStringLiteral("rating:private")),
+    QVERIFY2(m_restrictedUser->tagEditorError().contains(QStringLiteral("Invalid tag")),
              qPrintable(m_restrictedUser->tagEditorError()));
-
-    // The same change sent past the app's check
-    const server_client::Result<server_client::Media> sent =
-        answerTo(m_restrictedUser->connection().client()->changeMediaTags(
-            meadow.first().id, server_client::TagChanges{{QStringLiteral("rating:private")}, {}}));
-    QVERIFY(!sent.has_value());
-    QCOMPARE(sent.error().httpStatus, 403);
     QCOMPARE(m_restrictedUser->search(QStringLiteral("general:meadow")).first().tags, meadow.first().tags);
 }
 

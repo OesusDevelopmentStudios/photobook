@@ -13,7 +13,6 @@
 #include <QVariantMap>
 
 #include "ErrorMessages.hpp"
-#include "hlp/Restrictions.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
@@ -98,7 +97,8 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
         // In a single-value namespace the newest addition wins, as on the server.
         const bool singleValue = m_namespaces->singleValueNames().contains(namespaceName);
         const QStringList others = singleValue ? withoutNamespace(m_additions, namespaceName) : m_additions;
-        added = applyIfAllowed(others + QStringList{text}, m_removals);
+        applyChanges(others + QStringList{text}, m_removals);
+        added = true;
     }
 
     if (added)
@@ -131,7 +131,8 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
             }
         }
 
-        return applyIfAllowed(withoutNamespace(m_additions, namespaceName), removals);
+        applyChanges(withoutNamespace(m_additions, namespaceName), removals);
+        return true;
     }
 
     const std::expected<TagName, QString> tag = tagFromTypedName(namespaceName, typedName);
@@ -154,14 +155,15 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
         additions.append(tag->text());
     }
 
-    return applyIfAllowed(additions, withoutNamespace(m_removals, namespaceName));
+    applyChanges(additions, withoutNamespace(m_removals, namespaceName));
+    return true;
 }
 
 void BulkTagEditor::keepValue(const QString& namespaceName)
 {
     if (!m_applying)
     {
-        applyIfAllowed(withoutNamespace(m_additions, namespaceName), withoutNamespace(m_removals, namespaceName));
+        applyChanges(withoutNamespace(m_additions, namespaceName), withoutNamespace(m_removals, namespaceName));
     }
 }
 
@@ -176,12 +178,14 @@ bool BulkTagEditor::removeTag(const QString& tag)
     {
         QStringList additions = m_additions;
         additions.removeAll(tag);
-        return applyIfAllowed(additions, m_removals);
+        applyChanges(additions, m_removals);
+        return true;
     }
 
     if (countWith(tag) > 0 && !m_removals.contains(tag))
     {
-        return applyIfAllowed(m_additions, m_removals + QStringList{tag});
+        applyChanges(m_additions, m_removals + QStringList{tag});
+        return true;
     }
 
     return false;
@@ -200,7 +204,8 @@ bool BulkTagEditor::restoreTag(const QString& tag)
     // A tag replaced by an addition in a single-value namespace stays when that addition goes.
     const QString namespaceName = tagFromServer(tag).namespaceName;
     const bool singleValue = m_namespaces->singleValueNames().contains(namespaceName);
-    return applyIfAllowed(singleValue ? withoutNamespace(m_additions, namespaceName) : m_additions, removals);
+    applyChanges(singleValue ? withoutNamespace(m_additions, namespaceName) : m_additions, removals);
+    return true;
 }
 
 void BulkTagEditor::apply()
@@ -317,44 +322,13 @@ int BulkTagEditor::maximumMediaCountForQml() const
     return maximumMediaCount;
 }
 
-bool BulkTagEditor::applyIfAllowed(const QStringList& additions, const QStringList& removals)
+void BulkTagEditor::applyChanges(const QStringList& additions, const QStringList& removals)
 {
-    if (const std::optional<QString> problem = restrictionProblem(additions, removals))
-    {
-        setErrorMessage(*problem);
-        return false;
-    }
-
     m_additions = additions;
     m_removals = removals;
     setErrorMessage({});
     updateRows();
     announceHasChanges();
-    return true;
-}
-
-// As the server checks it: every image must stay visible to the user with its tags after the change.
-std::optional<QString> BulkTagEditor::restrictionProblem(const QStringList& additions,
-                                                         const QStringList& removals) const
-{
-    const QList<TagName> added = tagNamesOf(additions);
-    const QList<TagName> removed = tagNamesOf(removals);
-    QStringList offending;
-    for (const server_client::Media& image : m_images)
-    {
-        const QList<TagName> after =
-            tagsAfterChange(tagNamesOf(image.tags), added, removed, m_namespaces->singleValueNames());
-        offending += restrictedTagsAmong(m_connection->restrictedTags(), m_namespaces->names(), after, image.takenAt);
-    }
-
-    if (offending.isEmpty())
-    {
-        return std::nullopt;
-    }
-
-    offending.removeDuplicates();
-    offending.sort();
-    return server_client::restrictedTagsMessage(offending);
 }
 
 QStringList BulkTagEditor::withoutNamespace(const QStringList& tags, const QString& namespaceName) const

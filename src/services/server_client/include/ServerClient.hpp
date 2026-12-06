@@ -43,7 +43,7 @@ public:
     // Does not set the token; the caller stores it first.
     QFuture<Result<Login>> logIn(const QString& username, const QString& password, const QString& deviceName);
 
-    QFuture<Result<CurrentUser>> currentUser();
+    QFuture<Result<UserSummary>> currentUser();
 
     QFuture<Result<QList<DeviceToken>>> devices();
 

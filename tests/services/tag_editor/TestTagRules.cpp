@@ -6,7 +6,6 @@
 #include <KLocalizedString>
 #include <QTest>
 
-#include "hlp/Restrictions.hpp"
 #include "hlp/SearchOperand.hpp"
 #include "hlp/SearchTerm.hpp"
 #include "hlp/TagNames.hpp"
@@ -65,14 +64,8 @@ private Q_SLOTS:
     void worksOutTheTagsAfterAChange();
     void replacesTheTagOfASingleValueNamespace();
 
-    void matchesTerms_data();
-    void matchesTerms();
-    void matchesDates_data();
-    void matchesDates();
     void refusesInvalidTerms_data();
     void refusesInvalidTerms();
-    void namesTheTagsATermMentions();
-    void namesTheRestrictedTagsOfAnImage();
 
     void findsTheOperandUnderTheCursor_data();
     void findsTheOperandUnderTheCursor();
@@ -206,96 +199,6 @@ void TestTagRules::replacesTheTagOfASingleValueNamespace()
                        QStringLiteral("author:normalUser")}));
 }
 
-void TestTagRules::matchesTerms_data()
-{
-    QTest::addColumn<QString>("term");
-    QTest::addColumn<QStringList>("tags");
-    QTest::addColumn<bool>("matches");
-
-    const auto row = [](const char* name, const char* term, const QStringList& tags, bool matches) {
-        QTest::newRow(name) << QString::fromUtf8(term) << tags << matches;
-    };
-
-    row("a tag", "rating:private", {QStringLiteral("rating:private")}, true);
-    row("another tag", "rating:private", {QStringLiteral("rating:public")}, false);
-    row("either tag", "rating:private|restricted", {QStringLiteral("rating:restricted")}, true);
-    row("any of a namespace", "character:*", {QStringLiteral("character:sample_hero")}, true);
-    row("namespace is not a name", "character:*", {QStringLiteral("general:character")}, false);
-    row("name starting with", "author:sample*", {QStringLiteral("author:sample_artist")}, true);
-    row("name not starting with", "author:sample*", {QStringLiteral("author:other_artist")}, false);
-    row("one of both", "general:draft,photo", {QStringLiteral("general:draft")}, false);
-    row("both", "general:draft,photo", {QStringLiteral("general:draft"), QStringLiteral("general:photo")}, true);
-
-    row("general by default", "tag1,tag2", {QStringLiteral("general:tag1"), QStringLiteral("general:tag2")}, true);
-    row("a group",
-        "general:(tag_1,tag_2)|(tag_3,tag_4)",
-        {QStringLiteral("general:tag_3"), QStringLiteral("general:tag_4")},
-        true);
-    row("not a whole group",
-        "general:(tag_1,tag_2)|(tag_3,tag_4)",
-        {QStringLiteral("general:tag_1"), QStringLiteral("general:tag_3")},
-        false);
-    row("own prefix wins", "category:artwork|author:x", {QStringLiteral("author:x")}, true);
-    row("negated term", "-rating:private|restricted", {QStringLiteral("rating:public")}, true);
-    row("negated term, matching", "-rating:private|restricted", {QStringLiteral("rating:private")}, false);
-    row("negated operand",
-        "(category:photo,-rating:private)|category:artwork",
-        {QStringLiteral("category:photo"), QStringLiteral("rating:public")},
-        true);
-    row("negated operand, matching",
-        "(category:photo,-rating:private)|category:artwork",
-        {QStringLiteral("category:photo"), QStringLiteral("rating:private")},
-        false);
-    row("other side of the or",
-        "(category:photo,-rating:private)|category:artwork",
-        {QStringLiteral("category:artwork"), QStringLiteral("rating:private")},
-        true);
-
-    row("not a namespace", "re:zero", {QStringLiteral("general:re:zero")}, true);
-    row("prefix in capitals", "Rating:private", {QStringLiteral("rating:private")}, true);
-}
-
-void TestTagRules::matchesTerms()
-{
-    QFETCH(QString, term);
-    QFETCH(QStringList, tags);
-    QFETCH(bool, matches);
-
-    const std::optional<SearchTerm> searchTerm = SearchTerm::parse(term, namespaces);
-
-    QVERIFY(searchTerm.has_value());
-    QCOMPARE(searchTerm->matches(tagsFrom(tags), QDateTime()), matches);
-}
-
-void TestTagRules::matchesDates_data()
-{
-    QTest::addColumn<QString>("term");
-    QTest::addColumn<QDateTime>("takenAt");
-    QTest::addColumn<bool>("matches");
-
-    const QDateTime summer(QDate(2025, 7, 14), QTime(18, 3));
-    QTest::newRow("year") << QStringLiteral("year:2025") << summer << true;
-    QTest::newRow("another year") << QStringLiteral("year:2024|2026") << summer << false;
-    QTest::newRow("month") << QStringLiteral("month:2025-07") << summer << true;
-    QTest::newRow("last day of a month") << QStringLiteral("month:2025-07")
-                                         << QDateTime(QDate(2025, 7, 31), QTime(23, 59)) << true;
-    QTest::newRow("range") << QStringLiteral("date:2025-07-01..2025-07-14") << summer << true;
-    QTest::newRow("range before") << QStringLiteral("date:2025-07-15..2025-08-01") << summer << false;
-    QTest::newRow("date not known") << QStringLiteral("year:2025") << QDateTime() << false;
-}
-
-void TestTagRules::matchesDates()
-{
-    QFETCH(QString, term);
-    QFETCH(QDateTime, takenAt);
-    QFETCH(bool, matches);
-
-    const std::optional<SearchTerm> searchTerm = SearchTerm::parse(term, namespaces);
-
-    QVERIFY(searchTerm.has_value());
-    QCOMPARE(searchTerm->matches({}, takenAt), matches);
-}
-
 void TestTagRules::refusesInvalidTerms_data()
 {
     QTest::addColumn<QString>("term");
@@ -317,34 +220,6 @@ void TestTagRules::refusesInvalidTerms()
     QFETCH(QString, term);
 
     QVERIFY(!SearchTerm::parse(term, namespaces).has_value());
-}
-
-// So a refusal can say which of the image's tags an admin restricted
-void TestTagRules::namesTheTagsATermMentions()
-{
-    const QList<TagName> tags = tagsFrom(
-        {QStringLiteral("general:draft"), QStringLiteral("general:photo"), QStringLiteral("category:artwork")});
-
-    const std::optional<SearchTerm> both = SearchTerm::parse(QStringLiteral("general:draft,photo"), namespaces);
-    const std::optional<SearchTerm> anyCharacter = SearchTerm::parse(QStringLiteral("character:*"), namespaces);
-
-    QCOMPARE(both->mentionedAmong(tags), tagsFrom({QStringLiteral("general:draft"), QStringLiteral("general:photo")}));
-    QVERIFY(anyCharacter->mentionedAmong(tags).isEmpty());
-}
-
-// Each restriction that applies names the image's tags it mentions; restrictions that do not apply say nothing.
-void TestTagRules::namesTheRestrictedTagsOfAnImage()
-{
-    const QStringList restrictions{
-        QStringLiteral("rating:private"), QStringLiteral("general:draft,photo"), QStringLiteral("character:*")};
-    const QList<TagName> image =
-        tagsFrom({QStringLiteral("rating:private"), QStringLiteral("general:photo"), QStringLiteral("general:draft")});
-
-    QCOMPARE(restrictedTagsAmong(restrictions, namespaces, image, QDateTime()),
-             QStringList(
-                 {QStringLiteral("general:draft"), QStringLiteral("general:photo"), QStringLiteral("rating:private")}));
-    QVERIFY(restrictedTagsAmong(restrictions, namespaces, tagsFrom({QStringLiteral("general:photo")}), QDateTime())
-                .isEmpty());
 }
 
 // The tag being typed in a search, for suggestions: the grammar's examples
