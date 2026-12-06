@@ -467,11 +467,15 @@ void Library::finishMove()
     setChangingAlbum(true);
     m_connection->client()
         ->moveInAlbum(m_albumName, mediaIds, beforeMediaId)
-        .then(this, [this, previous](const server_client::Result<void>& moved) {
+        .then(this, [this, previous, searchNumber = m_searchNumber](const server_client::Result<void>& moved) {
             setChangingAlbum(false);
             if (!moved.has_value())
             {
-                restoreOrder(previous);
+                if (searchNumber == m_searchNumber)  // else the list shows something else by now
+                {
+                    restoreOrder(previous);
+                }
+
                 Q_EMIT albumChangeFailed(i18nc("@info %1 is the reason",
                                                "The album's order did not change: %1",
                                                server_client::describeError(moved.error())));

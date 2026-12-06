@@ -72,19 +72,9 @@ Kirigami.ApplicationWindow {
         pageStack.replace(libraryPage);
     }
 
-    // Whichever editor (tag, hidden filter or bulk tag) has unsaved changes that leaving would lose.
-    property var editorToSettle: null
-    property var actionAfterChanges: null
-
+    // The action once the editor's unsaved changes (tags, hidden filters or bulk tags) are saved or discarded
     function afterChangesSettled(editor, action) {
-        if (!editor.hasChanges) {
-            action();
-            return;
-        }
-
-        editorToSettle = editor;
-        actionAfterChanges = action;
-        unsavedChangesDialog.open();
+        unsavedChangesDialog.settle(editor, action);
     }
 
     // The selection stays, for coming back.
@@ -263,81 +253,8 @@ Kirigami.ApplicationWindow {
         ]
     }
 
-    Kirigami.PromptDialog {
+    UnsavedChangesDialog {
         id: unsavedChangesDialog
-
-        readonly property bool filters: root.editorToSettle === root.appManager.hiddenFilterEditor
-        readonly property bool bulk: root.editorToSettle === root.appManager.bulkTagEditor
-        // With no image selected, bulk changes have nothing to apply to.
-        readonly property bool canApply: bulk && root.appManager.bulkTagEditor.mediaCount > 0
-
-        title: filters ? KI18n.i18nc("@title:window", "Unsaved Hidden Filters")
-                       : bulk ? KI18n.i18nc("@title:window", "Tag Changes Not Applied")
-                              : KI18n.i18nc("@title:window", "Unsaved Tags")
-        subtitle: {
-            if (filters) {
-                return KI18n.i18nc("@info", "Save the changes to your hidden filters?");
-            }
-
-            if (!bulk) {
-                return KI18n.i18nc("@info", "Save the changes to this item's tags?");
-            }
-
-            return canApply ? KI18n.i18ncp("@info", "Apply the tag changes to the selected item?",
-                                           "Apply the tag changes to the %1 selected items?",
-                                           root.appManager.bulkTagEditor.mediaCount)
-                            : KI18n.i18nc("@info", "No item is selected to apply the tag changes to.");
-        }
-        standardButtons: {
-            const keep = bulk ? (canApply ? Kirigami.Dialog.Apply : Kirigami.Dialog.NoButton) : Kirigami.Dialog.Save;
-            return keep | Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel;
-        }
-
-        onAccepted: root.editorToSettle.save()  // the action follows once saved
-        onApplied: {
-            root.editorToSettle.apply();  // the action follows once applied
-            close();
-        }
-        onDiscarded: {
-            if (bulk) {
-                root.editorToSettle.clear();
-            } else {
-                root.editorToSettle.cancel();
-            }
-            close();
-            root.runActionAfterChanges();
-        }
-        onRejected: {
-            root.actionAfterChanges = null;
-            root.editorToSettle = null;
-        }
-    }
-
-    function runActionAfterChanges() {
-        const action = actionAfterChanges;
-        actionAfterChanges = null;
-        editorToSettle = null;
-        action?.();
-    }
-
-    Connections {
-        target: root.editorToSettle
-        ignoreUnknownSignals: true  // the bulk tag editor applies; the others save
-
-        function onSaved() {
-            root.runActionAfterChanges();
-        }
-
-        function onApplied() {
-            root.runActionAfterChanges();
-        }
-
-        function onErrorMessageChanged() {
-            if (root.editorToSettle.errorMessage.length > 0) {
-                root.actionAfterChanges = null;
-                root.editorToSettle = null;
-            }
-        }
     }
 
     readonly property string imagePatterns: "*.jpg *.jpeg *.png *.webp *.gif *.avif *.heic *.heif *.jxl *.tif *.tiff *.bmp"

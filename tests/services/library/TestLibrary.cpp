@@ -105,6 +105,7 @@ private Q_SLOTS:
     void movesAnUnselectedItemAlone();
     void cancelsAMove();
     void undoesAMoveTheServerRefuses();
+    void leavesTheNextAlbumAloneWhenAMoveIsRefused();
     void dropsWhatGoesToTheUnloadedEnd();
     void removesTheChosenFromTheAlbum();
     void countsPhotosVideosAndDates();
@@ -889,6 +890,27 @@ void TestLibrary::undoesAMoveTheServerRefuses()
     QTRY_COMPARE(failed.size(), 1);
     QVERIFY(failed.first().first().toString().startsWith(QStringLiteral("The album's order did not change: ")));
     QCOMPARE(idsIn(*album), QList<int>({11, 12, 13, 14}));
+}
+
+// Refused after another album was opened: the old order is not put back into the new album.
+void TestLibrary::leavesTheNextAlbumAloneWhenAMoveIsRefused()
+{
+    m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order"), fakes::problem(404, "not_found"));
+    const auto album = openedAlbum(QStringLiteral("trip"), 4);
+    m_server->holdAnswers = true;
+    QVERIFY(album->startMove(0));
+    album->previewMove(3);
+    album->finishMove();
+    QTRY_COMPARE(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).size(), 1);
+
+    album->openAlbum(QStringLiteral("long_trip"));
+    QTRY_COMPARE(m_server->requestsTo("GET", imagesUrl).size(), 2);
+    m_server->releaseAnswer(1);  // the new album's first page, then the refusal
+    QTRY_COMPARE(idsIn(*album), QList<int>({21, 22}));
+    m_server->releaseAnswers();
+    QTest::qWait(50);
+
+    QCOMPARE(idsIn(*album), QList<int>({21, 22}));
 }
 
 // The server puts them after the items not loaded yet; they show again with the last page.

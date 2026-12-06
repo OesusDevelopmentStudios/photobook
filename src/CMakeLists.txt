@@ -93,6 +93,7 @@ set(qmlFiles
     qml/SettingsField.qml
     qml/AlbumOverviewPage.qml
     qml/MediaTileMenu.qml
+    qml/UnsavedChangesDialog.qml
 )
 
 # At the module's root, though they are in qml/ here: only files at the root see the module's C++ types.
