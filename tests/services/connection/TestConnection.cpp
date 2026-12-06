@@ -70,6 +70,7 @@ private Q_SLOTS:
 
     void startsWithoutServerIfNoneIsRemembered();
     void restoresTheLoginAtStart();
+    void ignoresARestoredLoginAfterAServerChange();
     void asksToLogInAgainWhenTheLoginHasEnded();
     void staysOfflineWhenTheServerDoesNotAnswer();
     void keepsTheLoginWhileTheServerIsTooOld();
@@ -344,6 +345,26 @@ void TestConnection::startsWithoutServerIfNoneIsRemembered()
     const auto connection = createConnection();
 
     connection->restoreLogin();
+
+    QCOMPARE(connection->state(), Connection::State::NoServer);
+}
+
+// The answers of a restore still on their way when the user changes the server must not log in after all.
+void TestConnection::ignoresARestoredLoginAfterAServerChange()
+{
+    m_settings->setServerUrl(QUrl(serverUrl));
+    m_settings->setServerUsername(QStringLiteral("restrictedUser"));
+    m_keyring->tokens.insert(serverUrl, QStringLiteral("pk_kept"));
+    m_server->holdAnswers = true;
+    const auto connection = createConnection();
+    connection->restoreLogin();
+    QTRY_COMPARE(m_server->requests.size(), 1);  // the server's info
+
+    connection->changeServer();
+    m_server->releaseAnswers();
+    QTest::qWait(50);
+    m_server->releaseAnswers();  // and the user's, if it was asked
+    QTest::qWait(50);
 
     QCOMPARE(connection->state(), Connection::State::NoServer);
 }

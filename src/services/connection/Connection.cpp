@@ -110,7 +110,13 @@ void Connection::restoreLogin()
     setErrorMessage({});
     setState(State::RestoringLogin);
 
-    m_tokenStore->readToken(keyringKey()).then(this, [this](const StoreResult<QString>& token) {
+    const int checkNumber = ++m_checkNumber;
+    m_tokenStore->readToken(keyringKey()).then(this, [this, checkNumber](const StoreResult<QString>& token) {
+        if (checkNumber != m_checkNumber)
+        {
+            return;
+        }
+
         if (!token.has_value() || token->isEmpty())
         {
             if (!token.has_value())
@@ -125,7 +131,12 @@ void Connection::restoreLogin()
         m_token = *token;
         m_client->setToken(m_token);
         // The server first: it may be too old for this app.
-        m_client->serverInfo().then(this, [this](const Result<ServerInfo>& info) {
+        m_client->serverInfo().then(this, [this, checkNumber](const Result<ServerInfo>& info) {
+            if (checkNumber != m_checkNumber)
+            {
+                return;
+            }
+
             if (info.has_value())
             {
                 const QString problem = problemWithServer(m_serverUrl, *info);
@@ -142,14 +153,19 @@ void Connection::restoreLogin()
                 Q_EMIT serverChanged();
             }
 
-            checkKeptLogin();  // no answer: the login check reports it
+            checkKeptLogin(checkNumber);  // no answer: the login check reports it
         });
     });
 }
 
-void Connection::checkKeptLogin()
+void Connection::checkKeptLogin(int checkNumber)
 {
-    m_client->currentUser().then(this, [this](const Result<UserSummary>& currentUser) {
+    m_client->currentUser().then(this, [this, checkNumber](const Result<UserSummary>& currentUser) {
+        if (checkNumber != m_checkNumber)
+        {
+            return;
+        }
+
         if (currentUser.has_value())
         {
             m_username = currentUser->username;
@@ -202,7 +218,13 @@ void Connection::logIn(const QString& username, const QString& password)
 
     setErrorMessage({});
     setState(State::LoggingIn);
-    m_client->logIn(username, password, deviceName()).then(this, [this](const Result<Login>& login) {
+    const int checkNumber = ++m_checkNumber;
+    m_client->logIn(username, password, deviceName()).then(this, [this, checkNumber](const Result<Login>& login) {
+        if (checkNumber != m_checkNumber)
+        {
+            return;
+        }
+
         if (!login.has_value())
         {
             setErrorMessage(describeServerError(login.error()));
@@ -221,6 +243,7 @@ void Connection::logOut()
         return;
     }
 
+    ++m_checkNumber;  // a restore or login still on its way is ignored
     revokeOnServer(m_token);
     m_token.clear();
     m_client->setToken({});

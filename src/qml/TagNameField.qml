@@ -17,19 +17,31 @@ Controls.TextField {
     required property string namespaceName
     readonly property TagSuggestions suggestions: editor.suggestions
     readonly property bool wholeTags: namespaceName === ""
+    // One list per editor, for the field typed in last: only this field's may be chosen.
+    readonly property bool offersSuggestions: activeFocus && suggestions.namespaceName === namespaceName
+                                              && suggestions.count > 0
 
     placeholderText: KI18n.i18nc("@info:placeholder", "Add a tag…")
     enabled: !editor.busy
     onTextChanged: editor.setTypedName(namespaceName, text)
     onAccepted: {
-        const row = suggestionList.currentIndex;
+        const row = offersSuggestions ? suggestionList.currentIndex : -1;
         const chosen = row < 0 ? text : wholeTags ? suggestions.tagAt(row) : suggestions.nameAt(row);
         editor.addTag(namespaceName, chosen);  // once added, the editor empties the field
     }
 
-    Keys.onDownPressed: suggestionList.currentIndex = Math.min(suggestionList.currentIndex + 1,
-                                                               suggestionList.count - 1)
-    Keys.onUpPressed: suggestionList.currentIndex = Math.max(suggestionList.currentIndex - 1, -1)
+    Keys.onDownPressed: event => {
+        event.accepted = offersSuggestions;
+        if (offersSuggestions) {
+            suggestionList.currentIndex = Math.min(suggestionList.currentIndex + 1, suggestionList.count - 1);
+        }
+    }
+    Keys.onUpPressed: event => {
+        event.accepted = offersSuggestions;
+        if (offersSuggestions) {
+            suggestionList.currentIndex = Math.max(suggestionList.currentIndex - 1, -1);
+        }
+    }
 
     // The editor may change the text itself: emptied once added, or when the changes are dropped.
     Connections {
@@ -47,8 +59,7 @@ Controls.TextField {
         y: -height  // above: the field may be at the bottom of the window
         width: field.width
         padding: 0
-        visible: field.activeFocus && field.suggestions.namespaceName === field.namespaceName
-                 && field.suggestions.count > 0
+        visible: field.offersSuggestions
         closePolicy: Controls.Popup.NoAutoClose  // shown while there are suggestions
 
         contentItem: ListView {

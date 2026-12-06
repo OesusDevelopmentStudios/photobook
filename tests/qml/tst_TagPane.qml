@@ -288,6 +288,21 @@ Item {
             tryVerify(() => partOf(pane, "tag_general:sample_hero") !== null);
         }
 
+        // The suggestions are one list per editor, for the field typed in last: another field's keys leave it alone.
+        function test_keysChooseOnlyTheSuggestionsShown() {
+            const pane = editingPane();
+            mouseClick(partOf(pane, "add_general"));
+            type("s");
+            tryVerify(() => findChild(partOf(pane, "addField_general"), "tagSuggestionList").count > 0);
+            mouseClick(partOf(pane, "add_author"));
+            verify(partOf(pane, "addField_author").activeFocus);
+
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Return);
+
+            verify(partOf(pane, "tag_author:sample_hero") === null);
+        }
+
         function test_savesTheChanges() {
             const pane = editingPane();
             mouseClick(partOf(pane, "remove_general:summer"));

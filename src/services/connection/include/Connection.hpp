@@ -110,7 +110,7 @@ private:
                       const server_client::ServerInfo& info);
     void finishLogin(const server_client::Login& login);
     void keepToken(const QString& token);
-    void checkKeptLogin();
+    void checkKeptLogin(int checkNumber);
     void askWhereTheLibraryIs();
     void setLocalLibraryDir(const QString& folder);
     void revokeOnServer(const QString& token);
@@ -130,7 +130,7 @@ private:
     std::optional<server_client::ServerUpdate> m_serverUpdate;
     std::unique_ptr<server_client::ServerClient> m_client;
     std::unique_ptr<server_client::ServerClient> m_candidateClient;
-    int m_checkNumber = 0;  // answers to an older check are ignored
+    int m_checkNumber = 0;  // answers to an older check, restore or login are ignored
     QString m_token;
     QString m_username;
     bool m_mayDeleteMedia = false;
