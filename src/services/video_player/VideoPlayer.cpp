@@ -9,6 +9,7 @@
 #include <chrono>
 
 #include <KLocalizedString>
+#include <QTimer>
 
 #include "ServerClient.hpp"
 #include "utils/Duration.hpp"
@@ -145,20 +146,23 @@ void VideoPlayer::close()
 
 void VideoPlayer::reportPlaybackError(const QString& message, qint64 positionMs)
 {
-    if (m_source.isEmpty())
-    {
-        return;  // an error of a source already left behind
-    }
+    // Called from the player's own signal, where changing its source can crash Qt Multimedia: acts after it returns.
+    QTimer::singleShot(0, this, [this, message, positionMs, source = m_source]() {
+        if (m_source.isEmpty() || m_source != source)
+        {
+            return;  // an error of a source already left behind
+        }
 
-    if (m_libraryImageId != 0 && !m_askedAgain)
-    {
-        m_askedAgain = true;
-        requestStreamUrl(positionMs);
-        return;
-    }
+        if (m_libraryImageId != 0 && !m_askedAgain)
+        {
+            m_askedAgain = true;
+            requestStreamUrl(positionMs);
+            return;
+        }
 
-    setSource({}, 0);
-    setErrorMessage(cannotPlay(message));
+        setSource({}, 0);
+        setErrorMessage(cannotPlay(message));
+    });
 }
 
 QString VideoPlayer::timeText(qint64 milliseconds) const

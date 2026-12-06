@@ -51,7 +51,7 @@ public:
     Q_INVOKABLE void stop();  // the folder is in name order again
     Q_INVOKABLE void pause();
     Q_INVOKABLE void resume();
-    Q_INVOKABLE void videoEnded();
+    Q_INVOKABLE void videoEnded();  // acts once the event loop runs again, after the player's signal
 
     bool isRunning() const;  // also while paused
     bool isPaused() const;

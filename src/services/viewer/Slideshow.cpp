@@ -11,6 +11,7 @@
 #include <utility>
 
 #include <QRandomGenerator>
+#include <QTimer>
 
 namespace
 {
@@ -128,10 +129,13 @@ void Slideshow::resume()
 
 void Slideshow::videoEnded()
 {
-    if (m_running && !m_paused && m_waitingForVideo)
-    {
-        showNextImage();
-    }
+    // Called from the player's own signal, where the next item's new source can crash Qt Multimedia: after it returns.
+    QTimer::singleShot(0, this, [this]() {
+        if (m_running && !m_paused && m_waitingForVideo)
+        {
+            showNextImage();
+        }
+    });
 }
 
 bool Slideshow::isRunning() const

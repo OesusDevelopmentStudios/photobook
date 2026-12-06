@@ -199,7 +199,8 @@ void TestSlideshow::aVideoPlaysToItsEnd()
 
     m_slideshow->videoEnded();
 
-    QCOMPARE(m_navigator->currentIndex(), 1);
+    QCOMPARE(m_navigator->currentIndex(), 0);  // not while the player's signal runs: the new source can crash it
+    QTRY_COMPARE(m_navigator->currentIndex(), 1);
 }
 
 void TestSlideshow::aVideoThatCannotPlayShowsForTheInterval()
@@ -220,16 +221,18 @@ void TestSlideshow::aVideosEndOnlyCountsWhileShowing()
     openImageAndWaitForListing(folderImages.first());
     m_slideshow->setWaitingForVideo(true);
     m_slideshow->videoEnded();
+    QTest::qWait(10);
     QCOMPARE(m_navigator->currentIndex(), 0);
 
     m_slideshow->start(Slideshow::Order::ByName);
     m_slideshow->pause();
     m_slideshow->videoEnded();
+    QTest::qWait(10);
     QCOMPARE(m_navigator->currentIndex(), 0);
 
     m_slideshow->resume();
     m_slideshow->videoEnded();
-    QCOMPARE(m_navigator->currentIndex(), 1);
+    QTRY_COMPARE(m_navigator->currentIndex(), 1);
 }
 
 void TestSlideshow::restoresIntervalAndOrder()

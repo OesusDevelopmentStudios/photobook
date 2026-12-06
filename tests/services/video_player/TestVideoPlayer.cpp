@@ -158,7 +158,7 @@ void TestVideoPlayer::asksForANewUrlOnceAfterARefusedOne()
 
     m_player->reportPlaybackError(QStringLiteral("Could not open file"), 42500);
 
-    QCOMPARE(m_player->source(), QUrl());
+    QTRY_COMPARE(m_player->source(), QUrl());
     QCOMPARE(m_player->errorMessage(), QStringLiteral("Cannot play the video: Could not open file"));
     QCOMPARE(m_server->requestsTo("POST", streamRequestUrl(5)).size(), 2);
 }
@@ -205,7 +205,9 @@ void TestVideoPlayer::playsALocalFileAsItIs()
 
     m_player->reportPlaybackError(QStringLiteral("Unsupported codec"), 0);
 
-    QCOMPARE(m_player->errorMessage(), QStringLiteral("Cannot play the video: Unsupported codec"));
+    // Not while the player's signal runs: changing its source there can crash Qt Multimedia
+    QCOMPARE(m_player->source(), QUrl::fromLocalFile(QStringLiteral("/home/apo/Videos/waves.mp4")));
+    QTRY_COMPARE(m_player->errorMessage(), QStringLiteral("Cannot play the video: Unsupported codec"));
     QVERIFY(m_server->requests.isEmpty());  // a file on this computer needs nothing from the server
 }
 

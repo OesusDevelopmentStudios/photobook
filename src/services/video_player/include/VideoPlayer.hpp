@@ -76,6 +76,7 @@ public:
 
     // QML's MediaPlayer could not play the source; positionMs is where it was. A library video's URL may have
     // expired or been refused, so it gets one new URL and goes on from there. Otherwise the message is shown.
+    // Acts once the event loop runs again, after the player's signal.
     Q_INVOKABLE void reportPlaybackError(const QString& message, qint64 positionMs);
 
     // A time in the video as the controls show it, e.g. "3:42"
