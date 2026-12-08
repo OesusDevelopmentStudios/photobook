@@ -393,7 +393,6 @@ void Uploader::appendWebAddresses(const QList<QUrl>& urls)
     Q_EMIT progressChanged();
 }
 
-// The SHA-256 is computed in the background: large files take a while.
 void Uploader::uploadNext()
 {
     m_bytesDoneInRun += m_currentFileBytes;  // the file before, if any
@@ -446,6 +445,7 @@ void Uploader::sendFile(int row)
         return;
     }
 
+    // The SHA-256 is computed in the background: large files take a while.
     QtConcurrent::run(utils::sha256Of, path).then(this, [this, row](const std::optional<QString>& sha256) {
         if (!sha256.has_value())
         {

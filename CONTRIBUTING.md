@@ -178,7 +178,7 @@ columns, one argument per line when a call does not fit on one line.
 | Namespaces | `photobook::snake_case` | `photobook::local_media` |
 | Test files | `Test<file under test>.cpp` | `TestAppIdentity.cpp` |
 
-- **Names are verbose.** No single-letter names, not even for loop counters: `imageIndex`, not `i`.
+- **Names are verbose.** No single-letter names, not even for loop counters: `mediaIndex`, not `i`.
 - **Each function has a single responsibility.**
 
 ### Empty line after a closing brace

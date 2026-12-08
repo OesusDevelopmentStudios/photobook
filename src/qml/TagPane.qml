@@ -21,7 +21,6 @@ Rectangle {
     signal tagSearchRequested(string text)
     signal albumOverviewRequested(string albumName)
 
-    // A name with ':' keeps its namespace, so no part of it is read as one.
     // "general:summer" is just "summer" in a search; a name with ':' keeps its namespace, so no part of it is read
     // as one.
     function searchTextFor(tag: string): string {

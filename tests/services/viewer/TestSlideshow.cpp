@@ -138,7 +138,7 @@ void TestSlideshow::stopReturnsToNameOrder()
 
     QVERIFY(!m_slideshow->isRunning());
     QCOMPARE(m_folderScanner->lastSortOrder.load(), SortOrder::Name);
-    QVERIFY(!m_navigator->canGoToNext());  // no wrap-around any more
+    QVERIFY(!m_navigator->canGoToNext());  // wrapping around ends with the slideshow
 }
 
 void TestSlideshow::limitsInterval()

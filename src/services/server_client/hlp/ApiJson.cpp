@@ -228,9 +228,9 @@ Result<ServerInfo> serverInfoFrom(const QJsonValue& json)
     info.version = reader.string(QStringLiteral("version"));
     info.apiVersion = reader.integer(QStringLiteral("api_version"));
     info.setupRequired = reader.boolean(QStringLiteral("setup_required"));
-    // Not sent by servers older than 0.2.0, which the app tells the user it cannot use once it has read this.
+    // Missing from old servers, which the app then reports as too old.
     info.videoSupport = json.toObject().value(QStringLiteral("video_support")).toBool();
-    // Sent from 0.3.0 on; null when there is none. Anything else is taken as none: it only shows a notice.
+    // Optional; null when there is none. Anything else is taken as none: it only shows a notice.
     const QJsonObject update = json.toObject().value(QStringLiteral("update")).toObject();
     const QString updateVersion = update.value(QStringLiteral("version")).toString();
     const QUrl releaseUrl(update.value(QStringLiteral("url")).toString());

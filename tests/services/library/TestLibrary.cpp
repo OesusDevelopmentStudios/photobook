@@ -44,19 +44,19 @@ QString parameter(const HttpRequest& request, const QString& name)
     return QUrlQuery(request.url).queryItemValue(name, QUrl::FullyDecoded);
 }
 
-// The cursor of the second page of the request's search, e.g. "page2:taken_at:summer".
-// The ids of the selected images, in the order of the results
+// The ids of the selected media, in the order of the results
 QList<int> selectedIds(const Library& library)
 {
-    QList<int> imageIds;
-    for (const server_client::Media& image : library.selectedMedia())
+    QList<int> ids;
+    for (const server_client::Media& media : library.selectedMedia())
     {
-        imageIds.append(image.id);
+        ids.append(media.id);
     }
 
-    return imageIds;
+    return ids;
 }
 
+// The cursor of the second page of the request's search, e.g. "page2:taken_at:summer".
 QString cursorFor(const HttpRequest& request)
 {
     return QStringLiteral("page2:%1:%2")

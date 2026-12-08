@@ -123,7 +123,7 @@ AppManager::AppManager(QObject* parent)
           m_serverCredentials,
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/server")))
 {
-    m_webMediaFetcher->emptyFolder();  // media dropped in an earlier run
+    m_webMediaFetcher->emptyFolder();
     m_updateCheck->start();
     connect(m_connection.get(), &connection::Connection::serverChanged, this, [this]() {
         m_serverUpdateNotice->offer(m_connection->serverUpdateVersion(),

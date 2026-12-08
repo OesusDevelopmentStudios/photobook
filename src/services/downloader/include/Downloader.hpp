@@ -52,7 +52,7 @@ public:
     QString currentFileName() const;
     double runProgress() const;
     QUrl folder() const;
-    void setFolder(const QUrl& folder);  // remembered
+    void setFolder(const QUrl& folder);  // kept in the settings
     QString folderPath() const;
 
 Q_SIGNALS:
