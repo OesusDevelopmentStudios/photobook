@@ -19,10 +19,10 @@ Photobook is a photo and video viewer and library for KDE Plasma.
 
 ## Install
 
-Download `photobook-0.2.0.flatpak` from the [latest release](https://github.com/OesusDevelopmentStudios/photobook/releases/latest)
+Download `photobook-0.3.0.flatpak` from the [latest release](https://github.com/OesusDevelopmentStudios/photobook/releases/latest)
 and install it for your user. The KDE runtime it needs comes from Flathub:
 
-    flatpak install --user photobook-0.2.0.flatpak
+    flatpak install --user photobook-0.3.0.flatpak
 
 Most phone videos are H.264 or HEVC, which the Flatpak plays with the runtime's codecs extension. If Flatpak
 did not install it along with the app, install it once:

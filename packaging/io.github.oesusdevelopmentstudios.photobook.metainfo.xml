@@ -48,6 +48,7 @@ application's license, so that app stores may redistribute this text freely.
   <url type="vcs-browser">https://github.com/OesusDevelopmentStudios/photobook</url>
 
   <releases>
+    <release version="0.3.0" date="2026-12-08"/>
     <release version="0.2.0" date="2026-11-30"/>
     <release version="0.1.0" date="2026-11-22"/>
   </releases>
