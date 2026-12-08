@@ -51,7 +51,7 @@ QJsonObject albumJson(const QString& name, int mediaCount, int coverId, int cove
 
 bool includesHidden(const HttpRequest& request)
 {
-    return QUrlQuery(request.url).queryItemValue(QStringLiteral("include_hidden")) == QLatin1String("true");
+    return fakes::queryValue(request, QStringLiteral("include_hidden")) == QLatin1String("true");
 }
 
 // Three albums; with the hidden ones, a fourth whose images a hidden filter matches. The server sends them most

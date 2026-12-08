@@ -137,9 +137,9 @@ private Q_SLOTS:
     void copiesALocalImageWithItsFile();
     void keepsAJpegAsItIs();
     void reportsAFileThatIsNotAnImage();
+    void reportsAMissingFile_data();
     void reportsAMissingFile();
     void copiesALocalVideoAsItsFile();
-    void reportsAMissingVideo();
     void copiesALibraryImageOnceDownloaded();
     void reportsAFailedDownload();
     void doesNotCopyAVideoFromAnotherServer();
@@ -252,14 +252,29 @@ void TestMediaActions::reportsAFileThatIsNotAnImage()
     QVERIFY(!clipboardHasImage());
 }
 
+void TestMediaActions::reportsAMissingFile_data()
+{
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<QString>("kind");  // as the message names it
+
+    QTest::newRow("image") << QStringLiteral("gone.png") << QStringLiteral("image");
+    QTest::newRow("video") << QStringLiteral("gone.mp4") << QStringLiteral("video");
+}
+
 void TestMediaActions::reportsAMissingFile()
 {
+    QFETCH(QString, fileName);
+    QFETCH(QString, kind);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
     QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
-    m_actions->copyLocalFile(m_folder->filePath(QStringLiteral("gone.png")));
+    m_actions->copyLocalFile(m_folder->filePath(fileName));
 
     QCOMPARE(failed.size(), 1);
+    QVERIFY(failed.first().first().toString().contains(kind));
+    QCOMPARE(copied.size(), 0);
     QVERIFY(!clipboardHasImage());
+    QVERIFY(clipboard() == nullptr || clipboard()->urls().isEmpty());
 }
 
 // Only the file's URL: a video has no image to paste, and its file may be large.
@@ -281,19 +296,6 @@ void TestMediaActions::copiesALocalVideoAsItsFile()
     QCOMPARE(clipboard()->urls(), QList<QUrl>({QUrl::fromLocalFile(filePath)}));
     QCOMPARE(clipboard()->data(QStringLiteral("x-special/gnome-copied-files")),
              "copy\n" + QUrl::fromLocalFile(filePath).toEncoded());  // the space as %20
-}
-
-void TestMediaActions::reportsAMissingVideo()
-{
-    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
-    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
-
-    m_actions->copyLocalFile(m_folder->filePath(QStringLiteral("gone.mp4")));
-
-    QCOMPARE(failed.size(), 1);
-    QVERIFY(failed.first().first().toString().contains(QStringLiteral("video")));
-    QCOMPARE(copied.size(), 0);
-    QVERIFY(clipboard() == nullptr || clipboard()->urls().isEmpty());
 }
 
 void TestMediaActions::copiesALibraryImageOnceDownloaded()

@@ -12,7 +12,6 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
-#include <QUrlQuery>
 
 #include "Connection.hpp"
 #include "Library.hpp"
@@ -39,11 +38,6 @@ using server_client::HttpRequest;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString mediaUrl = serverUrl + QStringLiteral("/api/v1/media");
 
-QString parameter(const HttpRequest& request, const QString& name)
-{
-    return QUrlQuery(request.url).queryItemValue(name, QUrl::FullyDecoded);
-}
-
 // The ids of the selected media, in the order of the results
 QList<int> selectedIds(const Library& library)
 {
@@ -60,7 +54,7 @@ QList<int> selectedIds(const Library& library)
 QString cursorFor(const HttpRequest& request)
 {
     return QStringLiteral("page2:%1:%2")
-        .arg(parameter(request, QStringLiteral("sort")), parameter(request, QStringLiteral("q")));
+        .arg(fakes::queryValue(request, QStringLiteral("sort")), fakes::queryValue(request, QStringLiteral("q")));
 }
 
 }  // namespace
@@ -141,7 +135,7 @@ void TestLibrary::init()
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
     m_server->answerWith("GET", mediaUrl, [](const HttpRequest& request) {
-        const QString album = parameter(request, QStringLiteral("album"));
+        const QString album = fakes::queryValue(request, QStringLiteral("album"));
         if (album == QLatin1String("trip"))
         {
             return mediaPageJson({11, 12, 13, 14}, QString(), 4);
@@ -149,7 +143,7 @@ void TestLibrary::init()
 
         if (album == QLatin1String("long_trip"))  // in two pages
         {
-            const bool secondPage = !parameter(request, QStringLiteral("cursor")).isEmpty();
+            const bool secondPage = !fakes::queryValue(request, QStringLiteral("cursor")).isEmpty();
             return secondPage ? mediaPageJson({23}, QString()) : mediaPageJson({21, 22}, QStringLiteral("more"), 3);
         }
 
@@ -159,12 +153,12 @@ void TestLibrary::init()
             return mediaPageJson(imageIds, QString(), static_cast<int>(imageIds.size()));
         }
 
-        if (parameter(request, QStringLiteral("q")) == QLatin1String("category:photo"))
+        if (fakes::queryValue(request, QStringLiteral("q")) == QLatin1String("category:photo"))
         {
             return mediaPageJson({7}, QString(), 1);
         }
 
-        if (parameter(request, QStringLiteral("q")) == QLatin1String("waves"))
+        if (fakes::queryValue(request, QStringLiteral("q")) == QLatin1String("waves"))
         {
             return jsonResponse(200,
                                 {{QStringLiteral("items"), QJsonArray{videoJson(9, 222400), imageJson(8)}},
@@ -175,7 +169,7 @@ void TestLibrary::init()
 
         // Like a real cursor, this one belongs to its search: the sort and the text.
         const QString nextPage = cursorFor(request);
-        if (parameter(request, QStringLiteral("cursor")) == nextPage)
+        if (fakes::queryValue(request, QStringLiteral("cursor")) == nextPage)
         {
             return mediaPageJson({3}, QString());
         }
@@ -200,9 +194,9 @@ void TestLibrary::loadsTheFirstPageOnceLoggedIn()
 
     QTRY_COMPARE(m_library->count(), 2);
     const HttpRequest request = searches().first();
-    QCOMPARE(parameter(request, QStringLiteral("limit")), QStringLiteral("100"));
-    QCOMPARE(parameter(request, QStringLiteral("sort")), QStringLiteral("taken_at"));
-    QCOMPARE(parameter(request, QStringLiteral("order")), QStringLiteral("desc"));
+    QCOMPARE(fakes::queryValue(request, QStringLiteral("limit")), QStringLiteral("100"));
+    QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("taken_at"));
+    QCOMPARE(fakes::queryValue(request, QStringLiteral("order")), QStringLiteral("desc"));
     QCOMPARE(m_library->effectiveQuery(), QStringLiteral("-rating:private"));
     QVERIFY(m_library->canFetchMore({}));
     QVERIFY(m_library->hasMoreToLoad());
@@ -216,7 +210,7 @@ void TestLibrary::loadsTheNextPageWhenTheGridAsks()
     m_library->loadMore();
 
     QTRY_COMPARE(m_library->count(), 3);
-    QCOMPARE(parameter(searches().last(), QStringLiteral("cursor")), QStringLiteral("page2:taken_at:"));
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("cursor")), QStringLiteral("page2:taken_at:"));
     QVERIFY(!m_library->canFetchMore({}));
     QVERIFY(!m_library->hasMoreToLoad());
 }
@@ -230,7 +224,7 @@ void TestLibrary::searchesAndStartsOver()
 
     QTRY_COMPARE(m_library->count(), 1);
     QCOMPARE(m_library->searchText(), QStringLiteral("category:photo"));
-    QCOMPARE(parameter(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
     QCOMPARE(m_library->mediaAt(0)->id, 7);
 }
 
@@ -244,10 +238,10 @@ void TestLibrary::keepsARandomOrderWhilePaging()
     QTRY_COMPARE(m_library->count(), 3);
 
     const QList<HttpRequest> randomSearches = searches().mid(searches().size() - 2);
-    QCOMPARE(parameter(randomSearches.first(), QStringLiteral("sort")), QStringLiteral("random"));
-    const QString seed = parameter(randomSearches.first(), QStringLiteral("seed"));
+    QCOMPARE(fakes::queryValue(randomSearches.first(), QStringLiteral("sort")), QStringLiteral("random"));
+    const QString seed = fakes::queryValue(randomSearches.first(), QStringLiteral("seed"));
     QVERIFY(!seed.isEmpty());
-    QCOMPARE(parameter(randomSearches.last(), QStringLiteral("seed")), seed);  // the second page fits the first
+    QCOMPARE(fakes::queryValue(randomSearches.last(), QStringLiteral("seed")), seed);  // the second page fits the first
 }
 
 void TestLibrary::ignoresTheAnswerToAnOlderSearch()
@@ -286,9 +280,9 @@ void TestLibrary::neverMixesANewOrderWithTheOldOrdersPages()
     QSet<QUrl> asked;
     for (const HttpRequest& request : searches())  // every next page belongs to the search it is asked for in
     {
-        const QString cursor = parameter(request, QStringLiteral("cursor"));
+        const QString cursor = fakes::queryValue(request, QStringLiteral("cursor"));
         QVERIFY2(cursor.isEmpty() || cursor == cursorFor(request), qPrintable(request.url.toString()));
-        if (parameter(request, QStringLiteral("sort")) != QLatin1String("random"))  // a new seed each time
+        if (fakes::queryValue(request, QStringLiteral("sort")) != QLatin1String("random"))  // a new seed each time
         {
             QVERIFY2(!asked.contains(request.url), qPrintable(request.url.toString()));
             asked.insert(request.url);
@@ -718,10 +712,10 @@ void TestLibrary::opensAnAlbumInTheOrderItsMediaWereAdded()
     QCOMPARE(album.albumName(), QStringLiteral("vacation_2015"));
     QVERIFY(album.errorMessage().isEmpty());
     const HttpRequest request = searches().first();
-    QCOMPARE(parameter(request, QStringLiteral("album")), QStringLiteral("vacation_2015"));
-    QCOMPARE(parameter(request, QStringLiteral("sort")), QStringLiteral("album"));
-    QCOMPARE(parameter(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
-    QVERIFY(parameter(request, QStringLiteral("q")).isEmpty());
+    QCOMPARE(fakes::queryValue(request, QStringLiteral("album")), QStringLiteral("vacation_2015"));
+    QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("album"));
+    QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
+    QVERIFY(fakes::queryValue(request, QStringLiteral("q")).isEmpty());
 }
 
 // The album "trip" has 11, 12, 13 and 14, in that order.

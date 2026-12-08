@@ -9,7 +9,6 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
-#include <QUrlQuery>
 
 #include "Connection.hpp"
 #include "SearchSuggestions.hpp"
@@ -36,12 +35,12 @@ const QString tagsUrl = serverUrl + QStringLiteral("/api/v1/tags");
 
 QString prefixOf(const HttpRequest& request)
 {
-    return QUrlQuery(request.url).queryItemValue(QStringLiteral("prefix"), QUrl::FullyDecoded);
+    return fakes::queryValue(request, QStringLiteral("prefix"));
 }
 
 QString namespaceOf(const HttpRequest& request)
 {
-    return QUrlQuery(request.url).queryItemValue(QStringLiteral("namespace"), QUrl::FullyDecoded);
+    return fakes::queryValue(request, QStringLiteral("namespace"));
 }
 
 // The server's answer: tags that start with the prefix, most used first. "su" and "sum" find different
@@ -263,9 +262,7 @@ void TestTagSuggestions::asksForOneNamespace()
 
     QCOMPARE(m_suggestions->count(), 0);
     QTRY_COMPARE(m_server->requestsTo("GET", tagsUrl).size(), 2);
-    const QString namespaceAsked =
-        QUrlQuery(m_server->requestsTo("GET", tagsUrl).last().url).queryItemValue(QStringLiteral("namespace"));
-    QCOMPARE(namespaceAsked, QStringLiteral("album"));
+    QCOMPARE(namespaceOf(m_server->requestsTo("GET", tagsUrl).last()), QStringLiteral("album"));
 }
 
 // The prefix of the term holds for the "p": ratings only

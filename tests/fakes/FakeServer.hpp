@@ -14,6 +14,7 @@
 #include <QHash>
 #include <QPromise>
 #include <QSet>
+#include <QUrlQuery>
 
 #include "HttpTransport.hpp"
 
@@ -33,6 +34,12 @@ inline server_client::HttpResponse problem(int status, const QByteArray& code)
     return response(status,
                     R"({"type":"t","title":"Problem","status":)" + QByteArray::number(status) + R"(,"code":)" +
                         ('"' + code + '"') + "}");
+}
+
+// A query parameter of the request, decoded; empty if it has none
+inline QString queryValue(const server_client::HttpRequest& request, const QString& name)
+{
+    return QUrlQuery(request.url).queryItemValue(name, QUrl::FullyDecoded);
 }
 
 inline QByteArray authorizationOf(const server_client::HttpRequest& request)
