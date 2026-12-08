@@ -49,21 +49,21 @@ BulkTagEditor::BulkTagEditor(connection::Connection* connection, QObject* parent
 
 BulkTagEditor::~BulkTagEditor() = default;
 
-void BulkTagEditor::setMedia(const QList<server_client::Media>& images)
+void BulkTagEditor::setMedia(const QList<server_client::Media>& media)
 {
-    if (m_images.isEmpty() && !images.isEmpty())
+    if (m_media.isEmpty() && !media.isEmpty())
     {
         m_namespaces->load();  // a new selection: the server's namespaces as they are now
     }
 
-    m_images = images;
+    m_media = media;
     Q_EMIT mediaChanged();
     updateRows();
 }
 
 bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedName)
 {
-    if (m_applying || m_images.isEmpty())
+    if (m_applying || m_media.isEmpty())
     {
         return false;
     }
@@ -90,7 +90,7 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
     else if (m_additions.contains(text) || countWith(text) == mediaCount())
     {
         setErrorMessage({});
-        added = true;  // every image has it already
+        added = true;  // every item has it already
     }
     else
     {
@@ -111,18 +111,18 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
 
 bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& typedName)
 {
-    if (m_applying || m_images.isEmpty())
+    if (m_applying || m_media.isEmpty())
     {
         return false;
     }
 
-    // None for any image: every tag of the namespace goes.
+    // None for any item: every tag of the namespace goes.
     if (typedName.trimmed().isEmpty())
     {
         QStringList removals = withoutNamespace(m_removals, namespaceName);
-        for (const server_client::Media& image : std::as_const(m_images))
+        for (const server_client::Media& item : std::as_const(m_media))
         {
-            for (const QString& tag : image.tags)
+            for (const QString& tag : item.tags)
             {
                 if (tagFromServer(tag).namespaceName == namespaceName && !removals.contains(tag))
                 {
@@ -148,7 +148,7 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
         return false;
     }
 
-    // The same for every image; one that has it already keeps it.
+    // The same for every item; one that has it already keeps it.
     QStringList additions = withoutNamespace(m_additions, namespaceName);
     if (countWith(tag->text()) < mediaCount())
     {
@@ -210,7 +210,7 @@ bool BulkTagEditor::restoreTag(const QString& tag)
 
 void BulkTagEditor::apply()
 {
-    if (m_applying || m_images.isEmpty())
+    if (m_applying || m_media.isEmpty())
     {
         return;
     }
@@ -237,15 +237,15 @@ void BulkTagEditor::apply()
         return;
     }
 
-    QList<int> imageIds;
-    for (const server_client::Media& image : std::as_const(m_images))
+    QList<int> mediaIds;
+    for (const server_client::Media& item : std::as_const(m_media))
     {
-        imageIds.append(image.id);
+        mediaIds.append(item.id);
     }
 
     setErrorMessage({});
     setApplying(true);
-    client->changeMediaTags(imageIds, server_client::TagChanges{m_additions, m_removals})
+    client->changeMediaTags(mediaIds, server_client::TagChanges{m_additions, m_removals})
         .then(this, [this](const server_client::Result<QList<server_client::Media>>& answer) {
             setApplying(false);
             if (!answer.has_value())
@@ -257,8 +257,8 @@ void BulkTagEditor::apply()
 
             for (const server_client::Media& changed : *answer)
             {
-                const auto shown = std::ranges::find(m_images, changed.id, &server_client::Media::id);
-                if (shown != m_images.end())
+                const auto shown = std::ranges::find(m_media, changed.id, &server_client::Media::id);
+                if (shown != m_media.end())
                 {
                     *shown = changed;
                 }
@@ -284,7 +284,7 @@ void BulkTagEditor::clear()
 
 int BulkTagEditor::mediaCount() const
 {
-    return static_cast<int>(m_images.size());
+    return static_cast<int>(m_media.size());
 }
 
 bool BulkTagEditor::hasChanges() const
@@ -341,12 +341,12 @@ QStringList BulkTagEditor::withoutNamespace(const QStringList& tags, const QStri
 int BulkTagEditor::countWith(const QString& tag) const
 {
     return static_cast<int>(
-        std::ranges::count_if(m_images, [&](const server_client::Media& image) { return image.tags.contains(tag); }));
+        std::ranges::count_if(m_media, [&](const server_client::Media& item) { return item.tags.contains(tag); }));
 }
 
 void BulkTagEditor::updateRows()
 {
-    if (m_images.isEmpty())
+    if (m_media.isEmpty())
     {
         m_rows->setRows({});
         return;
@@ -356,16 +356,16 @@ void BulkTagEditor::updateRows()
     QList<NamespaceRows::Row> rows;
     for (const Namespaces::Info& info : m_namespaces->editable())
     {
-        // The tags all selected images share in the namespace, those to be removed, and those to be added, by
+        // The tags all selected media share in the namespace, those to be removed, and those to be added, by
         // name. A tag only some have is not shown, unless its removal is pending, e.g. from an earlier selection.
         // In a single-value namespace an added tag replaces the others.
         const bool addingHere = withoutNamespace(m_additions, info.name).size() < m_additions.size();
         const bool replacing = addingHere && singleValue.contains(info.name);
         std::map<QString, Change> changes;
-        QStringList presentNames;  // of any selected image, for the dropdown
-        for (const server_client::Media& image : m_images)
+        QStringList presentNames;  // of any selected item, for the dropdown
+        for (const server_client::Media& item : m_media)
         {
-            for (const QString& text : image.tags)
+            for (const QString& text : item.tags)
             {
                 const TagName tag = tagFromServer(text);
                 if (tag.namespaceName != info.name)

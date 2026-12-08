@@ -46,7 +46,7 @@ public:
     QString namespaceName() const;
     void setNamespaceName(const QString& namespaceName);
 
-    // Tags not to suggest, e.g. those the image already has ("general:summer")
+    // Tags not to suggest, e.g. those the item already has ("general:summer")
     void setExcludedTags(const QStringList& tags);
 
     int count() const;

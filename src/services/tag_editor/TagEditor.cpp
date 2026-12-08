@@ -29,7 +29,7 @@ QVariantMap tagEntry(const TagName& tag, TagEditor::Change change, int count = -
         {QStringLiteral("tag"), tag.text()},
         {QStringLiteral("name"), tag.name},
         {QStringLiteral("change"), static_cast<int>(change)},  // a number, which QML compares with TagRowsEditor.Change
-        {QStringLiteral("count"), count},                      // images with the tag; -1 until known
+        {QStringLiteral("count"), count},                      // media with the tag; -1 until known
     };
 }
 
@@ -47,7 +47,7 @@ TagEditor::TagEditor(connection::Connection* connection, QObject* parent)
 {
     connect(m_namespaces.get(), &Namespaces::changed, this, &TagEditor::updateRows);
 
-    // The namespaces at each login, so that the image's tags have their place; counts belong to one server.
+    // The namespaces at each login, so that the item's tags have their place; counts belong to one server.
     connect(m_connection, &connection::Connection::stateChanged, this, [this]() {
         if (m_connection->state() == connection::Connection::State::LoggedIn)
         {
@@ -67,9 +67,9 @@ TagEditor::TagEditor(connection::Connection* connection, QObject* parent)
 
 TagEditor::~TagEditor() = default;
 
-void TagEditor::setMedia(const std::optional<server_client::Media>& image)
+void TagEditor::setMedia(const std::optional<server_client::Media>& media)
 {
-    m_image = image;
+    m_media = media;
     if (m_editing)
     {
         endEditing();
@@ -77,9 +77,9 @@ void TagEditor::setMedia(const std::optional<server_client::Media>& image)
 
     Q_EMIT imageChanged();
     updateRows();
-    if (m_image.has_value() && !m_counts.contains(m_image->id))
+    if (m_media.has_value() && !m_counts.contains(m_media->id))
     {
-        loadCounts(m_image->id);
+        loadCounts(m_media->id);
     }
 }
 
@@ -92,7 +92,7 @@ void TagEditor::startEditing()
 
     m_editing = true;
     m_namespaces->load();  // custom ones, and the allowed values; the built-in ones are known until then
-    m_suggestions->setExcludedTags(m_image->tags);
+    m_suggestions->setExcludedTags(m_media->tags);
     Q_EMIT editingChanged();
     updateRows();
 }
@@ -120,14 +120,14 @@ bool TagEditor::addTag(const QString& namespaceName, const QString& typedName)
     bool added = false;
     const QString text = tag->text();
     const bool singleValue = m_namespaces->singleValueNames().contains(namespaceName);
-    if (m_removals.contains(text) || (singleValue && m_image->tags.contains(text)))
+    if (m_removals.contains(text) || (singleValue && m_media->tags.contains(text)))
     {
-        added = restoreTag(text);  // the image's own tag back
+        added = restoreTag(text);  // the item's own tag back
     }
-    else if (m_image->tags.contains(text) || m_additions.contains(text))
+    else if (m_media->tags.contains(text) || m_additions.contains(text))
     {
         setErrorMessage({});
-        added = true;  // the image has it already
+        added = true;  // the item has it already
     }
     else
     {
@@ -164,11 +164,11 @@ bool TagEditor::setSingleValue(const QString& namespaceName, const QString& type
         return addTag(namespaceName, typedName);
     }
 
-    // None: the image's tag in the namespace goes, and any added one.
+    // None: the item's tag in the namespace goes, and any added one.
     QStringList additions = m_additions;
     additions.removeIf([&](const QString& added) { return tagFromServer(added).namespaceName == namespaceName; });
     QStringList removals = m_removals;
-    for (const QString& tag : m_image->tags)
+    for (const QString& tag : m_media->tags)
     {
         if (tagFromServer(tag).namespaceName == namespaceName && !removals.contains(tag))
         {
@@ -210,7 +210,7 @@ bool TagEditor::removeTag(const QString& tag)
         return true;
     }
 
-    if (m_image->tags.contains(tag) && !m_removals.contains(tag))
+    if (m_media->tags.contains(tag) && !m_removals.contains(tag))
     {
         applyChanges(m_additions, m_removals + QStringList{tag});
         return true;
@@ -221,7 +221,7 @@ bool TagEditor::removeTag(const QString& tag)
 
 bool TagEditor::restoreTag(const QString& tag)
 {
-    if (!m_editing || m_saving || !m_image->tags.contains(tag))
+    if (!m_editing || m_saving || !m_media->tags.contains(tag))
     {
         return false;
     }
@@ -269,13 +269,13 @@ void TagEditor::save()
 
     setErrorMessage({});
     setSaving(true);
-    const int imageId = m_image->id;
-    client->changeMediaTags({imageId}, server_client::TagChanges{m_additions, m_removals})
-        .then(this, [this, imageId](const server_client::Result<QList<server_client::Media>>& answer) {
+    const int mediaId = m_media->id;
+    client->changeMediaTags({mediaId}, server_client::TagChanges{m_additions, m_removals})
+        .then(this, [this, mediaId](const server_client::Result<QList<server_client::Media>>& answer) {
             setSaving(false);
-            if (!m_image.has_value() || m_image->id != imageId)
+            if (!m_media.has_value() || m_media->id != mediaId)
             {
-                return;  // another image is shown by now
+                return;  // another item is shown by now
             }
 
             if (!answer.has_value())
@@ -285,10 +285,10 @@ void TagEditor::save()
                 return;
             }
 
-            m_image = answer->first();
-            m_counts.remove(imageId);  // its tags changed, so the counts did
+            m_media = answer->first();
+            m_counts.remove(mediaId);  // its tags changed, so the counts did
             endEditing();
-            loadCounts(imageId);
+            loadCounts(mediaId);
             Q_EMIT saved(answer->first());
         });
 }
@@ -303,7 +303,7 @@ void TagEditor::cancel()
 
 bool TagEditor::canEdit() const
 {
-    return m_image.has_value();
+    return m_media.has_value();
 }
 
 bool TagEditor::isEditing() const
@@ -354,12 +354,12 @@ void TagEditor::applyChanges(const QStringList& additions, const QStringList& re
 QStringList TagEditor::tagsAfter(const QStringList& additions, const QStringList& removals) const
 {
     return textsOf(tagsAfterChange(
-        tagNamesOf(m_image->tags), tagNamesOf(additions), tagNamesOf(removals), m_namespaces->singleValueNames()));
+        tagNamesOf(m_media->tags), tagNamesOf(additions), tagNamesOf(removals), m_namespaces->singleValueNames()));
 }
 
 void TagEditor::updateRows()
 {
-    if (!m_image.has_value())
+    if (!m_media.has_value())
     {
         m_rows->setRows({});
         return;
@@ -372,7 +372,7 @@ void TagEditor::updateRows()
     }
 
     const QStringList after = tagsAfter(m_additions, m_removals);
-    const QHash<QString, int>* counts = m_counts.object(m_image->id);
+    const QHash<QString, int>* counts = m_counts.object(m_media->id);
     const auto countOf = [counts](const QString& text) { return counts != nullptr ? counts->value(text, -1) : -1; };
     QList<NamespaceRows::Row> rows;
     for (const Namespaces::Info& info : m_namespaces->editable())
@@ -380,7 +380,7 @@ void TagEditor::updateRows()
         QList<QPair<TagName, Change>> entries;
         QString valueBefore;
         QString valueAfter;
-        for (const QString& text : m_image->tags + m_additions)
+        for (const QString& text : m_media->tags + m_additions)
         {
             const TagName tag = tagFromServer(text);
             if (tag.namespaceName != info.name)
@@ -388,7 +388,7 @@ void TagEditor::updateRows()
                 continue;
             }
 
-            const bool own = m_image->tags.contains(text);
+            const bool own = m_media->tags.contains(text);
             entries.append({tag, own ? (after.contains(text) ? Change::Kept : Change::Removed) : Change::Added});
             if (own)
             {
@@ -435,7 +435,7 @@ void TagEditor::updateRows()
     for (const Namespaces::Info& info : m_namespaces->all())
     {
         QList<TagName> tags;
-        for (const TagName& tag : tagNamesOf(m_image->tags))
+        for (const TagName& tag : tagNamesOf(m_media->tags))
         {
             if (!info.userEditable && tag.namespaceName == info.name)
             {
@@ -480,7 +480,7 @@ void TagEditor::showImageTags()
         }
     }
 
-    for (const TagName& tag : tagNamesOf(m_image->tags))
+    for (const TagName& tag : tagNamesOf(m_media->tags))
     {
         if (!order.contains(tag.namespaceName) && !serverOnly.contains(tag.namespaceName))
         {
@@ -488,12 +488,12 @@ void TagEditor::showImageTags()
         }
     }
 
-    const QHash<QString, int>* counts = m_counts.object(m_image->id);
+    const QHash<QString, int>* counts = m_counts.object(m_media->id);
     QList<NamespaceRows::Row> rows;
     for (const QString& namespaceName : order + serverOnly)
     {
         QList<TagName> tags;
-        for (const TagName& tag : tagNamesOf(m_image->tags))
+        for (const TagName& tag : tagNamesOf(m_media->tags))
         {
             if (tag.namespaceName == namespaceName)
             {
@@ -521,7 +521,7 @@ void TagEditor::showImageTags()
 }
 
 // Without an answer the tags are shown without counts.
-void TagEditor::loadCounts(int imageId)
+void TagEditor::loadCounts(int mediaId)
 {
     server_client::ServerClient* client = m_connection->client();
     if (client == nullptr)
@@ -529,8 +529,8 @@ void TagEditor::loadCounts(int imageId)
         return;
     }
 
-    client->mediaTagCounts(imageId).then(
-        this, [this, imageId](const server_client::Result<QList<server_client::TagCount>>& answer) {
+    client->mediaTagCounts(mediaId).then(
+        this, [this, mediaId](const server_client::Result<QList<server_client::TagCount>>& answer) {
             if (!answer.has_value())
             {
                 return;
@@ -542,8 +542,8 @@ void TagEditor::loadCounts(int imageId)
                 counts->insert(tagCount.tag, tagCount.mediaCount);
             }
 
-            m_counts.insert(imageId, counts);  // the cache owns it now
-            if (m_image.has_value() && m_image->id == imageId && !m_editing)
+            m_counts.insert(mediaId, counts);  // the cache owns it now
+            if (m_media.has_value() && m_media->id == mediaId && !m_editing)
             {
                 showImageTags();
             }

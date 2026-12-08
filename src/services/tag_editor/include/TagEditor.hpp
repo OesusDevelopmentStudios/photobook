@@ -26,8 +26,8 @@ namespace photobook::tag_editor
 class Namespaces;
 class NamespaceRows;
 
-// The tags of the library image on screen, for the viewer's tag pane. Shown: a row per namespace the image has tags in,
-// in the server's order with meta last, each tag with its image count. Editing: a row per namespace users tag with.
+// The tags of the library item on screen, for the viewer's tag pane. Shown: a row per namespace the item has tags in,
+// in the server's order with meta last, each tag with its media count. Editing: a row per namespace users tag with.
 // Changes are sent together with save(); one the server would refuse is refused at once, and the server checks again
 // when saving.
 class TagEditor : public TagRowsEditor
@@ -43,7 +43,7 @@ public:
     ~TagEditor() override;
 
     // None for e.g. a local file. Ends editing; unsaved changes are dropped.
-    void setMedia(const std::optional<server_client::Media>& image);
+    void setMedia(const std::optional<server_client::Media>& media);
 
     Q_INVOKABLE void startEditing();
     Q_INVOKABLE void save();  // also adds what is typed and not added yet
@@ -51,7 +51,7 @@ public:
 
     bool addTag(const QString& namespaceName, const QString& typedName) override;
     bool setSingleValue(const QString& namespaceName, const QString& typedName) override;
-    void keepValue(const QString& namespaceName) override;  // the image's own value again
+    void keepValue(const QString& namespaceName) override;  // the item's own value again
     bool removeTag(const QString& tag) override;
     bool restoreTag(const QString& tag) override;
 
@@ -68,15 +68,15 @@ Q_SIGNALS:
     void imageChanged();
     void editingChanged();
     void savingChanged();
-    void saved(const server_client::Media& image);  // as the server answered: its tags are now the image's
+    void saved(const server_client::Media& media);  // as the server answered: its tags are now the item's
 
 private:
-    // Applies the change if the server would allow the image's tags after it; otherwise says why.
+    // Applies the change if the server would allow the item's tags after it; otherwise says why.
     void applyChanges(const QStringList& additions, const QStringList& removals);
     QStringList tagsAfter(const QStringList& additions, const QStringList& removals) const;
     void updateRows();
     void showImageTags();  // the rows while not editing
-    void loadCounts(int imageId);
+    void loadCounts(int mediaId);
     void endEditing();
     void setSaving(bool saving);
     void setErrorMessage(const QString& message);
@@ -85,13 +85,13 @@ private:
     std::unique_ptr<TagSuggestions> m_suggestions;
     std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<NamespaceRows> m_rows;
-    std::optional<server_client::Media> m_image;
+    std::optional<server_client::Media> m_media;
     bool m_editing = false;
     bool m_saving = false;
     QStringList m_additions;  // as the server writes tags, e.g. "general:beach"
     QStringList m_removals;
     QString m_errorMessage;
-    QCache<int, QHash<QString, int>> m_counts{500};  // by image id: each tag's image count, e.g. stepping back
+    QCache<int, QHash<QString, int>> m_counts{500};  // by media id: each tag's media count, e.g. stepping back
 };
 
 }  // namespace photobook::tag_editor

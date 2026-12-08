@@ -24,9 +24,9 @@ namespace photobook::tag_editor
 class Namespaces;
 class NamespaceRows;
 
-// The images selected in the library grid, laid out like the single-image editor; a tag only some of them have is not
+// The media selected in the library grid, laid out like the single-item editor; a tag only some of them have is not
 // shown. Category and rating start at "keep as is". Changes are sent together with apply(), as one change for all
-// images; they stay when the selection changes and apply to the images selected then.
+// media; they stay when the selection changes and apply to the media selected then.
 class BulkTagEditor : public TagRowsEditor
 {
     Q_OBJECT
@@ -42,7 +42,7 @@ public:
     ~BulkTagEditor() override;
 
     // The changes so far stay.
-    void setMedia(const QList<server_client::Media>& images);
+    void setMedia(const QList<server_client::Media>& media);
 
     Q_INVOKABLE void apply();  // also adds what is typed and not added yet
     Q_INVOKABLE void clear();
@@ -50,7 +50,7 @@ public:
     bool addTag(const QString& namespaceName, const QString& typedName) override;
     bool setSingleValue(const QString& namespaceName, const QString& typedName) override;
     void keepValue(const QString& namespaceName) override;  // "keep as is"
-    bool removeTag(const QString& tag) override;            // from every image that has it
+    bool removeTag(const QString& tag) override;            // from every item that has it
     bool restoreTag(const QString& tag) override;
 
     int mediaCount() const;
@@ -65,12 +65,12 @@ Q_SIGNALS:
     void mediaChanged();
     void applyingChanged();
     void applied();
-    void mediaUpdated(const server_client::Media& image);  // one of them, as the server has it now
+    void mediaUpdated(const server_client::Media& media);  // one of them, as the server has it now
 
 private:
     int maximumMediaCountForQml() const;  // QML cannot read static members
 
-    // Applies the change if every selected image stays allowed with its tags after it; otherwise says why.
+    // Applies the change if every selected item stays allowed with its tags after it; otherwise says why.
     void applyChanges(const QStringList& additions, const QStringList& removals);
     QStringList withoutNamespace(const QStringList& tags, const QString& namespaceName) const;
     int countWith(const QString& tag) const;
@@ -83,7 +83,7 @@ private:
     std::unique_ptr<TagSuggestions> m_suggestions;
     std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<NamespaceRows> m_rows;
-    QList<server_client::Media> m_images;
+    QList<server_client::Media> m_media;
     bool m_applying = false;
     QStringList m_additions;  // as the server writes tags, e.g. "general:beach"
     QStringList m_removals;

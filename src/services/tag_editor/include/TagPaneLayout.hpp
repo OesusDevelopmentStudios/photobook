@@ -14,7 +14,7 @@ namespace photobook::tag_editor
 {
 
 // The viewer's tag pane as the user left it, kept between runs: open or not, and which namespaces' sections are
-// folded to their heading. A folded namespace stays folded for every image, also while editing.
+// folded to their heading. A folded namespace stays folded for every item, also while editing.
 class TagPaneLayout : public QObject
 {
     Q_OBJECT

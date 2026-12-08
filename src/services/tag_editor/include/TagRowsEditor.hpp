@@ -15,7 +15,7 @@
 namespace photobook::tag_editor
 {
 
-// What an edit view's rows use, the same for one image and for many: a row per namespace, with its dropdown
+// What an edit view's rows use, the same for one item and for many: a row per namespace, with its dropdown
 // or its tags and add field. The QML parts of a row work with either editor.
 class TagRowsEditor : public QObject
 {

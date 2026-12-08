@@ -128,7 +128,7 @@ QString Library::effectiveQuery() const
 
 int Library::count() const
 {
-    return static_cast<int>(m_images.size());
+    return static_cast<int>(m_media.size());
 }
 
 std::optional<server_client::Media> Library::mediaAt(int row) const
@@ -138,7 +138,7 @@ std::optional<server_client::Media> Library::mediaAt(int row) const
         return std::nullopt;
     }
 
-    return m_images.at(row);
+    return m_media.at(row);
 }
 
 int Library::totalCount() const
@@ -151,16 +151,16 @@ bool Library::hasMoreToLoad() const
     return !m_complete;
 }
 
-void Library::replaceMedia(const server_client::Media& image)
+void Library::replaceMedia(const server_client::Media& media)
 {
-    const auto found = std::ranges::find(m_images, image.id, &server_client::Media::id);
-    if (found == m_images.end())
+    const auto found = std::ranges::find(m_media, media.id, &server_client::Media::id);
+    if (found == m_media.end())
     {
         return;
     }
 
-    *found = image;
-    const QModelIndex changed = index(static_cast<int>(std::distance(m_images.begin(), found)));
+    *found = media;
+    const QModelIndex changed = index(static_cast<int>(std::distance(m_media.begin(), found)));
     Q_EMIT dataChanged(changed, changed);
 }
 
@@ -182,16 +182,16 @@ bool Library::isSelecting() const
 
 void Library::toggleSelected(int row)
 {
-    const std::optional<server_client::Media> image = mediaAt(row);
-    if (!image.has_value())
+    const std::optional<server_client::Media> media = mediaAt(row);
+    if (!media.has_value())
     {
         return;
     }
 
-    QSet<int> selection = m_selectedImageIds;
-    if (!selection.remove(image->id))
+    QSet<int> selection = m_selectedMediaIds;
+    if (!selection.remove(media->id))
     {
-        selection.insert(image->id);
+        selection.insert(media->id);
     }
 
     m_rangeStartRow = row;
@@ -206,11 +206,11 @@ void Library::selectRange(int row, bool addToSelection)
         return;
     }
 
-    const int start = m_rangeStartRow >= 0 ? m_rangeStartRow : row;  // no start yet: this image alone
-    QSet<int> selection = addToSelection ? m_selectedImageIds : QSet<int>();
+    const int start = m_rangeStartRow >= 0 ? m_rangeStartRow : row;  // no start yet: this one alone
+    QSet<int> selection = addToSelection ? m_selectedMediaIds : QSet<int>();
     for (int rangeRow = std::min(start, row); rangeRow <= std::max(start, row); ++rangeRow)
     {
-        selection.insert(m_images.at(rangeRow).id);
+        selection.insert(m_media.at(rangeRow).id);
     }
 
     m_rangeStartRow = start;
@@ -226,7 +226,7 @@ void Library::clearSelection()
 
 QList<server_client::Media> Library::chosenMedia(int row) const
 {
-    if (!m_selectedImageIds.isEmpty())
+    if (!m_selectedMediaIds.isEmpty())
     {
         return selectedMedia();
     }
@@ -250,7 +250,7 @@ int Library::mediaIdAt(int row) const
 bool Library::isSelectedAt(int row) const
 {
     const std::optional<server_client::Media> media = mediaAt(row);
-    return media.has_value() && m_selectedImageIds.contains(media->id);
+    return media.has_value() && m_selectedMediaIds.contains(media->id);
 }
 
 int Library::chosenCount(int row) const
@@ -273,7 +273,7 @@ void Library::deleteMediaAt(int row)
 
 int Library::selectedCount() const
 {
-    return static_cast<int>(m_selectedImageIds.size());
+    return static_cast<int>(m_selectedMediaIds.size());
 }
 
 bool Library::isDeleting() const
@@ -325,7 +325,7 @@ void Library::removeMedia(const QList<int>& mediaIds)
     QList<int> rows;
     for (int row = 0; row < count(); ++row)
     {
-        if (gone.contains(m_images.at(row).id))
+        if (gone.contains(m_media.at(row).id))
         {
             rows.append(row);
         }
@@ -337,8 +337,8 @@ void Library::removeMedia(const QList<int>& mediaIds)
     }
 
     // Everything else first: whoever hears of a removed row finds the rest as it will be.
-    const bool hadSelected = m_selectedImageIds.intersects(gone);
-    m_selectedImageIds -= gone;
+    const bool hadSelected = m_selectedMediaIds.intersects(gone);
+    m_selectedMediaIds -= gone;
     m_rangeStartRow = -1;
     const bool countKnown = m_totalCount >= 0;
     if (countKnown)
@@ -349,7 +349,7 @@ void Library::removeMedia(const QList<int>& mediaIds)
     for (auto row = rows.crbegin(); row != rows.crend(); ++row)
     {
         beginRemoveRows({}, *row, *row);
-        m_images.removeAt(*row);
+        m_media.removeAt(*row);
         endRemoveRows();
     }
 
@@ -374,8 +374,8 @@ bool Library::startMove(int row)
         return false;
     }
 
-    m_moveStart = m_images;
-    m_moving = m_selectedImageIds.contains(dragged->id) ? selectedMedia() : QList{*dragged};
+    m_moveStart = m_media;
+    m_moving = m_selectedMediaIds.contains(dragged->id) ? selectedMedia() : QList{*dragged};
     m_movingMediaId = dragged->id;
     m_rangeStartRow = -1;
     for (const server_client::Media& media : std::as_const(m_moving))
@@ -384,7 +384,7 @@ bool Library::startMove(int row)
         if (other >= 0)
         {
             beginRemoveRows({}, other, other);
-            m_images.removeAt(other);
+            m_media.removeAt(other);
             endRemoveRows();
         }
     }
@@ -425,7 +425,7 @@ void Library::finishMove()
 
     // They go just before the item after the place: the server knows no rows.
     const std::optional<int> beforeMediaId =
-        place + 1 < count() ? std::optional(m_images.at(place + 1).id) : std::nullopt;
+        place + 1 < count() ? std::optional(m_media.at(place + 1).id) : std::nullopt;
     const qsizetype countBefore = count();
     const auto dragged = std::ranges::find(moving, draggedId, &server_client::Media::id);
     insertRows(place + 1, QList(std::next(dragged), moving.end()));
@@ -435,7 +435,7 @@ void Library::finishMove()
         // The album's end is not loaded yet: they show again with its last page.
         const int first = rowOf(moving.first().id);
         beginRemoveRows({}, first, first + static_cast<int>(moving.size()) - 1);
-        m_images.remove(first, moving.size());
+        m_media.remove(first, moving.size());
         endRemoveRows();
     }
 
@@ -446,7 +446,7 @@ void Library::finishMove()
 
     Q_EMIT movingChanged();
 
-    if (std::ranges::equal(m_images, previous, {}, &server_client::Media::id, &server_client::Media::id))
+    if (std::ranges::equal(m_media, previous, {}, &server_client::Media::id, &server_client::Media::id))
     {
         return;  // dropped where they were
     }
@@ -584,7 +584,7 @@ bool Library::allLoaded() const
 int Library::imageCount() const
 {
     return static_cast<int>(
-        std::ranges::count(m_images, server_client::MediaKind::Image, &server_client::Media::mediaKind));
+        std::ranges::count(m_media, server_client::MediaKind::Image, &server_client::Media::mediaKind));
 }
 
 int Library::videoCount() const
@@ -594,14 +594,14 @@ int Library::videoCount() const
 
 QDateTime Library::firstTakenAt() const
 {
-    const auto first = std::ranges::min_element(m_images, {}, &server_client::Media::takenAt);
-    return first == m_images.end() ? QDateTime() : first->takenAt;
+    const auto first = std::ranges::min_element(m_media, {}, &server_client::Media::takenAt);
+    return first == m_media.end() ? QDateTime() : first->takenAt;
 }
 
 QDateTime Library::lastTakenAt() const
 {
-    const auto last = std::ranges::max_element(m_images, {}, &server_client::Media::takenAt);
-    return last == m_images.end() ? QDateTime() : last->takenAt;
+    const auto last = std::ranges::max_element(m_media, {}, &server_client::Media::takenAt);
+    return last == m_media.end() ? QDateTime() : last->takenAt;
 }
 
 bool Library::isChangingAlbum() const
@@ -620,8 +620,8 @@ void Library::setChangingAlbum(bool changing)
 
 int Library::rowOf(int mediaId) const
 {
-    const auto found = std::ranges::find(m_images, mediaId, &server_client::Media::id);
-    return found == m_images.end() ? -1 : static_cast<int>(std::distance(m_images.begin(), found));
+    const auto found = std::ranges::find(m_media, mediaId, &server_client::Media::id);
+    return found == m_media.end() ? -1 : static_cast<int>(std::distance(m_media.begin(), found));
 }
 
 void Library::moveRowTo(int from, int to)
@@ -629,7 +629,7 @@ void Library::moveRowTo(int from, int to)
     if (from != to)
     {
         beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
-        m_images.move(from, to);
+        m_media.move(from, to);
         endMoveRows();
     }
 }
@@ -641,7 +641,7 @@ void Library::insertRows(int row, const QList<server_client::Media>& media)
         beginInsertRows({}, row, row + static_cast<int>(media.size()) - 1);
         for (int offset = 0; offset < media.size(); ++offset)
         {
-            m_images.insert(row + offset, media.at(offset));
+            m_media.insert(row + offset, media.at(offset));
         }
 
         endInsertRows();
@@ -669,7 +669,7 @@ void Library::restoreOrder(const QList<server_client::Media>& media)
     }
 
     QList<server_client::Media> restored = media;
-    for (const server_client::Media& item : std::as_const(m_images))
+    for (const server_client::Media& item : std::as_const(m_media))
     {
         if (!known.contains(item.id))
         {
@@ -678,39 +678,39 @@ void Library::restoreOrder(const QList<server_client::Media>& media)
     }
 
     beginResetModel();
-    m_images = restored;
+    m_media = restored;
     endResetModel();
     Q_EMIT countChanged();
 }
 
 QList<server_client::Media> Library::selectedMedia() const
 {
-    QList<server_client::Media> images;
-    for (const server_client::Media& image : m_images)
+    QList<server_client::Media> selected;
+    for (const server_client::Media& item : m_media)
     {
-        if (m_selectedImageIds.contains(image.id))
+        if (m_selectedMediaIds.contains(item.id))
         {
-            images.append(image);
+            selected.append(item);
         }
     }
 
-    return images;
+    return selected;
 }
 
-void Library::setSelection(const QSet<int>& imageIds)
+void Library::setSelection(const QSet<int>& mediaIds)
 {
-    if (imageIds == m_selectedImageIds)
+    if (mediaIds == m_selectedMediaIds)
     {
         return;
     }
 
-    const QSet<int> changed = (imageIds - m_selectedImageIds) + (m_selectedImageIds - imageIds);
-    m_selectedImageIds = imageIds;
+    const QSet<int> changed = (mediaIds - m_selectedMediaIds) + (m_selectedMediaIds - mediaIds);
+    m_selectedMediaIds = mediaIds;
     int firstRow = -1;
     int lastRow = -1;
     for (int row = 0; row < count(); ++row)
     {
-        if (changed.contains(m_images.at(row).id))
+        if (changed.contains(m_media.at(row).id))
         {
             firstRow = firstRow < 0 ? row : firstRow;
             lastRow = row;
@@ -746,28 +746,28 @@ QVariant Library::data(const QModelIndex& index, int role) const
         return {};
     }
 
-    const server_client::Media& image = m_images.at(index.row());
+    const server_client::Media& media = m_media.at(index.row());
     switch (role)
     {
     case FileNameRole:
     case Qt::DisplayRole:
-        return image.originalFilename;
+        return media.originalFilename;
     case ThumbnailUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(image.thumbnailLink, ThumbnailSize::Small) : QUrl();
+        return isLoggedIn() ? m_connection->client()->thumbnailUrl(media.thumbnailLink, ThumbnailSize::Small) : QUrl();
     case LargeThumbnailUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(image.thumbnailLink, ThumbnailSize::Large) : QUrl();
+        return isLoggedIn() ? m_connection->client()->thumbnailUrl(media.thumbnailLink, ThumbnailSize::Large) : QUrl();
     case TakenAtRole:
-        return image.takenAt;
+        return media.takenAt;
     case WidthRole:
-        return image.width;
+        return media.width;
     case HeightRole:
-        return image.height;
+        return media.height;
     case SelectedRole:
-        return m_selectedImageIds.contains(image.id);
+        return m_selectedMediaIds.contains(media.id);
     case IsVideoRole:
-        return image.mediaKind == server_client::MediaKind::Video;
+        return media.mediaKind == server_client::MediaKind::Video;
     case DurationTextRole:
-        return image.mediaKind == server_client::MediaKind::Video ? utils::durationText(image.durationMs) : QString();
+        return media.mediaKind == server_client::MediaKind::Video ? utils::durationText(media.durationMs) : QString();
     default:
         return {};
     }
@@ -843,7 +843,7 @@ void Library::setTotalCount(int totalCount)
     }
 }
 
-// The next page's cursor is kept before anyone hears of the new images: the grid asks for more as soon as
+// The next page's cursor is kept before anyone hears of the new media: the grid asks for more as soon as
 // they arrive.
 void Library::addPage(const server_client::MediaPage& page)
 {
@@ -851,7 +851,7 @@ void Library::addPage(const server_client::MediaPage& page)
     m_complete = page.nextCursor.isEmpty();
     setLoading(false);
     m_effectiveQuery = page.effectiveQuery;
-    if (m_content == Content::Album && m_images.isEmpty() && page.items.isEmpty())
+    if (m_content == Content::Album && m_media.isEmpty() && page.items.isEmpty())
     {
         setErrorMessage(i18nc("@info", "The album has no photos or videos any more."));
     }
@@ -859,7 +859,7 @@ void Library::addPage(const server_client::MediaPage& page)
     if (!page.items.isEmpty())
     {
         beginInsertRows({}, count(), count() + static_cast<int>(page.items.size()) - 1);
-        m_images.append(page.items);
+        m_media.append(page.items);
         endInsertRows();
         Q_EMIT countChanged();
     }
@@ -872,13 +872,13 @@ void Library::clearMedia()
     stopMoving();
     m_nextCursor.clear();
     m_complete = true;
-    const bool hadSelection = !m_selectedImageIds.isEmpty();
-    m_selectedImageIds.clear();
+    const bool hadSelection = !m_selectedMediaIds.isEmpty();
+    m_selectedMediaIds.clear();
     m_rangeStartRow = -1;
-    if (!m_images.isEmpty())
+    if (!m_media.isEmpty())
     {
         beginResetModel();
-        m_images.clear();
+        m_media.clear();
         endResetModel();
         Q_EMIT countChanged();
     }

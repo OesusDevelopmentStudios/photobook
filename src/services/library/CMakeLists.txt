@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# A search's images for the library grid, the albums for the Albums tab, and the library page's layout,
+# A search's media for the library grid, the albums for the Albums tab, and the library page's layout,
 # kept between runs.
 add_library(photobook_library STATIC
     include/Albums.hpp

@@ -37,7 +37,7 @@ TagName tagFromServer(const QString& text);
 QList<TagName> tagNamesOf(const QStringList& texts);
 QStringList textsOf(const QList<TagName>& tags);
 
-// An image's tags after a change, worked out as the server does: removals first, then additions; in a
+// An item's tags after a change, worked out as the server does: removals first, then additions; in a
 // single-value namespace an added tag replaces the one there.
 QList<TagName> tagsAfterChange(const QList<TagName>& current,
                                const QList<TagName>& additions,

@@ -13,7 +13,7 @@
 namespace photobook::tag_editor
 {
 
-// The namespaces while an image's tags are edited, one row each, for the edit view. The rows stay while their
+// The namespaces while an item's tags are edited, one row each, for the edit view. The rows stay while their
 // content changes, so a field the user is typing in keeps its focus.
 class NamespaceRows : public QAbstractListModel
 {
@@ -25,10 +25,10 @@ public:
         QString namespaceName;
         bool dropdown = false;     // a built-in one-tag namespace: one tag or none, chosen from `options`
         bool fixedValues = false;  // only `options` may be chosen, e.g. the ratings
-        bool keepable = false;     // the dropdown offers "keep as is" first, for many images at once
+        bool keepable = false;     // the dropdown offers "keep as is" first, for many items at once
         QStringList options;       // for a dropdown: the names to choose from
         QString value;             // for a dropdown: the name after the changes, or the shared one; empty: none
-        bool changed = false;      // for a dropdown: the value differs from the image's, or is not kept as is
+        bool changed = false;      // for a dropdown: the value differs from the item's, or is not kept as is
         QVariantList tags;         // {"tag", "name", "change", "count"} of each tag
         bool editable = true;      // false: the server alone sets its tags (meta), shown without controls
 

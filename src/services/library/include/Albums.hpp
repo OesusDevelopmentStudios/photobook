@@ -17,7 +17,7 @@
 namespace photobook::library
 {
 
-// One per album: tag with an image the user may see. Loads at login and on reload(), empties at logout. The sort and
+// One per album: tag with an item the user may see. Loads at login and on reload(), empties at logout. The sort and
 // includeHidden are remembered; the filter is not.
 class Albums : public QAbstractListModel
 {
@@ -35,9 +35,9 @@ class Albums : public QAbstractListModel
 public:
     enum class Sort
     {
-        RecentlyChanged,  // an image added last first
+        RecentlyChanged,  // the album with the latest addition first
         Name,
-        Size,  // most images first
+        Size,  // most media first
     };
     Q_ENUM(Sort)
 

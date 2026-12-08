@@ -76,12 +76,12 @@ public:
 
     explicit Library(connection::Connection* connection, Content content = Content::Search, QObject* parent = nullptr);
 
-    // The album's images in the order they were added, without the hidden filters, as it was opened on purpose. The
-    // name is without "album:". An album without images (its tag removed since it was listed) is an error.
+    // The album's media in the order they were added, without the hidden filters, as it was opened on purpose. The
+    // name is without "album:". An album without media (its tag removed since it was listed) is an error.
     void openAlbum(const QString& albumName);
     QString albumName() const;
 
-    // The server's search syntax; empty: all images.
+    // The server's search syntax; empty: all media.
     Q_INVOKABLE void search(const QString& text);
     Q_INVOKABLE void reload();
     // Does nothing if all is loaded or a page is on its way.
@@ -98,10 +98,10 @@ public:
     bool hasMoreToLoad() const;
     std::optional<server_client::Media> mediaAt(int row) const;  // nothing for a row that is not there
     // Matched by id, e.g. after its tags changed on the server.
-    void replaceMedia(const server_client::Media& image);
+    void replaceMedia(const server_client::Media& media);
 
-    // Selecting images for changing their tags at once. There is a selection only while selecting: selecting an
-    // image starts it, stopping empties the selection, and so does logging out. The selection is kept by image,
+    // Selecting media for changing their tags at once. There is a selection only while selecting: selecting an
+    // item starts it, stopping empties the selection, and so does logging out. The selection is kept by id,
     // so it stays while pages load; a new search empties it and goes on selecting.
     Q_INVOKABLE void startSelecting();
     Q_INVOKABLE void stopSelecting();
@@ -176,7 +176,7 @@ private:
     bool isLoggedIn() const;
     void loadPage(const QString& cursor);
     void setTotalCount(int totalCount);
-    void setSelection(const QSet<int>& imageIds);
+    void setSelection(const QSet<int>& mediaIds);
     void setSelecting(bool selecting);
     void deleteMedia(const QList<server_client::Media>& media);
     void setDeleting(bool deleting);
@@ -195,7 +195,7 @@ private:
     connection::Connection* m_connection;
     Content m_content;
     QString m_albumName;  // none yet: nothing to show
-    QList<server_client::Media> m_images;
+    QList<server_client::Media> m_media;
     QString m_searchText;
     Order m_order = Order::NewestFirst;
     qint64 m_randomSeed = 0;  // a random order stays the same while paging
@@ -206,7 +206,7 @@ private:
     QString m_errorMessage;
     QString m_effectiveQuery;
     int m_totalCount = -1;
-    QSet<int> m_selectedImageIds;
+    QSet<int> m_selectedMediaIds;
     int m_rangeStartRow = -1;  // none yet
     bool m_selecting = false;
     bool m_deleting = false;

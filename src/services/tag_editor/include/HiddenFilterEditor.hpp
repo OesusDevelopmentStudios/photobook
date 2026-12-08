@@ -19,7 +19,7 @@ namespace photobook::tag_editor
 
 class Namespaces;
 
-// The user's hidden-by-default filters: search terms whose images the library leaves out unless a search names
+// The user's hidden-by-default filters: search terms whose media the library leaves out unless a search names
 // them, e.g. "rating:private" or "character:*". Kept on the server for the user. Changes are collected and sent
 // together with save(); cancel() drops them. A term the server would refuse is refused at once, with the reason.
 //

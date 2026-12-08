@@ -166,7 +166,7 @@ void Albums::setIncludeHidden(bool include)
 
     m_includeHidden = include;
     m_settings->setShowAlbumsWithHiddenMedia(include);
-    reload();  // the server decides which albums hold hidden images
+    reload();  // the server decides which albums hold hidden media
     Q_EMIT includeHiddenChanged();
 }
 

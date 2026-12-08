@@ -103,10 +103,10 @@ public:
     Q_INVOKABLE void openFolder(const QUrl& folderUrl);
     // The first that can be read (see Navigator::openDropped); gives how many could not be.
     Q_INVOKABLE int openDropped(const QList<QUrl>& urls);
-    // A dropped web image still loading, e.g. when the viewer is left
+    // Dropped web media still loading, e.g. when the viewer is left
     Q_INVOKABLE void stopLoadingDropped();
     Q_INVOKABLE void openLibraryMedia(int row);
-    // Shows the album's first image once it has arrived (albumOpened()); next and previous follow the album's order.
+    // Shows the album's first item once it has arrived (albumOpened()); next and previous follow the album's order.
     Q_INVOKABLE void openAlbum(int row);
     // Its media in albumMedia, for the Album Overview; the viewer is not opened.
     Q_INVOKABLE void openAlbumOverview(const QString& albumName);
@@ -117,7 +117,7 @@ public:
     Q_INVOKABLE void uploadCurrentMedia();
     Q_INVOKABLE void uploadCurrentFolder();
     Q_INVOKABLE void copyCurrentMedia();
-    // A library image's only when the server runs on this computer
+    // A library item's only when the server runs on this computer
     Q_INVOKABLE void openCurrentMediaFolder();
     Q_INVOKABLE void saveCurrentRotation();
     // A row of a list (the library, or albumMedia)
@@ -133,7 +133,7 @@ public:
     Q_INVOKABLE void trashCurrentFile();
 
 Q_SIGNALS:
-    void albumOpened();  // its first image is on screen: the viewer can be shown
+    void albumOpened();  // its first item is on screen: the viewer can be shown
     void albumNotOpened(const QString& message);
     void nothingLeftToShow();  // the viewer's item was deleted or trashed, and there is no other to show
     void deleteFailed(const QString& message);
@@ -155,9 +155,9 @@ private:
     std::unique_ptr<connection::Connection> m_connection;
     std::unique_ptr<library::Library> m_library;
     std::unique_ptr<library::Albums> m_albums;
-    std::unique_ptr<library::Library> m_albumImages;
-    library::Library* m_browsedLibrary = nullptr;  // whose image the viewer shows: m_library or m_albumImages
-    bool m_openingAlbum = false;                   // until its first image is shown
+    std::unique_ptr<library::Library> m_albumMedia;
+    library::Library* m_browsedLibrary = nullptr;  // whose item the viewer shows: m_library or m_albumMedia
+    bool m_openingAlbum = false;                   // until its first item is shown
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
