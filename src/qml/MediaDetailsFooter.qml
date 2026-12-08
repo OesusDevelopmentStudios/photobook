@@ -74,7 +74,7 @@ Rectangle {
         }
     }
 
-    // Keeps clicks, drags and the wheel on the footer from reaching the image underneath.
+    // Keeps clicks, drags and the wheel on the footer from reaching the photo or video underneath.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons

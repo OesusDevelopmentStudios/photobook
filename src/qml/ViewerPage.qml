@@ -143,7 +143,7 @@ Kirigami.Page {
             enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToNext
             onTriggered: page.navigator.goToNext()
         },
-        // Library images play in the library's order, so there is no order to choose.
+        // Library media play in the library's order, so there is no order to choose.
         Kirigami.Action {
             id: librarySlideshowAction
 
@@ -209,7 +209,7 @@ Kirigami.Page {
             id: fitAction
 
             icon.name: "zoom-fit-best"
-            text: KI18n.i18nc("@action:intoolbar Zoom so that the whole photo or video is visible", "Fit")
+            text: KI18n.i18nc("@action:intoolbar Zoom so that the whole photo is visible", "Fit")
             displayHint: toolbarPriority.displayHint(fitAction)
             shortcut: "F"
             visible: !page.showsVideo  // a video's framing is chosen in its controls
@@ -247,7 +247,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Rotate Left")
             displayHint: toolbarPriority.displayHint(rotateLeftAction)
             shortcut: "Ctrl+L"
-            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo  // the server turns images only
+            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo  // videos are not rotated
             onTriggered: page.viewTransform.rotateCounterclockwise()
         },
         Kirigami.Action {
@@ -318,7 +318,7 @@ Kirigami.Page {
             icon.name: "document-open-folder"
             text: KI18n.i18nc("@action:inmenu", "Open Containing Folder")
             displayHint: Kirigami.DisplayHint.AlwaysHide
-            // A library image's file is only reachable when the server runs on this computer.
+            // A library item's file is only reachable when the server runs on this computer.
             visible: page.viewer.hasMedia && (!page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
             onTriggered: page.openFolderRequested()
         },
@@ -613,7 +613,7 @@ Kirigami.Page {
         visible: tagPane.visible
     }
 
-    // The content is at least as large as the viewport, so a small image stays centred.
+    // The content is at least as large as the viewport, so a small photo or video stays centred.
     Flickable {
         id: flickable
 

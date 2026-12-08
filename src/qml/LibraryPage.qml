@@ -112,7 +112,7 @@ Kirigami.Page {
             maximumLineCount: 1
         }
 
-        // Images are chosen for their tags in the Library tab only.
+        // Media are chosen for their tags in the Library tab only.
         LibraryTabs {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -243,7 +243,7 @@ Kirigami.Page {
 
             Layout.fillHeight: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 14
-            // Also while selecting images: the panel for their tags is there.
+            // Also while selecting media: the panel for their tags is there.
             visible: page.libraryView.sidebarVisible || page.library.selecting
             library: page.library
             libraryView: page.libraryView

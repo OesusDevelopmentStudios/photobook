@@ -39,10 +39,10 @@ Kirigami.ApplicationWindow {
                                                                                                : welcomePage;
     }
 
-    // Back only: going forward again is a click on the same image or page.
+    // Back only: going forward again is a click on the same item or page.
     pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.ShowBackButton
 
-    // One page at a time: side by side, the image would get only part of a wide window.
+    // One page at a time: side by side, the photo or video would get only part of a wide window.
     pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
 
     function showServerPage() {
@@ -131,7 +131,7 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // A dropped web image still on its way is not needed once the viewer is left.
+    // Dropped web media still on their way are not needed once the viewer is left.
     onPageKindChanged: {
         if (pageKind !== "viewer") {
             appManager.stopLoadingDropped();
@@ -283,7 +283,7 @@ Kirigami.ApplicationWindow {
 
         title: KI18n.i18nc("@title:window", "Open Folder")
         onAccepted: {
-            root.appManager.openFolder(selectedFolder);  // its first image follows once it is listed
+            root.appManager.openFolder(selectedFolder);  // its first item follows once it is listed
             root.showViewer();
         }
     }
@@ -440,7 +440,7 @@ Kirigami.ApplicationWindow {
                 root.appManager.openLibraryMedia(row);
                 root.showViewer();
             }
-            onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first image is there
+            onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first item is there
             onAlbumOverviewRequested: name => root.leaveLibrary(() => root.showAlbumOverview(name, -1))
             onMediaCopyRequested: row => root.appManager.copyLibraryMedia(root.appManager.library, row)
             onMediaDownloadRequested: row => root.chooseDownloadFolder(
