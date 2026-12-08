@@ -56,7 +56,7 @@ Rectangle {
             return KI18n.i18nc("@info %1 is a date and time; when it came into the library", "%1 (import date)",
                                dateAndTime(viewer.takenAt));
         }
-        return KI18n.i18nc("@info The date a photo was taken", "Unknown");
+        return KI18n.i18nc("@info The date a photo or video was taken", "Unknown");
     }
 
     implicitHeight: content.implicitHeight + Kirigami.Units.smallSpacing * 2
@@ -187,7 +187,7 @@ Rectangle {
 
                 DetailRow {
                     Layout.fillWidth: true
-                    label: KI18n.i18nc("@label The date a photo was taken", "Taken:")
+                    label: KI18n.i18nc("@label The date a photo or video was taken", "Taken:")
 
                     Controls.Label {
                         Layout.fillWidth: true

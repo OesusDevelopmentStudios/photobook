@@ -640,8 +640,8 @@ Kirigami.Page {
                 id: mediaLoader
 
                 anchors.centerIn: parent
-                width: page.viewTransform.imageSize.width * page.viewTransform.scale
-                height: page.viewTransform.imageSize.height * page.viewTransform.scale
+                width: page.viewTransform.mediaSize.width * page.viewTransform.scale
+                height: page.viewTransform.mediaSize.height * page.viewTransform.scale
                 rotation: page.viewTransform.rotationAngle
 
                 // Image shows only the first frame of an animation.

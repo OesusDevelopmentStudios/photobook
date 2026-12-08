@@ -19,7 +19,7 @@ class ViewTransform : public QObject
 {
     Q_OBJECT
 
-    Q_PROPERTY(QSize imageSize READ imageSize NOTIFY transformChanged)
+    Q_PROPERTY(QSize mediaSize READ mediaSize NOTIFY transformChanged)
     Q_PROPERTY(FitMode fitMode READ fitMode WRITE setFitMode NOTIFY transformChanged)
     Q_PROPERTY(QSizeF viewportSize READ viewportSize WRITE setViewportSize NOTIFY transformChanged)
     Q_PROPERTY(bool fitToWindow READ fitToWindow WRITE setFitToWindow NOTIFY transformChanged)
@@ -32,8 +32,8 @@ class ViewTransform : public QObject
 public:
     enum class FitMode
     {
-        ShrinkToFit,  // the whole image, never enlarged beyond 100 %: photos
-        Fit,          // the whole image, enlarged too
+        ShrinkToFit,  // the whole item, never enlarged beyond 100 %: images
+        Fit,          // the whole item, enlarged too
         Fill,         // the whole window, edges cut off
         ActualSize,   // 100 %
     };
@@ -45,8 +45,8 @@ public:
     explicit ViewTransform(QObject* parent = nullptr);
     ~ViewTransform() override;
 
-    // Following the fit mode, not rotated. An empty size: no image.
-    void showImage(QSize imageSize, FitMode fitMode = FitMode::ShrinkToFit);
+    // Following the fit mode, not rotated. An empty size: nothing shown.
+    void showMedia(QSize mediaSize, FitMode fitMode = FitMode::ShrinkToFit);
 
     void setViewportSize(QSizeF viewportSize);
     void setFitMode(FitMode fitMode);       // and follows it again
@@ -60,13 +60,13 @@ public:
     Q_INVOKABLE void rotateClockwise();
     Q_INVOKABLE void rotateCounterclockwise();
 
-    QSize imageSize() const;  // before rotation, in pixels
+    QSize mediaSize() const;  // before rotation, in pixels
     QSizeF viewportSize() const;
     FitMode fitMode() const;
     bool fitToWindow() const;  // whether the scale follows the fit mode
     qreal scale() const;
     int rotationAngle() const;     // clockwise: 0, 90, 180 or 270
-    QSizeF displayedSize() const;  // the rotated, scaled image on screen
+    QSizeF displayedSize() const;  // the rotated, scaled item on screen
     bool canZoomIn() const;
     bool canZoomOut() const;
 
@@ -75,12 +75,12 @@ Q_SIGNALS:
 
 private:
     bool hasMedia() const;
-    QSizeF rotatedImageSize() const;
+    QSizeF rotatedMediaSize() const;
     qreal fitScale() const;
     void setUserScale(qreal scale);
     void followFitModeIfNotLarger();
 
-    QSize m_imageSize;
+    QSize m_mediaSize;
     QSizeF m_viewportSize;
     FitMode m_fitMode = FitMode::ShrinkToFit;
     bool m_fitToWindow = true;

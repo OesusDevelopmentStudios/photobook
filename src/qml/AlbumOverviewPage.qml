@@ -123,15 +123,15 @@ Kirigami.Page {
     // E.g. "24 items · 20 photos, 4 videos · 14 Jul – 2 Aug 2019"
     function details(): string {
         const parts = [];
-        if (album.photoCount > 0 && album.videoCount > 0) {
+        if (album.imageCount > 0 && album.videoCount > 0) {
             parts.push(KI18n.i18ncp("@info", "%1 item", "%1 items", album.count));
             parts.push(KI18n.i18nc("@info %1 and %2 are counts", "%1, %2",
-                                   KI18n.i18ncp("@info", "%1 photo", "%1 photos", album.photoCount),
+                                   KI18n.i18ncp("@info", "%1 photo", "%1 photos", album.imageCount),
                                    KI18n.i18ncp("@info", "%1 video", "%1 videos", album.videoCount)));
         } else if (album.videoCount > 0) {
             parts.push(KI18n.i18ncp("@info", "%1 video", "%1 videos", album.videoCount));
         } else {
-            parts.push(KI18n.i18ncp("@info", "%1 photo", "%1 photos", album.photoCount));
+            parts.push(KI18n.i18ncp("@info", "%1 photo", "%1 photos", album.imageCount));
         }
 
         const range = dateRange(album.firstTakenAt, album.lastTakenAt);

@@ -38,7 +38,7 @@ class Library : public QAbstractListModel
     Q_PROPERTY(int movingCount READ movingCount NOTIFY movingChanged)                // it and those moved with it
     // Over the media loaded so far, e.g. an album's details once allLoaded
     Q_PROPERTY(bool allLoaded READ allLoaded NOTIFY countChanged)
-    Q_PROPERTY(int photoCount READ photoCount NOTIFY countChanged)
+    Q_PROPERTY(int imageCount READ imageCount NOTIFY countChanged)
     Q_PROPERTY(int videoCount READ videoCount NOTIFY countChanged)
     Q_PROPERTY(QDateTime firstTakenAt READ firstTakenAt NOTIFY countChanged)  // invalid without media
     Q_PROPERTY(QDateTime lastTakenAt READ lastTakenAt NOTIFY countChanged)
@@ -110,7 +110,7 @@ public:
     // Shift+click: from where the last range started to this row
     Q_INVOKABLE void selectRange(int row, bool addToSelection);
     Q_INVOKABLE void clearSelection();
-    QList<server_client::Media> selectedImages() const;  // in the order of the results
+    QList<server_client::Media> selectedMedia() const;  // in the order of the results
     Q_INVOKABLE bool isSelectedAt(int row) const;
     Q_INVOKABLE int mediaIdAt(int row) const;  // -1 for a row that is not there
     // What an action from a tile's menu acts on: the selection if there is one, else the tile's own item.
@@ -145,7 +145,7 @@ public:
     Q_INVOKABLE void removeChosenFromAlbum(int row);
     bool isChangingAlbum() const;
     bool allLoaded() const;
-    int photoCount() const;
+    int imageCount() const;
     int videoCount() const;
     QDateTime firstTakenAt() const;
     QDateTime lastTakenAt() const;

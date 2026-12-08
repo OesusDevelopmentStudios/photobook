@@ -143,7 +143,7 @@ private:
     // Its tags again, e.g. after an album it is in was renamed
     void reloadMediaOnScreen();
     void albumLoadSettled();
-    void openFolderOf(const server_client::Media& image);
+    void openFolderOf(const server_client::Media& media);
 
     // Each service after those it uses: created after them, destroyed before them
     std::unique_ptr<settings::Settings> m_settings;

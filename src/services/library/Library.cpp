@@ -228,7 +228,7 @@ QList<server_client::Media> Library::chosenMedia(int row) const
 {
     if (!m_selectedImageIds.isEmpty())
     {
-        return selectedImages();
+        return selectedMedia();
     }
 
     const std::optional<server_client::Media> media = mediaAt(row);
@@ -375,7 +375,7 @@ bool Library::startMove(int row)
     }
 
     m_moveStart = m_images;
-    m_moving = m_selectedImageIds.contains(dragged->id) ? selectedImages() : QList{*dragged};
+    m_moving = m_selectedImageIds.contains(dragged->id) ? selectedMedia() : QList{*dragged};
     m_movingMediaId = dragged->id;
     m_rangeStartRow = -1;
     for (const server_client::Media& media : std::as_const(m_moving))
@@ -581,7 +581,7 @@ bool Library::allLoaded() const
     return m_complete;
 }
 
-int Library::photoCount() const
+int Library::imageCount() const
 {
     return static_cast<int>(
         std::ranges::count(m_images, server_client::MediaKind::Image, &server_client::Media::mediaKind));
@@ -589,7 +589,7 @@ int Library::photoCount() const
 
 int Library::videoCount() const
 {
-    return count() - photoCount();
+    return count() - imageCount();
 }
 
 QDateTime Library::firstTakenAt() const
@@ -683,7 +683,7 @@ void Library::restoreOrder(const QList<server_client::Media>& media)
     Q_EMIT countChanged();
 }
 
-QList<server_client::Media> Library::selectedImages() const
+QList<server_client::Media> Library::selectedMedia() const
 {
     QList<server_client::Media> images;
     for (const server_client::Media& image : m_images)

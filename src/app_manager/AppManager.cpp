@@ -209,7 +209,7 @@ AppManager::AppManager(QObject* parent)
             Qt::QueuedConnection);
 
     connect(m_library.get(), &library::Library::selectionChanged, this, [this]() {
-        m_bulkTagEditor->setMedia(m_library->selectedImages());
+        m_bulkTagEditor->setMedia(m_library->selectedMedia());
     });
     connect(m_bulkTagEditor.get(),
             &tag_editor::BulkTagEditor::mediaUpdated,
@@ -251,9 +251,9 @@ AppManager::AppManager(QObject* parent)
                 }
             });
 
-    // Photos shrink to fit; videos fit as the player says.
+    // Images shrink to fit; videos fit as the player says.
     connect(m_viewer.get(), &viewer::Viewer::currentMediaChanged, m_viewTransform.get(), [this]() {
-        m_viewTransform->showImage(m_viewer->mediaDisplaySize(),
+        m_viewTransform->showMedia(m_viewer->mediaDisplaySize(),
                                    m_viewer->isVideo() ? fitModeOf(m_videoPlayer->fit())
                                                        : viewer::ViewTransform::FitMode::ShrinkToFit);
     });
@@ -591,11 +591,11 @@ void AppManager::trashCurrentFile()
     }
 }
 
-void AppManager::openFolderOf(const server_client::Media& image)
+void AppManager::openFolderOf(const server_client::Media& media)
 {
     if (!m_connection->localLibraryDir().isEmpty())
     {
-        m_mediaActions->openContainingFolder(QDir(m_connection->localLibraryDir()).filePath(image.storagePath));
+        m_mediaActions->openContainingFolder(QDir(m_connection->localLibraryDir()).filePath(media.storagePath));
     }
 }
 

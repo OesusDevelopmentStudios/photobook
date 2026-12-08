@@ -49,7 +49,7 @@ QString parameter(const HttpRequest& request, const QString& name)
 QList<int> selectedIds(const Library& library)
 {
     QList<int> imageIds;
-    for (const server_client::Media& image : library.selectedImages())
+    for (const server_client::Media& image : library.selectedMedia())
     {
         imageIds.append(image.id);
     }
@@ -424,7 +424,7 @@ void TestLibrary::togglesTheSelectionOfAnImage()
     QVERIFY(m_library->data(m_library->index(1), Library::SelectedRole).toBool());
 
     m_library->toggleSelected(1);
-    QVERIFY(m_library->selectedImages().isEmpty());
+    QVERIFY(m_library->selectedMedia().isEmpty());
     QCOMPARE(selectionChanged.count(), 2);
 }
 
@@ -440,7 +440,7 @@ void TestLibrary::selectsARange()
     m_library->selectRange(0, false);
 
     QCOMPARE(selectedIds(*m_library), QList<int>({1, 2, 3}));  // in the order of the results
-    QCOMPARE(m_library->selectedImages().last().originalFilename, QStringLiteral("photo_3.jpg"));
+    QCOMPARE(m_library->selectedMedia().last().originalFilename, QStringLiteral("photo_3.jpg"));
 
     m_library->selectRange(1, false);
     QCOMPARE(selectedIds(*m_library), QList<int>({2, 3}));  // the range still starts at the third
@@ -511,7 +511,7 @@ void TestLibrary::deletesTheSelectionAtOnce()
     const HttpRequest request = m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).first();
     QCOMPARE(QJsonDocument::fromJson(request.body).object().value(QStringLiteral("media_ids")).toArray(),
              QJsonArray({1, 2}));
-    QVERIFY(m_library->selectedImages().isEmpty());
+    QVERIFY(m_library->selectedMedia().isEmpty());
     QCOMPARE(selectionChanged.size(), 1);
 }
 
@@ -611,7 +611,7 @@ void TestLibrary::emptiesTheSelectionForANewSearch()
 
     m_library->search(QStringLiteral("category:photo"));
 
-    QVERIFY(m_library->selectedImages().isEmpty());
+    QVERIFY(m_library->selectedMedia().isEmpty());
     QCOMPARE(selectionChanged.count(), 1);
 }
 
@@ -646,7 +646,7 @@ void TestLibrary::startsAndStopsSelecting()
     m_library->stopSelecting();
 
     QVERIFY(!m_library->isSelecting());
-    QVERIFY(m_library->selectedImages().isEmpty());
+    QVERIFY(m_library->selectedMedia().isEmpty());
     QCOMPARE(selectingChanged.count(), 2);
 }
 
@@ -675,7 +675,7 @@ void TestLibrary::goesOnSelectingAfterANewSearch()
     m_library->search(QStringLiteral("category:photo"));
 
     QVERIFY(m_library->isSelecting());
-    QVERIFY(m_library->selectedImages().isEmpty());
+    QVERIFY(m_library->selectedMedia().isEmpty());
 }
 
 void TestLibrary::stopsSelectingWhenLoggedOut()
@@ -687,7 +687,7 @@ void TestLibrary::stopsSelectingWhenLoggedOut()
     m_connection->logOut();
 
     QVERIFY(!m_library->isSelecting());
-    QVERIFY(m_library->selectedImages().isEmpty());
+    QVERIFY(m_library->selectedMedia().isEmpty());
 }
 
 void TestLibrary::loadsNoAlbumUntilOneIsOpened()
@@ -961,7 +961,7 @@ void TestLibrary::countsPhotosVideosAndDates()
     QTRY_COMPARE(m_library->count(), 2);
 
     QVERIFY(m_library->allLoaded());
-    QCOMPARE(m_library->photoCount(), 1);
+    QCOMPARE(m_library->imageCount(), 1);
     QCOMPARE(m_library->videoCount(), 1);
     QCOMPARE(m_library->firstTakenAt().date(), QDate(2025, 7, 14));
     QCOMPARE(m_library->lastTakenAt().date(), QDate(2025, 7, 14));
@@ -970,7 +970,7 @@ void TestLibrary::countsPhotosVideosAndDates()
     QVERIFY(!longAlbum->allLoaded());
     longAlbum->loadMore();
     QTRY_VERIFY(longAlbum->allLoaded());
-    QCOMPARE(longAlbum->photoCount(), 3);
+    QCOMPARE(longAlbum->imageCount(), 3);
 }
 
 // Its tag was taken off every image since the album was listed.

@@ -86,7 +86,7 @@ void TestViewTransform::doesNothingWithoutImage()
 
 void TestViewTransform::fitsLargeImageIntoViewport()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     QVERIFY(m_viewTransform->fitToWindow());
     QCOMPARE(m_viewTransform->scale(), largeImageFitScale);
@@ -97,7 +97,7 @@ void TestViewTransform::fitsLargeImageIntoViewport()
 
 void TestViewTransform::doesNotEnlargeSmallImage()
 {
-    m_viewTransform->showImage(smallImage);
+    m_viewTransform->showMedia(smallImage);
 
     QCOMPARE(m_viewTransform->scale(), 1.0);
     QCOMPARE(m_viewTransform->displayedSize(), QSizeF(smallImage));
@@ -105,7 +105,7 @@ void TestViewTransform::doesNotEnlargeSmallImage()
 
 void TestViewTransform::followsViewportWhileFitting()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->setViewportSize(QSizeF(2000, 600));  // now the height limits the scale
 
@@ -117,7 +117,7 @@ void TestViewTransform::followsViewportWhileFitting()
 void TestViewTransform::fitModeSetsTheScale_data()
 {
     QTest::addColumn<ViewTransform::FitMode>("fitMode");
-    QTest::addColumn<QSize>("imageSize");
+    QTest::addColumn<QSize>("mediaSize");
     QTest::addColumn<qreal>("expectedScale");
 
     QTest::newRow("fitEnlargesASmallVideo") << ViewTransform::FitMode::Fit << smallImage << 2.0;
@@ -132,10 +132,10 @@ void TestViewTransform::fitModeSetsTheScale_data()
 void TestViewTransform::fitModeSetsTheScale()
 {
     QFETCH(ViewTransform::FitMode, fitMode);
-    QFETCH(QSize, imageSize);
+    QFETCH(QSize, mediaSize);
     QFETCH(qreal, expectedScale);
 
-    m_viewTransform->showImage(imageSize, fitMode);
+    m_viewTransform->showMedia(mediaSize, fitMode);
 
     QCOMPARE(m_viewTransform->fitMode(), fitMode);
     QVERIFY(m_viewTransform->fitToWindow());
@@ -144,7 +144,7 @@ void TestViewTransform::fitModeSetsTheScale()
 
 void TestViewTransform::fitModeTurnsWithTheImage()
 {
-    m_viewTransform->showImage(QSize(1600, 400), ViewTransform::FitMode::Fill);
+    m_viewTransform->showMedia(QSize(1600, 400), ViewTransform::FitMode::Fill);
 
     m_viewTransform->rotateClockwise();  // 400 x 1600: the width fills at 200 %
 
@@ -154,7 +154,7 @@ void TestViewTransform::fitModeTurnsWithTheImage()
 
 void TestViewTransform::zoomOutStopsAtTheFitMode()
 {
-    m_viewTransform->showImage(QSize(1600, 400), ViewTransform::FitMode::Fill);
+    m_viewTransform->showMedia(QSize(1600, 400), ViewTransform::FitMode::Fill);
     m_viewTransform->zoomIn();
 
     m_viewTransform->zoomOut();
@@ -167,7 +167,7 @@ void TestViewTransform::zoomOutStopsAtTheFitMode()
 
 void TestViewTransform::choosingAFitModeFollowsItAgain()
 {
-    m_viewTransform->showImage(smallImage, ViewTransform::FitMode::Fit);
+    m_viewTransform->showMedia(smallImage, ViewTransform::FitMode::Fit);
     m_viewTransform->zoomIn();
     QSignalSpy changeSpy(m_viewTransform.get(), &ViewTransform::transformChanged);
 
@@ -182,7 +182,7 @@ void TestViewTransform::choosingAFitModeFollowsItAgain()
 
 void TestViewTransform::zoomInLeavesFit()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->zoomIn();
 
@@ -193,7 +193,7 @@ void TestViewTransform::zoomInLeavesFit()
 
 void TestViewTransform::zoomOutStopsAtFit()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
     m_viewTransform->zoomIn();
 
     m_viewTransform->zoomOut();
@@ -205,7 +205,7 @@ void TestViewTransform::zoomOutStopsAtFit()
 
 void TestViewTransform::zoomBySteps()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->zoomBySteps(2);
 
@@ -214,7 +214,7 @@ void TestViewTransform::zoomBySteps()
 
 void TestViewTransform::limitsZoomToMaximum()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->zoomBy(1000);
 
@@ -235,7 +235,7 @@ void TestViewTransform::ignoresInvalidZoomFactors_data()
 void TestViewTransform::ignoresInvalidZoomFactors()
 {
     QFETCH(qreal, factor);
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->zoomBy(factor);
 
@@ -245,7 +245,7 @@ void TestViewTransform::ignoresInvalidZoomFactors()
 
 void TestViewTransform::showsActualSize()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->showActualSize();
 
@@ -256,7 +256,7 @@ void TestViewTransform::showsActualSize()
 
 void TestViewTransform::actualSizeOfSmallImageIsFit()
 {
-    m_viewTransform->showImage(smallImage);
+    m_viewTransform->showMedia(smallImage);
 
     m_viewTransform->showActualSize();
 
@@ -266,7 +266,7 @@ void TestViewTransform::actualSizeOfSmallImageIsFit()
 
 void TestViewTransform::turningFitOffShowsActualSize()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->setFitToWindow(false);
 
@@ -278,7 +278,7 @@ void TestViewTransform::turningFitOffShowsActualSize()
 
 void TestViewTransform::switchesToFitWhenViewportShowsWholeImage()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
     m_viewTransform->zoomIn();  // 25 %
 
     m_viewTransform->setViewportSize(QSizeF(2000, 1500));  // fits at 50 %
@@ -300,7 +300,7 @@ void TestViewTransform::rotatesByQuarterTurns()
 {
     QFETCH(bool, clockwise);
     QFETCH(QList<int>, expectedAngles);
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     QList<int> angles;
     for (int turn = 0; turn < 4; ++turn)
@@ -322,7 +322,7 @@ void TestViewTransform::rotatesByQuarterTurns()
 
 void TestViewTransform::rotationSwapsSidesOfDisplayedSize()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     m_viewTransform->rotateClockwise();
 
@@ -333,11 +333,11 @@ void TestViewTransform::rotationSwapsSidesOfDisplayedSize()
 
 void TestViewTransform::newImageResetsZoomAndRotation()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
     m_viewTransform->rotateClockwise();
     m_viewTransform->zoomIn();
 
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
 
     QVERIFY(m_viewTransform->fitToWindow());
     QCOMPARE(m_viewTransform->rotationAngle(), 0);
@@ -346,9 +346,9 @@ void TestViewTransform::newImageResetsZoomAndRotation()
 
 void TestViewTransform::newImageShrinksToFitUnlessToldOtherwise()
 {
-    m_viewTransform->showImage(smallImage, ViewTransform::FitMode::Fill);
+    m_viewTransform->showMedia(smallImage, ViewTransform::FitMode::Fill);
 
-    m_viewTransform->showImage(smallImage);
+    m_viewTransform->showMedia(smallImage);
 
     QCOMPARE(m_viewTransform->fitMode(), ViewTransform::FitMode::ShrinkToFit);
     QCOMPARE(m_viewTransform->scale(), 1.0);
@@ -356,7 +356,7 @@ void TestViewTransform::newImageShrinksToFitUnlessToldOtherwise()
 
 void TestViewTransform::notifiesChanges()
 {
-    m_viewTransform->showImage(largeImage);
+    m_viewTransform->showMedia(largeImage);
     QSignalSpy changeSpy(m_viewTransform.get(), &ViewTransform::transformChanged);
 
     m_viewTransform->zoomIn();
