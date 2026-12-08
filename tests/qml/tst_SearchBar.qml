@@ -52,6 +52,15 @@ Item {
             compare(bar.text, "g");
         }
 
+        function test_tabAddsNoTab() {
+            const bar = focusedBar();
+            keyClick("g");
+
+            keyClick(Qt.Key_Tab);
+
+            compare(bar.text, "g");
+        }
+
         function test_typingIsAnEditSettingIsNot() {
             const bar = focusedBar();
             const edits = spyOn(bar, "textEdited");

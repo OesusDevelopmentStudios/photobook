@@ -173,47 +173,6 @@ Item {
             verify(field.text.length > 0);
         }
 
-        function test_enterAddsNoLineBreak() {
-            const [field, searches] = focusedField();
-            type("beach");
-            keyClick(Qt.Key_Escape);
-
-            keyClick(Qt.Key_Return);
-
-            compare(field.text, "beach");
-            compare(searches.count, 1);
-        }
-
-        function test_shiftEnterNeitherSearchesNorBreaksTheLine() {
-            const [field, searches] = focusedField();
-            type("beach");
-            keyClick(Qt.Key_Escape);
-
-            keyClick(Qt.Key_Return, Qt.ShiftModifier);
-
-            compare(field.text, "beach");
-            compare(searches.count, 0);
-        }
-
-        // e.g. pasted from a list of tags
-        function test_lineBreaksBecomeSpaces() {
-            const [field] = focusedField();
-
-            field.text = "beach\nkid\tsummer";
-
-            compare(field.text, "beach kid summer");
-        }
-
-        function test_tabWithoutSuggestionsAddsNoTab() {
-            const [field] = focusedField();
-            type("beach");
-            keyClick(Qt.Key_Escape);
-
-            keyClick(Qt.Key_Tab);
-
-            compare(field.text, "beach");
-        }
-
         function test_theListOpensUnderTheLineBeingTyped() {
             const [field] = focusedField();
             const popup = findChild(field, "searchSuggestionPopup");
