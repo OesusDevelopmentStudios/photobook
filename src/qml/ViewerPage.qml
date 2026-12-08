@@ -23,7 +23,7 @@ Kirigami.Page {
     required property TagPaneLayout tagPaneLayout
     property bool tagsSearchable: true
     required property Uploader uploader
-    required property ImageActions imageActions
+    required property MediaActions mediaActions
     required property VideoPlayer videoPlayer
 
     signal serverPageRequested()
@@ -236,8 +236,8 @@ Kirigami.Page {
             displayHint: toolbarPriority.displayHint(saveRotationAction)
             shortcut: StandardKey.Save
             visible: page.viewer.hasMedia && !page.showsVideo && page.viewTransform.rotationAngle !== 0
-                     && page.imageActions.canSaveRotation(page.viewer.mimeType)
-            enabled: page.isCurrentPage && !page.imageActions.busy
+                     && page.mediaActions.canSaveRotation(page.viewer.mimeType)
+            enabled: page.isCurrentPage && !page.mediaActions.busy
             onTriggered: page.saveRotationRequested()
         },
         Kirigami.Action {
@@ -270,7 +270,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             shortcut: StandardKey.Copy
             // A library video only from a server on this computer: from another one it is downloaded instead.
-            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.imageActions.busy
+            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.mediaActions.busy
                      && (!page.showsVideo || !page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
             onTriggered: page.copyRequested()
         },

@@ -18,7 +18,7 @@ Kirigami.Page {
     required property Library album
     required property LibraryView libraryView
     required property Connection connection
-    required property ImageActions imageActions
+    required property MediaActions mediaActions
 
     signal mediaOpenRequested(int row)  // the viewer, stepping through the album
     signal mediaCopyRequested(int row)
@@ -444,7 +444,7 @@ Kirigami.Page {
         objectName: "tileMenu"
         library: page.album
         connection: page.connection
-        imageActions: page.imageActions
+        mediaActions: page.mediaActions
         inAlbum: true
         onOpenRequested: row => page.mediaOpenRequested(row)
         onCopyRequested: row => page.mediaCopyRequested(row)

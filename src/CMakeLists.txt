@@ -37,7 +37,7 @@ add_subdirectory(services/library)
 add_subdirectory(services/tag_editor)
 add_subdirectory(services/uploader)
 add_subdirectory(services/downloader)
-add_subdirectory(services/image_actions)
+add_subdirectory(services/media_actions)
 add_subdirectory(services/video_player)
 add_subdirectory(services/updates)
 
@@ -135,7 +135,7 @@ target_link_libraries(photobook_ui PUBLIC
     photobook_uploader
     photobook_downloader
     photobook_updates
-    photobook_image_actions
+    photobook_media_actions
     photobook_video_player
     Qt6::Qml
     Qt6::Quick

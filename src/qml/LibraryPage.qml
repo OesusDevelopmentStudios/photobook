@@ -19,7 +19,7 @@ Kirigami.Page {
     required property SearchSuggestions searchSuggestions
     required property Navigator navigator
     required property Connection connection
-    required property ImageActions imageActions
+    required property MediaActions mediaActions
     required property UpdateCheck updateCheck
     required property ServerUpdateNotice serverUpdateNotice
 
@@ -178,7 +178,7 @@ Kirigami.Page {
 
         library: page.library
         connection: page.connection
-        imageActions: page.imageActions
+        mediaActions: page.mediaActions
         onOpenRequested: row => page.mediaOpenRequested(row)
         onCopyRequested: row => page.mediaCopyRequested(row)
         onDownloadRequested: row => page.mediaDownloadRequested(row)

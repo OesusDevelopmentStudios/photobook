@@ -15,21 +15,21 @@
 #include "FileManager.hpp"
 #include "Trash.hpp"
 
-namespace photobook::image_actions
+namespace photobook::media_actions
 {
 
-class ImageActions : public QObject
+class MediaActions : public QObject
 {
     Q_OBJECT
 
     Q_PROPERTY(bool busy READ isBusy NOTIFY busyChanged)  // waiting for the server: a download, or a rotation
 
 public:
-    ImageActions(connection::Connection* connection,
+    MediaActions(connection::Connection* connection,
                  std::unique_ptr<FileManager> fileManager,
                  std::unique_ptr<local_media::Trash> trash,
                  QObject* parent = nullptr);
-    ~ImageActions() override;
+    ~MediaActions() override;
 
     // The file's URL, so pasting into a file manager copies the file; an image also as decoded and its file as it
     // is (e.g. image/jpeg, so a GIF keeps its frames), for pasting into an image editor.
@@ -70,4 +70,4 @@ private:
     bool m_busy = false;
 };
 
-}  // namespace photobook::image_actions
+}  // namespace photobook::media_actions

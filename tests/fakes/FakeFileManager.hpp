@@ -21,7 +21,7 @@ struct FileManagerWindows
     bool opens = true;
 };
 
-class FakeFileManager : public image_actions::FileManager
+class FakeFileManager : public media_actions::FileManager
 {
 public:
     explicit FakeFileManager(std::shared_ptr<FileManagerWindows> windows)

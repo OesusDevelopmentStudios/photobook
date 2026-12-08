@@ -1,26 +1,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-add_library(photobook_image_actions STATIC
-    include/ImageActions.hpp
-    include/ImageActionsFactory.hpp
+add_library(photobook_media_actions STATIC
+    include/MediaActions.hpp
+    include/MediaActionsFactory.hpp
     include/FileManager.hpp
     impl/KioFileManager.hpp
     impl/KioFileManager.cpp
     hlp/FileRotation.hpp
     hlp/FileRotation.cpp
-    ImageActions.cpp
-    ImageActionsFactory.cpp
+    MediaActions.cpp
+    MediaActionsFactory.cpp
 )
 
-target_include_directories(photobook_image_actions
+target_include_directories(photobook_media_actions
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-target_link_libraries(photobook_image_actions
+target_link_libraries(photobook_media_actions
     PUBLIC
         photobook_connection
         photobook_local_media  # the Trash in the public header
@@ -33,6 +33,6 @@ target_link_libraries(photobook_image_actions
 )
 
 # exiv2 reports errors with exceptions, which KDE's compiler settings turn off by default.
-kde_target_enable_exceptions(photobook_image_actions PRIVATE)
+kde_target_enable_exceptions(photobook_media_actions PRIVATE)
 
-qt_extract_metatypes(photobook_image_actions)
+qt_extract_metatypes(photobook_media_actions)

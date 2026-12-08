@@ -17,7 +17,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-#include "ImageActions.hpp"
+#include "MediaActions.hpp"
 #include "NetworkAccess.hpp"
 #include "e2e/AppSession.hpp"
 #include "e2e/EndToEndServer.hpp"
@@ -70,8 +70,8 @@ private:
 
     std::optional<EndToEndServer> m_server;
     std::unique_ptr<AppSession> m_session;
-    std::unique_ptr<image_actions::ImageActions> m_imageActions;
-    QString m_imageActionsError;
+    std::unique_ptr<media_actions::MediaActions> m_mediaActions;
+    QString m_mediaActionsError;
     std::unique_ptr<QTemporaryDir> m_cacheFolder;
     std::shared_ptr<connection::ServerCredentials> m_credentials;
     std::unique_ptr<QNetworkAccessManager> m_networkAccess;
@@ -92,13 +92,13 @@ void TestEndToEndRotation::init()
     m_session = std::make_unique<AppSession>();
     QVERIFY2(m_session->logIn(*m_server, userName), qPrintable(m_session->connection().errorMessage()));
 
-    m_imageActions = std::make_unique<image_actions::ImageActions>(
+    m_mediaActions = std::make_unique<media_actions::MediaActions>(
         &m_session->connection(),
         std::make_unique<fakes::FakeFileManager>(std::make_shared<fakes::FileManagerWindows>()),
         std::make_unique<fakes::FakeTrash>(std::make_shared<fakes::TrashCan>()));
-    m_imageActionsError.clear();
-    connect(m_imageActions.get(), &image_actions::ImageActions::failed, this, [this](const QString& message) {
-        m_imageActionsError = message;
+    m_mediaActionsError.clear();
+    connect(m_mediaActions.get(), &media_actions::MediaActions::failed, this, [this](const QString& message) {
+        m_mediaActionsError = message;
     });
 
     m_cacheFolder = std::make_unique<QTemporaryDir>();
@@ -121,7 +121,7 @@ void TestEndToEndRotation::savesAQuarterTurnIntoTheFile()
 
     const std::optional<server_client::Media> turned = saveRotation(*photo, 90);
 
-    QVERIFY2(turned.has_value(), qPrintable(m_imageActionsError));
+    QVERIFY2(turned.has_value(), qPrintable(m_mediaActionsError));
     QCOMPARE(turned->revision, 1);
     QCOMPARE(QSize(turned->width, turned->height), landscape.transposed());
     const QList<server_client::Media> found = m_session->search(QStringLiteral("general:mesa"));
@@ -141,7 +141,7 @@ void TestEndToEndRotation::staysTheSameImage()
     const std::optional<server_client::Media> photo = upload(filePath, QStringLiteral("gorge"));
     QVERIFY(photo.has_value());
     const std::optional<server_client::Media> turned = saveRotation(*photo, 270);
-    QVERIFY2(turned.has_value(), qPrintable(m_imageActionsError));
+    QVERIFY2(turned.has_value(), qPrintable(m_mediaActionsError));
 
     QCOMPARE(turned->id, photo->id);
     QCOMPARE(turned->sha256, photo->sha256);  // of the file as uploaded, though the file changed
@@ -166,7 +166,7 @@ void TestEndToEndRotation::showsTheTurnedThumbnailWhereTheOldOneIsCached()
     QVERIFY(before.width() > before.height());
 
     const std::optional<server_client::Media> turned = saveRotation(*photo, 90);
-    QVERIFY2(turned.has_value(), qPrintable(m_imageActionsError));
+    QVERIFY2(turned.has_value(), qPrintable(m_mediaActionsError));
 
     const QImage after = thumbnail(*turned);
     QVERIFY(!after.isNull());
@@ -201,14 +201,14 @@ std::optional<server_client::Media> TestEndToEndRotation::saveRotation(const ser
                                                                        int clockwiseDegrees)
 {
     std::optional<server_client::Media> saved;
-    const QMetaObject::Connection onSaved = connect(m_imageActions.get(),
-                                                    &image_actions::ImageActions::libraryRotationSaved,
+    const QMetaObject::Connection onSaved = connect(m_mediaActions.get(),
+                                                    &media_actions::MediaActions::libraryRotationSaved,
                                                     this,
                                                     [&saved](const server_client::Media& answer) { saved = answer; });
-    m_imageActions->saveLibraryRotation(image.id, clockwiseDegrees);
-    if (!QTest::qWaitFor([this]() { return !m_imageActions->isBusy(); }, answerTimeout))
+    m_mediaActions->saveLibraryRotation(image.id, clockwiseDegrees);
+    if (!QTest::qWaitFor([this]() { return !m_mediaActions->isBusy(); }, answerTimeout))
     {
-        m_imageActionsError = QStringLiteral("No answer from the server");
+        m_mediaActionsError = QStringLiteral("No answer from the server");
     }
 
     disconnect(onSaved);

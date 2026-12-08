@@ -20,10 +20,10 @@
 #include "Connection.hpp"
 #include "Downloader.hpp"
 #include "HiddenFilterEditor.hpp"
-#include "ImageActions.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
+#include "MediaActions.hpp"
 #include "MediaLoader.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
@@ -68,7 +68,7 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::viewer::ViewTransform* viewTransform READ viewTransform CONSTANT)
     Q_PROPERTY(photobook::viewer::Navigator* navigator READ navigator CONSTANT)
     Q_PROPERTY(photobook::connection::Connection* connection READ connection CONSTANT)
-    Q_PROPERTY(photobook::image_actions::ImageActions* imageActions READ imageActions CONSTANT)
+    Q_PROPERTY(photobook::media_actions::MediaActions* mediaActions READ mediaActions CONSTANT)
     // Logged in as a user an admin let delete: showLibraryPhoto() for the viewer, showLocalPhoto() back
     Q_PROPERTY(photobook::connection::Connection* deleterConnection READ deleterConnection CONSTANT)
     // An album "trip" of media 11 to 16 for the deleter, once openSampleAlbum() has loaded it; moves and removals are
@@ -118,7 +118,7 @@ public:
               std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>())))
         , m_navigator(std::make_unique<viewer::Navigator>(local_media::createFolderScanner(sampleMediaLoader())))
         , m_slideshow(std::make_unique<viewer::Slideshow>(m_navigator.get(), m_settings.get()))
-        , m_imageActions(std::make_unique<image_actions::ImageActions>(
+        , m_mediaActions(std::make_unique<media_actions::MediaActions>(
               m_connection.get(),
               std::make_unique<fakes::FakeFileManager>(std::make_shared<fakes::FileManagerWindows>()),
               std::make_unique<fakes::FakeTrash>(m_trashCan)))
@@ -208,9 +208,9 @@ public:
         return m_connection.get();
     }
 
-    image_actions::ImageActions* imageActions() const
+    media_actions::MediaActions* mediaActions() const
     {
-        return m_imageActions.get();
+        return m_mediaActions.get();
     }
 
     connection::Connection* deleterConnection() const
@@ -581,7 +581,7 @@ private:
     std::unique_ptr<viewer::Navigator> m_navigator;
     std::unique_ptr<viewer::Slideshow> m_slideshow;
     std::unique_ptr<viewer::ViewTransform> m_viewTransform = std::make_unique<viewer::ViewTransform>();
-    std::unique_ptr<image_actions::ImageActions> m_imageActions;
+    std::unique_ptr<media_actions::MediaActions> m_mediaActions;
     std::shared_ptr<fakes::FakeServer> m_deleterServer = std::make_shared<fakes::FakeServer>();
     std::unique_ptr<settings::Settings> m_deleterSettings;
     std::unique_ptr<connection::Connection> m_deleterConnection;

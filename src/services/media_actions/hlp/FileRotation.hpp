@@ -9,7 +9,7 @@
 
 #include <QString>
 
-namespace photobook::image_actions
+namespace photobook::media_actions
 {
 
 enum class RotationSaving
@@ -25,4 +25,4 @@ RotationSaving rotationSavingFor(const QString& mimeType);
 // it could not.
 std::expected<void, QString> saveRotation(const QString& filePath, const QString& mimeType, int clockwiseDegrees);
 
-}  // namespace photobook::image_actions
+}  // namespace photobook::media_actions

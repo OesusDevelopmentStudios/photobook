@@ -18,9 +18,9 @@
 #include "Connection.hpp"
 #include "Downloader.hpp"
 #include "HiddenFilterEditor.hpp"
-#include "ImageActions.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
+#include "MediaActions.hpp"
 #include "Navigator.hpp"
 #include "NetworkAccess.hpp"
 #include "SearchSuggestions.hpp"
@@ -64,7 +64,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
-    Q_PROPERTY(photobook::image_actions::ImageActions* imageActions READ imageActions CONSTANT)
+    Q_PROPERTY(photobook::media_actions::MediaActions* mediaActions READ mediaActions CONSTANT)
     Q_PROPERTY(photobook::uploader::Uploader* uploader READ uploader CONSTANT)
     Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
     Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
@@ -90,7 +90,7 @@ public:
     tag_editor::UploadTagEditor* uploadTagEditor() const;
     tag_editor::HiddenFilterEditor* hiddenFilterEditor() const;
     tag_editor::SearchSuggestions* searchSuggestions() const;
-    image_actions::ImageActions* imageActions() const;
+    media_actions::MediaActions* mediaActions() const;
     uploader::Uploader* uploader() const;
     downloader::Downloader* downloader() const;
     updates::UpdateCheck* updateCheck() const;
@@ -166,7 +166,7 @@ private:
     std::unique_ptr<uploader::Uploader> m_uploader;
     std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
-    std::unique_ptr<image_actions::ImageActions> m_imageActions;
+    std::unique_ptr<media_actions::MediaActions> m_mediaActions;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
     std::unique_ptr<downloader::Downloader> m_downloader;
     std::unique_ptr<updates::UpdateCheck> m_updateCheck;

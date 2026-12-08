@@ -343,7 +343,7 @@ Kirigami.ApplicationWindow {
                 root.showLibrary();
             }
             uploader: root.appManager.uploader
-            imageActions: root.appManager.imageActions
+            mediaActions: root.appManager.mediaActions
             videoPlayer: root.appManager.videoPlayer
             onServerPageRequested: root.showServerPage()
             onLibraryRequested: root.showLibrary()
@@ -401,7 +401,7 @@ Kirigami.ApplicationWindow {
             album: root.appManager.albumMedia
             libraryView: root.appManager.libraryView
             connection: root.appManager.connection
-            imageActions: root.appManager.imageActions
+            mediaActions: root.appManager.mediaActions
             onMediaOpenRequested: row => {
                 root.appManager.openAlbumMedia(row);
                 root.showViewer();
@@ -429,7 +429,7 @@ Kirigami.ApplicationWindow {
             searchSuggestions: root.appManager.searchSuggestions
             navigator: root.appManager.navigator
             connection: root.appManager.connection
-            imageActions: root.appManager.imageActions
+            mediaActions: root.appManager.mediaActions
             updateCheck: root.appManager.updateCheck
             serverUpdateNotice: root.appManager.serverUpdateNotice
             onOpenFileRequested: root.leaveLibrary(() => openFileDialog.open())
@@ -493,7 +493,7 @@ Kirigami.ApplicationWindow {
     }
 
     Connections {
-        target: root.appManager.imageActions
+        target: root.appManager.mediaActions
 
         function onCopied(video: bool) {
             root.showPassiveNotification(video ? KI18n.i18nc("@info", "Video copied")
@@ -530,7 +530,7 @@ Kirigami.ApplicationWindow {
                 root.showPassiveNotification(
                     KI18n.i18ncp("@info", "%1 video downloaded", "%1 videos downloaded", filePaths.length), "long",
                     KI18n.i18nc("@action:button", "Open Folder"),
-                    () => root.appManager.imageActions.openContainingFolder(lastFile));
+                    () => root.appManager.mediaActions.openContainingFolder(lastFile));
             }
 
             if (failures.length > 0) {

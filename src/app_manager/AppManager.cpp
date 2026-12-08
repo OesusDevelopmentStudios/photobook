@@ -17,10 +17,10 @@
 #include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
 #include "HiddenFilterEditor.hpp"
-#include "ImageActionsFactory.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
+#include "MediaActionsFactory.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "SettingsFactory.hpp"
@@ -114,7 +114,7 @@ AppManager::AppManager(QObject* parent)
     , m_uploader(uploader::createUploader(m_connection.get(), m_uploadTagEditor.get(), m_webMediaFetcher.get()))
     , m_hiddenFilterEditor(std::make_unique<tag_editor::HiddenFilterEditor>(m_connection.get()))
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
-    , m_imageActions(image_actions::createImageActions(m_connection.get()))
+    , m_mediaActions(media_actions::createMediaActions(m_connection.get()))
     , m_videoPlayer(video_player::createVideoPlayer(m_connection.get(), m_settings.get()))
     , m_downloader(std::make_unique<downloader::Downloader>(m_connection.get(), m_settings.get()))
     , m_updateCheck(std::make_unique<updates::UpdateCheck>(m_settings.get(), QCoreApplication::applicationVersion()))
@@ -140,8 +140,8 @@ AppManager::AppManager(QObject* parent)
     });
     connect(m_navigator.get(), &viewer::Navigator::webMediaFailed, m_viewer.get(), &viewer::Viewer::showFailure);
     connect(m_navigator.get(), &viewer::Navigator::nothingLeftToShow, this, &AppManager::nothingLeftToShow);
-    connect(m_imageActions.get(),
-            &image_actions::ImageActions::movedToTrash,
+    connect(m_mediaActions.get(),
+            &media_actions::MediaActions::movedToTrash,
             m_navigator.get(),
             &viewer::Navigator::removeFile);
 
@@ -232,13 +232,13 @@ AppManager::AppManager(QObject* parent)
     });
 
     // The rotation is saved into the file, so the view must stop turning it
-    connect(m_imageActions.get(),
-            &image_actions::ImageActions::rotationSaved,
+    connect(m_mediaActions.get(),
+            &media_actions::MediaActions::rotationSaved,
             m_viewer.get(),
             &viewer::Viewer::reloadImage);
     // The new revision is a new address for the file and its thumbnail.
-    connect(m_imageActions.get(),
-            &image_actions::ImageActions::libraryRotationSaved,
+    connect(m_mediaActions.get(),
+            &media_actions::MediaActions::libraryRotationSaved,
             this,
             [this](const server_client::Media& image) {
                 m_library->replaceMedia(image);
@@ -353,9 +353,9 @@ tag_editor::SearchSuggestions* AppManager::searchSuggestions() const
     return m_searchSuggestions.get();
 }
 
-image_actions::ImageActions* AppManager::imageActions() const
+media_actions::MediaActions* AppManager::mediaActions() const
 {
-    return m_imageActions.get();
+    return m_mediaActions.get();
 }
 
 uploader::Uploader* AppManager::uploader() const
@@ -502,11 +502,11 @@ void AppManager::copyCurrentMedia()
     const QUrl image = m_viewer->mediaSource();
     if (image.isLocalFile())
     {
-        m_imageActions->copyLocalFile(image.toLocalFile());
+        m_mediaActions->copyLocalFile(image.toLocalFile());
     }
     else if (m_libraryMediaOnScreen.has_value())
     {
-        m_imageActions->copyLibraryMedia(*m_libraryMediaOnScreen);
+        m_mediaActions->copyLibraryMedia(*m_libraryMediaOnScreen);
     }
 }
 
@@ -515,7 +515,7 @@ void AppManager::openCurrentMediaFolder()
     const QUrl image = m_viewer->mediaSource();
     if (image.isLocalFile())
     {
-        m_imageActions->openContainingFolder(image.toLocalFile());
+        m_mediaActions->openContainingFolder(image.toLocalFile());
     }
     else if (m_libraryMediaOnScreen.has_value())
     {
@@ -534,11 +534,11 @@ void AppManager::saveCurrentRotation()
 
     if (image.isLocalFile())
     {
-        m_imageActions->saveLocalRotation(image.toLocalFile(), angle);
+        m_mediaActions->saveLocalRotation(image.toLocalFile(), angle);
     }
     else if (m_libraryMediaOnScreen.has_value())
     {
-        m_imageActions->saveLibraryRotation(m_libraryMediaOnScreen->id, angle);
+        m_mediaActions->saveLibraryRotation(m_libraryMediaOnScreen->id, angle);
     }
 }
 
@@ -546,7 +546,7 @@ void AppManager::copyLibraryMedia(library::Library* list, int row)
 {
     if (const std::optional<server_client::Media> media = list->mediaAt(row))
     {
-        m_imageActions->copyLibraryMedia(*media);
+        m_mediaActions->copyLibraryMedia(*media);
     }
 }
 
@@ -587,7 +587,7 @@ void AppManager::trashCurrentFile()
     const QUrl file = m_viewer->mediaSource();
     if (file.isLocalFile())
     {
-        m_imageActions->moveToTrash(file.toLocalFile());
+        m_mediaActions->moveToTrash(file.toLocalFile());
     }
 }
 
@@ -595,7 +595,7 @@ void AppManager::openFolderOf(const server_client::Media& image)
 {
     if (!m_connection->localLibraryDir().isEmpty())
     {
-        m_imageActions->openContainingFolder(QDir(m_connection->localLibraryDir()).filePath(image.storagePath));
+        m_mediaActions->openContainingFolder(QDir(m_connection->localLibraryDir()).filePath(image.storagePath));
     }
 }
 

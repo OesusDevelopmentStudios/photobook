@@ -13,9 +13,9 @@
 #include "Connection.hpp"
 #include "Downloader.hpp"
 #include "HiddenFilterEditor.hpp"
-#include "ImageActions.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
+#include "MediaActions.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerUpdateNotice.hpp"
@@ -125,11 +125,11 @@ struct ForeignUploadTagEditor
     QML_UNCREATABLE("Provided by AppManager")
 };
 
-struct ForeignImageActions
+struct ForeignMediaActions
 {
     Q_GADGET
-    QML_FOREIGN(photobook::image_actions::ImageActions)
-    QML_NAMED_ELEMENT(ImageActions)
+    QML_FOREIGN(photobook::media_actions::MediaActions)
+    QML_NAMED_ELEMENT(MediaActions)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

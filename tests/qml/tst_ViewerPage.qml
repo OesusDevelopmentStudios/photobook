@@ -47,7 +47,7 @@ Item {
                     tagEditor: TestServices.tagEditor
                     tagPaneLayout: TestServices.tagPaneLayout
                     uploader: TestServices.uploader
-                    imageActions: TestServices.imageActions
+                    mediaActions: TestServices.mediaActions
                     videoPlayer: TestServices.videoPlayer
                 }
             }

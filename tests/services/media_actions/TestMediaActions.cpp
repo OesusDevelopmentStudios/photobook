@@ -24,7 +24,7 @@
 #include <exiv2/exiv2.hpp>
 
 #include "Connection.hpp"
-#include "ImageActions.hpp"
+#include "MediaActions.hpp"
 #include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "fakes/FakeFileManager.hpp"
@@ -33,7 +33,7 @@
 #include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
 
-namespace photobook::image_actions
+namespace photobook::media_actions
 {
 
 namespace
@@ -126,7 +126,7 @@ bool clipboardHasImage()
 }  // namespace
 
 // Runs on the offscreen platform, whose clipboard stays in the process; the file manager is a fake, so no window opens.
-class TestImageActions : public QObject
+class TestMediaActions : public QObject
 {
     Q_OBJECT
 
@@ -169,16 +169,16 @@ private:
     std::unique_ptr<Connection> m_connection;
     std::shared_ptr<fakes::FileManagerWindows> m_windows;
     std::shared_ptr<fakes::TrashCan> m_trashCan;
-    std::unique_ptr<ImageActions> m_actions;
+    std::unique_ptr<MediaActions> m_actions;
 };
 
-void TestImageActions::initTestCase()
+void TestMediaActions::initTestCase()
 {
     KLocalizedString::setApplicationDomain("photobook");
 }
 
 // Logged in from the last run; the clipboard empty
-void TestImageActions::init()
+void TestMediaActions::init()
 {
     QGuiApplication::clipboard()->clear();
     m_actions.reset();
@@ -190,12 +190,12 @@ void TestImageActions::init()
     fakes::logIn(*m_connection);
     m_windows = std::make_shared<fakes::FileManagerWindows>();
     m_trashCan = std::make_shared<fakes::TrashCan>();
-    m_actions = std::make_unique<ImageActions>(m_connection.get(),
+    m_actions = std::make_unique<MediaActions>(m_connection.get(),
                                                std::make_unique<fakes::FakeFileManager>(m_windows),
                                                std::make_unique<fakes::FakeTrash>(m_trashCan));
 }
 
-void TestImageActions::connectToAServerOnThisComputer(const QString& libraryDir)
+void TestMediaActions::connectToAServerOnThisComputer(const QString& libraryDir)
 {
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/server/local"),
@@ -204,16 +204,16 @@ void TestImageActions::connectToAServerOnThisComputer(const QString& libraryDir)
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl, QStringLiteral("9d623a36"));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_connection->localLibraryDir(), libraryDir);
-    m_actions = std::make_unique<ImageActions>(m_connection.get(),
+    m_actions = std::make_unique<MediaActions>(m_connection.get(),
                                                std::make_unique<fakes::FakeFileManager>(m_windows),
                                                std::make_unique<fakes::FakeTrash>(m_trashCan));
 }
 
-void TestImageActions::copiesALocalImageWithItsFile()
+void TestMediaActions::copiesALocalImageWithItsFile()
 {
     const QByteArray png = encodedImage("PNG");
     const QString filePath = writtenFile(QStringLiteral("beach.png"), png);
-    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
 
     m_actions->copyLocalFile(filePath);
 
@@ -228,7 +228,7 @@ void TestImageActions::copiesALocalImageWithItsFile()
 }
 
 // Not re-encoded, so nothing is lost
-void TestImageActions::keepsAJpegAsItIs()
+void TestMediaActions::keepsAJpegAsItIs()
 {
     const QByteArray jpeg = encodedImage("JPEG");
     const QString filePath = writtenFile(QStringLiteral("beach.jpg"), jpeg);
@@ -238,11 +238,11 @@ void TestImageActions::keepsAJpegAsItIs()
     QCOMPARE(clipboard()->data(QStringLiteral("image/jpeg")), jpeg);
 }
 
-void TestImageActions::reportsAFileThatIsNotAnImage()
+void TestMediaActions::reportsAFileThatIsNotAnImage()
 {
     const QString filePath = writtenFile(QStringLiteral("notes.png"), "Not a picture at all.");
-    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->copyLocalFile(filePath);
 
@@ -252,9 +252,9 @@ void TestImageActions::reportsAFileThatIsNotAnImage()
     QVERIFY(!clipboardHasImage());
 }
 
-void TestImageActions::reportsAMissingFile()
+void TestMediaActions::reportsAMissingFile()
 {
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->copyLocalFile(m_folder->filePath(QStringLiteral("gone.png")));
 
@@ -263,14 +263,14 @@ void TestImageActions::reportsAMissingFile()
 }
 
 // Only the file's URL: a video has no image to paste, and its file may be large.
-void TestImageActions::copiesALocalVideoAsItsFile()
+void TestMediaActions::copiesALocalVideoAsItsFile()
 {
     const QString filePath = writtenFile(QStringLiteral("beach walk.mp4"),
                                          QByteArray("\0\0\0\x18"
                                                     "ftypmp42",
                                                     12));
-    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->copyLocalFile(filePath);
 
@@ -283,10 +283,10 @@ void TestImageActions::copiesALocalVideoAsItsFile()
              "copy\n" + QUrl::fromLocalFile(filePath).toEncoded());  // the space as %20
 }
 
-void TestImageActions::reportsAMissingVideo()
+void TestMediaActions::reportsAMissingVideo()
 {
-    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->copyLocalFile(m_folder->filePath(QStringLiteral("gone.mp4")));
 
@@ -296,12 +296,12 @@ void TestImageActions::reportsAMissingVideo()
     QVERIFY(clipboard() == nullptr || clipboard()->urls().isEmpty());
 }
 
-void TestImageActions::copiesALibraryImageOnceDownloaded()
+void TestMediaActions::copiesALibraryImageOnceDownloaded()
 {
     const QByteArray jpeg = encodedImage("JPEG", QSize(6, 2));
     m_server->answer("GET", fileUrl, fakes::response(200, jpeg));
     m_server->holdAnswers = true;
-    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
 
     m_actions->copyLibraryMedia(libraryJpeg);
 
@@ -316,10 +316,10 @@ void TestImageActions::copiesALibraryImageOnceDownloaded()
     QVERIFY(clipboard()->urls().isEmpty());  // no file on this computer
 }
 
-void TestImageActions::reportsAFailedDownload()
+void TestMediaActions::reportsAFailedDownload()
 {
     m_server->answer("GET", fileUrl, fakes::problem(404, "not_found"));
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->copyLibraryMedia(libraryJpeg);
 
@@ -328,10 +328,10 @@ void TestImageActions::reportsAFailedDownload()
     QVERIFY(!clipboardHasImage());
 }
 
-void TestImageActions::doesNotCopyAVideoFromAnotherServer()
+void TestMediaActions::doesNotCopyAVideoFromAnotherServer()
 {
     m_server->answer("GET", fileUrl, fakes::response(200, QByteArray("video")));
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->copyLibraryMedia(libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4")));
 
@@ -341,14 +341,14 @@ void TestImageActions::doesNotCopyAVideoFromAnotherServer()
 }
 
 // Read from the library folder, not downloaded, and with its URL: pasted in Dolphin, the file
-void TestImageActions::copiesALibraryImageFromAServerOnThisComputer()
+void TestMediaActions::copiesALibraryImageFromAServerOnThisComputer()
 {
     const QByteArray png = encodedImage("PNG", QSize(5, 2));
     const QString filePath = writtenFile(QStringLiteral("library/2026/beach.png"), png);
     connectToAServerOnThisComputer(m_folder->filePath(QStringLiteral("library")));
     server_client::Media media = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/png"));
     media.storagePath = QStringLiteral("2026/beach.png");
-    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
 
     m_actions->copyLibraryMedia(media);
 
@@ -359,7 +359,7 @@ void TestImageActions::copiesALibraryImageFromAServerOnThisComputer()
     QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
 }
 
-void TestImageActions::copiesALibraryVideoFromAServerOnThisComputer()
+void TestMediaActions::copiesALibraryVideoFromAServerOnThisComputer()
 {
     const QString filePath = writtenFile(QStringLiteral("library/2026/walk.mp4"),
                                          QByteArray("\0\0\0\x18"
@@ -368,7 +368,7 @@ void TestImageActions::copiesALibraryVideoFromAServerOnThisComputer()
     connectToAServerOnThisComputer(m_folder->filePath(QStringLiteral("library")));
     server_client::Media media = libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4"));
     media.storagePath = QStringLiteral("2026/walk.mp4");
-    QSignalSpy copied(m_actions.get(), &ImageActions::copied);
+    QSignalSpy copied(m_actions.get(), &MediaActions::copied);
 
     m_actions->copyLibraryMedia(media);
 
@@ -378,10 +378,10 @@ void TestImageActions::copiesALibraryVideoFromAServerOnThisComputer()
     QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
 }
 
-void TestImageActions::movesAFileToTheTrash()
+void TestMediaActions::movesAFileToTheTrash()
 {
     const QString filePath = writtenFile(QStringLiteral("beach.png"), encodedImage("PNG"));
-    QSignalSpy moved(m_actions.get(), &ImageActions::movedToTrash);
+    QSignalSpy moved(m_actions.get(), &MediaActions::movedToTrash);
 
     m_actions->moveToTrash(filePath);
 
@@ -390,12 +390,12 @@ void TestImageActions::movesAFileToTheTrash()
     QCOMPARE(m_trashCan->files, QStringList{filePath});
 }
 
-void TestImageActions::reportsAFileTheTrashRefuses()
+void TestMediaActions::reportsAFileTheTrashRefuses()
 {
     m_trashCan->works = false;
     m_trashCan->refusal = QStringLiteral("It is a link; neither it nor its target was moved.");
-    QSignalSpy moved(m_actions.get(), &ImageActions::movedToTrash);
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy moved(m_actions.get(), &MediaActions::movedToTrash);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->moveToTrash(m_folder->filePath(QStringLiteral("link.png")));
 
@@ -405,10 +405,10 @@ void TestImageActions::reportsAFileTheTrashRefuses()
     QCOMPARE(moved.size(), 0);
 }
 
-void TestImageActions::showsAFileInItsFolder()
+void TestMediaActions::showsAFileInItsFolder()
 {
     const QString filePath = writtenFile(QStringLiteral("beach.png"), encodedImage("PNG"));
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->openContainingFolder(filePath);
 
@@ -417,9 +417,9 @@ void TestImageActions::showsAFileInItsFolder()
 }
 
 // E.g. moved away while it was on screen
-void TestImageActions::reportsAFileThatIsGone()
+void TestMediaActions::reportsAFileThatIsGone()
 {
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->openContainingFolder(m_folder->filePath(QStringLiteral("gone.png")));
 
@@ -427,10 +427,10 @@ void TestImageActions::reportsAFileThatIsGone()
     QVERIFY(m_windows->shownFiles.isEmpty());
 }
 
-void TestImageActions::reportsAFileManagerThatDoesNotOpen()
+void TestMediaActions::reportsAFileManagerThatDoesNotOpen()
 {
     m_windows->opens = false;
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->openContainingFolder(writtenFile(QStringLiteral("beach.png"), encodedImage("PNG")));
 
@@ -438,7 +438,7 @@ void TestImageActions::reportsAFileManagerThatDoesNotOpen()
     QVERIFY(failed.first().first().toString().contains(QStringLiteral("No file manager here")));
 }
 
-QString TestImageActions::writtenFile(const QString& name, const QByteArray& content) const
+QString TestMediaActions::writtenFile(const QString& name, const QByteArray& content) const
 {
     const QString filePath = m_folder->filePath(name);
     QDir().mkpath(QFileInfo(filePath).path());
@@ -453,7 +453,7 @@ QString TestImageActions::writtenFile(const QString& name, const QByteArray& con
 
 // JPEG and TIFF: whatever the orientation was, the image is shown turned as it was on screen, and the pixels
 // as stored stay the same. Qt reads the tags here, so this also checks the table of orientations.
-void TestImageActions::savesARotationInTheOrientationTag_data()
+void TestMediaActions::savesARotationInTheOrientationTag_data()
 {
     QTest::addColumn<QByteArray>("format");
     QTest::addColumn<int>("orientation");
@@ -472,7 +472,7 @@ void TestImageActions::savesARotationInTheOrientationTag_data()
     }
 }
 
-void TestImageActions::savesARotationInTheOrientationTag()
+void TestMediaActions::savesARotationInTheOrientationTag()
 {
     QFETCH(QByteArray, format);
     QFETCH(int, orientation);
@@ -482,7 +482,7 @@ void TestImageActions::savesARotationInTheOrientationTag()
     setOrientationTag(filePath, orientation);
     const QImage shownBefore = shownImage(filePath);
     const QImage storedBefore = storedImage(filePath);
-    QSignalSpy saved(m_actions.get(), &ImageActions::rotationSaved);
+    QSignalSpy saved(m_actions.get(), &MediaActions::rotationSaved);
 
     m_actions->saveLocalRotation(filePath, degrees);
 
@@ -491,11 +491,11 @@ void TestImageActions::savesARotationInTheOrientationTag()
     QCOMPARE(storedImage(filePath), storedBefore);
 }
 
-void TestImageActions::savesARotationOfAPngInItsPixels()
+void TestMediaActions::savesARotationOfAPngInItsPixels()
 {
     const QString filePath = m_folder->filePath(QStringLiteral("beach.png"));
     QVERIFY(quarteredImage().save(filePath, "PNG"));
-    QSignalSpy saved(m_actions.get(), &ImageActions::rotationSaved);
+    QSignalSpy saved(m_actions.get(), &MediaActions::rotationSaved);
 
     m_actions->saveLocalRotation(filePath, 90);
 
@@ -505,14 +505,14 @@ void TestImageActions::savesARotationOfAPngInItsPixels()
 }
 
 // Qt ignores a WebP's orientation tag, and WebP is usually lossy: the file stays as it is.
-void TestImageActions::savesNoRotationOfAWebp()
+void TestMediaActions::savesNoRotationOfAWebp()
 {
     const QString filePath = writtenFile(QStringLiteral("beach.webp"), encodedImage("WEBP"));
     QFile file(filePath);
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QByteArray content = file.readAll();
     file.close();
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     QVERIFY(!m_actions->canSaveRotation(QStringLiteral("image/webp")));
     m_actions->saveLocalRotation(filePath, 90);
@@ -524,7 +524,7 @@ void TestImageActions::savesNoRotationOfAWebp()
     QVERIFY(m_actions->canSaveRotation(QStringLiteral("image/png")));
 }
 
-void TestImageActions::savesTheRotationOfALibraryImageOnTheServer()
+void TestMediaActions::savesTheRotationOfALibraryImageOnTheServer()
 {
     const QString rotationUrl = serverUrl + QStringLiteral("/api/v1/media/7/rotation");
     QJsonObject turned = fakes::imageJson(7);
@@ -532,8 +532,8 @@ void TestImageActions::savesTheRotationOfALibraryImageOnTheServer()
     turned.insert(QStringLiteral("links"), fakes::mediaLinksJson(7, 1));
     m_server->answer("POST", rotationUrl, fakes::jsonResponse(200, turned));
     m_server->holdAnswers = true;
-    QSignalSpy librarySaved(m_actions.get(), &ImageActions::libraryRotationSaved);
-    QSignalSpy saved(m_actions.get(), &ImageActions::rotationSaved);
+    QSignalSpy librarySaved(m_actions.get(), &MediaActions::libraryRotationSaved);
+    QSignalSpy saved(m_actions.get(), &MediaActions::rotationSaved);
 
     m_actions->saveLibraryRotation(7, 270);
 
@@ -548,12 +548,12 @@ void TestImageActions::savesTheRotationOfALibraryImageOnTheServer()
     QCOMPARE(body.value(QStringLiteral("degrees")).toInt(), 270);
 }
 
-void TestImageActions::reportsARotationTheServerRefuses()
+void TestMediaActions::reportsARotationTheServerRefuses()
 {
     m_server->answer(
         "POST", serverUrl + QStringLiteral("/api/v1/media/7/rotation"), fakes::problem(422, "rotation_not_supported"));
-    QSignalSpy failed(m_actions.get(), &ImageActions::failed);
-    QSignalSpy saved(m_actions.get(), &ImageActions::rotationSaved);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
+    QSignalSpy saved(m_actions.get(), &MediaActions::rotationSaved);
 
     m_actions->saveLibraryRotation(7, 90);
 
@@ -562,8 +562,8 @@ void TestImageActions::reportsARotationTheServerRefuses()
     QVERIFY(!m_actions->isBusy());
 }
 
-}  // namespace photobook::image_actions
+}  // namespace photobook::media_actions
 
-QTEST_MAIN(photobook::image_actions::TestImageActions)
+QTEST_MAIN(photobook::media_actions::TestMediaActions)
 
-#include "TestImageActions.moc"
+#include "TestMediaActions.moc"

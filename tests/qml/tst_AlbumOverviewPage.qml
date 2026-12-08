@@ -32,7 +32,7 @@ Item {
             album: TestServices.albumMedia
             libraryView: TestServices.libraryView
             connection: TestServices.deleterConnection
-            imageActions: TestServices.imageActions
+            mediaActions: TestServices.mediaActions
         }
     }
 

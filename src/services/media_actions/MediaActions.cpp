@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include "ImageActions.hpp"
+#include "MediaActions.hpp"
 
 #include <memory>
 
@@ -22,7 +22,7 @@
 
 #include "hlp/FileRotation.hpp"
 
-namespace photobook::image_actions
+namespace photobook::media_actions
 {
 
 namespace
@@ -38,7 +38,7 @@ void addFileUrl(QMimeData& data, const QString& filePath)
 
 }  // namespace
 
-ImageActions::ImageActions(connection::Connection* connection,
+MediaActions::MediaActions(connection::Connection* connection,
                            std::unique_ptr<FileManager> fileManager,
                            std::unique_ptr<local_media::Trash> trash,
                            QObject* parent)
@@ -48,9 +48,9 @@ ImageActions::ImageActions(connection::Connection* connection,
     , m_trash(std::move(trash))
 {}
 
-ImageActions::~ImageActions() = default;
+MediaActions::~MediaActions() = default;
 
-void ImageActions::copyLocalFile(const QString& filePath)
+void MediaActions::copyLocalFile(const QString& filePath)
 {
     const QString mimeType = QMimeDatabase().mimeTypeForFile(filePath).name();
     const bool video = mimeType.startsWith(QLatin1String("video/"));
@@ -77,7 +77,7 @@ void ImageActions::copyLocalFile(const QString& filePath)
     }
 }
 
-void ImageActions::copyLibraryMedia(const server_client::Media& media)
+void MediaActions::copyLibraryMedia(const server_client::Media& media)
 {
     if (const QString libraryDir = m_connection->localLibraryDir(); !libraryDir.isEmpty())
     {
@@ -110,7 +110,7 @@ void ImageActions::copyLibraryMedia(const server_client::Media& media)
         });
 }
 
-void ImageActions::moveToTrash(const QString& filePath)
+void MediaActions::moveToTrash(const QString& filePath)
 {
     m_trash->moveToTrash(filePath).then(this, [this, filePath](const std::expected<void, QString>& trashed) {
         if (!trashed.has_value())
@@ -123,7 +123,7 @@ void ImageActions::moveToTrash(const QString& filePath)
     });
 }
 
-void ImageActions::openContainingFolder(const QString& filePath)
+void MediaActions::openContainingFolder(const QString& filePath)
 {
     if (!QFileInfo::exists(filePath))
     {
@@ -139,12 +139,12 @@ void ImageActions::openContainingFolder(const QString& filePath)
     });
 }
 
-bool ImageActions::canSaveRotation(const QString& mimeType) const
+bool MediaActions::canSaveRotation(const QString& mimeType) const
 {
     return rotationSavingFor(mimeType) != RotationSaving::NotPossible;
 }
 
-void ImageActions::saveLocalRotation(const QString& filePath, int clockwiseDegrees)
+void MediaActions::saveLocalRotation(const QString& filePath, int clockwiseDegrees)
 {
     const QString mimeType = QMimeDatabase().mimeTypeForFile(filePath).name();
     if (const std::expected<void, QString> saved = saveRotation(filePath, mimeType, clockwiseDegrees); !saved)
@@ -156,7 +156,7 @@ void ImageActions::saveLocalRotation(const QString& filePath, int clockwiseDegre
     Q_EMIT rotationSaved();
 }
 
-void ImageActions::saveLibraryRotation(int imageId, int clockwiseDegrees)
+void MediaActions::saveLibraryRotation(int imageId, int clockwiseDegrees)
 {
     server_client::ServerClient* client = m_connection->client();
     if (m_busy || client == nullptr)
@@ -181,12 +181,12 @@ void ImageActions::saveLibraryRotation(int imageId, int clockwiseDegrees)
         });
 }
 
-bool ImageActions::isBusy() const
+bool MediaActions::isBusy() const
 {
     return m_busy;
 }
 
-bool ImageActions::copyToClipboard(const QByteArray& file, const QString& mimeType, const QString& filePath)
+bool MediaActions::copyToClipboard(const QByteArray& file, const QString& mimeType, const QString& filePath)
 {
     QBuffer buffer;
     buffer.setData(file);
@@ -211,7 +211,7 @@ bool ImageActions::copyToClipboard(const QByteArray& file, const QString& mimeTy
     return true;
 }
 
-void ImageActions::setBusy(bool busy)
+void MediaActions::setBusy(bool busy)
 {
     if (busy != m_busy)
     {
@@ -220,4 +220,4 @@ void ImageActions::setBusy(bool busy)
     }
 }
 
-}  // namespace photobook::image_actions
+}  // namespace photobook::media_actions

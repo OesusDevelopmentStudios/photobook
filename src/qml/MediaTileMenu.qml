@@ -13,7 +13,7 @@ Components.ConvergentContextMenu {
 
     required property Library library
     required property Connection connection
-    required property ImageActions imageActions
+    required property MediaActions mediaActions
     property bool inAlbum: false  // the Album Overview: Remove from Album
 
     property int row: -1
@@ -49,7 +49,7 @@ Components.ConvergentContextMenu {
         icon.name: "edit-copy"
         text: menu.isVideo ? KI18n.i18nc("@action:inmenu", "Copy Video") : KI18n.i18nc("@action:inmenu", "Copy Image")
         visible: !menu.isVideo || menu.connection.localLibraryDir.length > 0
-        enabled: !menu.imageActions.busy
+        enabled: !menu.mediaActions.busy
         onTriggered: menu.copyRequested(menu.row)
     }
 

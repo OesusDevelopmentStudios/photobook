@@ -115,12 +115,12 @@ ecm_add_test(services/updates/TestServerUpdateNotice.cpp
     LINK_LIBRARIES photobook_updates Qt6::Test
 )
 
-ecm_add_test(services/image_actions/TestImageActions.cpp
-    LINK_LIBRARIES photobook_image_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2
+ecm_add_test(services/media_actions/TestMediaActions.cpp
+    LINK_LIBRARIES photobook_media_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )
-kde_target_enable_exceptions(TestImageActions PRIVATE)  # exiv2, to give the test files an orientation
+kde_target_enable_exceptions(TestMediaActions PRIVATE)  # exiv2, to give the test files an orientation
 # The clipboard needs a GUI platform; offscreen keeps it in the process.
-set_tests_properties(TestImageActions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+set_tests_properties(TestMediaActions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 ecm_add_test(packaging/TestDesktopFile.cpp
     LINK_LIBRARIES photobook_local_media Qt6::Gui Qt6::Test KF6::I18n
@@ -142,7 +142,7 @@ ecm_add_tests(
     e2e/TestEndToEndRotation.cpp
     e2e/TestEndToEndDelete.cpp
     LINK_LIBRARIES photobook_uploader photobook_downloader photobook_library photobook_tag_editor
-        photobook_image_actions photobook_connection photobook_local_media photobook_utils Qt6::Gui Qt6::Network Qt6::Test
+        photobook_media_actions photobook_connection photobook_local_media photobook_utils Qt6::Gui Qt6::Network Qt6::Test
         KF6::I18n
 )
 
