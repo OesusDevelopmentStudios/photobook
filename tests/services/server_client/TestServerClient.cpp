@@ -261,7 +261,7 @@ private Q_SLOTS:
     void suggestsTags();
     void countsTheImagesOfAnImagesTags();
     void readsTheAlbums();
-    void listsAlbumsWithHiddenImagesWhenAsked();
+    void listsAlbumsWithHiddenMediaWhenAsked();
     void asksForAStreamUrl();
     void keepsTheServersPathInAStreamUrl();
     void readsAStoryboard();
@@ -1103,7 +1103,7 @@ void TestServerClient::refusesAStoryboardWithoutFrames()
     QVERIFY(!storyboard.has_value());
 }
 
-void TestServerClient::listsAlbumsWithHiddenImagesWhenAsked()
+void TestServerClient::listsAlbumsWithHiddenMediaWhenAsked()
 {
     m_transport->nextResponse = answer(200, R"({"items":[]})");
 

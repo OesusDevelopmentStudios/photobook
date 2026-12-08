@@ -84,7 +84,7 @@ private Q_SLOTS:
     void givesTheGridWhatItShows();
     void sortsByNameAndSize();
     void filtersByName();
-    void listsAlbumsWithHiddenImagesWhenAsked();
+    void listsAlbumsWithHiddenMediaWhenAsked();
     void remembersTheSortAndTheHiddenChoice();
     void ignoresTheAnswerToAnOlderLoad();
     void keepsTheGridWhenNothingChanged();
@@ -210,7 +210,7 @@ void TestAlbums::filtersByName()
     QCOMPARE(m_albums->totalCount(), 3);  // "No album matches", not "No albums yet"
 }
 
-void TestAlbums::listsAlbumsWithHiddenImagesWhenAsked()
+void TestAlbums::listsAlbumsWithHiddenMediaWhenAsked()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);

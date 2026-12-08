@@ -53,7 +53,7 @@ private Q_SLOTS:
 
     void opensAnAlbumInTheOrderItsImagesWereAdded();
     void listsTheAlbumWithItsFirstImageAsCover();
-    void showsHiddenImagesInAnOpenedAlbum();
+    void showsHiddenMediaInAnOpenedAlbum();
     void reordersTheAlbumForEveryone();
     void renamesTheAlbumForEveryone();
 
@@ -134,7 +134,7 @@ void TestEndToEndAlbums::listsTheAlbumWithItsFirstImageAsCover()
 }
 
 // Opened on purpose, an album shows all its images; only the list leaves out an album with hidden ones.
-void TestEndToEndAlbums::showsHiddenImagesInAnOpenedAlbum()
+void TestEndToEndAlbums::showsHiddenMediaInAnOpenedAlbum()
 {
     QVERIFY2(m_session->saveHiddenFilters({hiddenTag}), qPrintable(m_session->hiddenFilterError()));
 

@@ -26,7 +26,7 @@ constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
 const QString albumsGroupName = QStringLiteral("Albums");
 constexpr const char* sortKey = "Sort";
-constexpr const char* showWithHiddenImagesKey = "ShowWithHiddenImages";
+constexpr const char* showWithHiddenMediaKey = "ShowWithHiddenMedia";
 const QString videoGroupName = QStringLiteral("Video");
 constexpr const char* volumeKey = "Volume";
 constexpr const char* speedKey = "Speed";
@@ -229,20 +229,20 @@ void Settings::setAlbumSort(const QString& sort)
     writeAlbumsEntry(sortKey, sort);
 }
 
-std::optional<bool> Settings::showAlbumsWithHiddenImages() const
+std::optional<bool> Settings::showAlbumsWithHiddenMedia() const
 {
     const KConfigGroup group = albumsGroup();
-    if (!group.hasKey(showWithHiddenImagesKey))
+    if (!group.hasKey(showWithHiddenMediaKey))
     {
         return std::nullopt;
     }
 
-    return group.readEntry(showWithHiddenImagesKey, false);
+    return group.readEntry(showWithHiddenMediaKey, false);
 }
 
-void Settings::setShowAlbumsWithHiddenImages(bool show)
+void Settings::setShowAlbumsWithHiddenMedia(bool show)
 {
-    writeAlbumsEntry(showWithHiddenImagesKey, show);
+    writeAlbumsEntry(showWithHiddenMediaKey, show);
 }
 
 KConfigGroup Settings::slideshowGroup() const

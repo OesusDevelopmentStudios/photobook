@@ -97,7 +97,7 @@ Albums::Albums(connection::Connection* connection, settings::Settings* settings,
     , m_connection(connection)
     , m_settings(settings)
     , m_sort(sortFromWord(settings->albumSort()))
-    , m_includeHidden(settings->showAlbumsWithHiddenImages().value_or(false))
+    , m_includeHidden(settings->showAlbumsWithHiddenMedia().value_or(false))
 {
     connect(m_connection, &connection::Connection::stateChanged, this, &Albums::reload);
     reload();
@@ -165,7 +165,7 @@ void Albums::setIncludeHidden(bool include)
     }
 
     m_includeHidden = include;
-    m_settings->setShowAlbumsWithHiddenImages(include);
+    m_settings->setShowAlbumsWithHiddenMedia(include);
     reload();  // the server decides which albums hold hidden images
     Q_EMIT includeHiddenChanged();
 }

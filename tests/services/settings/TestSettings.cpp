@@ -57,7 +57,7 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->tagPaneOpen(), std::nullopt);
     QCOMPARE(settings->foldedTagNamespaces(), std::nullopt);
     QCOMPARE(settings->albumSort(), std::nullopt);
-    QCOMPARE(settings->showAlbumsWithHiddenImages(), std::nullopt);
+    QCOMPARE(settings->showAlbumsWithHiddenMedia(), std::nullopt);
     QCOMPARE(settings->videoVolume(), std::nullopt);
     QCOMPARE(settings->videoSpeed(), std::nullopt);
     QCOMPARE(settings->startVideosMuted(), std::nullopt);
@@ -89,7 +89,7 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setTagPaneOpen(false);
         settings->setFoldedTagNamespaces({QStringLiteral("general"), QStringLiteral("meta")});
         settings->setAlbumSort(QStringLiteral("size"));
-        settings->setShowAlbumsWithHiddenImages(true);
+        settings->setShowAlbumsWithHiddenMedia(true);
         settings->setVideoVolume(0.35);
         settings->setVideoSpeed(1.5);
         settings->setStartVideosMuted(true);
@@ -119,7 +119,7 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->foldedTagNamespaces(),
              QStringList({QStringLiteral("general"), QStringLiteral("meta")}));
     QCOMPARE(settingsAfterRestart->albumSort(), QStringLiteral("size"));
-    QCOMPARE(settingsAfterRestart->showAlbumsWithHiddenImages(), true);
+    QCOMPARE(settingsAfterRestart->showAlbumsWithHiddenMedia(), true);
     QCOMPARE(settingsAfterRestart->videoVolume(), 0.35);
     QCOMPARE(settingsAfterRestart->videoSpeed(), 1.5);
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
@@ -152,7 +152,7 @@ void TestSettings::writesReadableConfigFile()
     settings->setTagPaneOpen(false);
     settings->setFoldedTagNamespaces({QStringLiteral("general")});
     settings->setAlbumSort(QStringLiteral("name"));
-    settings->setShowAlbumsWithHiddenImages(true);
+    settings->setShowAlbumsWithHiddenMedia(true);
     settings->setVideoVolume(0.5);
     settings->setVideoSpeed(2);
     settings->setStartVideosMuted(true);
@@ -187,7 +187,7 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(albumsGroup.readEntry("Sort", QString()), QStringLiteral("name"));
     QCOMPARE(tagPaneGroup.readEntry("Open", QString()), QStringLiteral("false"));
     QCOMPARE(tagPaneGroup.readEntry("FoldedNamespaces", QString()), QStringLiteral("general"));
-    QCOMPARE(albumsGroup.readEntry("ShowWithHiddenImages", QString()), QStringLiteral("true"));
+    QCOMPARE(albumsGroup.readEntry("ShowWithHiddenMedia", QString()), QStringLiteral("true"));
     QCOMPARE(videoGroup.readEntry("Volume", QString()), QStringLiteral("0.5"));
     QCOMPARE(videoGroup.readEntry("Speed", QString()), QStringLiteral("2"));
     QCOMPARE(videoGroup.readEntry("StartMuted", QString()), QStringLiteral("true"));

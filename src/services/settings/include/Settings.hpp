@@ -58,8 +58,8 @@ public:
     // A word such as "name"
     std::optional<QString> albumSort() const;
     void setAlbumSort(const QString& sort);
-    std::optional<bool> showAlbumsWithHiddenImages() const;
-    void setShowAlbumsWithHiddenImages(bool show);
+    std::optional<bool> showAlbumsWithHiddenMedia() const;
+    void setShowAlbumsWithHiddenMedia(bool show);
 
     // The video player's volume (0 to 1) and speed (1 = normal), as last chosen
     std::optional<double> videoVolume() const;
