@@ -46,8 +46,8 @@
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
 #include "fakes/FakeTrash.hpp"
-#include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/MediaJson.hpp"
 
 namespace photobook::tests
 {
@@ -130,7 +130,7 @@ public:
         m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
         const QString api = QStringLiteral("https://photos.example.org/api/v1");
         m_deleterServer->answer(
-            "GET", api + QStringLiteral("/media"), fakes::imagePageJson({11, 12, 13, 14, 15, 16}, {}, 6));
+            "GET", api + QStringLiteral("/media"), fakes::mediaPageJson({11, 12, 13, 14, 15, 16}, {}, 6));
         m_deleterServer->answer("POST", api + QStringLiteral("/albums/trip/order"), fakes::response(204, {}));
         m_deleterServer->answer("POST",
                                 api + QStringLiteral("/media/bulk-tags"),

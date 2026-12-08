@@ -30,8 +30,8 @@
 #include "fakes/FakeFileManager.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTrash.hpp"
-#include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/MediaJson.hpp"
 
 namespace photobook::media_actions
 {

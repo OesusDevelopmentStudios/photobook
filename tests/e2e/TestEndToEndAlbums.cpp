@@ -51,7 +51,7 @@ private Q_SLOTS:
     void init();
     void cleanup();
 
-    void opensAnAlbumInTheOrderItsImagesWereAdded();
+    void opensAnAlbumInTheOrderItsMediaWereAdded();
     void listsTheAlbumWithItsFirstImageAsCover();
     void showsHiddenMediaInAnOpenedAlbum();
     void reordersTheAlbumForEveryone();
@@ -114,7 +114,7 @@ void TestEndToEndAlbums::cleanup()
     QVERIFY2(m_session->saveHiddenFilters({}), qPrintable(m_session->hiddenFilterError()));
 }
 
-void TestEndToEndAlbums::opensAnAlbumInTheOrderItsImagesWereAdded()
+void TestEndToEndAlbums::opensAnAlbumInTheOrderItsMediaWereAdded()
 {
     QCOMPARE(
         fileNamesOf(m_session->openAlbum(albumName)),

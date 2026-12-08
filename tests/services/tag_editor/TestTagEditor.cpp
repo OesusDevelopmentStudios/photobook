@@ -16,8 +16,8 @@
 #include "SettingsFactory.hpp"
 #include "TagEditor.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/MediaJson.hpp"
 #include "fakes/TagRows.hpp"
 
 namespace photobook::tag_editor

@@ -17,8 +17,8 @@
 #include "VideoPreview.hpp"
 #include "fakes/FakeFrameGrabber.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/MediaJson.hpp"
 
 namespace photobook::video_player
 {

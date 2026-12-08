@@ -19,8 +19,8 @@
 #include "ServerClient.hpp"
 #include "SettingsFactory.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/MediaJson.hpp"
 
 namespace photobook::library
 {
@@ -31,13 +31,13 @@ namespace
 using connection::Connection;
 using fakes::FakeServer;
 using fakes::imageJson;
-using fakes::imagePageJson;
 using fakes::jsonResponse;
+using fakes::mediaPageJson;
 using fakes::videoJson;
 using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
-const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
+const QString mediaUrl = serverUrl + QStringLiteral("/api/v1/media");
 
 QString parameter(const HttpRequest& request, const QString& name)
 {
@@ -84,13 +84,13 @@ private Q_SLOTS:
     void marksVideosWithTheirLength();
     void knowsTheTotalOfTheSearch();
     void ignoresTheTotalOfAnOlderSearch();
-    void replacesAnImageAfterItChanged();
+    void replacesAnItemAfterItChanged();
 
     void loadsNoAlbumUntilOneIsOpened();
-    void opensAnAlbumInTheOrderItsImagesWereAdded();
-    void saysWhenAnAlbumHasNoImages();
+    void opensAnAlbumInTheOrderItsMediaWereAdded();
+    void saysWhenAnAlbumHasNoMedia();
 
-    void togglesTheSelectionOfAnImage();
+    void togglesTheSelectionOfAnItem();
     void selectsARange();
     void actsOnTheSelectionElseOnTheTile();
     void deletesTheItemAtARow();
@@ -108,14 +108,14 @@ private Q_SLOTS:
     void leavesTheNextAlbumAloneWhenAMoveIsRefused();
     void dropsWhatGoesToTheUnloadedEnd();
     void removesTheChosenFromTheAlbum();
-    void countsPhotosVideosAndDates();
+    void countsImagesVideosAndDates();
     void addsARangeToTheSelection();
-    void startsARangeAtTheClickedImage();
+    void startsARangeAtTheClickedItem();
     void keepsTheSelectionWhilePagesLoad();
     void emptiesTheSelectionForANewSearch();
     void tellsTheTilesWhoseSelectionChanged();
     void startsAndStopsSelecting();
-    void startsSelectingWhenAnImageIsSelected();
+    void startsSelectingWhenAnItemIsSelected();
     void goesOnSelectingAfterANewSearch();
     void stopsSelectingWhenLoggedOut();
 
@@ -140,28 +140,28 @@ void TestLibrary::init()
     m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    m_server->answerWith("GET", imagesUrl, [](const HttpRequest& request) {
+    m_server->answerWith("GET", mediaUrl, [](const HttpRequest& request) {
         const QString album = parameter(request, QStringLiteral("album"));
         if (album == QLatin1String("trip"))
         {
-            return imagePageJson({11, 12, 13, 14}, QString(), 4);
+            return mediaPageJson({11, 12, 13, 14}, QString(), 4);
         }
 
         if (album == QLatin1String("long_trip"))  // in two pages
         {
             const bool secondPage = !parameter(request, QStringLiteral("cursor")).isEmpty();
-            return secondPage ? imagePageJson({23}, QString()) : imagePageJson({21, 22}, QStringLiteral("more"), 3);
+            return secondPage ? mediaPageJson({23}, QString()) : mediaPageJson({21, 22}, QStringLiteral("more"), 3);
         }
 
         if (!album.isEmpty())
         {
             const QList<int> imageIds = album == QLatin1String("vacation_2015") ? QList<int>{5, 4} : QList<int>{};
-            return imagePageJson(imageIds, QString(), static_cast<int>(imageIds.size()));
+            return mediaPageJson(imageIds, QString(), static_cast<int>(imageIds.size()));
         }
 
         if (parameter(request, QStringLiteral("q")) == QLatin1String("category:photo"))
         {
-            return imagePageJson({7}, QString(), 1);
+            return mediaPageJson({7}, QString(), 1);
         }
 
         if (parameter(request, QStringLiteral("q")) == QLatin1String("waves"))
@@ -177,10 +177,10 @@ void TestLibrary::init()
         const QString nextPage = cursorFor(request);
         if (parameter(request, QStringLiteral("cursor")) == nextPage)
         {
-            return imagePageJson({3}, QString());
+            return mediaPageJson({3}, QString());
         }
 
-        return imagePageJson({1, 2}, nextPage, 3);
+        return mediaPageJson({1, 2}, nextPage, 3);
     });
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
@@ -189,7 +189,7 @@ void TestLibrary::init()
 
 QList<HttpRequest> TestLibrary::searches() const
 {
-    return m_server->requestsTo("GET", imagesUrl);
+    return m_server->requestsTo("GET", mediaUrl);
 }
 
 void TestLibrary::loadsTheFirstPageOnceLoggedIn()
@@ -300,7 +300,7 @@ void TestLibrary::neverMixesANewOrderWithTheOldOrdersPages()
 
 void TestLibrary::showsWhyASearchFailed()
 {
-    m_server->answerWith("GET", imagesUrl, [](const HttpRequest&) {
+    m_server->answerWith("GET", mediaUrl, [](const HttpRequest&) {
         return jsonResponse(400,
                             {{QStringLiteral("type"), QStringLiteral("t")},
                              {QStringLiteral("title"), QStringLiteral("Invalid search")},
@@ -392,7 +392,7 @@ void TestLibrary::ignoresTheTotalOfAnOlderSearch()
     QCOMPARE(m_library->totalCount(), 1);
 }
 
-void TestLibrary::replacesAnImageAfterItChanged()
+void TestLibrary::replacesAnItemAfterItChanged()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
@@ -413,7 +413,7 @@ void TestLibrary::replacesAnImageAfterItChanged()
 }
 
 // Ctrl+click
-void TestLibrary::togglesTheSelectionOfAnImage()
+void TestLibrary::togglesTheSelectionOfAnItem()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
@@ -472,7 +472,7 @@ void TestLibrary::actsOnTheSelectionElseOnTheTile()
 void TestLibrary::deletesTheItemAtARow()
 {
     m_server->answer(
-        "POST", imagesUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 1}}));
+        "POST", mediaUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 1}}));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
@@ -481,8 +481,8 @@ void TestLibrary::deletesTheItemAtARow()
     m_library->deleteMediaAt(1);
 
     QVERIFY(m_library->isDeleting());
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).size(), 1);
-    const HttpRequest request = m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).first();
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-delete")).size(), 1);
+    const HttpRequest request = m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-delete")).first();
     QCOMPARE(QJsonDocument::fromJson(request.body).object().value(QStringLiteral("media_ids")).toArray(),
              QJsonArray({2}));
     m_server->releaseAnswers();
@@ -497,7 +497,7 @@ void TestLibrary::deletesTheItemAtARow()
 void TestLibrary::deletesTheSelectionAtOnce()
 {
     m_server->answer(
-        "POST", imagesUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 2}}));
+        "POST", mediaUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 2}}));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_library->toggleSelected(0);
@@ -508,7 +508,7 @@ void TestLibrary::deletesTheSelectionAtOnce()
     m_library->deleteChosenMedia(1);
 
     QTRY_COMPARE(m_library->count(), 0);
-    const HttpRequest request = m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).first();
+    const HttpRequest request = m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-delete")).first();
     QCOMPARE(QJsonDocument::fromJson(request.body).object().value(QStringLiteral("media_ids")).toArray(),
              QJsonArray({1, 2}));
     QVERIFY(m_library->selectedMedia().isEmpty());
@@ -517,7 +517,7 @@ void TestLibrary::deletesTheSelectionAtOnce()
 
 void TestLibrary::keepsEverythingWhenTheServerRefuses()
 {
-    m_server->answer("POST", imagesUrl + QStringLiteral("/bulk-delete"), fakes::problem(403, "delete_not_allowed"));
+    m_server->answer("POST", mediaUrl + QStringLiteral("/bulk-delete"), fakes::problem(403, "delete_not_allowed"));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     QSignalSpy failed(m_library.get(), &Library::deleteFailed);
@@ -535,7 +535,7 @@ void TestLibrary::keepsEverythingWhenTheServerRefuses()
 void TestLibrary::deletesOneThingAtATime()
 {
     m_server->answer(
-        "POST", imagesUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 1}}));
+        "POST", mediaUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 1}}));
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
     m_server->holdAnswers = true;
@@ -543,7 +543,7 @@ void TestLibrary::deletesOneThingAtATime()
     m_library->deleteMediaAt(0);
     m_library->deleteMediaAt(1);  // a second Delete meanwhile
 
-    QCOMPARE(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-delete")).size(), 1);
+    QCOMPARE(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-delete")).size(), 1);
     m_server->releaseAnswers();
     QTRY_COMPARE(m_library->count(), 1);
 }
@@ -577,7 +577,7 @@ void TestLibrary::addsARangeToTheSelection()
     QCOMPARE(selectedIds(*m_library), QList<int>({1, 2, 3}));
 }
 
-void TestLibrary::startsARangeAtTheClickedImage()
+void TestLibrary::startsARangeAtTheClickedItem()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
@@ -651,7 +651,7 @@ void TestLibrary::startsAndStopsSelecting()
 }
 
 // Ctrl+click or Shift+click outside the mode: there is no selection without it.
-void TestLibrary::startsSelectingWhenAnImageIsSelected()
+void TestLibrary::startsSelectingWhenAnItemIsSelected()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
@@ -704,7 +704,7 @@ void TestLibrary::loadsNoAlbumUntilOneIsOpened()
 }
 
 // As opened on purpose: all of its images, the hidden filters not applied
-void TestLibrary::opensAnAlbumInTheOrderItsImagesWereAdded()
+void TestLibrary::opensAnAlbumInTheOrderItsMediaWereAdded()
 {
     m_library.reset();
     Library album(m_connection.get(), Library::Content::Album);
@@ -909,7 +909,7 @@ void TestLibrary::leavesTheNextAlbumAloneWhenAMoveIsRefused()
     QTRY_COMPARE(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).size(), 1);
 
     album->openAlbum(QStringLiteral("long_trip"));
-    QTRY_COMPARE(m_server->requestsTo("GET", imagesUrl).size(), 2);
+    QTRY_COMPARE(m_server->requestsTo("GET", mediaUrl).size(), 2);
     m_server->releaseAnswer(1);  // the new album's first page, then the refusal
     QTRY_COMPARE(idsIn(*album), QList<int>({21, 22}));
     m_server->releaseAnswers();
@@ -936,7 +936,7 @@ void TestLibrary::dropsWhatGoesToTheUnloadedEnd()
 void TestLibrary::removesTheChosenFromTheAlbum()
 {
     m_server->answer("POST",
-                     imagesUrl + QStringLiteral("/bulk-tags"),
+                     mediaUrl + QStringLiteral("/bulk-tags"),
                      jsonResponse(200, {{QStringLiteral("items"), QJsonArray{imageJson(12)}}}));
     const auto album = openedAlbum(QStringLiteral("trip"), 4);
     QSignalSpy removed(album.get(), &Library::removedFromAlbum);
@@ -947,14 +947,14 @@ void TestLibrary::removesTheChosenFromTheAlbum()
     QCOMPARE(removed.first().first().value<QList<server_client::Media>>().first().id, 12);
     QCOMPARE(idsIn(*album), QList<int>({11, 13, 14}));
     const QJsonObject body =
-        QJsonDocument::fromJson(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags")).first().body)
+        QJsonDocument::fromJson(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-tags")).first().body)
             .object();
     QCOMPARE(body.value(QStringLiteral("remove_tags")).toArray(), QJsonArray({QStringLiteral("album:trip")}));
     QCOMPARE(body.value(QStringLiteral("media_ids")).toArray(), QJsonArray({12}));
 }
 
 // The waves search has video 9 and image 8, both taken on 2025-07-14; long_trip comes in two pages.
-void TestLibrary::countsPhotosVideosAndDates()
+void TestLibrary::countsImagesVideosAndDates()
 {
     fakes::logIn(*m_connection);
     m_library->search(QStringLiteral("waves"));
@@ -974,7 +974,7 @@ void TestLibrary::countsPhotosVideosAndDates()
 }
 
 // Its tag was taken off every image since the album was listed.
-void TestLibrary::saysWhenAnAlbumHasNoImages()
+void TestLibrary::saysWhenAnAlbumHasNoMedia()
 {
     m_library.reset();
     Library album(m_connection.get(), Library::Content::Album);

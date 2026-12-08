@@ -13,7 +13,7 @@
 #include "ServerClient.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
-#include "fakes/ImageJson.hpp"
+#include "fakes/MediaJson.hpp"
 
 namespace photobook::fakes
 {

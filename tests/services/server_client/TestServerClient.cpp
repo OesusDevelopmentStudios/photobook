@@ -233,10 +233,10 @@ private Q_SLOTS:
     void refusesAnUnknownRole();
 
     void searchesWithEveryParameter();
-    void readsAPageOfImages();
+    void readsAPageOfMedia();
     void hasNoCursorOnTheLastPage();
     void searchesAnAlbumInItsOrder();
-    void readsOneImage();
+    void readsOneItem();
     void readsAVideo();
     void refusesAnUnknownKind();
     void uploadsAFileWithItsMetadata();
@@ -259,7 +259,7 @@ private Q_SLOTS:
     void givesAChangedFileANewAddress();
 
     void suggestsTags();
-    void countsTheImagesOfAnImagesTags();
+    void countsTheMediaOfAnItemsTags();
     void readsTheAlbums();
     void listsAlbumsWithHiddenMediaWhenAsked();
     void asksForAStreamUrl();
@@ -592,7 +592,7 @@ void TestServerClient::searchesWithEveryParameter()
     QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
 }
 
-void TestServerClient::readsAPageOfImages()
+void TestServerClient::readsAPageOfMedia()
 {
     m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + R"(],
         "next_cursor":"eyJ0IjoiMjAyNSJ9","effective_query":"category:photo -rating:private","total":11230})");
@@ -650,7 +650,7 @@ void TestServerClient::searchesAnAlbumInItsOrder()
     QCOMPARE(serverSideValue(url, "sort"), QStringLiteral("album"));
 }
 
-void TestServerClient::readsOneImage()
+void TestServerClient::readsOneItem()
 {
     m_transport->nextResponse = answer(200, beachImageJson());
 
@@ -1004,7 +1004,7 @@ void TestServerClient::suggestsTags()
     QCOMPARE(tags->at(0).mediaCount, 412);
 }
 
-void TestServerClient::countsTheImagesOfAnImagesTags()
+void TestServerClient::countsTheMediaOfAnItemsTags()
 {
     m_transport->nextResponse = answer(200, R"({"items":[{"tag":"category:photo","media_count":9000},
                                                          {"tag":"general:summer","media_count":412}]})");

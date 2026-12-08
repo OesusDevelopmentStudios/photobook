@@ -17,8 +17,8 @@
 #include "SettingsFactory.hpp"
 #include "fakes/FakeFolderScanner.hpp"
 #include "fakes/FakeServer.hpp"
-#include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/MediaJson.hpp"
 
 namespace photobook::viewer
 {
@@ -32,7 +32,7 @@ using library::Library;
 using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
-const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
+const QString mediaUrl = serverUrl + QStringLiteral("/api/v1/media");
 constexpr int resultCount = 7;
 
 }  // namespace
@@ -80,19 +80,19 @@ void TestLibraryNavigation::init()
     m_settings->setServerUrl(QUrl(serverUrl));
 
     m_server = std::make_shared<FakeServer>();
-    m_server->answerWith("GET", imagesUrl, [](const HttpRequest& request) {
+    m_server->answerWith("GET", mediaUrl, [](const HttpRequest& request) {
         const QString cursor = QUrlQuery(request.url).queryItemValue(QStringLiteral("cursor"));
         if (cursor == QLatin1String("after_3"))
         {
-            return fakes::imagePageJson({4, 5, 6}, QStringLiteral("after_6"));
+            return fakes::mediaPageJson({4, 5, 6}, QStringLiteral("after_6"));
         }
 
         if (cursor == QLatin1String("after_6"))
         {
-            return fakes::imagePageJson({7}, QString());
+            return fakes::mediaPageJson({7}, QString());
         }
 
-        return fakes::imagePageJson({1, 2, 3}, QStringLiteral("after_3"), resultCount);
+        return fakes::mediaPageJson({1, 2, 3}, QStringLiteral("after_3"), resultCount);
     });
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);

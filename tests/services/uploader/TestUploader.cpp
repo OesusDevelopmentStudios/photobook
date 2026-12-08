@@ -19,8 +19,8 @@
 #include "Uploader.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTrash.hpp"
-#include "fakes/ImageJson.hpp"
 #include "fakes/KeptLogin.hpp"
+#include "fakes/MediaJson.hpp"
 #include "fakes/WebServer.hpp"
 
 namespace photobook::uploader
@@ -35,7 +35,7 @@ using server_client::HttpRequest;
 using FileState = Uploader::FileState;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
-const QString imagesUrl = serverUrl + QStringLiteral("/api/v1/media");
+const QString mediaUrl = serverUrl + QStringLiteral("/api/v1/media");
 const QString serverInfoUrl = serverUrl + QStringLiteral("/api/v1/server/info");
 
 server_client::HttpResponse serverInfo(bool videoSupport)
@@ -173,9 +173,9 @@ void TestUploader::init()
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
     m_server->answer("GET", serverInfoUrl, serverInfo(true));
-    m_server->answerWith("POST", imagesUrl, answerFor);
+    m_server->answerWith("POST", mediaUrl, answerFor);
     m_server->answer("POST",
-                     imagesUrl + QStringLiteral("/bulk-tags"),
+                     mediaUrl + QStringLiteral("/bulk-tags"),
                      fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{fakes::imageJson(5)}}}));
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
@@ -277,10 +277,10 @@ void TestUploader::countsTheFilesOfARun()
 
     QCOMPARE(m_uploader->filesInRun(), 2);
     QCOMPARE(m_uploader->filesDoneInRun(), 0);
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);  // dog.jpg, then beach.jpg
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 2);  // dog.jpg, then beach.jpg
     m_server->releaseAnswers();
     QTRY_COMPARE(m_uploader->filesDoneInRun(), 1);
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 3);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 3);
     m_server->releaseAnswers();
     QTRY_VERIFY(!m_uploader->isRunning());
     QCOMPARE(m_uploader->filesDoneInRun(), 2);
@@ -294,15 +294,15 @@ void TestUploader::measuresTheProgressInBytes()
     QCOMPARE(m_uploader->runProgress(), 0.0);
 
     m_uploader->start();
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
     QCOMPARE(m_uploader->currentFileName(), QStringLiteral("clip.mp4"));
     QCOMPARE(m_uploader->runProgress(), 0.0);
 
-    m_server->requestsTo("POST", imagesUrl).last().form->onProgress(50, 100);  // half of clip.mp4
+    m_server->requestsTo("POST", mediaUrl).last().form->onProgress(50, 100);  // half of clip.mp4
     QCOMPARE(m_uploader->runProgress(), 150.0 / 400.0);
 
     m_server->releaseAnswers();
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 2);
     QCOMPARE(m_uploader->currentFileName(), QStringLiteral("beach.jpg"));
     QCOMPARE(m_uploader->runProgress(), 300.0 / 400.0);
 
@@ -390,7 +390,7 @@ void TestUploader::fetchesAWebImageWhenItsTurnComes()
     m_uploader->start();
 
     QTRY_VERIFY(!m_uploader->isRunning());
-    const QList<HttpRequest> uploads = m_server->requestsTo("POST", imagesUrl);
+    const QList<HttpRequest> uploads = m_server->requestsTo("POST", mediaUrl);
     QCOMPARE(uploads.size(), 1);
     QCOMPARE(uploads.first().form->fileName, QStringLiteral("lake.png"));
     QCOMPARE(metadataOf(uploads.first()).value(QStringLiteral("tags")).toArray(),
@@ -412,7 +412,7 @@ void TestUploader::failsAWebAddressThatIsNoImage()
     QCOMPARE(states(), QList<FileState>{FileState::Failed});
     QCOMPARE(m_uploader->index(0).data(Uploader::MessageRole).toString(),
              QStringLiteral("The dropped address is not a photo or video."));
-    QVERIFY(m_server->requestsTo("POST", imagesUrl).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
 }
 
 // The copy goes whichever way it went; a new try fetches it again.
@@ -442,17 +442,17 @@ void TestUploader::sendsOneFileAtATimeWithTheTags()
 
     m_uploader->start();
 
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
     QTest::qWait(50);
-    QCOMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);  // the next waits for this answer
-    const QJsonObject metadata = metadataOf(m_server->requestsTo("POST", imagesUrl).first());
+    QCOMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);  // the next waits for this answer
+    const QJsonObject metadata = metadataOf(m_server->requestsTo("POST", mediaUrl).first());
     QCOMPARE(metadata.value(QStringLiteral("original_filename")).toString(), QStringLiteral("beach.jpg"));
     QCOMPARE(metadata.value(QStringLiteral("tags")).toArray(), QJsonArray{QStringLiteral("general:beach")});
     QCOMPARE(metadata.value(QStringLiteral("client_sha256")).toString().size(), 64);
     QVERIFY(metadata.contains(QStringLiteral("file_mtime")));
 
     m_server->releaseAnswers();
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 2);
     m_server->releaseAnswers();
     QTRY_VERIFY(!m_uploader->isRunning());
 }
@@ -463,9 +463,9 @@ void TestUploader::tellsHowEachFileWent()
     m_uploader->addFiles({fileNamed(QStringLiteral("notes.png")), fileNamed(QStringLiteral("beach.jpg"))});
     m_server->holdAnswers = true;
     m_uploader->start();
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
     m_server->releaseAnswers();
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 2);
 
     QCOMPARE(states(), QList<FileState>({FileState::Failed, FileState::Uploading}));
     QVERIFY(!m_uploader->index(0).data(Uploader::MessageRole).toString().isEmpty());
@@ -481,7 +481,7 @@ void TestUploader::sendsVideosToAServerThatTakesThem()
 
     uploadAndWait();
 
-    QCOMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);
+    QCOMPARE(m_server->requestsTo("POST", mediaUrl).size(), 2);
     QCOMPARE(m_uploader->outcomeUploaded(), 2);
 }
 
@@ -495,7 +495,7 @@ void TestUploader::failsVideosAtOnceWhenTheServerTakesNone()
 
     uploadAndWait();
 
-    const QList<HttpRequest> sent = m_server->requestsTo("POST", imagesUrl);
+    const QList<HttpRequest> sent = m_server->requestsTo("POST", mediaUrl);
     QCOMPARE(sent.size(), 1);
     QCOMPARE(sent.first().form->fileName, QStringLiteral("beach.jpg"));
     QCOMPARE(states(), QList<FileState>({FileState::Failed}));
@@ -514,7 +514,7 @@ void TestUploader::addsTheTagsToADuplicate()
     uploadAndWait();
 
     QCOMPARE(m_uploader->outcomeAlreadyThere(), 1);
-    const QList<HttpRequest> tagChanges = m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags"));
+    const QList<HttpRequest> tagChanges = m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-tags"));
     QCOMPARE(tagChanges.size(), 1);
     const QJsonObject body = QJsonDocument::fromJson(tagChanges.first().body).object();
     QCOMPARE(body.value(QStringLiteral("media_ids")).toArray(), QJsonArray{5});
@@ -529,7 +529,7 @@ void TestUploader::reportsADuplicateItCannotSee()
     uploadAndWait();
 
     QCOMPARE(m_uploader->outcomeAlreadyThere(), 1);
-    QVERIFY(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags")).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-tags")).isEmpty());
 }
 
 // Not the same SHA-256: this file is not on the server.
@@ -540,7 +540,7 @@ void TestUploader::failsADuplicateOfAnotherFile()
     uploadAndWait();
 
     QCOMPARE(states(), QList<FileState>{FileState::Failed});
-    QVERIFY(m_server->requestsTo("POST", imagesUrl + QStringLiteral("/bulk-tags")).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-tags")).isEmpty());
 }
 
 void TestUploader::stopsAfterTheCurrentFileWhenCancelled()
@@ -549,7 +549,7 @@ void TestUploader::stopsAfterTheCurrentFileWhenCancelled()
     m_server->holdAnswers = true;
     QSignalSpy finished(m_uploader.get(), &Uploader::finished);
     m_uploader->start();
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
 
     m_uploader->cancel();
     m_server->releaseAnswers();
@@ -558,7 +558,7 @@ void TestUploader::stopsAfterTheCurrentFileWhenCancelled()
     // The one sent left the list; the rest keeps its tags.
     QCOMPARE(states(), QList<FileState>{FileState::Waiting});
     QCOMPARE(m_tagEditor->tagsToUpload(), QStringList{QStringLiteral("general:beach")});
-    QCOMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QCOMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
 }
 
 void TestUploader::sendsNothingWhenATagIsRefused()
@@ -571,7 +571,7 @@ void TestUploader::sendsNothingWhenATagIsRefused()
     QVERIFY(!m_uploader->isRunning());
     QVERIFY(!m_tagEditor->errorMessage().isEmpty());
     QTest::qWait(50);
-    QVERIFY(m_server->requestsTo("POST", imagesUrl).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
 }
 
 void TestUploader::keepsTheTagsWhileSending()
@@ -582,7 +582,7 @@ void TestUploader::keepsTheTagsWhileSending()
     m_uploader->start();
     QVERIFY(m_tagEditor->isBusy());
 
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
     m_server->releaseAnswers();
     QTRY_VERIFY(!m_uploader->isRunning());
     QVERIFY(!m_tagEditor->isBusy());
@@ -598,7 +598,7 @@ void TestUploader::keepsTheListWhileSending()
     m_uploader->clear();
 
     QCOMPARE(m_uploader->count(), 1);
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
     m_server->releaseAnswers();
     QTRY_VERIFY(!m_uploader->isRunning());
     QCOMPARE(m_uploader->count(), 0);  // it made it
@@ -640,7 +640,7 @@ void TestUploader::trashesOnlyAfterTheServerAnswers()
     m_server->holdAnswers = true;
 
     m_uploader->start();
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
     QTest::qWait(50);
     QVERIFY(m_trashCan->files.isEmpty());
 
@@ -704,7 +704,7 @@ void TestUploader::sendsTheFailedFilesAgain()
 
     uploadAndWait();
 
-    const QList<HttpRequest> uploads = m_server->requestsTo("POST", imagesUrl);
+    const QList<HttpRequest> uploads = m_server->requestsTo("POST", mediaUrl);
     QCOMPARE(uploads.size(), 2);
     QCOMPARE(uploads.last().form->fileName, QStringLiteral("notes.png"));
     QCOMPARE(m_uploader->outcomeFailed(), 1);  // of this upload only
@@ -721,7 +721,7 @@ void TestUploader::dropsTheFilesWithAProblemOnTheNextUpload()
 
     uploadAndWait();
 
-    QCOMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);  // beach.jpg was not sent again
+    QCOMPARE(m_server->requestsTo("POST", mediaUrl).size(), 2);  // beach.jpg was not sent again
     QCOMPARE(m_uploader->outcomeUploaded(), 1);
 }
 
@@ -735,7 +735,7 @@ void TestUploader::keepsTheOutcomeUntilDismissed()
     m_server->holdAnswers = true;
     m_uploader->start();
     QVERIFY(!m_uploader->hasOutcome());  // a new upload has none yet
-    QTRY_COMPARE(m_server->requestsTo("POST", imagesUrl).size(), 2);
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 2);
     m_server->releaseAnswers();
     QTRY_VERIFY(m_uploader->hasOutcome());
 
