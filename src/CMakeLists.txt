@@ -7,6 +7,7 @@ add_library(photobook_utils STATIC
     utils/CommandLine.cpp
     utils/Duration.cpp
     utils/FileHash.cpp
+    utils/FreeFilePath.cpp
     utils/MachineId.cpp
 )
 

@@ -23,6 +23,7 @@
 
 #include "MediaLoader.hpp"
 #include "hlp/MediaFiles.hpp"
+#include "utils/FreeFilePath.hpp"
 
 namespace photobook::local_media
 {
@@ -71,22 +72,6 @@ QString fileNameFor(const QNetworkReply* reply, const QMimeType& type)
     }
 
     return name;
-}
-
-// " (2)", " (3)"… before the suffix when the name is taken, also by a fetch still on its way
-QString freePath(const QDir& folder, const QString& name)
-{
-    const QFileInfo info(name);
-    const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1Char('.') + info.suffix();
-    QString candidate = name;
-    for (int number = 2; QFileInfo::exists(folder.filePath(candidate)) ||
-                         QFileInfo::exists(folder.filePath(candidate + QStringLiteral(".part")));
-         ++number)
-    {
-        candidate = QStringLiteral("%1 (%2)%3").arg(info.completeBaseName()).arg(number).arg(suffix);
-    }
-
-    return folder.filePath(candidate);
 }
 
 }  // namespace
@@ -169,7 +154,7 @@ QFuture<WebFetchResult> WebMediaFetcher::fetch(const QUrl& url, std::stop_token 
             return;
         }
 
-        const QString path = freePath(folder, fileNameFor(reply, type));
+        const QString path = utils::freeFilePath(folder.path(), fileNameFor(reply, type));
         checking.name = QFileInfo(path).fileName();
         checking.file.setFileName(path + QStringLiteral(".part"));
         if (!checking.file.open(QIODevice::WriteOnly))
@@ -236,7 +221,7 @@ QFuture<WebFetchResult> WebMediaFetcher::fetch(const QUrl& url, std::stop_token 
             // Its own part file holds the name until now; another file may have taken it meanwhile.
             const QDir folder = QFileInfo(fetch->file).dir();
             const QString wanted = folder.filePath(fetch->name);
-            const QString path = QFileInfo::exists(wanted) ? freePath(folder, fetch->name) : wanted;
+            const QString path = QFileInfo::exists(wanted) ? utils::freeFilePath(folder.path(), fetch->name) : wanted;
             if (fetch->file.rename(path))
             {
                 finish(*fetch, path);

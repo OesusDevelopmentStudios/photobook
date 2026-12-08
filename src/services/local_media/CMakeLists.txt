@@ -46,6 +46,7 @@ target_link_libraries(photobook_local_media
         Qt6::Core
         Qt6::Gui  # QSize in the public header
     PRIVATE
+        photobook_utils
         KF6::I18n
         LibExiv2::LibExiv2
         Qt6::Concurrent

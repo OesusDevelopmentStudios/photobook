@@ -35,6 +35,7 @@ target_link_libraries(photobook_server_client
     PUBLIC
         Qt6::Core
     PRIVATE
+        photobook_utils
         Qt6::Network
         KF6::I18n
 )

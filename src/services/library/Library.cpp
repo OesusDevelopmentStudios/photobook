@@ -247,12 +247,6 @@ int Library::mediaIdAt(int row) const
     return media.has_value() ? media->id : -1;
 }
 
-bool Library::isSelectedAt(int row) const
-{
-    const std::optional<server_client::Media> media = mediaAt(row);
-    return media.has_value() && m_selectedMediaIds.contains(media->id);
-}
-
 int Library::chosenCount(int row) const
 {
     return static_cast<int>(chosenMedia(row).size());

@@ -111,8 +111,7 @@ public:
     Q_INVOKABLE void selectRange(int row, bool addToSelection);
     Q_INVOKABLE void clearSelection();
     QList<server_client::Media> selectedMedia() const;  // in the order of the results
-    Q_INVOKABLE bool isSelectedAt(int row) const;
-    Q_INVOKABLE int mediaIdAt(int row) const;  // -1 for a row that is not there
+    Q_INVOKABLE int mediaIdAt(int row) const;           // -1 for a row that is not there
     // What an action from a tile's menu acts on: the selection if there is one, else the tile's own item.
     QList<server_client::Media> chosenMedia(int row) const;
     // How many of those are videos, e.g. for showing Download

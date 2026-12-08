@@ -17,6 +17,7 @@ ecm_add_tests(
     utils/TestCommandLine.cpp
     utils/TestDuration.cpp
     utils/TestFileHash.cpp
+    utils/TestFreeFilePath.cpp
     utils/TestMachineId.cpp
     LINK_LIBRARIES photobook_utils Qt6::Test
 )

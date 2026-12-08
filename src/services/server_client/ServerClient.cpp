@@ -14,6 +14,7 @@
 #include "hlp/ApiJson.hpp"
 #include "hlp/DownloadFiles.hpp"
 #include "hlp/ProblemDetails.hpp"
+#include "utils/FreeFilePath.hpp"
 
 namespace
 {
@@ -360,7 +361,7 @@ QFuture<Result<QString>> ServerClient::download(const Media& media,
                                                 std::stop_token stopToken)
 {
     const QString name = downloadName(media);
-    const QString partPath = freeFilePath(folder, name) + QStringLiteral(".part");
+    const QString partPath = utils::freeFilePath(folder, name) + QStringLiteral(".part");
     HttpRequest request = requestTo("GET", mediaFilePath(media.id), {});
     request.sink = FileSink{partPath, std::move(onProgress), stopToken};
     return m_transport->send(request).then([folder, name, partPath, stopToken](const HttpResponse& response) {
@@ -389,7 +390,7 @@ QFuture<Result<QString>> ServerClient::download(const Media& media,
         QString target = partPath.chopped(QStringLiteral(".part").size());
         if (QFileInfo::exists(target))
         {
-            target = freeFilePath(folder, name);
+            target = utils::freeFilePath(folder, name);
         }
 
         if (!QFile::rename(partPath, target))
