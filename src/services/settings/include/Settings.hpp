@@ -22,7 +22,8 @@ namespace photobook::settings
 class Settings
 {
 public:
-    explicit Settings(KSharedConfigPtr config);
+    Settings();                                        // the application's config file, ~/.config/photobookrc
+    explicit Settings(const QString& configFilePath);  // a file of its own, e.g. for a test
 
     std::optional<int> slideshowIntervalSeconds() const;
     void setSlideshowIntervalSeconds(int intervalSeconds);

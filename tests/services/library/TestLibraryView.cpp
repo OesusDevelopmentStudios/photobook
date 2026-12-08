@@ -10,7 +10,7 @@
 #include <QTest>
 
 #include "LibraryView.hpp"
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 
 namespace photobook::library
 {
@@ -54,7 +54,7 @@ void TestLibraryView::init()
     m_libraryView.reset();  // before the settings it uses
     m_folder = std::make_unique<QTemporaryDir>();
     QVERIFY(m_folder->isValid());
-    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     recreateLibraryView();
 }
 

@@ -11,7 +11,7 @@
 #include <QTest>
 
 #include "ServerUpdateNotice.hpp"
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 
 namespace photobook::updates
 {
@@ -48,7 +48,7 @@ private:
 void TestServerUpdateNotice::init()
 {
     m_folder = std::make_unique<QTemporaryDir>();
-    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
 }
 
 std::unique_ptr<ServerUpdateNotice> TestServerUpdateNotice::newNotice()

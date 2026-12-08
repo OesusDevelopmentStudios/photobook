@@ -14,7 +14,7 @@
 
 #include "Connection.hpp"
 #include "ServerClient.hpp"
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/FakeTokenStore.hpp"
 
@@ -97,7 +97,7 @@ private:
 void TestConnection::init()
 {
     m_folder = std::make_unique<QTemporaryDir>();
-    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_server = std::make_shared<FakeServer>();
     m_server->answer("GET", serverUrl + QStringLiteral("/api/v1/server/info"), response(200, serverInfoJson));
     m_server->answer("POST", serverUrl + QStringLiteral("/api/v1/auth/tokens"), response(201, loginJson));

@@ -14,7 +14,7 @@
 #include "Connection.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "ServerClient.hpp"
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 #include "fakes/FakeServer.hpp"
 #include "fakes/KeptLogin.hpp"
 #include "fakes/MediaJson.hpp"
@@ -100,7 +100,7 @@ void TestHiddenFilterEditor::init()
 {
     m_editor.reset();
     m_folder = std::make_unique<QTemporaryDir>();
-    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
     m_server->answer("GET",

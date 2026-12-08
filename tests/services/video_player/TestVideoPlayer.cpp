@@ -12,7 +12,7 @@
 
 #include "Connection.hpp"
 #include "ServerClient.hpp"
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 #include "VideoPlayer.hpp"
 #include "VideoPreview.hpp"
 #include "fakes/FakeFrameGrabber.hpp"
@@ -87,7 +87,7 @@ private:
 void TestVideoPlayer::init()
 {
     m_folder = std::make_unique<QTemporaryDir>();
-    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
     m_answers.clear();

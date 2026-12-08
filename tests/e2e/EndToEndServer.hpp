@@ -17,7 +17,6 @@
 #include "Connection.hpp"
 #include "ServerClientFactory.hpp"
 #include "Settings.hpp"
-#include "SettingsFactory.hpp"
 #include "fakes/FakeTokenStore.hpp"
 
 namespace photobook::e2e
@@ -64,7 +63,7 @@ public:
     AppConnection(const QString& settingsFile,
                   std::shared_ptr<fakes::Keyring> keyring,
                   const QString& appSpecificMachineId = {})
-        : m_settings(settings::createSettings(settingsFile))
+        : m_settings(std::make_unique<settings::Settings>(settingsFile))
         , m_connection(std::make_unique<connection::Connection>(
               [](const QUrl& url) { return server_client::createServerClient(url); },
               std::make_unique<fakes::FakeTokenStore>(std::move(keyring)),

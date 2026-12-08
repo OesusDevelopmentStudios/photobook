@@ -12,7 +12,6 @@
 #include <QTimeZone>
 
 #include "Settings.hpp"
-#include "SettingsFactory.hpp"
 
 namespace photobook::settings
 {
@@ -43,7 +42,7 @@ void TestSettings::init()
 
 void TestSettings::returnsNothingForValuesNeverStored()
 {
-    const auto settings = createSettings(configFilePath());
+    const auto settings = std::make_unique<Settings>(configFilePath());
 
     QCOMPARE(settings->slideshowIntervalSeconds(), std::nullopt);
     QCOMPARE(settings->slideshowOrder(), std::nullopt);
@@ -76,7 +75,7 @@ void TestSettings::returnsNothingForValuesNeverStored()
 void TestSettings::keepsValuesAfterRestart()
 {
     {
-        const auto settings = createSettings(configFilePath());
+        const auto settings = std::make_unique<Settings>(configFilePath());
         settings->setSlideshowIntervalSeconds(12);
         settings->setSlideshowOrder(QStringLiteral("date"));
         settings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
@@ -104,7 +103,7 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setLastServerUpdateNotice(QDateTime(QDate(2026, 12, 2), QTime(9, 0), QTimeZone::UTC));
     }
 
-    const auto settingsAfterRestart = createSettings(configFilePath());
+    const auto settingsAfterRestart = std::make_unique<Settings>(configFilePath());
 
     QCOMPARE(settingsAfterRestart->slideshowIntervalSeconds(), 12);
     QCOMPARE(settingsAfterRestart->slideshowOrder(), QStringLiteral("date"));
@@ -140,7 +139,7 @@ void TestSettings::keepsValuesAfterRestart()
 // Group and key names must not change, or users lose their settings with an update.
 void TestSettings::writesReadableConfigFile()
 {
-    const auto settings = createSettings(configFilePath());
+    const auto settings = std::make_unique<Settings>(configFilePath());
     settings->setSlideshowIntervalSeconds(7);
     settings->setSlideshowOrder(QStringLiteral("random"));
     settings->setServerUrl(QUrl(QStringLiteral("http://raspberrypi.local:8737")));

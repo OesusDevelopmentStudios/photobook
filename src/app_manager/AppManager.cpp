@@ -23,12 +23,10 @@
 #include "MediaActionsFactory.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
-#include "SettingsFactory.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
 #include "UploadTagEditor.hpp"
-#include "UploaderFactory.hpp"
 #include "VideoPlayerFactory.hpp"
 #include "ViewTransform.hpp"
 #include "Viewer.hpp"
@@ -94,7 +92,7 @@ namespace photobook::app_manager
 
 AppManager::AppManager(QObject* parent)
     : QObject(parent)
-    , m_settings(settings::createSettings())
+    , m_settings(std::make_unique<settings::Settings>())
     , m_viewer(std::make_unique<viewer::Viewer>(local_media::createMediaLoader()))
     , m_viewTransform(std::make_unique<viewer::ViewTransform>())
     , m_webMediaFetcher(std::make_unique<local_media::WebMediaFetcher>(
@@ -111,7 +109,8 @@ AppManager::AppManager(QObject* parent)
     , m_tagPaneLayout(std::make_unique<tag_editor::TagPaneLayout>(m_settings.get()))
     , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get()))
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get()))
-    , m_uploader(uploader::createUploader(m_connection.get(), m_uploadTagEditor.get(), m_webMediaFetcher.get()))
+    , m_uploader(std::make_unique<uploader::Uploader>(
+          m_connection.get(), m_uploadTagEditor.get(), local_media::createTrash(), m_webMediaFetcher.get()))
     , m_hiddenFilterEditor(std::make_unique<tag_editor::HiddenFilterEditor>(m_connection.get()))
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
     , m_mediaActions(media_actions::createMediaActions(m_connection.get()))

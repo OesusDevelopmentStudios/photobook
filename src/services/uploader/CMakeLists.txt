@@ -3,9 +3,7 @@
 
 add_library(photobook_uploader STATIC
     include/Uploader.hpp
-    include/UploaderFactory.hpp
     Uploader.cpp
-    UploaderFactory.cpp
 )
 
 target_include_directories(photobook_uploader

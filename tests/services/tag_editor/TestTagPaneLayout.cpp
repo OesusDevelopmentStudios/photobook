@@ -9,7 +9,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 #include "TagPaneLayout.hpp"
 
 namespace photobook::tag_editor
@@ -40,7 +40,7 @@ void TestTagPaneLayout::init()
 {
     m_layout.reset();
     m_folder = std::make_unique<QTemporaryDir>();
-    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     recreateLayout();
 }
 

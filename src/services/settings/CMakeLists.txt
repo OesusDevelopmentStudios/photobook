@@ -3,9 +3,7 @@
 
 add_library(photobook_settings STATIC
     include/Settings.hpp
-    include/SettingsFactory.hpp
     Settings.cpp
-    SettingsFactory.cpp
 )
 
 target_include_directories(photobook_settings

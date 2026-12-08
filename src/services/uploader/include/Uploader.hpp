@@ -77,7 +77,7 @@ public:
         MessageRole,  // why it failed, or what else happened
     };
 
-    // webFetcher: for dropped web media; none, and they cannot be added
+    // trash: where originals go when asked; webFetcher: for dropped web media; none, and they cannot be added
     Uploader(connection::Connection* connection,
              tag_editor::UploadTagEditor* tagEditor,
              std::unique_ptr<local_media::Trash> trash,

@@ -10,7 +10,7 @@
 #include <QTest>
 
 #include "Navigator.hpp"
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 #include "Slideshow.hpp"
 #include "fakes/FakeFolderScanner.hpp"
 
@@ -81,7 +81,7 @@ void TestSlideshow::init()
     m_folderScanner = folderScanner.get();
     m_navigator = std::make_unique<viewer::Navigator>(std::move(folderScanner));
     m_folder = std::make_unique<QTemporaryDir>();
-    m_settings = settings::createSettings(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     recreateSlideshow();
 }
 

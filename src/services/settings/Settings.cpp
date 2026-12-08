@@ -51,8 +51,12 @@ constexpr const char* lastServerNoticeKey = "LastServerNotice";
 namespace photobook::settings
 {
 
-Settings::Settings(KSharedConfigPtr config)
-    : m_config(std::move(config))
+Settings::Settings()
+    : m_config(KSharedConfig::openConfig())
+{}
+
+Settings::Settings(const QString& configFilePath)
+    : m_config(KSharedConfig::openConfig(configFilePath, KConfig::SimpleConfig))
 {}
 
 std::optional<int> Settings::slideshowIntervalSeconds() const

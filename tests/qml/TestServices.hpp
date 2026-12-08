@@ -29,7 +29,7 @@
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
 #include "ServerUpdateNotice.hpp"
-#include "SettingsFactory.hpp"
+#include "Settings.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
@@ -100,7 +100,7 @@ class TestServices : public QObject
 
 public:
     TestServices()
-        : m_settings(settings::createSettings(m_folder.filePath(QStringLiteral("photobookrc"))))
+        : m_settings(std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("photobookrc"))))
         , m_connection(std::make_unique<connection::Connection>(
               [server = std::make_shared<fakes::FakeServer>()](const QUrl& url) {
                   return std::make_unique<server_client::ServerClient>(url, server);
@@ -126,7 +126,7 @@ public:
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
         logInForHiddenFilters();
         logInOnThisComputer();
-        m_deleterSettings = settings::createSettings(m_folder.filePath(QStringLiteral("deleterrc")));
+        m_deleterSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("deleterrc")));
         m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
         const QString api = QStringLiteral("https://photos.example.org/api/v1");
         m_deleterServer->answer(
@@ -418,7 +418,7 @@ private:
             "GET",
             serverUrl + QStringLiteral("/api/v1/server/local"),
             fakes::jsonResponse(200, {{QStringLiteral("library_dir"), QStringLiteral("/srv/photobook-library")}}));
-        m_localSettings = settings::createSettings(m_folder.filePath(QStringLiteral("localrc")));
+        m_localSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("localrc")));
         m_localSettings->setServerUrl(QUrl(serverUrl));
         m_localConnection = fakes::keptLoginConnection(
             m_localServer, m_localSettings.get(), serverUrl, QStringLiteral("0123456789abcdef0123456789abcdef"));
@@ -548,7 +548,7 @@ private:
             return fakes::jsonResponse(200, QJsonDocument::fromJson(request.body).object());
         });
 
-        m_accountSettings = settings::createSettings(m_folder.filePath(QStringLiteral("accountrc")));
+        m_accountSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("accountrc")));
         m_accountSettings->setServerUrl(QUrl(serverUrl));
         m_accountConnection = fakes::keptLoginConnection(server, m_accountSettings.get(), serverUrl);
         m_accountConnection->restoreLogin();  // tests wait until it is logged in
@@ -563,7 +563,7 @@ private:
             m_accountConnection.get(),
             m_accountSettings.get(),
             std::make_unique<video_player::VideoPreview>(std::make_unique<fakes::FakeFrameGrabber>()));
-        m_updateSettings = settings::createSettings(m_folder.filePath(QStringLiteral("updatesrc")));
+        m_updateSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("updatesrc")));
         m_updateCheck = std::make_unique<updates::UpdateCheck>(
             m_updateSettings.get(), QStringLiteral("0.3.0"), QUrl(QStringLiteral("http://127.0.0.1:9/")));
         m_serverUpdateNotice = std::make_unique<updates::ServerUpdateNotice>(m_updateSettings.get());
