@@ -30,7 +30,7 @@ class Viewer : public QObject
     Q_PROPERTY(QSize mediaDisplaySize READ mediaDisplaySize NOTIFY currentMediaChanged)
     Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY currentMediaChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY currentMediaChanged)
-    Q_PROPERTY(bool loading READ isLoading NOTIFY currentMediaChanged)  // e.g. a dropped web image on its way
+    Q_PROPERTY(bool loading READ isLoading NOTIFY currentMediaChanged)  // e.g. dropped web media on their way
 
     Q_PROPERTY(bool fromLibrary READ isFromLibrary NOTIFY detailsChanged)
     Q_PROPERTY(bool video READ isVideo NOTIFY currentMediaChanged)
@@ -90,7 +90,7 @@ public:
     QUrl mediaSource() const;        // the file; for a library video its poster
     QSize mediaDisplaySize() const;  // empty for a local video until its size is known
     bool imageAnimated() const;
-    QString errorMessage() const;  // empty when the image opened
+    QString errorMessage() const;  // empty when it opened
     bool isLoading() const;
 
     bool isFromLibrary() const;
@@ -108,7 +108,7 @@ Q_SIGNALS:
     void detailsChanged();
 
 private:
-    struct ShownImage
+    struct ShownMedia
     {
         QUrl source;
         bool animated = false;
@@ -117,7 +117,7 @@ private:
     };
 
     std::unique_ptr<local_media::MediaLoader> m_mediaLoader;
-    std::optional<ShownImage> m_currentImage;
+    std::optional<ShownMedia> m_current;
     QString m_fileName;
     QString m_errorMessage;
     bool m_loading = false;

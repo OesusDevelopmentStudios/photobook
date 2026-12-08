@@ -54,10 +54,10 @@ int main(int argc, char* argv[])
         photobook::utils::readCommandLineOptions(commandLineParser, QDir::currentPath());
 
     photobook::app_manager::AppManager appManager;
-    const bool openedAtStart = !commandLineOptions.imagePaths.isEmpty();
+    const bool openedAtStart = !commandLineOptions.paths.isEmpty();
     if (openedAtStart)
     {
-        const QString& path = commandLineOptions.imagePaths.first();
+        const QString& path = commandLineOptions.paths.first();
         if (QFileInfo(path).isDir())
         {
             appManager.navigator()->openFolder(path);

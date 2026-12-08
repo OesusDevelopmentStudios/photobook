@@ -68,7 +68,7 @@ Slideshow::Slideshow(Navigator* navigator, settings::Settings* settings, QObject
     , m_order(orderNamed(m_settings->slideshowOrder().value_or(QString())))
 {
     applyIntervalSeconds(m_settings->slideshowIntervalSeconds().value_or(defaultIntervalSeconds));
-    connect(&m_timer, &QTimer::timeout, this, &Slideshow::showNextImage);
+    connect(&m_timer, &QTimer::timeout, this, &Slideshow::showNext);
     connect(m_navigator, &Navigator::fileRequested, this, &Slideshow::restartIntervalIfShowing);
     connect(m_navigator, &Navigator::libraryMediaRequested, this, &Slideshow::restartIntervalIfShowing);
 }
@@ -133,7 +133,7 @@ void Slideshow::videoEnded()
     QTimer::singleShot(0, this, [this]() {
         if (m_running && !m_paused && m_waitingForVideo)
         {
-            showNextImage();
+            showNext();
         }
     });
 }
@@ -202,7 +202,7 @@ int Slideshow::maximumIntervalSecondsForQml() const
     return maximumIntervalSeconds;
 }
 
-void Slideshow::showNextImage()
+void Slideshow::showNext()
 {
     // Nothing to do while the folder is still being listed; the next tick tries again.
     if (m_navigator->canGoToNext())

@@ -23,9 +23,9 @@
 namespace photobook::viewer
 {
 
-// The neighbours are a local folder's images, or the library's results. A folder is listed in the background:
+// The neighbours are a local folder's media, or the library's results. A folder is listed in the background:
 // until then, next and previous are not available. It is in name order, without wrap-around, unless set
-// otherwise (e.g. by a slideshow). Library images keep the library's order; pages load ahead near the end of
+// otherwise (e.g. by a slideshow). Library media keep the library's order; pages load ahead near the end of
 // the loaded results, and wrapping from the first to the last needs all of them loaded.
 class Navigator : public QObject
 {
@@ -35,7 +35,7 @@ class Navigator : public QObject
     {
         QString folderPath;
         local_media::Sorting sorting;
-        QStringList imagePaths;
+        QStringList mediaPaths;
     };
 
     Q_PROPERTY(int currentIndex READ currentIndex NOTIFY positionChanged)
@@ -52,7 +52,7 @@ public:
     ~Navigator() override;
 
     void openFile(const QString& filePath);
-    // Its first image in the current order, once listed
+    // Its first item in the current order, once listed
     void openFolder(const QString& folderPath);
     // The first dropped item that can be read: a folder as openFolder(), a file as openFile() (the others of the drop
     // are its folder's anyway, or not shown). With no such item, the first web address (http or https) is fetched and
@@ -61,9 +61,9 @@ public:
     // exist here (e.g. a file in another sandboxed app's own document folder), other addresses.
     int openDropped(const QList<QUrl>& urls);
     void stopLoadingWebMedia();
-    // Previous and next do nothing until an image or folder is opened again; a listing on its way is ignored.
+    // Previous and next do nothing until a file or folder is opened again; a listing on its way is ignored.
     void clear();
-    // Its results changing, e.g. by a new search, ends the browsing; the image on screen stays.
+    // Its results changing, e.g. by a new search, ends the browsing; the item on screen stays.
     void openLibraryMedia(library::Library* library, int row);
     void setSorting(const local_media::Sorting& sorting);  // lists the folder again if it changed
     void setWrapAround(bool wrapAround);
@@ -72,7 +72,7 @@ public:
     // A file of the folder that is gone, e.g. moved to the trash: the next one takes its place if it was shown
     void removeFile(const QString& filePath);
 
-    int currentIndex() const;  // -1 while the folder is being listed, or if the image is not in the list
+    int currentIndex() const;  // -1 while the folder is being listed, or if the item is not in the list
     int mediaCount() const;    // in the library, the total of its results; -1 until the server has counted
     bool canGoToPrevious() const;
     bool canGoToNext() const;
@@ -113,8 +113,8 @@ private:
 
     QString m_currentPath;
     QString m_requestedFolderPath;  // the folder being shown, whose listing is wanted
-    QString m_folderPath;           // the folder m_imagePaths belongs to
-    QStringList m_imagePaths;
+    QString m_folderPath;           // the folder m_mediaPaths belongs to
+    QStringList m_mediaPaths;
     int m_currentIndex = -1;  // in the folder, or the row in the library
 
     QPointer<library::Library> m_library;  // set while browsing the library

@@ -21,7 +21,7 @@ public:
     QStringList listMedia(const QString& folderPath, const Sorting& sorting) const override;
 
 private:
-    void sortByDate(QStringList& imagePaths) const;
+    void sortByDate(QStringList& paths) const;
 
     std::unique_ptr<const MediaLoader> m_mediaLoader;
 };

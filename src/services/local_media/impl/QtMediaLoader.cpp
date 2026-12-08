@@ -87,19 +87,19 @@ std::expected<MediaInfo, MediaLoadError> QtMediaLoader::loadInfo(const QString& 
         return std::unexpected(*accessProblem);
     }
 
-    MediaInfo imageInfo;
-    imageInfo.filePath = fileInfo.absoluteFilePath();
+    MediaInfo info;
+    info.filePath = fileInfo.absoluteFilePath();
 
-    const QMimeType mimeType = detectMimeType(imageInfo.filePath);
+    const QMimeType mimeType = detectMimeType(info.filePath);
     if (isVideoType(mimeType))
     {
-        imageInfo.mimeType = mimeType.name();
-        imageInfo.video = true;
-        imageInfo.captureDate = readVideoRecordingTime(imageInfo.filePath);
-        return imageInfo;
+        info.mimeType = mimeType.name();
+        info.video = true;
+        info.captureDate = readVideoRecordingTime(info.filePath);
+        return info;
     }
 
-    QImageReader reader(imageInfo.filePath);
+    QImageReader reader(info.filePath);
     reader.setDecideFormatFromContent(true);  // file names can be missing or have the wrong extension
     reader.setAutoTransform(false);           // we want the size as stored; the orientation is applied below
 
@@ -114,13 +114,13 @@ std::expected<MediaInfo, MediaLoadError> QtMediaLoader::loadInfo(const QString& 
         return std::unexpected(MediaLoadError::InvalidImageData);
     }
 
-    imageInfo.exifTransformation = reader.transformation();
-    imageInfo.displaySize = applyTransformationToSize(storedSize, imageInfo.exifTransformation);
-    imageInfo.mimeType = mimeType.name();
-    imageInfo.animated = reader.supportsAnimation() && reader.imageCount() > 1;
-    imageInfo.captureDate = readCaptureDate(imageInfo.filePath);
+    info.exifTransformation = reader.transformation();
+    info.displaySize = applyTransformationToSize(storedSize, info.exifTransformation);
+    info.mimeType = mimeType.name();
+    info.animated = reader.supportsAnimation() && reader.imageCount() > 1;
+    info.captureDate = readCaptureDate(info.filePath);
 
-    return imageInfo;
+    return info;
 }
 
 QDateTime QtMediaLoader::readCaptureDate(const QString& filePath) const

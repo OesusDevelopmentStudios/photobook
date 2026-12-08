@@ -46,53 +46,53 @@ QStringList QtFolderScanner::listMedia(const QString& folderPath, const Sorting&
     const QFileInfoList entries = folder.entryInfoList(QDir::Files | QDir::Readable);
     const QSet<QString> readableMimeTypes = readableImageMimeTypes();
 
-    QStringList imagePaths;
+    QStringList paths;
     for (const QFileInfo& entry : entries)
     {
         if (isReadableImage(entry, readableMimeTypes) || isVideo(entry))
         {
-            imagePaths.append(entry.absoluteFilePath());
+            paths.append(entry.absoluteFilePath());
         }
     }
 
     // Name order first: date ties keep it, and the shuffle starts from the same order every time. The paths
     // share their folder, so their natural order is that of the file names.
-    sortNaturally(imagePaths);
+    sortNaturally(paths);
     switch (sorting.order)
     {
     case SortOrder::Name:
         break;
     case SortOrder::Date:
-        sortByDate(imagePaths);
+        sortByDate(paths);
         break;
     case SortOrder::Random:
-        shuffle(imagePaths, sorting.randomSeed);
+        shuffle(paths, sorting.randomSeed);
         break;
     }
 
-    return imagePaths;
+    return paths;
 }
 
-void QtFolderScanner::sortByDate(QStringList& imagePaths) const
+void QtFolderScanner::sortByDate(QStringList& paths) const
 {
     // Reading the dates is the slow part (it opens every file), so it runs in parallel.
-    const QList<QDateTime> dates = QtConcurrent::blockingMapped(imagePaths, [this](const QString& imagePath) {
-        const QDateTime captureDate = m_mediaLoader->readCaptureDate(imagePath);
-        return captureDate.isValid() ? captureDate : QFileInfo(imagePath).lastModified();
+    const QList<QDateTime> dates = QtConcurrent::blockingMapped(paths, [this](const QString& path) {
+        const QDateTime captureDate = m_mediaLoader->readCaptureDate(path);
+        return captureDate.isValid() ? captureDate : QFileInfo(path).lastModified();
     });
 
-    QList<qsizetype> order(imagePaths.size());
+    QList<qsizetype> order(paths.size());
     std::iota(order.begin(), order.end(), 0);
     std::ranges::stable_sort(order, [&](qsizetype left, qsizetype right) { return dates.at(left) < dates.at(right); });
 
     QStringList sortedPaths;
-    sortedPaths.reserve(imagePaths.size());
+    sortedPaths.reserve(paths.size());
     for (const qsizetype index : order)
     {
-        sortedPaths.append(imagePaths.at(index));
+        sortedPaths.append(paths.at(index));
     }
 
-    imagePaths = std::move(sortedPaths);
+    paths = std::move(sortedPaths);
 }
 
 }  // namespace photobook::local_media

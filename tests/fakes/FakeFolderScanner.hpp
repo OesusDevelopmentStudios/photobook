@@ -30,13 +30,13 @@ public:
         gate.acquire();
         ++listingCount;
         lastSortOrder = sorting.order;
-        QStringList imagePaths = listings.value(folderPath);
+        QStringList paths = listings.value(folderPath);
         if (sorting.order == local_media::SortOrder::Date)
         {
-            std::ranges::reverse(imagePaths);
+            std::ranges::reverse(paths);
         }
 
-        return imagePaths;
+        return paths;
     }
 
     mutable QSemaphore gate{openGate};

@@ -148,9 +148,9 @@ void TestFolderScanner::returnsAbsolutePaths()
 {
     createFiles({QStringLiteral("photo.jpg")});
 
-    const QStringList imagePaths = m_folderScanner->listMedia(m_folder->path(), {});
+    const QStringList paths = m_folderScanner->listMedia(m_folder->path(), {});
 
-    QCOMPARE(imagePaths, QStringList{QDir(m_folder->path()).absoluteFilePath(QStringLiteral("photo.jpg"))});
+    QCOMPARE(paths, QStringList{QDir(m_folder->path()).absoluteFilePath(QStringLiteral("photo.jpg"))});
 }
 
 void TestFolderScanner::returnsNothingForMissingFolder()
@@ -326,9 +326,9 @@ QStringList TestFolderScanner::createNumberedFiles(int count)
 QStringList TestFolderScanner::listedFileNames(const Sorting& sorting) const
 {
     QStringList fileNames;
-    for (const QString& imagePath : m_folderScanner->listMedia(m_folder->path(), sorting))
+    for (const QString& path : m_folderScanner->listMedia(m_folder->path(), sorting))
     {
-        fileNames.append(QFileInfo(imagePath).fileName());
+        fileNames.append(QFileInfo(path).fileName());
     }
 
     return fileNames;

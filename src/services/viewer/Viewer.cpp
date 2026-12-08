@@ -19,19 +19,18 @@ bool mayBeAnimated(const QString& mimeType)
     return mimeType == QLatin1String("image/gif") || mimeType == QLatin1String("image/webp");
 }
 
-Viewer::MediaDetails detailsOf(const photobook::local_media::MediaInfo& imageInfo)
+Viewer::MediaDetails detailsOf(const photobook::local_media::MediaInfo& info)
 {
-    const QFileInfo file(imageInfo.filePath);
+    const QFileInfo file(info.filePath);
     Viewer::MediaDetails details;
     details.fileName = file.fileName();
-    details.displaySize = imageInfo.displaySize;
-    details.mimeType = imageInfo.mimeType;
+    details.displaySize = info.displaySize;
+    details.mimeType = info.mimeType;
     details.fileSize = file.size();
-    details.takenAt = imageInfo.captureDate;
-    details.takenAtSource =
-        imageInfo.captureDate.isValid() ? Viewer::TakenAtSource::Taken : Viewer::TakenAtSource::Unknown;
+    details.takenAt = info.captureDate;
+    details.takenAtSource = info.captureDate.isValid() ? Viewer::TakenAtSource::Taken : Viewer::TakenAtSource::Unknown;
     details.location = file.path();
-    details.video = imageInfo.video;
+    details.video = info.video;
     return details;
 }
 
@@ -55,12 +54,12 @@ void Viewer::openFile(const QString& filePath)
     m_loading = false;
     if (result.has_value())
     {
-        m_currentImage = ShownImage{QUrl::fromLocalFile(result->filePath), result->animated, false, detailsOf(*result)};
+        m_current = ShownMedia{QUrl::fromLocalFile(result->filePath), result->animated, false, detailsOf(*result)};
         m_errorMessage.clear();
     }
     else
     {
-        m_currentImage.reset();
+        m_current.reset();
         m_errorMessage = local_media::describeError(result.error());
     }
 
@@ -71,7 +70,7 @@ void Viewer::openFile(const QString& filePath)
 void Viewer::openServerMedia(const QUrl& fileUrl, const MediaDetails& details)
 {
     m_fileName = details.fileName;
-    m_currentImage = ShownImage{fileUrl, mayBeAnimated(details.mimeType), true, details};
+    m_current = ShownMedia{fileUrl, mayBeAnimated(details.mimeType), true, details};
     m_errorMessage.clear();
     m_loading = false;
     Q_EMIT currentMediaChanged();
@@ -81,7 +80,7 @@ void Viewer::openServerMedia(const QUrl& fileUrl, const MediaDetails& details)
 void Viewer::showLoading(const QString& fileName)
 {
     m_fileName = fileName;
-    m_currentImage.reset();
+    m_current.reset();
     m_errorMessage.clear();
     m_loading = true;
     Q_EMIT currentMediaChanged();
@@ -91,7 +90,7 @@ void Viewer::showLoading(const QString& fileName)
 void Viewer::showFailure(const QString& fileName, const QString& message)
 {
     m_fileName = fileName;
-    m_currentImage.reset();
+    m_current.reset();
     m_errorMessage = message;
     m_loading = false;
     Q_EMIT currentMediaChanged();
@@ -109,20 +108,20 @@ void Viewer::stopLoading()
 
 void Viewer::reloadImage()
 {
-    if (!hasMedia() || m_currentImage->fromLibrary)
+    if (!hasMedia() || m_current->fromLibrary)
     {
         return;
     }
 
-    openFile(m_currentImage->source.toLocalFile());
+    openFile(m_current->source.toLocalFile());
     Q_EMIT imageFileChanged();
 }
 
 void Viewer::updateDetails(const MediaDetails& details)
 {
-    if (hasMedia() && m_currentImage->fromLibrary)
+    if (hasMedia() && m_current->fromLibrary)
     {
-        m_currentImage->details = details;
+        m_current->details = details;
         Q_EMIT detailsChanged();
     }
 }
@@ -134,14 +133,14 @@ void Viewer::setVideoDisplaySize(QSize displaySize)
         return;
     }
 
-    m_currentImage->details.displaySize = displaySize;
+    m_current->details.displaySize = displaySize;
     Q_EMIT currentMediaChanged();
     Q_EMIT detailsChanged();
 }
 
 bool Viewer::hasMedia() const
 {
-    return m_currentImage.has_value();
+    return m_current.has_value();
 }
 
 QString Viewer::fileName() const
@@ -151,17 +150,17 @@ QString Viewer::fileName() const
 
 QUrl Viewer::mediaSource() const
 {
-    return hasMedia() ? m_currentImage->source : QUrl();
+    return hasMedia() ? m_current->source : QUrl();
 }
 
 QSize Viewer::mediaDisplaySize() const
 {
-    return hasMedia() ? m_currentImage->details.displaySize : QSize();
+    return hasMedia() ? m_current->details.displaySize : QSize();
 }
 
 bool Viewer::imageAnimated() const
 {
-    return hasMedia() && m_currentImage->animated;
+    return hasMedia() && m_current->animated;
 }
 
 QString Viewer::errorMessage() const
@@ -176,42 +175,42 @@ bool Viewer::isLoading() const
 
 bool Viewer::isFromLibrary() const
 {
-    return hasMedia() && m_currentImage->fromLibrary;
+    return hasMedia() && m_current->fromLibrary;
 }
 
 bool Viewer::isVideo() const
 {
-    return hasMedia() && m_currentImage->details.video;
+    return hasMedia() && m_current->details.video;
 }
 
 QString Viewer::mimeType() const
 {
-    return hasMedia() ? m_currentImage->details.mimeType : QString();
+    return hasMedia() ? m_current->details.mimeType : QString();
 }
 
 qint64 Viewer::fileSize() const
 {
-    return hasMedia() ? m_currentImage->details.fileSize : 0;
+    return hasMedia() ? m_current->details.fileSize : 0;
 }
 
 QDateTime Viewer::takenAt() const
 {
-    return hasMedia() ? m_currentImage->details.takenAt : QDateTime();
+    return hasMedia() ? m_current->details.takenAt : QDateTime();
 }
 
 Viewer::TakenAtSource Viewer::takenAtSource() const
 {
-    return hasMedia() ? m_currentImage->details.takenAtSource : TakenAtSource::Unknown;
+    return hasMedia() ? m_current->details.takenAtSource : TakenAtSource::Unknown;
 }
 
 QDateTime Viewer::importedAt() const
 {
-    return hasMedia() ? m_currentImage->details.importedAt : QDateTime();
+    return hasMedia() ? m_current->details.importedAt : QDateTime();
 }
 
 QString Viewer::location() const
 {
-    return hasMedia() ? m_currentImage->details.location : QString();
+    return hasMedia() ? m_current->details.location : QString();
 }
 
 }  // namespace photobook::viewer

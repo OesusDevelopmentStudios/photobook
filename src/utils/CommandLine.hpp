@@ -14,7 +14,7 @@ namespace photobook::utils
 
 struct CommandLineOptions
 {
-    QStringList imagePaths;  // absolute local paths, in the order given
+    QStringList paths;  // absolute local paths, in the order given
 };
 
 // Adds the file arguments and KAboutData's options (--help, --version, --author, --license).

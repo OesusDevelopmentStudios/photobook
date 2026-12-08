@@ -14,8 +14,8 @@
 namespace photobook::viewer
 {
 
-// Starts with the image on screen and starts over after the last one. The chosen order applies to folders;
-// library images keep the library's order. Moving by hand also restarts the interval. A video plays to its end
+// Starts with the item on screen and starts over after the last one. The chosen order applies to folders;
+// library media keep the library's order. Moving by hand also restarts the interval. A video plays to its end
 // instead of for the interval.
 class Slideshow : public QObject
 {
@@ -73,7 +73,7 @@ private:
     int maximumIntervalSecondsForQml() const;
 
     void applyIntervalSeconds(int intervalSeconds);
-    void showNextImage();
+    void showNext();
     void restartIntervalIfShowing();
     void startOrStopInterval();
 

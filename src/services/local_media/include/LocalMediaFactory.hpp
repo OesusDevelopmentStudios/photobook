@@ -16,7 +16,7 @@ namespace photobook::local_media
 
 std::unique_ptr<MediaLoader> createMediaLoader();
 
-// The image loader provides the capture dates for SortOrder::Date.
+// The media loader provides the capture dates for SortOrder::Date.
 std::unique_ptr<FolderScanner> createFolderScanner(std::unique_ptr<const MediaLoader> mediaLoader);
 
 // The desktop's trash: through KIO, or in a Flatpak through the Trash portal (KIO for other drives).

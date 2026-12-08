@@ -50,7 +50,7 @@ CommandLineOptions TestCommandLine::parse(const QStringList& arguments)
 void TestCommandLine::readsImagePaths_data()
 {
     QTest::addColumn<QStringList>("arguments");
-    QTest::addColumn<QStringList>("expectedImagePaths");
+    QTest::addColumn<QStringList>("expectedPaths");
 
     QTest::newRow("no arguments") << QStringList{} << QStringList{};
     QTest::newRow("absolute path") << QStringList{QStringLiteral("/tmp/beach.jpg")}
@@ -66,9 +66,9 @@ void TestCommandLine::readsImagePaths_data()
 void TestCommandLine::readsImagePaths()
 {
     QFETCH(QStringList, arguments);
-    QFETCH(QStringList, expectedImagePaths);
+    QFETCH(QStringList, expectedPaths);
 
-    QCOMPARE(parse(arguments).imagePaths, expectedImagePaths);
+    QCOMPARE(parse(arguments).paths, expectedPaths);
 }
 
 void TestCommandLine::keepsOrderOfImages()
@@ -76,7 +76,7 @@ void TestCommandLine::keepsOrderOfImages()
     const QStringList arguments{
         QStringLiteral("/tmp/c.jpg"), QStringLiteral("/tmp/a.jpg"), QStringLiteral("/tmp/b.jpg")};
 
-    QCOMPARE(parse(arguments).imagePaths, arguments);
+    QCOMPARE(parse(arguments).paths, arguments);
 }
 
 void TestCommandLine::offersAboutOptions_data()

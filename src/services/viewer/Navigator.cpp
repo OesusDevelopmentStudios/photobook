@@ -14,7 +14,7 @@
 namespace
 {
 
-// Loading the next page starts this many images before the end of the loaded results, so stepping rarely
+// Loading the next page starts this many items before the end of the loaded results, so stepping rarely
 // has to wait for it.
 constexpr int libraryRowsAhead = 10;
 
@@ -52,7 +52,7 @@ void Navigator::openFile(const QString& filePath)
     m_requestedFolderPath = folderPath;
     if (folderPath == m_folderPath)
     {
-        m_currentIndex = m_imagePaths.indexOf(m_currentPath);
+        m_currentIndex = m_mediaPaths.indexOf(m_currentPath);
     }
     else
     {
@@ -67,7 +67,7 @@ void Navigator::openFolder(const QString& folderPath)
 {
     stopLoadingWebMedia();
     stopBrowsingLibrary();
-    m_currentPath.clear();  // the first image follows once the folder is listed
+    m_currentPath.clear();  // the first item follows once the folder is listed
     clearListing();
     m_requestedFolderPath = normalizedPath(folderPath);
     startListingFolder(m_requestedFolderPath);
@@ -159,12 +159,12 @@ void Navigator::fetchWebMedia(const QUrl& url)
     });
 }
 
-// Not its folder's: the fetcher's folder holds every image dropped since the start.
+// Not its folder's: the fetcher's folder holds everything dropped since the start.
 void Navigator::openAlone(const QString& filePath)
 {
     m_currentPath = normalizedPath(filePath);
     m_folderPath = QFileInfo(m_currentPath).path();
-    m_imagePaths = {m_currentPath};
+    m_mediaPaths = {m_currentPath};
     m_currentIndex = 0;
     Q_EMIT fileRequested(m_currentPath);
     Q_EMIT positionChanged();
@@ -257,7 +257,7 @@ int Navigator::currentIndex() const
 
 int Navigator::mediaCount() const
 {
-    return isBrowsingLibrary() ? m_library->totalCount() : static_cast<int>(m_imagePaths.size());
+    return isBrowsingLibrary() ? m_library->totalCount() : static_cast<int>(m_mediaPaths.size());
 }
 
 bool Navigator::canGoToPrevious() const
@@ -307,7 +307,7 @@ void Navigator::startListingFolder(const QString& folderPath)
 void Navigator::clearListing()
 {
     m_folderPath.clear();
-    m_imagePaths.clear();
+    m_mediaPaths.clear();
     m_currentIndex = -1;
 }
 
@@ -322,16 +322,16 @@ void Navigator::takeFolderListing()
     }
 
     m_folderPath = listing.folderPath;
-    m_imagePaths = std::move(listing.imagePaths);
+    m_mediaPaths = std::move(listing.mediaPaths);
     if (!m_currentPath.isEmpty())
     {
-        m_currentIndex = m_imagePaths.indexOf(m_currentPath);
+        m_currentIndex = m_mediaPaths.indexOf(m_currentPath);
         Q_EMIT positionChanged();
         return;
     }
 
-    // A folder was opened: show its first image.
-    if (m_imagePaths.isEmpty())
+    // A folder was opened: show its first item.
+    if (m_mediaPaths.isEmpty())
     {
         Q_EMIT positionChanged();
         Q_EMIT folderHasNoMedia(m_folderPath);
@@ -344,7 +344,7 @@ void Navigator::takeFolderListing()
 void Navigator::goToIndex(int index)
 {
     m_currentIndex = index;
-    m_currentPath = m_imagePaths.at(index);
+    m_currentPath = m_mediaPaths.at(index);
     Q_EMIT fileRequested(m_currentPath);
     Q_EMIT positionChanged();
 }
@@ -397,11 +397,11 @@ void Navigator::removeFile(const QString& filePath)
         return;
     }
 
-    const qsizetype index = m_imagePaths.indexOf(filePath);
+    const qsizetype index = m_mediaPaths.indexOf(filePath);
     const bool shown = filePath == m_currentPath;
     if (index >= 0)
     {
-        m_imagePaths.removeAt(index);
+        m_mediaPaths.removeAt(index);
         if (!shown && m_currentIndex > index)
         {
             --m_currentIndex;
@@ -414,7 +414,7 @@ void Navigator::removeFile(const QString& filePath)
         return;
     }
 
-    if (m_imagePaths.isEmpty())
+    if (m_mediaPaths.isEmpty())
     {
         m_currentPath.clear();
         m_currentIndex = -1;
@@ -424,7 +424,7 @@ void Navigator::removeFile(const QString& filePath)
     }
 
     // Not listed yet (the listing still on its way): the first one, as when a folder is opened
-    const qsizetype next = index < 0 ? 0 : std::min(index, m_imagePaths.size() - 1);
+    const qsizetype next = index < 0 ? 0 : std::min(index, m_mediaPaths.size() - 1);
     goToIndex(static_cast<int>(next));
 }
 
@@ -472,7 +472,7 @@ void Navigator::takeLibraryRows()
         return;
     }
 
-    Q_EMIT positionChanged();  // e.g. the last loaded image has a next one now
+    Q_EMIT positionChanged();  // e.g. the last loaded item has a next one now
     loadMoreIfNearTheEnd();
 }
 

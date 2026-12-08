@@ -40,7 +40,7 @@ CommandLineOptions readCommandLineOptions(const QCommandLineParser& parser, cons
         const QString localPath = toLocalPath(argument, workingDirectory);
         if (!localPath.isEmpty())
         {
-            options.imagePaths.append(localPath);
+            options.paths.append(localPath);
         }
     }
 
