@@ -105,10 +105,10 @@ VideoPlayer::VideoPlayer(connection::Connection* connection,
 
 VideoPlayer::~VideoPlayer() = default;
 
-void VideoPlayer::openLibraryVideo(int imageId)
+void VideoPlayer::openLibraryVideo(int mediaId)
 {
     ++m_openCount;
-    m_libraryImageId = imageId;
+    m_libraryVideoId = mediaId;
     m_askedAgain = false;
     closeLocalPreview();
     setErrorMessage({});
@@ -120,7 +120,7 @@ void VideoPlayer::openLibraryVideo(int imageId)
 void VideoPlayer::openLocalVideo(const QString& filePath)
 {
     ++m_openCount;
-    m_libraryImageId = 0;
+    m_libraryVideoId = 0;
     m_waitingForSource = false;
     setErrorMessage({});
     setMuted(m_startMuted);
@@ -136,7 +136,7 @@ void VideoPlayer::openLocalVideo(const QString& filePath)
 void VideoPlayer::close()
 {
     ++m_openCount;
-    m_libraryImageId = 0;
+    m_libraryVideoId = 0;
     m_waitingForSource = false;
     setErrorMessage({});
     setStoryboard(std::nullopt);
@@ -153,7 +153,7 @@ void VideoPlayer::reportPlaybackError(const QString& message, qint64 positionMs)
             return;  // an error of a source already left behind
         }
 
-        if (m_libraryImageId != 0 && !m_askedAgain)
+        if (m_libraryVideoId != 0 && !m_askedAgain)
         {
             m_askedAgain = true;
             requestStreamUrl(positionMs);
@@ -380,7 +380,7 @@ void VideoPlayer::requestStreamUrl(qint64 startPositionMs)
     }
 
     const int openCount = m_openCount;
-    client->streamUrl(m_libraryImageId)
+    client->streamUrl(m_libraryVideoId)
         .then(this, [this, openCount, startPositionMs](const server_client::Result<server_client::StreamUrl>& answer) {
             if (openCount != m_openCount)
             {
@@ -409,7 +409,7 @@ void VideoPlayer::requestStoryboard()
     }
 
     const int openCount = m_openCount;
-    client->storyboard(m_libraryImageId)
+    client->storyboard(m_libraryVideoId)
         .then(this, [this, openCount](const server_client::Result<server_client::Storyboard>& answer) {
             // Without previews the scrub bar still works, so a refusal is not worth a message.
             if (openCount == m_openCount && answer.has_value())

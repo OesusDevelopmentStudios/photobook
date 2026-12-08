@@ -56,7 +56,7 @@ public:
     QFuture<Result<Media>> media(int mediaId);
 
     // A file the server already has gives duplicate_media; its Problem Details carry the server's sha256 and, if the
-    // user may see that image, existing_media_id.
+    // user may see that item, existing_media_id.
     QFuture<Result<Media>> uploadMedia(const MediaUpload& upload);
 
     // All or nothing; gives every item as it is then, in the order of mediaIds. The server moves a file whose
@@ -91,16 +91,16 @@ public:
 
     // Where the file is, for a view that loads it itself; it must send the token too. The server's link carries
     // the revision, so a changed file is a new address and no cache shows the old one.
-    QUrl fileUrl(const Media& image) const;
+    QUrl fileUrl(const Media& media) const;
 
-    // From an image's or an album cover's thumbnailLink; it needs the token too
+    // From a media item's or an album cover's thumbnailLink; it needs the token too
     QUrl thumbnailUrl(const QUrl& thumbnailLink, ThumbnailSize size) const;
 
     // Most used first. The prefix may name a namespace ("author:sam"); namespaceName limits the search to one. The
     // user's restricted tags are never suggested.
     QFuture<Result<QList<TagCount>>> tags(const QString& prefix, const QString& namespaceName = {}, int limit = 20);
 
-    // In the image's order, with how many images have each
+    // In the item's order, with how many media have each
     QFuture<Result<QList<TagCount>>> mediaTagCounts(int mediaId);
 
     // A URL that plays the video without the token (Qt Multimedia cannot send it): for that video only, until it
@@ -111,7 +111,7 @@ public:
     // cannot.
     QFuture<Result<Storyboard>> storyboard(int mediaId);
 
-    // Most recently changed first; albums with an image the user's hidden filters match are left out unless
+    // Most recently changed first; albums with an item the user's hidden filters match are left out unless
     // includeHidden.
     QFuture<Result<QList<Album>>> albums(bool includeHidden);
 

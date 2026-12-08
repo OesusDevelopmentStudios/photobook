@@ -118,7 +118,7 @@ struct Media
     QString originalFilename;
     QString storagePath;  // relative to the server's library folder
     QString mimeType;
-    int width = 0;  // as the image is shown, after its EXIF orientation
+    int width = 0;  // as it is shown, after an image's EXIF orientation
     int height = 0;
     qint64 fileSize = 0;
     QDateTime takenAt;  // local wall-clock time where the photo was taken, without a time zone
@@ -138,7 +138,7 @@ enum class SortBy
     TakenAt,
     ImportedAt,
     Random,  // the same order for the same seed, so paging works
-    Album,   // the order images were added to MediaQuery::album, which it needs; ignores the sort order
+    Album,   // the order media were added to MediaQuery::album, which it needs; ignores the sort order
 };
 
 enum class SortOrder
@@ -149,8 +149,8 @@ enum class SortOrder
 
 struct MediaQuery
 {
-    QString text;   // the search syntax, e.g. "category:photo -rating:private"; empty: all images
-    QString album;  // an album's name, without "album:": only its images; empty: any image
+    QString text;   // the search syntax, e.g. "category:photo -rating:private"; empty: all media
+    QString album;  // an album's name, without "album:": only its media; empty: any
     SortBy sortBy = SortBy::TakenAt;
     SortOrder order = SortOrder::Descending;  // ignored for random
     std::optional<qint64> seed;               // for random; without one the server picks it
@@ -170,7 +170,7 @@ struct MediaPage
 // Where the library is on the server's computer, for a client on that computer
 struct LocalLibrary
 {
-    QString libraryDir;  // an image's file is there at its storagePath
+    QString libraryDir;  // a media item's file is there at its storagePath
 };
 
 // A video's file without the login token, for a player that cannot send it
@@ -192,7 +192,7 @@ struct Storyboard
 
 struct TagChanges
 {
-    QStringList addTags;  // created when unknown; in a one-tag-per-image namespace a new tag replaces the old
+    QStringList addTags;  // created when unknown; in a one-tag-per-item namespace a new tag replaces the old
     QStringList removeTags;
 };
 
@@ -212,14 +212,14 @@ enum class ThumbnailSize
     Large = 1024,
 };
 
-// The images with one album: tag
+// The media with one album: tag
 struct Album
 {
     QString name;             // of its album: tag, e.g. "vacation_2015"; for MediaQuery::album
     int mediaCount = 0;       // the photos and videos the user may see
-    int coverMediaId = 0;     // the album's first image, in the order images were added to it
+    int coverMediaId = 0;     // the album's first item, in the order media were added to it
     QUrl coverThumbnailLink;  // as Media::thumbnailLink
-    QDateTime lastChangedAt;  // UTC; when an image was last added to it
+    QDateTime lastChangedAt;  // UTC; when an item was last added to it
 
     bool operator==(const Album&) const = default;
 };
@@ -233,7 +233,7 @@ struct TagCount
 struct Namespace
 {
     QString name;
-    bool singleValue = false;  // an image has at most one tag in it, e.g. category
+    bool singleValue = false;  // an item has at most one tag in it, e.g. category
     bool isBuiltin = false;
     bool inPathTemplate = false;               // its tags form folder names in the server's library
     bool userEditable = true;                  // false: the server alone sets its tags, e.g. meta

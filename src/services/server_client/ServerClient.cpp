@@ -134,7 +134,7 @@ void addAlbum(QUrlQuery& parameters, const MediaQuery& query)
     }
 }
 
-QString imageFilePath(int mediaId)
+QString mediaFilePath(int mediaId)
 {
     return QStringLiteral("/media/%1/file").arg(mediaId);
 }
@@ -309,7 +309,7 @@ QFuture<Result<QList<Media>>> ServerClient::changeMediaTags(const QList<int>& me
 
 QFuture<Result<QByteArray>> ServerClient::mediaFile(int mediaId)
 {
-    return send("GET", imageFilePath(mediaId)).then([](const HttpResponse& response) {
+    return send("GET", mediaFilePath(mediaId)).then([](const HttpResponse& response) {
         return binaryAnswer(response, statusOk);
     });
 }
@@ -361,7 +361,7 @@ QFuture<Result<QString>> ServerClient::download(const Media& media,
 {
     const QString name = downloadName(media);
     const QString partPath = freeFilePath(folder, name) + QStringLiteral(".part");
-    HttpRequest request = requestTo("GET", imageFilePath(media.id), {});
+    HttpRequest request = requestTo("GET", mediaFilePath(media.id), {});
     request.sink = FileSink{partPath, std::move(onProgress), stopToken};
     return m_transport->send(request).then([folder, name, partPath, stopToken](const HttpResponse& response) {
         const auto failed = [&partPath](const ApiError& error) -> Result<QString> {
@@ -409,9 +409,9 @@ QFuture<Result<Media>> ServerClient::rotateImage(int mediaId, int clockwiseDegre
     });
 }
 
-QUrl ServerClient::fileUrl(const Media& image) const
+QUrl ServerClient::fileUrl(const Media& media) const
 {
-    return absoluteApiUrl(m_serverUrl, image.fileLink);
+    return absoluteApiUrl(m_serverUrl, media.fileLink);
 }
 
 QUrl ServerClient::thumbnailUrl(const QUrl& thumbnailLink, ThumbnailSize size) const

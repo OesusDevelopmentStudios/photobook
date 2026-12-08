@@ -70,7 +70,7 @@ public:
                 QObject* parent = nullptr);
     ~VideoPlayer() override;
 
-    void openLibraryVideo(int imageId);
+    void openLibraryVideo(int mediaId);
     void openLocalVideo(const QString& filePath);
     void close();
 
@@ -132,7 +132,7 @@ private:
     QUrl m_source;
     qint64 m_startPositionMs = 0;
     QString m_errorMessage;
-    int m_libraryImageId = 0;  // 0: a local video, or none
+    int m_libraryVideoId = 0;  // 0: a local video, or none
     bool m_waitingForSource = false;
     bool m_askedAgain = false;  // the open library video got its one new URL already
     int m_openCount = 0;        // which open an answer belongs to; an older one's answer is ignored

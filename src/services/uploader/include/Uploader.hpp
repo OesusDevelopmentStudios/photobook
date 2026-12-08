@@ -24,7 +24,7 @@ namespace photobook::uploader
 
 // The files of an upload and their way to the server: one file at a time, with the tags of the upload. A file
 // is on the server after 201 Created, or after a 409 duplicate with the same SHA-256; for a duplicate the
-// upload's tags are added to the image the server has. Only then, and only if asked, does the original go to the
+// upload's tags are added to the item the server has. Only then, and only if asked, does the original go to the
 // trash. Any other answer leaves the file as it is, with the reason, and the next file goes on. A video fails at
 // once, unsent, when the server does not take videos.
 //
@@ -77,7 +77,7 @@ public:
         MessageRole,  // why it failed, or what else happened
     };
 
-    // webFetcher: for dropped web images; none, and they cannot be added
+    // webFetcher: for dropped web media; none, and they cannot be added
     Uploader(connection::Connection* connection,
              tag_editor::UploadTagEditor* tagEditor,
              std::unique_ptr<local_media::Trash> trash,
@@ -138,7 +138,7 @@ private:
     struct UploadFile
     {
         QString path;     // for a web address, its fetched copy while it is being sent
-        QUrl webAddress;  // a dropped web image; empty for a file
+        QUrl webAddress;  // a dropped web address; empty for a file
         FileState state = FileState::Waiting;
         QString message;
     };
@@ -158,7 +158,7 @@ private:
     void setPath(int row, const QString& path);
     void deleteFetchedCopy(int row);
     void send(int row, const QString& sha256);
-    void addTagsToDuplicate(int row, int imageId);
+    void addTagsToDuplicate(int row, int mediaId);
     void fileIsOnTheServer(int row);
     void addMessage(int row, const QString& message);
     void fail(int row, const QString& message);

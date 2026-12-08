@@ -78,8 +78,8 @@ void Uploader::addFolder(const QUrl& folderUrl, bool includeSubfolders)
     }
 
     QtConcurrent::run(local_media::findMedia, folderUrl.toLocalFile(), includeSubfolders)
-        .then(this, [this](const QStringList& imagePaths) {
-            appendFiles(imagePaths);
+        .then(this, [this](const QStringList& paths) {
+            appendFiles(paths);
             if (--m_foldersBeingListed == 0)
             {
                 Q_EMIT findingFilesChanged();
@@ -498,11 +498,11 @@ void Uploader::send(int row, const QString& sha256)
                 return;
             }
 
-            // Without the image's id (the user may not see it) there is nothing to add the tags to.
-            const QJsonValue imageId = error.problem.value(QStringLiteral("existing_media_id"));
-            if (imageId.isDouble() && !m_tags.isEmpty())
+            // Without the item's id (the user may not see it) there is nothing to add the tags to.
+            const QJsonValue mediaId = error.problem.value(QStringLiteral("existing_media_id"));
+            if (mediaId.isDouble() && !m_tags.isEmpty())
             {
-                addTagsToDuplicate(row, imageId.toInt());
+                addTagsToDuplicate(row, mediaId.toInt());
                 return;
             }
 
@@ -511,10 +511,10 @@ void Uploader::send(int row, const QString& sha256)
         });
 }
 
-void Uploader::addTagsToDuplicate(int row, int imageId)
+void Uploader::addTagsToDuplicate(int row, int mediaId)
 {
     m_connection->client()
-        ->changeMediaTags({imageId}, server_client::TagChanges{m_tags, {}})
+        ->changeMediaTags({mediaId}, server_client::TagChanges{m_tags, {}})
         .then(this, [this, row](const server_client::Result<QList<server_client::Media>>& answer) {
             setState(row,
                      FileState::AlreadyThere,
