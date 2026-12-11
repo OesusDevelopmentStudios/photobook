@@ -50,51 +50,51 @@ qt_add_library(photobook_ui STATIC)
 set(QT_QML_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml)
 
 set(qmlFiles
-    qml/Main.qml
-    qml/ViewerPage.qml
-    qml/SlideshowControls.qml
-    qml/SlideshowVideo.qml
-    qml/VideoControls.qml
-    qml/FloatingControls.qml
-    qml/WelcomePage.qml
+    qml/AlbumOverviewPage.qml
+    qml/AlbumsSidebar.qml
+    qml/AlbumsView.qml
+    qml/AlbumTile.qml
+    qml/BulkTagPanel.qml
     qml/ConnectPage.qml
-    qml/LocalServerPage.qml
-    qml/ToolbarPriority.qml
-    qml/SettingsPage.qml
-    qml/ServerUpdateBanner.qml
-    qml/UpdateBanner.qml
+    qml/DeleteDialog.qml
+    qml/DownloadIndicator.qml
+    qml/DropOverlay.qml
+    qml/EdgeFade.qml
+    qml/FloatingControls.qml
     qml/HiddenFilterSettings.qml
     qml/LibraryPage.qml
-    qml/LibrarySidebar.qml
     qml/LibrarySearchField.qml
-    qml/SearchHelpSheet.qml
-    qml/LibraryTile.qml
-    qml/EdgeFade.qml
+    qml/LibrarySidebar.qml
     qml/LibraryTabs.qml
-    qml/AlbumsView.qml
-    qml/AlbumsSidebar.qml
-    qml/AlbumTile.qml
+    qml/LibraryTile.qml
+    qml/LocalServerPage.qml
+    qml/Main.qml
     qml/MediaDetailsFooter.qml
     qml/MediaDetailsZone.qml
+    qml/MediaTileMenu.qml
+    qml/RenameAlbumDialog.qml
+    qml/SearchBar.qml
+    qml/SearchHelpSheet.qml
+    qml/ServerUpdateBanner.qml
+    qml/SettingsField.qml
+    qml/SettingsPage.qml
+    qml/SettingsSection.qml
+    qml/SettingsSidebar.qml
+    qml/SlideshowControls.qml
+    qml/SlideshowVideo.qml
     qml/TagChip.qml
     qml/TagNameField.qml
-    qml/TagValueBox.qml
     qml/TagPane.qml
     qml/TagRowContent.qml
-    qml/BulkTagPanel.qml
-    qml/UploadPage.qml
+    qml/TagValueBox.qml
+    qml/ToolbarPriority.qml
     qml/TransferIndicator.qml
-    qml/DownloadIndicator.qml
-    qml/DeleteDialog.qml
-    qml/RenameAlbumDialog.qml
-    qml/DropOverlay.qml
-    qml/SearchBar.qml
-    qml/SettingsSidebar.qml
-    qml/SettingsSection.qml
-    qml/SettingsField.qml
-    qml/AlbumOverviewPage.qml
-    qml/MediaTileMenu.qml
     qml/UnsavedChangesDialog.qml
+    qml/UpdateBanner.qml
+    qml/UploadPage.qml
+    qml/VideoControls.qml
+    qml/ViewerPage.qml
+    qml/WelcomePage.qml
 )
 
 # At the module's root, though they are in qml/ here: only files at the root see the module's C++ types.

@@ -85,8 +85,6 @@ Kirigami.Page {
         color: page.immersive ? "black" : Kirigami.Theme.backgroundColor
     }
 
-    // As Kirigami's own title (the position, shrinking and eliding), with Home before it in Back's place where there
-    // is no Back.
     titleDelegate: RowLayout {
         Layout.fillWidth: true
         Layout.minimumWidth: homeButton.visible ? homeButton.implicitWidth : 0
@@ -97,7 +95,7 @@ Kirigami.Page {
             id: homeButton
 
             objectName: "homeButton"
-            visible: page.showsHome
+            visible: page.showsHome && !page.immersive
             display: Controls.AbstractButton.IconOnly
             icon.name: "go-home"
             text: KI18n.i18nc("@action:button", "Library")
@@ -110,6 +108,7 @@ Kirigami.Page {
 
         Kirigami.Heading {
             objectName: "pageTitle"
+            visible: !page.immersive
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             // Kirigami's distance from the edge, when neither Back nor Home is before it

@@ -124,6 +124,21 @@ Item {
             compare(title.text, "2 of 5");
         }
 
+        function test_noTitleWhileImmersive() {
+            const page = window.pageStack.currentItem;
+            const title = () => findChild(page.globalToolBarItem, "pageTitle");
+            tryVerify(() => title()?.visible && page.globalToolBarItem.height > 0);
+
+            page.videoFullScreen = true;
+            window.pageStack.globalToolBar.style = Kirigami.ApplicationHeaderStyle.None;
+            tryVerify(() => title() !== null && !title().visible);
+            tryVerify(() => page.globalToolBarItem.height === 0);
+
+            page.videoFullScreen = false;
+            window.pageStack.globalToolBar.style = Kirigami.ApplicationHeaderStyle.Auto;
+            tryVerify(() => title()?.visible && page.globalToolBarItem.height > 0);
+        }
+
         function test_rightClickShowsTheItemsActions() {
             compare(root.rightClickMenu(this, window),
                     ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right", "Move to Trash"]);
