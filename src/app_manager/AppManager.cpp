@@ -30,6 +30,7 @@
 #include "VideoPlayerFactory.hpp"
 #include "ViewTransform.hpp"
 #include "Viewer.hpp"
+#include "utils/AppIdentity.hpp"
 
 namespace
 {
@@ -375,6 +376,11 @@ updates::UpdateCheck* AppManager::updateCheck() const
 updates::ServerUpdateNotice* AppManager::serverUpdateNotice() const
 {
     return m_serverUpdateNotice.get();
+}
+
+QString AppManager::applicationId() const
+{
+    return utils::applicationId;
 }
 
 QQmlNetworkAccessManagerFactory* AppManager::networkAccessFactory() const

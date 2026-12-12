@@ -11,12 +11,20 @@
 namespace photobook::utils
 {
 
-// Reverse-DNS application ID. Used as the Flatpak app ID, the .desktop file name (the window manager
-// uses it to find the app icon) and the URI of the user interface's QML module.
-inline const QString applicationId = QStringLiteral("io.github.oesusdevelopmentstudios.photobook");
+// A development build (CMake option PHOTOBOOK_DEVEL) is a separate app, Photobook Dev, with an identity of its own.
 
-// Short internal name: translation catalogue (photobook.mo) and config file (photobookrc).
-inline const QString applicationComponentName = QStringLiteral("photobook");
+// Reverse-DNS application ID. Used as the Flatpak app ID, the .desktop file name (the window manager
+// uses it to find the app icon) and the keyring entry of the login token.
+extern const QString applicationId;
+
+// Short internal name, also the executable's: config file (photobookrc), cache and data folders.
+extern const QString applicationComponentName;
+
+// The same in a development build, so that both use one translation catalogue (photobook.mo).
+inline const QByteArray translationDomain = QByteArrayLiteral("photobook");
+
+// The URI of the user interface's QML module (photobook_ui in src/CMakeLists.txt); the same in a development build.
+inline const QString qmlModuleUri = QStringLiteral("io.github.oesusdevelopmentstudios.photobook");
 
 // Used for D-Bus names. KAboutData defaults to kde.org, which would be wrong for a project outside KDE.
 inline const QByteArray organizationDomain = QByteArrayLiteral("oesusdevelopmentstudios.github.io");

@@ -18,6 +18,9 @@ target_include_directories(photobook_utils PUBLIC
 
 target_compile_definitions(photobook_utils PRIVATE
     PHOTOBOOK_VERSION="${PROJECT_VERSION}"
+    PHOTOBOOK_APP_ID="${PHOTOBOOK_APP_ID}"
+    PHOTOBOOK_COMPONENT_NAME="${PHOTOBOOK_EXECUTABLE}"
+    PHOTOBOOK_DEVEL=$<BOOL:${PHOTOBOOK_DEVEL}>
 )
 
 target_link_libraries(photobook_utils
@@ -42,8 +45,8 @@ add_subdirectory(services/media_actions)
 add_subdirectory(services/video_player)
 add_subdirectory(services/updates)
 
-# Also a QML module, so the application and the QML tests use the same one. The URI is the app ID;
-# main.cpp loads Main.qml from it with loadFromModule().
+# Also a QML module, so the application and the QML tests use the same one. Its URI is the release app ID, also in
+# a development build; main.cpp loads Main.qml from it with loadFromModule().
 qt_add_library(photobook_ui STATIC)
 
 # QML modules go into folders named after their URI under one root, where qmllint and the QML tests find them.
@@ -144,6 +147,7 @@ target_link_libraries(photobook_ui PUBLIC
 )
 
 add_executable(photobook main.cpp)
+set_target_properties(photobook PROPERTIES OUTPUT_NAME ${PHOTOBOOK_EXECUTABLE})
 
 target_link_libraries(photobook PRIVATE
     photobook_ui

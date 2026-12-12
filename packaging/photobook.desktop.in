@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
+#
+# Filled in by packaging/CMakeLists.txt for the release or the development app.
 
 [Desktop Entry]
 Type=Application
-Name=Photobook
+Name=@PHOTOBOOK_DISPLAY_NAME@
 GenericName=Photo and Video Viewer
 Comment=View photos and videos and organise your library
-Icon=io.github.oesusdevelopmentstudios.photobook
-Exec=photobook %F
+Icon=@PHOTOBOOK_APP_ID@
+Exec=@PHOTOBOOK_EXECUTABLE@ %F
 Terminal=false
 Categories=Qt;KDE;Graphics;Viewer;Photography;
 Keywords=image;photo;picture;video;viewer;slideshow;gallery;

@@ -7,6 +7,7 @@
 
 #include "ServerClientFactory.hpp"
 #include "impl/KeychainTokenStore.hpp"
+#include "utils/AppIdentity.hpp"
 #include "utils/MachineId.hpp"
 
 namespace photobook::connection
@@ -15,11 +16,10 @@ namespace photobook::connection
 std::unique_ptr<Connection> createConnection(settings::Settings* settings)
 {
     auto serverClientFactory = [](const QUrl& serverUrl) { return server_client::createServerClient(serverUrl); };
-    return std::make_unique<Connection>(
-        serverClientFactory,
-        std::make_unique<KeychainTokenStore>(QStringLiteral("io.github.oesusdevelopmentstudios.photobook")),
-        settings,
-        utils::thisComputersAppSpecificId());
+    return std::make_unique<Connection>(serverClientFactory,
+                                        std::make_unique<KeychainTokenStore>(utils::applicationId),
+                                        settings,
+                                        utils::thisComputersAppSpecificId());
 }
 
 }  // namespace photobook::connection

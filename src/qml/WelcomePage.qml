@@ -11,6 +11,7 @@ Kirigami.Page {
     id: page
 
     required property Connection connection
+    property string iconName  // the release app's or Photobook Dev's
 
     signal openFileRequested()
     signal openFolderRequested()
@@ -47,7 +48,7 @@ Kirigami.Page {
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: Kirigami.Units.iconSizes.enormous
                     implicitHeight: Kirigami.Units.iconSizes.enormous
-                    source: "io.github.oesusdevelopmentstudios.photobook"
+                    source: page.iconName
                 }
 
                 Kirigami.Heading {

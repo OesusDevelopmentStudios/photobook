@@ -13,9 +13,10 @@
 namespace photobook::utils
 {
 
-// Checks that registerApplicationIdentity() hands the right identity to KDE and Qt. Mistakes here are
-// easy to miss by hand: a wrong desktop file name only shows up as a missing window icon under Wayland,
-// a wrong translation domain only as an untranslated user interface.
+// Checks that registerApplicationIdentity() hands the right identity to KDE and Qt, the release app's or the
+// development app's as the build is configured. Mistakes here are easy to miss by hand: a wrong desktop file name
+// only shows up as a missing window icon under Wayland, a wrong translation domain only as an untranslated user
+// interface.
 class TestAppIdentity : public QObject
 {
     Q_OBJECT
@@ -39,14 +40,17 @@ void TestAppIdentity::registersTheIdentity_data()
     QTest::addColumn<QString>("actual");
     QTest::addColumn<QString>("expected");
 
+    // The same catalogue in a development build
     QTest::newRow("setsTranslationDomain")
         << QString::fromLatin1(KLocalizedString::applicationDomain()) << QStringLiteral("photobook");
-    QTest::newRow("registersComponentNameWithQt") << QCoreApplication::applicationName() << QStringLiteral("photobook");
+    QTest::newRow("registersComponentNameWithQt")
+        << QCoreApplication::applicationName() << QStringLiteral(EXPECTED_COMPONENT_NAME);
+    QTest::newRow("registersDisplayName")
+        << KAboutData::applicationData().displayName() << QStringLiteral(EXPECTED_DISPLAY_NAME);
     QTest::newRow("registersProjectVersion")
         << QCoreApplication::applicationVersion() << QStringLiteral(EXPECTED_VERSION);
     QTest::newRow("usesApplicationIdAsDesktopFileName")
-        << KAboutData::applicationData().desktopFileName()
-        << QStringLiteral("io.github.oesusdevelopmentstudios.photobook");
+        << KAboutData::applicationData().desktopFileName() << QStringLiteral(EXPECTED_APP_ID);
     QTest::newRow("usesOwnOrganizationDomain")
         << KAboutData::applicationData().organizationDomain() << QStringLiteral("oesusdevelopmentstudios.github.io");
 }

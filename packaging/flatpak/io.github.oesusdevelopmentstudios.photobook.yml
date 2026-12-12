@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 #
-# Flatpak manifest for local development builds: it builds the source tree this file is in.
-# Build and run from the repository root:
+# Flatpak manifest of the released app: it builds the source tree this file is in. Installing it replaces an
+# installed Photobook; for everyday work use the development app's manifest beside this one. From the repository root:
 #
 #   flatpak-builder --user --install --force-clean build-flatpak \
 #       packaging/flatpak/io.github.oesusdevelopmentstudios.photobook.yml
@@ -20,7 +20,8 @@ sdk: org.kde.Sdk
 command: photobook
 
 # Sandbox permissions. Each permission is added together with the feature that needs it,
-# so that the reason for every entry is visible in the history.
+# so that the reason for every entry is visible in the history. Both manifests (the release app and Photobook
+# Dev) have the same ones: tests/packaging/TestFlatpakManifests.cpp compares them.
 finish-args:
   - --socket=wayland        # display on Wayland
   - --socket=fallback-x11   # display on X11, only when Wayland is not available
@@ -37,46 +38,9 @@ finish-args:
   - --talk-name=org.freedesktop.FileManager1  # "Open Containing Folder": the file manager selects the image
 
 modules:
-  # Image metadata (the date a photo was taken). Not in the KDE runtime, so it is built here.
-  - name: exiv2
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
-      - -DBUILD_SHARED_LIBS=ON
-      - -DEXIV2_BUILD_EXIV2_COMMAND=OFF
-      - -DEXIV2_BUILD_SAMPLES=OFF
-      - -DEXIV2_BUILD_UNIT_TESTS=OFF
-      - -DEXIV2_BUILD_DOC=OFF
-      - -DEXIV2_ENABLE_XMP=OFF      # only EXIF is read
-      - -DEXIV2_ENABLE_VIDEO=OFF
-      - -DEXIV2_ENABLE_INIH=OFF     # only needed for a user config file with lens names
-      - -DEXIV2_ENABLE_NLS=OFF
-    sources:
-      - type: archive
-        url: https://github.com/Exiv2/exiv2/archive/refs/tags/v0.28.9.tar.gz
-        sha256: 700b76b97695b2fab4ef8c79619c68ae57d09e0c130724791cafbd39e0eb4aef
-    cleanup:
-      - /include
-      - /lib/cmake
-      - /lib/pkgconfig
-
-  # Keeps the server login token in the system keyring. Not in the KDE runtime, so it is built here.
-  - name: qtkeychain
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
-      - -DBUILD_TRANSLATIONS=OFF
-      - -DBUILD_TESTING=OFF
-    sources:
-      - type: archive
-        url: https://github.com/frankosterfeld/qtkeychain/archive/refs/tags/0.18.0.tar.gz
-        sha256: 837af59f2b950760a73eff81ccae817f7d3051183b447438dc610bb984a41691
-    cleanup:
-      - /include
-      - /lib/cmake
-      - /mkspecs
+  # Libraries the KDE runtime lacks; shared with the development app's manifest
+  - modules/exiv2.yml
+  - modules/qtkeychain.yml
 
   - name: photobook
     buildsystem: cmake-ninja
@@ -95,5 +59,7 @@ modules:
         skip:
           - build
           - build-flatpak
+          - build-flatpak-dev
+          - build-release
           - build-sdk
           - .flatpak-builder

@@ -11,6 +11,9 @@ ecm_add_test(utils/TestAppIdentity.cpp
 )
 target_compile_definitions(TestAppIdentity PRIVATE
     EXPECTED_VERSION="${PROJECT_VERSION}"
+    EXPECTED_APP_ID="${PHOTOBOOK_APP_ID}"
+    EXPECTED_COMPONENT_NAME="${PHOTOBOOK_EXECUTABLE}"
+    EXPECTED_DISPLAY_NAME="${PHOTOBOOK_DISPLAY_NAME}"
 )
 
 ecm_add_tests(
@@ -127,7 +130,14 @@ ecm_add_test(packaging/TestDesktopFile.cpp
     LINK_LIBRARIES photobook_local_media Qt6::Gui Qt6::Test KF6::I18n
 )
 target_compile_definitions(TestDesktopFile PRIVATE
-    DESKTOP_FILE="${PROJECT_SOURCE_DIR}/packaging/io.github.oesusdevelopmentstudios.photobook.desktop"
+    DESKTOP_FILE="${PROJECT_BINARY_DIR}/packaging/${PHOTOBOOK_APP_ID}.desktop"
+)
+
+ecm_add_test(packaging/TestFlatpakManifests.cpp
+    LINK_LIBRARIES Qt6::Core Qt6::Test
+)
+target_compile_definitions(TestFlatpakManifests PRIVATE
+    FLATPAK_DIR="${PROJECT_SOURCE_DIR}/packaging/flatpak"
 )
 
 # Against a real photobook-db server, which e2e/run_end_to_end_tests.py starts; they skip themselves without it.

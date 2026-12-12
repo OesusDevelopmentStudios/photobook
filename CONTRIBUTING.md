@@ -70,19 +70,25 @@ Build options:
 |---|---|---|
 | `BUILD_TESTING` | `ON` | Build the tests |
 | `PHOTOBOOK_WARNINGS_AS_ERRORS` | `ON` | Treat compiler warnings as errors. Turn off for packaging |
+| `PHOTOBOOK_DEVEL` | `OFF` | Build **Photobook Dev** (`photobook-dev`) instead: a separate app with its own ID (`io.github.oesusdevelopmentstudios.photobook.Devel`), icon, settings, data and login, so it can be installed and run beside the released Photobook |
 
 Example: `cmake -B build -DBUILD_TESTING=OFF -DPHOTOBOOK_WARNINGS_AS_ERRORS=OFF`
 
 ### Flatpak
 
 Needs `flatpak-builder` and the KDE runtime from Flathub
-(`flatpak install flathub org.kde.Sdk//6.11 org.kde.Platform//6.11`). From the repository root:
+(`flatpak install flathub org.kde.Sdk//6.11 org.kde.Platform//6.11`). For development, build **Photobook Dev**,
+which is installed beside a released Photobook and leaves it alone. From the repository root:
 
 ```sh
-flatpak-builder --user --install --force-clean build-flatpak \
-    packaging/flatpak/io.github.oesusdevelopmentstudios.photobook.yml
-flatpak run io.github.oesusdevelopmentstudios.photobook
+flatpak-builder --user --install --force-clean build-flatpak-dev \
+    packaging/flatpak/io.github.oesusdevelopmentstudios.photobook.Devel.yml
+flatpak run io.github.oesusdevelopmentstudios.photobook.Devel
 ```
+
+The release manifest, `packaging/flatpak/io.github.oesusdevelopmentstudios.photobook.yml`, builds the app as users
+get it (into `build-flatpak`; installed, it replaces Photobook). The two manifests share the library modules in
+`packaging/flatpak/modules/` and must have the same permissions (`TestFlatpakManifests` checks).
 
 Videos play through Qt Multimedia's FFmpeg. Natively, that is the system's FFmpeg: Fedora's `ffmpeg-free` plays
 no HEVC and H.264 only through OpenH264. In the Flatpak, H.264 and HEVC come from the runtime's codecs extension,
@@ -110,7 +116,7 @@ src/
 ├── services/           one folder per service, each with a single responsibility
 ├── utils/              small helpers shared by several services
 └── qml/                user interface (presentation only)
-packaging/              the desktop file, AppStream metainfo, icon and Flatpak manifest
+packaging/              templates of the desktop file and AppStream metainfo, icons and the Flatpak manifests
 tests/                  mirrors src/: tests/utils/TestAppIdentity.cpp tests src/utils/AppIdentity.cpp
 ├── fakes/              stand-ins for the server, keyring, trash and file manager, shared by the tests
 ├── packaging/          checks of the files in packaging/

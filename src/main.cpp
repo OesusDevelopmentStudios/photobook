@@ -79,8 +79,7 @@ int main(int argc, char* argv[])
         {QStringLiteral("openedAtStart"), openedAtStart},
     });
 
-    // The QML module URI is the application ID (see photobook_ui in src/CMakeLists.txt).
-    qmlEngine.loadFromModule(photobook::utils::applicationId, QStringLiteral("Main"));
+    qmlEngine.loadFromModule(photobook::utils::qmlModuleUri, QStringLiteral("Main"));
 
     const bool mainWindowLoaded = !qmlEngine.rootObjects().isEmpty();
     if (!mainWindowLoaded)

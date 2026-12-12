@@ -11,13 +11,18 @@
 namespace photobook::utils
 {
 
+const QString applicationId = QStringLiteral(PHOTOBOOK_APP_ID);
+const QString applicationComponentName = QStringLiteral(PHOTOBOOK_COMPONENT_NAME);
+
 void registerApplicationIdentity()
 {
     // Must come first: the i18nc() calls below already need the translation domain.
-    KLocalizedString::setApplicationDomain(applicationComponentName.toUtf8());
+    KLocalizedString::setApplicationDomain(translationDomain);
 
+    const QString displayName =
+        PHOTOBOOK_DEVEL ? i18nc("@title The development build's name", "Photobook Dev") : i18nc("@title", "Photobook");
     KAboutData aboutData(applicationComponentName,
-                         i18nc("@title", "Photobook"),
+                         displayName,
                          QStringLiteral(PHOTOBOOK_VERSION),
                          i18nc("@info:credit", "Photo and video viewer and library"),
                          KAboutLicense::Unknown,

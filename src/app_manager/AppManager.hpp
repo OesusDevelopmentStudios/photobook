@@ -69,6 +69,8 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
     Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
     Q_PROPERTY(photobook::updates::ServerUpdateNotice* serverUpdateNotice READ serverUpdateNotice CONSTANT)
+    // Also the name of the app's icon; the development app has its own
+    Q_PROPERTY(QString applicationId READ applicationId CONSTANT)
 
 public:
     explicit AppManager(QObject* parent = nullptr);
@@ -95,6 +97,7 @@ public:
     downloader::Downloader* downloader() const;
     updates::UpdateCheck* updateCheck() const;
     updates::ServerUpdateNotice* serverUpdateNotice() const;
+    QString applicationId() const;
 
     // For the QML engine: images it loads from the server get the login token, and are cached on disk.
     QQmlNetworkAccessManagerFactory* networkAccessFactory() const;

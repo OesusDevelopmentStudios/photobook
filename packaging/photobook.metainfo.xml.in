@@ -5,14 +5,15 @@ SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
 App description shown by software centres (Discover, Flathub). Its license (CC0) is separate from the
 application's license, so that app stores may redistribute this text freely.
+Filled in by packaging/CMakeLists.txt for the release or the development app.
 -->
 <component type="desktop-application">
-  <id>io.github.oesusdevelopmentstudios.photobook</id>
+  <id>@PHOTOBOOK_APP_ID@</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
-  <name>Photobook</name>
-  <summary>Photo and video viewer and library</summary>
+  <name>@PHOTOBOOK_DISPLAY_NAME@</name>
+  <summary>Photo and video viewer and library@PHOTOBOOK_SUMMARY_SUFFIX@</summary>
   <developer id="io.github.oesusdevelopmentstudios">
     <name>OesusDevelopmentStudios</name>
   </developer>
@@ -38,9 +39,9 @@ application's license, so that app stores may redistribute this text freely.
     </ul>
   </description>
 
-  <launchable type="desktop-id">io.github.oesusdevelopmentstudios.photobook.desktop</launchable>
+  <launchable type="desktop-id">@PHOTOBOOK_APP_ID@.desktop</launchable>
   <provides>
-    <binary>photobook</binary>
+    <binary>@PHOTOBOOK_EXECUTABLE@</binary>
   </provides>
 
   <url type="homepage">https://github.com/OesusDevelopmentStudios/photobook</url>

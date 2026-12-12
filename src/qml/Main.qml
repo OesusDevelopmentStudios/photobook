@@ -14,9 +14,11 @@ Kirigami.ApplicationWindow {
     required property AppManager appManager
     required property bool openedAtStart
 
+    // The app's name from its identity, so that Photobook Dev says so
     title: appManager.viewer.hasMedia
-        ? KI18n.i18nc("@title:window %1 is a file name", "%1 — Photobook", appManager.viewer.fileName)
-        : KI18n.i18nc("@title:window", "Photobook")
+        ? KI18n.i18nc("@title:window %1 is a file name, %2 the app's name", "%1 — %2", appManager.viewer.fileName,
+                      Qt.application.displayName)
+        : Qt.application.displayName
 
     width: Kirigami.Units.gridUnit * 50
     height: Kirigami.Units.gridUnit * 35
@@ -374,6 +376,7 @@ Kirigami.ApplicationWindow {
 
         WelcomePage {
             connection: root.appManager.connection
+            iconName: root.appManager.applicationId
             onOpenFileRequested: openFileDialog.open()
             onOpenFolderRequested: openFolderDialog.open()
             onServerPageRequested: root.showServerPage()

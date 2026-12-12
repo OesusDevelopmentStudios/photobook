@@ -34,6 +34,19 @@ if(PHOTOBOOK_WARNINGS_AS_ERRORS)
     add_compile_options(-Werror)
 endif()
 
+# ON builds "Photobook Dev", a separate app with its own ID, settings and login, installed beside the released one.
+option(PHOTOBOOK_DEVEL "Build the separate development app, Photobook Dev" OFF)
+if(PHOTOBOOK_DEVEL)
+    set(PHOTOBOOK_APP_ID "io.github.oesusdevelopmentstudios.photobook.Devel")
+    set(PHOTOBOOK_EXECUTABLE "photobook-dev")
+    set(PHOTOBOOK_DISPLAY_NAME "Photobook Dev")
+else()
+    set(PHOTOBOOK_APP_ID "io.github.oesusdevelopmentstudios.photobook")
+    set(PHOTOBOOK_EXECUTABLE "photobook")
+    set(PHOTOBOOK_DISPLAY_NAME "Photobook")
+endif()
+add_feature_info(PHOTOBOOK_DEVEL PHOTOBOOK_DEVEL "builds Photobook Dev, a separate app beside the released one")
+
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
     Core
     Concurrent
