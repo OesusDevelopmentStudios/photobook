@@ -28,6 +28,10 @@ void registerApplicationIdentity()
                          KAboutLicense::Unknown,
                          i18nc("@info:credit", "© 2026 OesusDevelopmentStudios"));
     aboutData.setLicense(KAboutLicense::GPL_V3, KAboutLicense::OrLaterVersions);
+    aboutData.addAuthor(i18nc("@info:credit", "OesusDevelopmentStudios"), i18nc("@info:credit", "Development"));
+    aboutData.setHomepage(QStringLiteral("https://github.com/OesusDevelopmentStudios/photobook"));
+    // Otherwise KDE's bug tracker, which About pages and crash reports would send users to
+    aboutData.setBugAddress(QByteArrayLiteral("https://github.com/OesusDevelopmentStudios/photobook/issues"));
     aboutData.setDesktopFileName(applicationId);
     aboutData.setOrganizationDomain(organizationDomain);
 

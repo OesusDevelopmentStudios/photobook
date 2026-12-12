@@ -79,6 +79,8 @@ ecm_find_qmlmodule(org.kde.ki18n REQUIRED)
 # ConvergentContextMenu for the right-click menus, since 1.7. No version given: ECM checks one only under the
 # install prefix, and in the Flatpak the module is in the runtime instead.
 ecm_find_qmlmodule(org.kde.kirigamiaddons.components REQUIRED)
+ecm_find_qmlmodule(org.kde.kirigamiaddons.formcard REQUIRED)  # the About page; it uses org.kde.coreaddons
+ecm_find_qmlmodule(org.kde.coreaddons REQUIRED)
 ecm_find_qmlmodule(QtQuick.Dialogs REQUIRED)
 ecm_find_qmlmodule(QtMultimedia REQUIRED)
 

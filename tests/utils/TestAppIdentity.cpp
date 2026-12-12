@@ -51,6 +51,13 @@ void TestAppIdentity::registersTheIdentity_data()
         << QCoreApplication::applicationVersion() << QStringLiteral(EXPECTED_VERSION);
     QTest::newRow("usesApplicationIdAsDesktopFileName")
         << KAboutData::applicationData().desktopFileName() << QStringLiteral(EXPECTED_APP_ID);
+    QTest::newRow("linksToTheProject") << KAboutData::applicationData().homepage()
+                                       << QStringLiteral("https://github.com/OesusDevelopmentStudios/photobook");
+    QTest::newRow("takesBugsOnGitHub") << KAboutData::applicationData().bugAddress()
+                                       << QStringLiteral("https://github.com/OesusDevelopmentStudios/photobook/issues");
+    const QList<KAboutPerson> authors = KAboutData::applicationData().authors();
+    QTest::newRow("namesTheOrganizationAsTheOnlyAuthor")
+        << (authors.size() == 1 ? authors.first().name() : QString()) << QStringLiteral("OesusDevelopmentStudios");
     QTest::newRow("usesOwnOrganizationDomain")
         << KAboutData::applicationData().organizationDomain() << QStringLiteral("oesusdevelopmentstudios.github.io");
 }

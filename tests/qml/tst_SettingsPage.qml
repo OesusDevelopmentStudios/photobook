@@ -33,6 +33,7 @@ Item {
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
                 updateCheck: TestServices.updateCheck
+                applicationName: "Photobook"
             }
         }
 
@@ -50,6 +51,7 @@ Item {
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
                 updateCheck: TestServices.updateCheck
+                applicationName: "Photobook"
             }
         }
 
@@ -65,6 +67,7 @@ Item {
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
                 updateCheck: TestServices.updateCheck
+                applicationName: "Photobook"
             }
         }
 
@@ -506,6 +509,43 @@ Item {
             verify(mark.opacity > 0);
             const markTop = mark.mapToItem(area, 0, 0).y;
             fuzzyCompare(markTop, section.mapToItem(area, 0, 0).y - Kirigami.Units.smallSpacing, 1, "around the setting");
+        }
+
+        function aboutSpy(page: SettingsPage): SignalSpy {
+            return createTemporaryObject(spyComponent, testCase, {target: page, signalName: "aboutRequested"});
+        }
+
+        // Below the categories, apart from them; the window opens the page
+        function test_aboutOpensFromBelowTheCategories() {
+            const page = shownPage("account");
+            const about = findChild(page, "page_about");
+            const aboutRequested = aboutSpy(page);
+
+            compare(about.text, "About Photobook");
+            const lastCategory = findChild(page, "category_updates");
+            verify(about.mapToItem(page, 0, 0).y >= lastCategory.mapToItem(page, 0, lastCategory.height).y);
+            mouseClick(about);
+
+            compare(aboutRequested.count, 1);
+            compare(page.category, "account", "no category of its own");
+        }
+
+        function test_searchFindsAbout() {
+            const page = shownPage("account");
+            const aboutRequested = aboutSpy(page);
+            const field = findChild(page, "settingsSearch");
+            field.forceActiveFocus();
+
+            search(page, "credits");
+
+            compare(sidebarRows(page), []);
+            verify(findChild(page, "page_about").visible);
+            verify(!findChild(page, "noSettingMatches").visible);
+            keyClick(Qt.Key_Return);
+            compare(aboutRequested.count, 1, "Enter opens it, as the only match");
+
+            search(page, "wallpaper");
+            verify(findChild(page, "page_about") === null, "not shown when it does not match");
         }
 
         function test_enterOpensTheFirstMatch() {

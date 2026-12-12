@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
+import org.kde.kirigamiaddons.formcard as FormCard
 import org.kde.ki18n
 
 Kirigami.ApplicationWindow {
@@ -17,8 +18,8 @@ Kirigami.ApplicationWindow {
     // The app's name from its identity, so that Photobook Dev says so
     title: appManager.viewer.hasMedia
         ? KI18n.i18nc("@title:window %1 is a file name, %2 the app's name", "%1 — %2", appManager.viewer.fileName,
-                      Qt.application.displayName)
-        : Qt.application.displayName
+                      appManager.applicationName)
+        : appManager.applicationName
 
     width: Kirigami.Units.gridUnit * 50
     height: Kirigami.Units.gridUnit * 35
@@ -488,9 +489,20 @@ Kirigami.ApplicationWindow {
             videoPlayer: root.appManager.videoPlayer
             downloader: root.appManager.downloader
             updateCheck: root.appManager.updateCheck
+            applicationName: root.appManager.applicationName
             onLeaveRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor, () => root.pageStack.pop())
             onLogOutRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor,
                                                         () => root.appManager.connection.logOut())
+            onAboutRequested: root.pageStack.push(aboutPage)
+            Component.onCompleted: root.addTransferStatus(this)
+        }
+    }
+
+    // KDE's standard About page, from the app's KAboutData
+    Component {
+        id: aboutPage
+
+        FormCard.AboutPage {
             Component.onCompleted: root.addTransferStatus(this)
         }
     }
@@ -587,7 +599,8 @@ Kirigami.ApplicationWindow {
             const withoutLogin = state === Connection.State.ServerFound || state === Connection.State.NoServer;
             if (state === Connection.State.LoggedIn && currentPage instanceof ConnectPage) {
                 root.showLibrary();
-            } else if (withoutLogin && (currentPage instanceof SettingsPage || currentPage instanceof LibraryPage)) {
+            } else if (withoutLogin && (currentPage instanceof SettingsPage || currentPage instanceof LibraryPage
+                                        || currentPage instanceof FormCard.AboutPage)) {
                 root.showWelcome();
             }
         }

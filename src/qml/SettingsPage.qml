@@ -22,6 +22,7 @@ Kirigami.Page {
     required property VideoPlayer videoPlayer
     required property Downloader downloader
     required property UpdateCheck updateCheck
+    required property string applicationName  // "Photobook", or "Photobook Dev" for the development app
 
     property string category: "account"
 
@@ -75,6 +76,7 @@ Kirigami.Page {
 
     signal leaveRequested()  // the window asks first about unsaved filter changes
     signal logOutRequested()
+    signal aboutRequested()
 
     function categoryName(key: string): string {
         return categories.find(category => category.key === key)?.name ?? "";
@@ -123,6 +125,15 @@ Kirigami.Page {
             currentKey: page.category
             onChosen: key => page.category = key
             onSettingChosen: setting => page.openSetting(setting)
+            pages: [
+                {key: "about", icon: "help-about",
+                 name: KI18n.i18nc("@action %1 is the app's name", "About %1", page.applicationName),
+                 keywords: [KI18n.i18nc("@info:search keyword", "version"),
+                            KI18n.i18nc("@info:search keyword", "credits"),
+                            KI18n.i18nc("@info:search keyword", "authors"),
+                            KI18n.i18nc("@info:search keyword", "license")]},
+            ]
+            onPageRequested: page.aboutRequested()
         }
 
         Kirigami.Separator {

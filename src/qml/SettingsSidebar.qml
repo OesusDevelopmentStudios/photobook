@@ -11,7 +11,8 @@ import org.kde.ki18n
 
 // The Settings page's categories, in the window's colours as the library's sidebar, with a search: while text is
 // typed, the list holds the categories with matching settings, each followed by those settings. A setting matches
-// when every word typed is found in its name, one of its keywords, or its category's name.
+// when every word typed is found in its name, one of its keywords, or its category's name. Below the categories,
+// set apart: pages of their own (About), which the search finds the same way.
 Rectangle {
     id: sidebar
 
@@ -19,6 +20,9 @@ Rectangle {
     required property list<var> categories
     // Each {category, name, keywords}; the page leaves out those not shown
     required property list<var> settings
+    // Each {key, name, icon, keywords}
+    property list<var> pages: []
+    readonly property list<var> pagesShown: searching ? pages.filter(entry => matches(entry, "")) : pages
     property string currentKey
     readonly property string searchText: searchBar.text.trim().toLowerCase()
     readonly property bool searching: searchText.length > 0
@@ -26,6 +30,7 @@ Rectangle {
 
     signal chosen(string key)
     signal settingChosen(var setting)
+    signal pageRequested(string key)
 
     function focusSearch() {
         searchBar.forceActiveFocus();
@@ -57,6 +62,8 @@ Rectangle {
         const first = rows.find(row => row.setting !== undefined);
         if (first) {
             settingChosen(first.setting);
+        } else if (pagesShown.length > 0) {
+            pageRequested(pagesShown[0].key);
         }
     }
 
@@ -104,13 +111,42 @@ Rectangle {
                 onClicked: row.isSetting ? sidebar.settingChosen(row.modelData.setting)
                                          : sidebar.chosen(row.modelData.category.key)
             }
+
+            footer: ColumnLayout {
+                width: ListView.view.width
+                spacing: 0
+
+                Kirigami.Separator {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    Layout.bottomMargin: Kirigami.Units.smallSpacing
+                    visible: sidebar.pagesShown.length > 0 && list.count > 0
+                }
+
+                Repeater {
+                    model: sidebar.pagesShown
+
+                    delegate: Controls.ItemDelegate {
+                        id: pageRow
+
+                        required property var modelData
+
+                        objectName: "page_" + pageRow.modelData.key
+                        Layout.fillWidth: true
+                        leftPadding: Kirigami.Units.largeSpacing
+                        icon.name: pageRow.modelData.icon
+                        text: pageRow.modelData.name
+                        onClicked: sidebar.pageRequested(pageRow.modelData.key)
+                    }
+                }
+            }
         }
 
         Kirigami.PlaceholderMessage {
             objectName: "noSettingMatches"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: sidebar.searching && sidebar.rows.length === 0
+            visible: sidebar.searching && sidebar.rows.length === 0 && sidebar.pagesShown.length === 0
             text: KI18n.i18nc("@info:placeholder", "No setting matches")
         }
     }

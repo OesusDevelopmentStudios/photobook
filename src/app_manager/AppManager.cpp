@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QMetaObject>
 #include <QStandardPaths>
 
@@ -381,6 +382,11 @@ updates::ServerUpdateNotice* AppManager::serverUpdateNotice() const
 QString AppManager::applicationId() const
 {
     return utils::applicationId;
+}
+
+QString AppManager::applicationName() const
+{
+    return QGuiApplication::applicationDisplayName();  // set from the app's KAboutData
 }
 
 QQmlNetworkAccessManagerFactory* AppManager::networkAccessFactory() const
