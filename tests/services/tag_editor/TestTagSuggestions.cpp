@@ -5,6 +5,7 @@
 
 #include <memory>
 
+#include <KLocalizedString>
 #include <QJsonArray>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -44,11 +45,27 @@ QString namespaceOf(const HttpRequest& request)
 }
 
 // The server's answer: tags that start with the prefix, most used first. "su" and "sum" find different
-// tags, so a test can tell the answers apart; "many" finds more than are shown.
-server_client::HttpResponse tagsStartingWith(const QString& prefix)
+// tags, so a test can tell the answers apart; "many" finds more than are shown; "hero" a tag and an owned one.
+// In copyright: the owners.
+server_client::HttpResponse tagsStartingWith(const QString& prefix, const QString& namespaceName = {})
 {
     QStringList names;
-    if (prefix == QLatin1String("su"))
+    if (namespaceName == QLatin1String("copyright"))
+    {
+        for (const QString& owner :
+             {QStringLiteral("sample_studio"), QStringLiteral("studio_b"), QStringLiteral("studio_c")})
+        {
+            if (owner.startsWith(prefix))
+            {
+                names.append(QStringLiteral("copyright:") + owner);
+            }
+        }
+    }
+    else if (prefix == QLatin1String("hero"))
+    {
+        names = {QStringLiteral("general:hero@sample_studio"), QStringLiteral("general:hero")};
+    }
+    else if (prefix == QLatin1String("su"))
     {
         names = {QStringLiteral("general:sunset"), QStringLiteral("general:summer")};
     }
@@ -81,6 +98,7 @@ class TestTagSuggestions : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void initTestCase();
     void init();
 
     void asksOnceTypingPauses();
@@ -91,12 +109,18 @@ private Q_SLOTS:
     void ignoresTheAnswerToOlderTyping();
     void showsNothingWhenTheServerFails();
     void asksForOneNamespace();
+    void suggestsOwnersAfterTheName();
+    void suggestsEveryOwnerRightAfterTheSeparator();
+    void suggestsNoOwnerWithoutAName();
+    void leavesOutAnOwnedTagTheItemHas();
+    void givesTheOwnerOfASuggestedTag();
 
     void searchAsksForTheTagUnderTheCursor();
     void searchAsksEveryNamespaceWithoutAPrefix();
     void searchKnowsTheServersOwnNamespaces();
     void searchSuggestsNoDates();
     void searchPutsAChosenTagInPlace();
+    void searchCompletesAnOwner();
 
 private:
     QStringList shownTags() const;
@@ -110,6 +134,11 @@ private:
     std::unique_ptr<TagSuggestions> m_suggestions;
 };
 
+void TestTagSuggestions::initTestCase()
+{
+    KLocalizedString::setApplicationDomain("photobook");  // a refused name's message is translated
+}
+
 // Logged in from the last run
 void TestTagSuggestions::init()
 {
@@ -118,8 +147,9 @@ void TestTagSuggestions::init()
     m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    m_server->answerWith(
-        "GET", tagsUrl, [](const HttpRequest& request) { return tagsStartingWith(prefixOf(request)); });
+    m_server->answerWith("GET", tagsUrl, [](const HttpRequest& request) {
+        return tagsStartingWith(prefixOf(request), namespaceOf(request));
+    });
     m_server->answer(
         "GET",
         serverUrl + QStringLiteral("/api/v1/namespaces"),
@@ -265,6 +295,70 @@ void TestTagSuggestions::asksForOneNamespace()
     QCOMPARE(namespaceOf(m_server->requestsTo("GET", tagsUrl).last()), QStringLiteral("album"));
 }
 
+// "Hero@st": the owners starting with "st", each completing the name; no count, as the tag may be new
+void TestTagSuggestions::suggestsOwnersAfterTheName()
+{
+    m_suggestions->setNamespaceName(QStringLiteral("character"));
+    m_suggestions->setTypedText(QStringLiteral("Hero@st"));
+
+    QTRY_COMPARE(shownTags(),
+                 QStringList({QStringLiteral("character:hero@studio_b"), QStringLiteral("character:hero@studio_c")}));
+    const HttpRequest asked = m_server->requestsTo("GET", tagsUrl).last();
+    QCOMPARE(namespaceOf(asked), QStringLiteral("copyright"));
+    QCOMPARE(prefixOf(asked), QStringLiteral("st"));
+    QCOMPARE(m_suggestions->nameAt(0), QStringLiteral("hero@studio_b"));
+    QCOMPARE(m_suggestions->data(m_suggestions->index(0), TagSuggestions::OwnerRole).toString(),
+             QStringLiteral("studio_b"));
+    QCOMPARE(m_suggestions->data(m_suggestions->index(0), TagSuggestions::MediaCountRole).toInt(), -1);
+    QCOMPARE(m_suggestions->roleNames().value(TagSuggestions::OwnerRole), QByteArray("owner"));
+}
+
+// Suggestions go on after '@', before anything of the owner is typed.
+void TestTagSuggestions::suggestsEveryOwnerRightAfterTheSeparator()
+{
+    m_suggestions->setTypedText(QStringLiteral("hero@"));
+
+    QTRY_COMPARE(shownTags(),
+                 QStringList({QStringLiteral("general:hero@sample_studio"),
+                              QStringLiteral("general:hero@studio_b"),
+                              QStringLiteral("general:hero@studio_c")}));
+}
+
+void TestTagSuggestions::suggestsNoOwnerWithoutAName()
+{
+    m_suggestions->setTypedText(QStringLiteral("sum"));
+    QTRY_COMPARE(m_suggestions->count(), 2);
+
+    m_suggestions->setTypedText(QStringLiteral("@st"));
+    QTRY_COMPARE(m_suggestions->count(), 0);
+    m_suggestions->setTypedText(QStringLiteral("a,b@st"));  // a name the server would refuse
+    QTest::qWait(TagSuggestions::typingPause.count() * 2);
+
+    QCOMPARE(m_suggestions->count(), 0);
+    QCOMPARE(m_server->requestsTo("GET", tagsUrl).size(), 1);  // only for "sum"
+}
+
+void TestTagSuggestions::leavesOutAnOwnedTagTheItemHas()
+{
+    m_suggestions->setExcludedTags({QStringLiteral("general:hero@studio_b")});
+
+    m_suggestions->setTypedText(QStringLiteral("hero@st"));
+
+    QTRY_COMPARE(shownTags(), QStringList({QStringLiteral("general:hero@studio_c")}));
+}
+
+void TestTagSuggestions::givesTheOwnerOfASuggestedTag()
+{
+    m_suggestions->setTypedText(QStringLiteral("hero"));
+
+    QTRY_COMPARE(shownTags(),
+                 QStringList({QStringLiteral("general:hero@sample_studio"), QStringLiteral("general:hero")}));
+    QCOMPARE(m_suggestions->data(m_suggestions->index(0), TagSuggestions::OwnerRole).toString(),
+             QStringLiteral("sample_studio"));
+    QVERIFY(m_suggestions->data(m_suggestions->index(1), TagSuggestions::OwnerRole).toString().isEmpty());
+    QCOMPARE(m_suggestions->data(m_suggestions->index(0), TagSuggestions::MediaCountRole).toInt(), 100);
+}
+
 // The prefix of the term holds for the "p": ratings only
 void TestTagSuggestions::searchAsksForTheTagUnderTheCursor()
 {
@@ -328,6 +422,23 @@ void TestTagSuggestions::searchPutsAChosenTagInPlace()
     search->setTypedSearch(QStringLiteral("category:photo summer "), 22);  // the field, as it shows the choice
     QTest::qWait(TagSuggestions::typingPause.count() * 2);
     QCOMPARE(search->suggestions()->count(), 0);
+}
+
+void TestTagSuggestions::searchCompletesAnOwner()
+{
+    const auto search = createSearchSuggestions();
+    QSignalSpy completed(search.get(), &SearchSuggestions::completed);
+
+    search->setTypedSearch(QStringLiteral("category:photo hero@st"), 22);
+    QTRY_COMPARE(search->suggestions()->count(), 2);
+    search->choose(0);
+    search->setTypedSearch(QStringLiteral("general:hero@sa"), 15);
+    QTRY_COMPARE(search->suggestions()->count(), 1);
+    search->choose(0);
+
+    QCOMPARE(completed.size(), 2);
+    QCOMPARE(completed.at(0).at(0).toString(), QStringLiteral("category:photo hero@studio_b "));
+    QCOMPARE(completed.at(1).at(0).toString(), QStringLiteral("general:hero@sample_studio "));
 }
 
 }  // namespace photobook::tag_editor

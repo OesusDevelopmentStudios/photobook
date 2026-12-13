@@ -89,6 +89,7 @@ set(qmlFiles
     qml/TagNameField.qml
     qml/TagPane.qml
     qml/TagRowContent.qml
+    qml/TagSuggestionContent.qml
     qml/TagValueBox.qml
     qml/ToolbarPriority.qml
     qml/TransferIndicator.qml

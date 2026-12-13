@@ -61,6 +61,7 @@ ColumnLayout {
     TagNameField {
         id: addField
 
+        objectName: "tagField_" + content.namespaceName
         Layout.fillWidth: true
         visible: !content.dropdown
         editor: content.editor

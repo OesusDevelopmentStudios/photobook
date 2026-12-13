@@ -5,6 +5,8 @@
 
 #include "TagSuggestions.hpp"
 
+#include "hlp/TagNames.hpp"
+
 namespace
 {
 
@@ -109,6 +111,8 @@ QVariant TagSuggestions::data(const QModelIndex& index, int role) const
         return suggestion.tag;
     case NameRole:
         return suggestion.tag.mid(suggestion.tag.indexOf(QLatin1Char(':')) + 1);
+    case OwnerRole:
+        return tagFromServer(suggestion.tag).owner;
     case MediaCountRole:
         return suggestion.mediaCount;
     default:
@@ -118,7 +122,7 @@ QVariant TagSuggestions::data(const QModelIndex& index, int role) const
 
 QHash<int, QByteArray> TagSuggestions::roleNames() const
 {
-    return {{TagRole, "tag"}, {NameRole, "name"}, {MediaCountRole, "mediaCount"}};
+    return {{TagRole, "tag"}, {NameRole, "name"}, {OwnerRole, "owner"}, {MediaCountRole, "mediaCount"}};
 }
 
 // Without an answer there are no suggestions; typing on works as before.
@@ -130,6 +134,13 @@ void TagSuggestions::askServer()
         return;
     }
 
+    const qsizetype separator = m_typedText.indexOf(ownerSeparator);
+    if (separator >= 0)
+    {
+        askForOwners(client, separator);
+        return;
+    }
+
     const int askNumber = m_askNumber;
     client->tags(m_typedText, m_namespaceName, askedCount)
         .then(this, [this, askNumber](const server_client::Result<QList<server_client::TagCount>>& answer) {
@@ -138,6 +149,36 @@ void TagSuggestions::askServer()
                 setSuggestions(answer.value_or(QList<server_client::TagCount>()));
             }
         });
+}
+
+void TagSuggestions::askForOwners(server_client::ServerClient* client, qsizetype separator)
+{
+    const QString namespaceName = m_namespaceName.isEmpty() ? generalNamespace : m_namespaceName;
+    const std::expected<TagName, QString> named = tagFromTypedName(namespaceName, m_typedText.left(separator));
+    if (!named.has_value())
+    {
+        setSuggestions({});  // nothing to complete
+        return;
+    }
+
+    const int askNumber = m_askNumber;
+    client->tags(m_typedText.mid(separator + 1), copyrightNamespace, askedCount)
+        .then(this,
+              [this, askNumber, name = *named](const server_client::Result<QList<server_client::TagCount>>& answer) {
+                  if (askNumber != m_askNumber)
+                  {
+                      return;
+                  }
+
+                  QList<server_client::TagCount> completions;
+                  for (const server_client::TagCount& owner : answer.value_or(QList<server_client::TagCount>()))
+                  {
+                      const TagName owned{name.namespaceName, name.name, tagFromServer(owner.tag).name};
+                      completions.append({owned.text(), -1});
+                  }
+
+                  setSuggestions(completions);
+              });
 }
 
 void TagSuggestions::setSuggestions(const QList<server_client::TagCount>& suggestions)

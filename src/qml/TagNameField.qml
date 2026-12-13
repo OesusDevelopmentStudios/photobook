@@ -5,7 +5,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
@@ -77,6 +76,7 @@ Controls.TextField {
 
                 required property string tag
                 required property string name
+                required property string owner
                 readonly property string shown: field.wholeTags ? tag : name
                 required property int mediaCount
 
@@ -84,19 +84,10 @@ Controls.TextField {
                 highlighted: ListView.isCurrentItem
                 onClicked: field.editor.addTag(field.namespaceName, shown)
 
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-
-                    Controls.Label {
-                        Layout.fillWidth: true
-                        text: suggestion.shown
-                        elide: Text.ElideRight
-                    }
-
-                    Controls.Label {
-                        text: suggestion.mediaCount
-                        color: Kirigami.Theme.disabledTextColor
-                    }
+                contentItem: TagSuggestionContent {
+                    text: suggestion.shown
+                    owner: suggestion.owner
+                    mediaCount: suggestion.mediaCount
                 }
             }
         }

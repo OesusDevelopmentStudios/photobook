@@ -21,6 +21,7 @@ Kirigami.Chip {
     }
 
     // The owner dimmed, in brackets: "hero (sample_studio)". '@' is only for typing and searching.
+    objectName: "chip_" + modelData.tag
     text: owner === "" ? escaped(modelData.name)
                        : escaped(modelData.name) + " <font color=\"" + Kirigami.Theme.disabledTextColor + "\">("
                          + escaped(owner) + ")</font>"

@@ -183,6 +183,26 @@ Item {
             return corner.x <= page.width && corner.y <= page.height;
         }
 
+        // As in the tag pane: after '@' the owners
+        function test_suggestsOwnersForTheUploadsTags() {
+            tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
+            const page = createTemporaryObject(pageComponent, root, {tagEditor: TestServices.accountUploadTagEditor});
+            const field = findChild(page, "tagField_general");
+            mouseClick(field);
+            for (const character of "hero@") {
+                keyClick(character);
+            }
+            const suggestions = findChild(field, "tagSuggestionList");
+            tryVerify(() => suggestions.itemAtIndex(0) !== null);
+
+            compare(findChild(suggestions.itemAtIndex(0), "suggestionOwner").text, "(sample_studio)");
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Return);
+
+            tryVerify(() => findChild(page, "chip_general:hero@sample_studio") !== null);
+            TestServices.accountUploadTagEditor.clear();
+        }
+
         function test_choosesToMoveTheOriginalsToTheTrash() {
             const page = shownPage();
             const moveToTrash = findChild(page, "moveToTrash");

@@ -15,6 +15,7 @@
 #include <QObject>
 #include <QTemporaryDir>
 #include <QUrl>
+#include <QUrlQuery>
 
 #include "Albums.hpp"
 #include "Connection.hpp"
@@ -80,6 +81,8 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::video_player::VideoPlayer* previewPlayer READ previewPlayer CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
+    // One logged in, so its fields get suggestions
+    Q_PROPERTY(photobook::tag_editor::UploadTagEditor* accountUploadTagEditor READ accountUploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::uploader::Uploader* uploader READ uploader CONSTANT)
     Q_PROPERTY(photobook::connection::Connection* accountConnection READ accountConnection CONSTANT)
     // Logged in to a server on this computer (its library in /srv/photobook-library); tests wait until it is
@@ -186,6 +189,11 @@ public:
     tag_editor::UploadTagEditor* uploadTagEditor() const
     {
         return m_uploadTagEditor.get();
+    }
+
+    tag_editor::UploadTagEditor* accountUploadTagEditor() const
+    {
+        return m_accountUploadTagEditor.get();
     }
 
     uploader::Uploader* uploader() const
@@ -447,13 +455,17 @@ private:
                                                         fakes::namespaceJson(QStringLiteral("meta"), false),
                                                         fakes::namespaceJson(QStringLiteral("general"), false),
                                                         fakes::namespaceJson(QStringLiteral("copyright"), false)}}}));
-        server->answer("GET",
-                       api + QStringLiteral("/tags"),
-                       fakes::jsonResponse(
-                           200,
-                           {{QStringLiteral("items"),
-                             QJsonArray{QJsonObject{{QStringLiteral("tag"), QStringLiteral("character:sample_hero")},
-                                                    {QStringLiteral("media_count"), 3}}}}}));
+        // Whatever is typed: one tag; asked for owners: one owner
+        server->answerWith("GET", api + QStringLiteral("/tags"), [](const server_client::HttpRequest& request) {
+            const bool owners =
+                QUrlQuery(request.url).queryItemValue(QStringLiteral("namespace")) == QLatin1String("copyright");
+            const QString tag =
+                owners ? QStringLiteral("copyright:sample_studio") : QStringLiteral("character:sample_hero");
+            return fakes::jsonResponse(
+                200,
+                {{QStringLiteral("items"),
+                  QJsonArray{QJsonObject{{QStringLiteral("tag"), tag}, {QStringLiteral("media_count"), 3}}}}});
+        });
         server->answer(
             "GET",
             api + QStringLiteral("/preferences"),
@@ -565,6 +577,7 @@ private:
         m_downloader = std::make_unique<downloader::Downloader>(m_accountConnection.get(), m_accountSettings.get());
         m_libraryView = std::make_unique<library::LibraryView>(m_accountSettings.get());
         m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get());
+        m_accountUploadTagEditor = std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get());
         m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get());
         m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
             m_accountConnection.get(),
@@ -582,6 +595,7 @@ private:
     std::unique_ptr<viewer::Viewer> m_viewer;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
+    std::unique_ptr<tag_editor::UploadTagEditor> m_accountUploadTagEditor;
     std::shared_ptr<fakes::TrashCan> m_trashCan = std::make_shared<fakes::TrashCan>();
     std::unique_ptr<uploader::Uploader> m_uploader;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;

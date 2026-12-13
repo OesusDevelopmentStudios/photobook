@@ -17,8 +17,9 @@ namespace photobook::tag_editor
 // The namespace of a tag written without one: "summer" is "general:summer"
 inline const QString generalNamespace = QStringLiteral("general");
 
-// The server sets its tags from the files.
+// The server sets their tags: meta from the files, copyright from the other tags' owners.
 inline const QString metaNamespace = QStringLiteral("meta");
+inline const QString copyrightNamespace = QStringLiteral("copyright");
 
 // Between a tag's name and its owner's: "hero@sample_studio"
 inline const QChar ownerSeparator = QLatin1Char('@');

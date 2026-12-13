@@ -5,7 +5,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
@@ -172,25 +171,17 @@ FocusScope {
 
                 required property int index
                 required property string tag  // with its namespace: the search may need it
+                required property string owner
                 required property int mediaCount
 
                 width: ListView.view.width
                 highlighted: ListView.isCurrentItem
                 onClicked: field.searchSuggestions.choose(index)
 
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-
-                    Controls.Label {
-                        Layout.fillWidth: true
-                        text: suggestion.tag
-                        elide: Text.ElideRight
-                    }
-
-                    Controls.Label {
-                        text: suggestion.mediaCount
-                        color: Kirigami.Theme.disabledTextColor
-                    }
+                contentItem: TagSuggestionContent {
+                    text: suggestion.tag
+                    owner: suggestion.owner
+                    mediaCount: suggestion.mediaCount
                 }
             }
         }

@@ -304,6 +304,24 @@ Item {
             tryVerify(() => partOf(pane, "tag_general:sample_hero") !== null);
         }
 
+        // After '@' the owners, completing the name: shown "hero (sample_studio)", added as hero@sample_studio
+        function test_suggestsOwnersAfterTheName() {
+            const pane = editingPane();
+            mouseClick(partOf(pane, "add_general"));
+            type("hero@");
+            const suggestions = findChild(partOf(pane, "addField_general"), "tagSuggestionList");
+            tryVerify(() => suggestions.itemAtIndex(0) !== null);
+
+            const row = suggestions.itemAtIndex(0);
+            compare(findChild(row, "suggestionName").text, "hero");
+            compare(findChild(row, "suggestionOwner").text, "(sample_studio)");
+            verify(!findChild(row, "suggestionCount").visible, "no count: the tag may be new");
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Return);
+
+            tryVerify(() => partOf(pane, "tag_general:hero@sample_studio") !== null);
+        }
+
         // The suggestions are one list per editor, for the field typed in last: another field's keys leave it alone.
         function test_keysChooseOnlyTheSuggestionsShown() {
             const pane = editingPane();
