@@ -21,7 +21,6 @@ Kirigami.Page {
     required property Connection connection
     required property TagEditor tagEditor
     required property TagPaneLayout tagPaneLayout
-    property bool tagsSearchable: true
     required property Uploader uploader
     required property MediaActions mediaActions
     required property VideoPlayer videoPlayer
@@ -598,7 +597,6 @@ Kirigami.Page {
         visible: page.tagPaneLayout.open && page.tagEditor.canEdit && !page.immersive
         tagEditor: page.tagEditor
         layout: page.tagPaneLayout
-        searchable: page.tagsSearchable
         onTagSearchRequested: text => page.tagSearchRequested(text)
         onAlbumOverviewRequested: albumName => page.albumOverviewRequested(albumName)
     }

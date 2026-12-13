@@ -212,18 +212,15 @@ void Settings::setCurrentLibraryTab(int position)
     writeLibraryEntry(tabKey, position);
 }
 
-Settings::OldLibraryTabs Settings::oldLibraryTabs() const
+std::optional<QString> Settings::oldLibraryTab() const
 {
     const KConfigGroup group = libraryGroup();
-    OldLibraryTabs old;
-    if (group.hasKey(tabKey) && !currentLibraryTab().has_value())
+    if (!group.hasKey(tabKey) || currentLibraryTab().has_value())
     {
-        old.current = group.readEntry(tabKey, QString());
+        return std::nullopt;
     }
 
-    old.libraryShown = readLibraryFlag(showLibraryTabKey);
-    old.albumsShown = readLibraryFlag(showAlbumsTabKey);
-    return old;
+    return group.readEntry(tabKey, QString());
 }
 
 void Settings::removeOldLibraryTabSwitches()

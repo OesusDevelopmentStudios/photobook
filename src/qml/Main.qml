@@ -339,7 +339,6 @@ Kirigami.ApplicationWindow {
             connection: root.appManager.connection
             tagEditor: root.appManager.tagEditor
             tagPaneLayout: root.appManager.tagPaneLayout
-            tagsSearchable: root.appManager.libraryView.tabs.hasMediaTab
             onTagSearchRequested: text => {
                 root.appManager.libraryView.tabs.showMedia();
                 root.appManager.library.search(text);

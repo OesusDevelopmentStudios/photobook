@@ -15,8 +15,8 @@ namespace photobook::library
 {
 
 // The library page's tabs, kept in this computer's settings, not on the server: media tabs (a grid of photos and
-// videos, narrowed by their rules) and at most one Albums tab. At least one tab remains. Each change is saved at once.
-// At the first start the tabs are made from the two switches that showed or hid the Library and Albums tabs.
+// videos, narrowed by their rules) and the Albums tab. The Albums tab is always there, and at least one media tab.
+// Each change is saved at once. At the first start they are Library and Albums, the one used last current.
 class LibraryTabs : public QAbstractListModel
 {
     Q_OBJECT
@@ -25,8 +25,6 @@ class LibraryTabs : public QAbstractListModel
     Q_PROPERTY(int current READ current WRITE setCurrent NOTIFY currentChanged)
     Q_PROPERTY(Kind currentKind READ currentKind NOTIFY currentChanged)
     Q_PROPERTY(QString currentName READ currentName NOTIFY currentChanged)
-    Q_PROPERTY(bool hasMediaTab READ hasMediaTab NOTIFY countChanged)
-    Q_PROPERTY(bool hasAlbumsTab READ hasAlbumsTab NOTIFY countChanged)
 
 public:
     enum class Kind
@@ -64,14 +62,11 @@ public:
     void setCurrent(int row);  // a row that is not there is ignored
     Kind currentKind() const;
     QString currentName() const;
-    // The current tab if it is a media tab, else the first one, if any: where a search for a tag goes
+    // The current tab if it is a media tab, else the first one: where a search for a tag goes
     Q_INVOKABLE void showMedia();
 
-    bool hasMediaTab() const;
-    bool hasAlbumsTab() const;
-
-    // Refused (false): an empty name, a second Albums tab, a row that is not there, removing the last tab. An Albums
-    // tab has no rules.
+    // Refused (false): an empty name, a second Albums tab, another kind for a tab, a row that is not there, removing
+    // the Albums tab or the last media tab. An Albums tab has no rules.
     bool add(const Tab& tab);  // at the end
     bool update(int row, const Tab& tab);
     bool move(int from, int to);

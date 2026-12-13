@@ -86,35 +86,24 @@ LibraryTabs::LibraryTabs(settings::Settings* settings, QObject* parent)
             }
         }
 
-        if (m_tabs.isEmpty())
+        // Albums always, and at least one media tab
+        if (!std::ranges::contains(m_tabs, Kind::Media, &Tab::kind))
         {
-            m_tabs = {libraryTab(), albumsTab()};
+            m_tabs.prepend(libraryTab());
+        }
+
+        if (!std::ranges::contains(m_tabs, Kind::Albums, &Tab::kind))
+        {
+            m_tabs.append(albumsTab());
         }
 
         m_current = std::clamp(m_settings->currentLibraryTab().value_or(0), 0, static_cast<int>(m_tabs.size()) - 1);
         return;
     }
 
-    // The first start: the tabs the two switches showed, the one used last current
-    const settings::Settings::OldLibraryTabs old = m_settings->oldLibraryTabs();
-    bool libraryShown = old.libraryShown.value_or(true);
-    bool albumsShown = old.albumsShown.value_or(true);
-    if (!libraryShown && !albumsShown)
-    {
-        libraryShown = albumsShown = true;  // edited by hand: the app always showed one, and then showed both
-    }
-
-    if (libraryShown)
-    {
-        m_tabs.append(libraryTab());
-    }
-
-    if (albumsShown)
-    {
-        m_tabs.append(albumsTab());
-    }
-
-    m_current = old.current == albumsWord && albumsShown ? static_cast<int>(m_tabs.size()) - 1 : 0;
+    // The first start: both tabs, also one the old switches hid, the one used last current
+    m_tabs = {libraryTab(), albumsTab()};
+    m_current = m_settings->oldLibraryTab() == albumsWord ? 1 : 0;
     save();
     saveCurrent();
     m_settings->removeOldLibraryTabSwitches();
@@ -164,21 +153,7 @@ void LibraryTabs::showMedia()
         return;
     }
 
-    const auto media = std::ranges::find(m_tabs, Kind::Media, &Tab::kind);
-    if (media != m_tabs.end())
-    {
-        setCurrent(static_cast<int>(media - m_tabs.begin()));
-    }
-}
-
-bool LibraryTabs::hasMediaTab() const
-{
-    return std::ranges::contains(m_tabs, Kind::Media, &Tab::kind);
-}
-
-bool LibraryTabs::hasAlbumsTab() const
-{
-    return std::ranges::contains(m_tabs, Kind::Albums, &Tab::kind);
+    setCurrent(static_cast<int>(std::ranges::find(m_tabs, Kind::Media, &Tab::kind) - m_tabs.begin()));
 }
 
 bool LibraryTabs::add(const Tab& tab)
@@ -199,7 +174,7 @@ bool LibraryTabs::add(const Tab& tab)
 
 bool LibraryTabs::update(int row, const Tab& tab)
 {
-    if (row < 0 || row >= count())
+    if (row < 0 || row >= count() || tab.kind != m_tabs.at(row).kind)
     {
         return false;
     }
@@ -215,14 +190,9 @@ bool LibraryTabs::update(int row, const Tab& tab)
         return true;
     }
 
-    const bool kindChanged = updated->kind != m_tabs.at(row).kind;
     m_tabs[row] = *updated;
     Q_EMIT dataChanged(index(row), index(row));
     save();
-    if (kindChanged)
-    {
-        Q_EMIT countChanged();  // which kinds there are
-    }
 
     if (row == m_current)
     {
@@ -270,9 +240,10 @@ bool LibraryTabs::move(int from, int to)
 
 bool LibraryTabs::remove(int row)
 {
-    if (row < 0 || row >= count() || count() == 1)
+    if (row < 0 || row >= count() || m_tabs.at(row).kind == Kind::Albums ||
+        std::ranges::count(m_tabs, Kind::Media, &Tab::kind) == 1)
     {
-        return false;
+        return false;  // the Albums tab, or the last media tab
     }
 
     const int currentBefore = m_current;

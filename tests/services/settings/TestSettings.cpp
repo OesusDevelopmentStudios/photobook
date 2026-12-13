@@ -224,19 +224,15 @@ void TestSettings::readsAndRemovesTheOldTabSwitches()
     }
     const auto settings = std::make_unique<Settings>(configFilePath());
 
-    const Settings::OldLibraryTabs old = settings->oldLibraryTabs();
-    QCOMPARE(old.current, QStringLiteral("albums"));
-    QCOMPARE(old.libraryShown, false);
-    QCOMPARE(old.albumsShown, true);
+    QCOMPARE(settings->oldLibraryTab(), QStringLiteral("albums"));
     QCOMPARE(settings->currentLibraryTab(), std::nullopt);  // a word, not a position
 
     settings->removeOldLibraryTabSwitches();
     settings->setCurrentLibraryTab(1);
 
-    const Settings::OldLibraryTabs after = Settings(configFilePath()).oldLibraryTabs();
-    QCOMPARE(after.current, std::nullopt);
-    QCOMPARE(after.libraryShown, std::nullopt);
-    QCOMPARE(after.albumsShown, std::nullopt);
+    QCOMPARE(Settings(configFilePath()).oldLibraryTab(), std::nullopt);
+    const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
+    QCOMPARE(configFile.group(QStringLiteral("Library")).keyList(), QStringList{QStringLiteral("Tab")});
 }
 
 // The Albums tab's "Show albums with hidden items" of the app before the library tabs: removed, nothing else

@@ -61,16 +61,10 @@ public:
     std::optional<int> currentLibraryTab() const;
     void setCurrentLibraryTab(int position);
 
-    // Before the tabs, two switches showed or hid the Library and Albums tabs; read once to make the tabs.
-    struct OldLibraryTabs
-    {
-        std::optional<QString> current;  // "library" or "albums"
-        std::optional<bool> libraryShown;
-        std::optional<bool> albumsShown;
-    };
-
-    OldLibraryTabs oldLibraryTabs() const;
-    void removeOldLibraryTabSwitches();  // the current tab's key stays: it holds a position from now on
+    // Before the tabs: the tab used last, a word ("library" or "albums"); read once to make the tabs. The two switches
+    // that showed or hid them are removed then; the current tab's key stays, holding a position from now on.
+    std::optional<QString> oldLibraryTab() const;
+    void removeOldLibraryTabSwitches();
 
     std::optional<bool> tagPaneOpen() const;
     void setTagPaneOpen(bool open);

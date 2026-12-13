@@ -426,15 +426,6 @@ Item {
             compare(searches.count, 0);
         }
 
-        function test_searchesNothingWithoutALibraryTab() {
-            const pane = shownPane();
-            pane.searchable = false;
-            const searches = createTemporaryObject(searchSpyComponent, root, {target: pane});
-
-            mouseClick(partOf(pane, "tag_general:summer"));
-
-            compare(searches.count, 0);
-        }
 
         // As for the next image, or after a restart
         function test_keepsASectionFolded() {

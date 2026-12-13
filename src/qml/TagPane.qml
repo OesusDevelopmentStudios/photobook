@@ -14,7 +14,6 @@ Rectangle {
 
     required property TagEditor tagEditor
     required property TagPaneLayout layout
-    property bool searchable: true  // not while the Library tab is hidden
 
     readonly property bool editing: tagEditor.editing
 
@@ -221,12 +220,12 @@ Rectangle {
                             HoverHandler {
                                 id: nameHover
 
-                                enabled: pane.searchable && !pane.editing
+                                enabled: !pane.editing
                                 cursorShape: Qt.PointingHandCursor
                             }
 
                             TapHandler {
-                                enabled: pane.searchable && !pane.editing
+                                enabled: !pane.editing
                                 onTapped: pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag))
                             }
                         }

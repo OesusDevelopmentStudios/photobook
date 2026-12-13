@@ -99,23 +99,19 @@ void TestLibraryTabs::startsWithLibraryAndAlbums()
     QCOMPARE(m_settings->libraryTabs()->size(), 2);  // saved at once
 }
 
-// As the two switches had them: a hidden tab left out, the one used last current
+// Library and Albums, also a tab the old switches hid; the one used last current
 void TestLibraryTabs::makesTheTabsFromTheOldSwitches_data()
 {
     QTest::addColumn<std::optional<bool>>("libraryShown");
     QTest::addColumn<std::optional<bool>>("albumsShown");
     QTest::addColumn<QString>("lastTab");
-    QTest::addColumn<QStringList>("names");
     QTest::addColumn<int>("current");
 
-    const QStringList both{QStringLiteral("Library"), QStringLiteral("Albums")};
-    QTest::newRow("both shown, albums last") << std::optional(true) << std::optional(true) << "albums" << both << 1;
-    QTest::newRow("albums hidden") << std::optional(true) << std::optional(false) << "albums"
-                                   << QStringList{QStringLiteral("Library")} << 0;
-    QTest::newRow("library hidden") << std::optional(false) << std::optional(true) << "library"
-                                    << QStringList{QStringLiteral("Albums")} << 0;
-    QTest::newRow("both hidden, by hand") << std::optional(false) << std::optional(false) << "" << both << 0;
-    QTest::newRow("never set") << std::optional<bool>() << std::optional<bool>() << "" << both << 0;
+    QTest::newRow("both shown, albums last") << std::optional(true) << std::optional(true) << "albums" << 1;
+    QTest::newRow("albums hidden") << std::optional(true) << std::optional(false) << "library" << 0;
+    QTest::newRow("library hidden") << std::optional(false) << std::optional(true) << "albums" << 1;
+    QTest::newRow("both hidden, by hand") << std::optional(false) << std::optional(false) << "" << 0;
+    QTest::newRow("never set") << std::optional<bool>() << std::optional<bool>() << "" << 0;
 }
 
 void TestLibraryTabs::makesTheTabsFromTheOldSwitches()
@@ -123,14 +119,14 @@ void TestLibraryTabs::makesTheTabsFromTheOldSwitches()
     QFETCH(std::optional<bool>, libraryShown);
     QFETCH(std::optional<bool>, albumsShown);
     QFETCH(QString, lastTab);
-    QFETCH(QStringList, names);
     QFETCH(int, current);
     m_tabs.reset();
     m_settings.reset();
     m_folder = std::make_unique<QTemporaryDir>();  // a file of its own, as the app before the tabs wrote it
+    const QString file = m_folder->filePath(QStringLiteral("photobookrc"));
     {
-        KConfig file(m_folder->filePath(QStringLiteral("photobookrc")), KConfig::SimpleConfig);
-        KConfigGroup library = file.group(QStringLiteral("Library"));
+        KConfig config(file, KConfig::SimpleConfig);
+        KConfigGroup library = config.group(QStringLiteral("Library"));
         if (libraryShown.has_value())
         {
             library.writeEntry("ShowLibraryTab", *libraryShown);
@@ -144,24 +140,24 @@ void TestLibraryTabs::makesTheTabsFromTheOldSwitches()
             library.writeEntry("Tab", lastTab);
         }
     }
-    m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
+    m_settings = std::make_unique<settings::Settings>(file);
 
     recreateTabs();
 
-    QCOMPARE(namesOf(*m_tabs), names);
+    QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
     QCOMPARE(m_tabs->current(), current);
     QCOMPARE(m_settings->currentLibraryTab(), current);
-    const settings::Settings::OldLibraryTabs old = m_settings->oldLibraryTabs();
-    QVERIFY(!old.libraryShown.has_value() && !old.albumsShown.has_value() && !old.current.has_value());
+    const KConfig config(file, KConfig::SimpleConfig);
+    QCOMPARE(config.group(QStringLiteral("Library")).keyList(), QStringList{QStringLiteral("Tab")});  // switches gone
 }
 
 // Once the tabs are stored, they are the tabs: nothing is made again
 void TestLibraryTabs::makesThemOnce()
 {
-    QVERIFY(m_tabs->remove(1));
+    QVERIFY(m_tabs->update(0, {QStringLiteral("Everything"), Kind::Media, {}, {}}));
     recreateTabs();
 
-    QCOMPARE(namesOf(*m_tabs), QStringList{QStringLiteral("Library")});
+    QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Everything"), QStringLiteral("Albums")}));
 }
 
 void TestLibraryTabs::remembersTheTabsAndTheCurrentOne()
@@ -176,23 +172,27 @@ void TestLibraryTabs::remembersTheTabsAndTheCurrentOne()
     QCOMPARE(m_tabs->current(), 2);
 }
 
+// Always the Albums tab and at least one media tab
 void TestLibraryTabs::refusesWhatBreaksTheRules()
 {
     QSignalSpy countChanged(m_tabs.get(), &LibraryTabs::countChanged);
 
     QVERIFY(!m_tabs->add({QStringLiteral("  "), Kind::Media, {}, {}}));  // no name
     QVERIFY(!m_tabs->add(albums));                                       // a second Albums tab
-    QVERIFY(!m_tabs->update(0, albums));                                 // likewise, by turning one into it
+    QVERIFY(!m_tabs->update(0, albums));                                 // another kind, either way
+    QVERIFY(!m_tabs->update(1, portraits));
     QVERIFY(!m_tabs->update(5, portraits));
     QVERIFY(!m_tabs->move(0, 2));
     QVERIFY(!m_tabs->remove(2));
-    QVERIFY(m_tabs->remove(1));
-    QVERIFY(!m_tabs->remove(0));  // the last tab stays
+    QVERIFY(!m_tabs->remove(1));  // the Albums tab
+    QVERIFY(!m_tabs->remove(0));  // the last media tab
 
-    QCOMPARE(namesOf(*m_tabs), QStringList{QStringLiteral("Library")});
-    QCOMPARE(countChanged.size(), 1);
-    QVERIFY(m_tabs->add(albums));                                                     // once there is none
-    QVERIFY(m_tabs->update(1, {QStringLiteral("My Albums"), Kind::Albums, {}, {}}));  // renaming it
+    QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
+    QCOMPARE(countChanged.size(), 0);
+    QVERIFY(m_tabs->add(portraits));
+    QVERIFY(!m_tabs->remove(1));  // the Albums tab, also beside two media tabs
+    QVERIFY(m_tabs->remove(0));   // not the last media tab now
+    QVERIFY(m_tabs->update(0, {QStringLiteral("My Albums"), Kind::Albums, {}, {}}));  // renaming the Albums tab
 }
 
 void TestLibraryTabs::tidiesATab()
@@ -228,6 +228,13 @@ void TestLibraryTabs::tidiesAFileEditedByHand()
     QCOMPARE(m_tabs->at(2).kind, Kind::Media);
     QCOMPARE(m_tabs->current(), 2);  // the last one, as there is no tenth
 
+    // What the rule asks for and is missing comes back: Albums, a media tab
+    m_settings->setLibraryTabs({{QStringLiteral("Albums"), QStringLiteral("albums"), {}, {}}});
+    recreateTabs();
+    QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
+    m_settings->setLibraryTabs({{QStringLiteral("Portraits"), QStringLiteral("media"), {}, {}}});
+    recreateTabs();
+    QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Portraits"), QStringLiteral("Albums")}));
     m_settings->setLibraryTabs({});
     recreateTabs();
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
@@ -245,15 +252,16 @@ void TestLibraryTabs::keepsTheCurrentTabCurrent()
     QCOMPARE(m_tabs->current(), 0);
     QVERIFY(m_tabs->move(3, 0));  // Public, Portraits, Library, Albums
     QCOMPARE(m_tabs->currentName(), QStringLiteral("Portraits"));
-    QVERIFY(m_tabs->remove(3));  // after it: nothing changes
+    QVERIFY(m_tabs->remove(2));  // Library, after it: nothing changes
     QCOMPARE(m_tabs->currentName(), QStringLiteral("Portraits"));
-    QVERIFY(m_tabs->remove(0));  // before it
+    QVERIFY(m_tabs->remove(0));  // Public, before it: Portraits, Albums
     QCOMPARE(m_tabs->current(), 0);
     QCOMPARE(m_tabs->currentName(), QStringLiteral("Portraits"));
     QCOMPARE(currentChanged.size(), 3);  // its row changed three times
 
-    QVERIFY(m_tabs->remove(0));  // the current one: the next takes its place
-    QCOMPARE(m_tabs->currentName(), QStringLiteral("Library"));
+    QVERIFY(m_tabs->add(publicOnly));  // Portraits, Albums, Public
+    QVERIFY(m_tabs->remove(0));        // the current one: the next takes its place
+    QCOMPARE(m_tabs->currentName(), QStringLiteral("Albums"));
     QCOMPARE(currentChanged.size(), 4);
     QCOMPARE(m_settings->currentLibraryTab(), 0);
 }
@@ -268,12 +276,6 @@ void TestLibraryTabs::goesToAMediaTabForASearch()
     m_tabs->setCurrent(1);
     m_tabs->showMedia();
     QCOMPARE(m_tabs->current(), 0);  // the first media tab
-
-    QVERIFY(m_tabs->remove(0));
-    QVERIFY(m_tabs->remove(1));  // only Albums is left
-    QVERIFY(!m_tabs->hasMediaTab());
-    m_tabs->showMedia();
-    QCOMPARE(m_tabs->currentKind(), Kind::Albums);
 }
 
 void TestLibraryTabs::showsTheTabsAsAModel()
@@ -286,7 +288,6 @@ void TestLibraryTabs::showsTheTabsAsAModel()
     QCOMPARE(row.data(LibraryTabs::KindRole).value<Kind>(), Kind::Media);
     QCOMPARE(row.data(LibraryTabs::ShowOnlyRole).toStringList(), QStringList{QStringLiteral("character:*")});
     QCOMPARE(m_tabs->roleNames().value(LibraryTabs::LeaveOutRole), QByteArray("leaveOut"));
-    QVERIFY(m_tabs->hasMediaTab() && m_tabs->hasAlbumsTab());
 }
 
 }  // namespace photobook::library
