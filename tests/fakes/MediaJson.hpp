@@ -74,7 +74,7 @@ inline QJsonObject videoJson(int mediaId, qint64 durationMs)
 }
 
 // A tag namespace as the server lists it. Like the server's: category is in its path template, weather is no built-in
-// namespace, and the server sets the meta tags.
+// namespace, and the server sets the meta and copyright tags.
 inline QJsonObject
 namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedValues = QJsonValue::Null)
 {
@@ -83,7 +83,7 @@ namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedVa
         {QStringLiteral("single_value"), singleValue},
         {QStringLiteral("is_builtin"), name != QLatin1String("weather")},
         {QStringLiteral("in_path_template"), name == QLatin1String("category")},
-        {QStringLiteral("user_editable"), name != QLatin1String("meta")},
+        {QStringLiteral("user_editable"), name != QLatin1String("meta") && name != QLatin1String("copyright")},
         {QStringLiteral("allowed_values"), allowedValues},
     };
 }

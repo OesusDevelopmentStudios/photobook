@@ -445,7 +445,8 @@ private:
                                                         fakes::namespaceJson(QStringLiteral("rating"), true),
                                                         fakes::namespaceJson(QStringLiteral("character"), false),
                                                         fakes::namespaceJson(QStringLiteral("meta"), false),
-                                                        fakes::namespaceJson(QStringLiteral("general"), false)}}}));
+                                                        fakes::namespaceJson(QStringLiteral("general"), false),
+                                                        fakes::namespaceJson(QStringLiteral("copyright"), false)}}}));
         server->answer("GET",
                        api + QStringLiteral("/tags"),
                        fakes::jsonResponse(

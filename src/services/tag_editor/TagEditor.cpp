@@ -433,12 +433,12 @@ void TagEditor::updateRows()
     }
 
     // Those only the server sets: shown as they are, last, without controls
-    for (const Namespaces::Info& info : m_namespaces->all())
+    for (const Namespaces::Info& info : m_namespaces->serverSet())
     {
         QList<TagName> tags;
         for (const TagName& tag : tagNamesOf(m_media->tags))
         {
-            if (!info.userEditable && tag.namespaceName == info.name)
+            if (tag.namespaceName == info.name)
             {
                 tags.append(tag);
             }
@@ -468,17 +468,15 @@ void TagEditor::showImageTags()
 {
     // The server's order; a namespace it has not listed yet goes before those only the server sets.
     QStringList order;
-    QStringList serverOnly;
-    for (const Namespaces::Info& info : m_namespaces->all())
+    for (const Namespaces::Info& info : m_namespaces->editable())
     {
-        if (info.userEditable)
-        {
-            order.append(info.name);
-        }
-        else
-        {
-            serverOnly.append(info.name);
-        }
+        order.append(info.name);
+    }
+
+    QStringList serverOnly;
+    for (const Namespaces::Info& info : m_namespaces->serverSet())
+    {
+        serverOnly.append(info.name);
     }
 
     for (const TagName& tag : tagNamesOf(m_media->tags))

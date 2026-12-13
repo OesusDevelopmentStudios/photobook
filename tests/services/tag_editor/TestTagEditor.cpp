@@ -113,6 +113,7 @@ private Q_SLOTS:
     void needsALibraryImage();
     void showsTheImagesTagsByNamespace();
     void putsTheServersOwnNamespacesLast();
+    void showsTheOwnersBeforeTheFilesData();
     void showsANamespaceTheServerHasNotListed();
     void showsEachTagsImageCountOnceKnown();
     void asksForTheCountsOncePerImage();
@@ -264,6 +265,31 @@ void TestTagEditor::putsTheServersOwnNamespacesLast()
 
     QTRY_COMPARE(namespacesShown(*m_editor),
                  QStringList({QStringLiteral("general"), QStringLiteral("category"), QStringLiteral("meta")}));
+}
+
+// The order: users' namespaces, Copyright, Meta; the server lists copyright after meta.
+void TestTagEditor::showsTheOwnersBeforeTheFilesData()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/namespaces"),
+                     fakes::jsonResponse(200,
+                                         {{QStringLiteral("items"),
+                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
+                                                      namespaceJson(QStringLiteral("general"), false),
+                                                      namespaceJson(QStringLiteral("meta"), false),
+                                                      namespaceJson(QStringLiteral("copyright"), false)}}}));
+    m_editor = std::make_unique<TagEditor>(m_connection.get());
+    server_client::Media photo = beachPhoto();
+    photo.tags.append({QStringLiteral("general:hero@sample_studio"), QStringLiteral("copyright:sample_studio")});
+    const QStringList order{
+        QStringLiteral("category"), QStringLiteral("general"), QStringLiteral("copyright"), QStringLiteral("meta")};
+
+    m_editor->setMedia(photo);
+    QTRY_COMPARE(namespacesShown(*m_editor), order);
+    m_editor->startEditing();
+
+    QTRY_COMPARE(namespacesShown(*m_editor), order);
+    QVERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).value(QStringLiteral("editable")).toBool());
 }
 
 // e.g. one added on the server since the list was read: still shown, before meta

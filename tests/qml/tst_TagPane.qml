@@ -363,11 +363,32 @@ Item {
             compare(searches.signalArguments[1][0], "author:sample_artist");
         }
 
+        // The owners after the users' namespaces, before the file's own data; a click searches that owner's.
+        function test_showsTheCopyrightSectionBeforeMeta() {
+            TestServices.showPhotoWith(["general:hero@sample_studio", "copyright:sample_studio", "meta:jpeg"]);
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "tag_copyright:sample_studio")?.visible ?? false);
+            waitForRendering(pane);
+            const searches = createTemporaryObject(searchSpyComponent, root, {target: pane});
+
+            compare(partOf(pane, "heading_copyright").text, "Copyright");
+            verify(yOf(pane, "heading_general") < yOf(pane, "heading_copyright"));
+            verify(yOf(pane, "heading_copyright") < yOf(pane, "heading_meta"));
+            mouseClick(partOf(pane, "tag_general:hero@sample_studio"));
+            mouseClick(partOf(pane, "tag_copyright:sample_studio"));
+            compare(searches.count, 2);
+            compare(searches.signalArguments[0][0], "hero@sample_studio");
+            compare(searches.signalArguments[1][0], "copyright:sample_studio");
+        }
+
         function test_searchTextFor_data() {
             return [
                 {tag: "a general tag", text: "general:summer", search: "summer"},
                 {tag: "another namespace", text: "rating:public", search: "rating:public"},
                 {tag: "a general name with a colon", text: "general:re:zero", search: "general:re:zero"},
+                {tag: "an owned general tag", text: "general:hero@sample_studio", search: "hero@sample_studio"},
+                {tag: "an owned tag", text: "character:hero@sample_studio", search: "character:hero@sample_studio"},
+                {tag: "an owner", text: "copyright:sample_studio", search: "copyright:sample_studio"},
             ];
         }
 

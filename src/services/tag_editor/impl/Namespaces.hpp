@@ -43,6 +43,7 @@ public:
 
     const QList<Info>& all() const;  // in the server's order: built-in ones first
     QList<Info> editable() const;    // those users tag with: an editor's rows; not meta
+    QList<Info> serverSet() const;   // those only the server sets, meta last: e.g. copyright, meta
     const Info* find(const QString& name) const;
     QSet<QString> names() const;
     QSet<QString> singleValueNames() const;

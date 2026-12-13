@@ -83,6 +83,15 @@ QList<Namespaces::Info> Namespaces::editable() const
     return editable;
 }
 
+QList<Namespaces::Info> Namespaces::serverSet() const
+{
+    QList<Info> serverSet;
+    std::ranges::copy_if(m_infos, std::back_inserter(serverSet), [](const Info& info) { return !info.userEditable; });
+    // The file's own data last, after the owners of the other tags
+    std::ranges::stable_partition(serverSet, [](const Info& info) { return info.name != metaNamespace; });
+    return serverSet;
+}
+
 const Namespaces::Info* Namespaces::find(const QString& name) const
 {
     const auto found = std::ranges::find(m_infos, name, &Info::name);
