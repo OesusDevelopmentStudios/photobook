@@ -33,10 +33,17 @@ Item {
             TestServices.resetLibraryTabs();
         }
 
-        // Laid out: a tab's place is known once it is beside the one before
+        // Laid out, and settled: the tabs grow a little once their icons are loaded, so the last one's place is known
+        // when it stays the same from one look to the next.
         function shown(): LibraryTabsSettings {
             const settings = createTemporaryObject(settingsComponent, root);
-            tryVerify(() => element(settings, tabs.count - 1)?.x > element(settings, 0).x);
+            let lastX = -1;
+            tryVerify(() => {
+                const x = element(settings, tabs.count - 1)?.x ?? -1;
+                const settled = x > element(settings, 0).x && x === lastX;
+                lastX = x;
+                return settled;
+            });
             return settings;
         }
 
@@ -52,15 +59,18 @@ Item {
             return found;
         }
 
-        // In small steps, as a hand moves: a drag starts only after the pointer has moved a little. Measured from the
-        // root, as the dragged tab moves with the pointer.
-        function drag(item: Item, dx: real, dy: real) {
+        // Pressed on a tab and moved in small steps onto another, by default to its left quarter, as a hand moves: a drag
+        // starts only after the pointer has moved a little, and the tabs slide aside meanwhile. Measured from the root,
+        // as the tabs move. Not released: returns where the pointer is.
+        function dragOnto(item: Item, target: Item, across = 0.25, down = 0.5): point {
             const start = item.mapToItem(root, item.width / 2, item.height / 2);
+            const end = target.mapToItem(root, target.width * across, target.height * down);
             mousePress(root, start.x, start.y);
             for (let step = 1; step <= 10; ++step) {
-                mouseMove(root, start.x + dx * step / 10, start.y + dy * step / 10);
+                mouseMove(root, start.x + (end.x - start.x) * step / 10, start.y + (end.y - start.y) * step / 10);
+                wait(30);
             }
-            mouseRelease(root, start.x + dx, start.y + dy);
+            return end;
         }
 
         function confirmRemoval(settings: Item) {
@@ -127,31 +137,59 @@ Item {
             compare(settings.selectedRow, 1);  // the last one left
         }
 
+        // The others make room while it moves; it lands there when dropped, with the selection.
         function test_dragsATabToAnotherPlace() {
             TestServices.addLibraryTab("Portraits");
             const settings = shown();
             mouseClick(element(settings, 2));
-            const from = element(settings, 2);
-            const to = element(settings, 0);
+            const end = dragOnto(element(settings, 2), element(settings, 0));
 
-            drag(from, to.x - from.x, to.y - from.y);
+            compare(names(), ["Portraits", "Library", "Albums"], "moved out of the way");
+            verify(findChild(settings, "draggedTab").visible);
+            verify(element(settings, 0).dragged && element(settings, 0).opacity < 1);
+            mouseRelease(root, end.x, end.y);
 
-            tryCompare(tabs, "count", 3);
             compare(names(), ["Portraits", "Library", "Albums"]);
+            compare(tabs.movingRow, -1);
             compare(settings.selectedRow, 0, "the selection goes with it");
-            tryVerify(() => element(settings, 1)?.x > element(settings, 0).x, 5000, "laid out again");
-            compare(element(settings, 0).shift, Qt.point(0, 0));
+            verify(!findChild(settings, "draggedTab").visible);
         }
 
-        // Dropped where no tab is, it goes back.
-        function test_putsBackATabDroppedElsewhere() {
+        // A hand drifts: a little below the row still counts.
+        function test_placesATabDroppedJustOffTheRow() {
+            TestServices.addLibraryTab("Portraits");
             const settings = shown();
-            const library = element(settings, 0);
 
-            drag(library, 0, 150);
+            const end = dragOnto(element(settings, 2), element(settings, 0), 0.25, 1.6);
+            mouseRelease(root, end.x, end.y);
 
-            compare(names(), ["Library", "Albums"]);
-            compare(library.shift, Qt.point(0, 0), "back in its place");
+            compare(names(), ["Portraits", "Library", "Albums"]);
+        }
+
+        // Over the near half of a wider tab it stays: past it, the two would swap back and forth.
+        function test_waitsForTheFarHalfOfATab() {
+            TestServices.addLibraryTab("Portraits");
+            const settings = shown();
+
+            const end = dragOnto(element(settings, 2), element(settings, 1), 0.75);
+            compare(names(), ["Library", "Albums", "Portraits"]);
+            mouseRelease(root, end.x, end.y);
+
+            compare(tabs.movingRow, -1);
+        }
+
+        function test_escapePutsTheTabBack() {
+            TestServices.addLibraryTab("Portraits");
+            const settings = shown();
+            mouseClick(element(settings, 2));
+            const end = dragOnto(element(settings, 2), element(settings, 0));
+            compare(names(), ["Portraits", "Library", "Albums"]);
+            keyClick(Qt.Key_Escape);
+            mouseRelease(root, end.x, end.y);
+
+            compare(names(), ["Library", "Albums", "Portraits"]);
+            compare(settings.selectedRow, 2);
+            compare(tabs.movingRow, -1);
         }
     }
 }

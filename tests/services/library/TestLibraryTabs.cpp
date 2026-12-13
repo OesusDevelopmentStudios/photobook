@@ -61,6 +61,8 @@ private Q_SLOTS:
     void goesToAMediaTabForASearch();
     void showsTheTabsAsAModel();
     void editsTabsAsTheDialogDoes();
+    void previewsAMoveAndSavesItOnTheDrop();
+    void putsBackACancelledMove();
 
 private:
     // New tabs read the settings, like those made when the application starts.
@@ -302,6 +304,66 @@ void TestLibraryTabs::editsTabsAsTheDialogDoes()
     QCOMPARE(m_tabs->at(2), portraits);
     QCOMPARE(m_tabs->at(1), (Tab{QStringLiteral("My Albums"), Kind::Albums, {}}));
     QCOMPARE(m_tabs->tabAt(0).value(QStringLiteral("query")).toString(), QStringLiteral("-rating:private"));
+}
+
+// While a tab is dragged the others make room, and the current tab stays current; the order is saved on the drop.
+void TestLibraryTabs::previewsAMoveAndSavesItOnTheDrop()
+{
+    QVERIFY(m_tabs->add(portraits));
+    QVERIFY(m_tabs->add(publicOnly));  // Library, Albums, Portraits, Public
+    m_tabs->setCurrent(2);
+    const auto storedNames = [this]() {
+        QStringList names;
+        for (const settings::Settings::LibraryTab& tab : *m_settings->libraryTabs())
+        {
+            names.append(tab.name);
+        }
+        return names;
+    };
+
+    QVERIFY(m_tabs->startMove(3));
+    QVERIFY(!m_tabs->startMove(0));  // one at a time
+    m_tabs->previewMove(2);
+    QCOMPARE(namesOf(*m_tabs),
+             QStringList({QStringLiteral("Library"),
+                          QStringLiteral("Albums"),
+                          QStringLiteral("Public"),
+                          QStringLiteral("Portraits")}));
+    QCOMPARE(m_tabs->movingRow(), 2);
+    QCOMPARE(m_tabs->currentName(), QStringLiteral("Portraits"));
+    QVERIFY(!m_tabs->move(0, 1));  // not while dragging
+    m_tabs->previewMove(0);
+    QCOMPARE(storedNames(),
+             QStringList({QStringLiteral("Library"),
+                          QStringLiteral("Albums"),
+                          QStringLiteral("Portraits"),
+                          QStringLiteral("Public")}));  // not yet
+
+    m_tabs->finishMove();
+
+    const QStringList dropped{
+        QStringLiteral("Public"), QStringLiteral("Library"), QStringLiteral("Albums"), QStringLiteral("Portraits")};
+    QCOMPARE(namesOf(*m_tabs), dropped);
+    QCOMPARE(storedNames(), dropped);
+    QCOMPARE(m_settings->currentLibraryTab(), 3);
+    QCOMPARE(m_tabs->movingRow(), -1);
+}
+
+void TestLibraryTabs::putsBackACancelledMove()
+{
+    QVERIFY(m_tabs->add(portraits));  // Library, Albums, Portraits
+    QSignalSpy moving(m_tabs.get(), &LibraryTabs::movingChanged);
+
+    QVERIFY(m_tabs->startMove(0));
+    m_tabs->previewMove(2);
+    m_tabs->cancelMove();
+
+    QCOMPARE(namesOf(*m_tabs),
+             QStringList({QStringLiteral("Library"), QStringLiteral("Albums"), QStringLiteral("Portraits")}));
+    QCOMPARE(m_tabs->current(), 0);
+    QCOMPARE(m_tabs->movingRow(), -1);
+    QCOMPARE(moving.size(), 4);   // started, moved, back, ended
+    QVERIFY(m_tabs->move(0, 1));  // free again
 }
 
 }  // namespace photobook::library

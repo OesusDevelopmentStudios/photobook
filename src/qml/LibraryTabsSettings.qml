@@ -18,6 +18,9 @@ ColumnLayout {
     required property LibraryTabList tabs
 
     property int selectedRow: 0
+    property int dragStart: -1  // where the dragged tab was
+    property point dragScenePosition
+    readonly property bool moving: tabs.movingRow >= 0
 
     function select(row: int) {
         selectedRow = Math.max(0, Math.min(row, tabs.count - 1));
@@ -38,30 +41,76 @@ ColumnLayout {
         }
     }
 
-    // Dropped on another tab: it goes to that tab's place; anywhere else it goes back. Moved by `shift` from its place
-    // in the row, which is its parent.
-    function drop(element: Item, from: int, shift: point) {
-        const centre = Qt.point(element.x + element.width / 2 + shift.x, element.y + element.height / 2 + shift.y);
+    // The selected row after the tab at `from` went to `to`
+    function rowAfterMove(row: int, from: int, to: int): int {
+        if (row === from) {
+            return to;
+        }
+        if (from < row && row <= to) {
+            return row - 1;
+        }
+        if (to <= row && row < from) {
+            return row + 1;
+        }
+        return row;
+    }
+
+    function startDrag(row: int) {
+        if (tabs.startMove(row)) {
+            dragStart = row;
+        }
+    }
+
+    // The tab nearest the pointer gives the dragged one its place, once the pointer is in that tab's half away from the
+    // dragged one: tabs of different widths would otherwise swap back and forth. Near: on it, or less than a tab's
+    // height off, as a hand drifts.
+    function moveDrag(scenePosition: point) {
+        dragScenePosition = scenePosition;
+        if (!moving) {
+            return;
+        }
+
+        const pointer = elements.mapFromItem(null, scenePosition);
+        const dragged = tabs.movingRow;
+        let nearest = -1;
+        let nearestDistance = Infinity;
         for (let row = 0; row < repeater.count; ++row) {
             const other = repeater.itemAt(row);
-            if (row !== from && centre.x >= other.x && centre.x < other.x + other.width && centre.y >= other.y
-                    && centre.y < other.y + other.height) {
-                tabs.move(from, row);
-                if (selectedRow === from) {
-                    selectedRow = row;
-                } else if (from < selectedRow && selectedRow <= row) {
-                    --selectedRow;
-                } else if (row <= selectedRow && selectedRow < from) {
-                    ++selectedRow;
-                }
-                break;
+            const dx = Math.max(other.x - pointer.x, 0, pointer.x - other.x - other.width);
+            const dy = Math.max(other.y - pointer.y, 0, pointer.y - other.y - other.height);
+            const distance = Math.hypot(dx, dy);
+            if (distance < nearestDistance) {
+                nearest = row;
+                nearestDistance = distance;
             }
         }
+
+        const other = repeater.itemAt(nearest);
+        if (nearest < 0 || nearest === dragged || nearestDistance > other.height) {
+            return;
+        }
+
+        const centre = other.x + other.width / 2;
+        if ((nearest < dragged && pointer.x < centre) || (nearest > dragged && pointer.x >= centre)) {
+            selectedRow = rowAfterMove(selectedRow, dragged, nearest);
+            tabs.previewMove(nearest);
+        }
+    }
+
+    function endDrag() {
+        tabs.finishMove();  // nothing after Escape
+    }
+
+    function cancelDrag() {
+        selectedRow = rowAfterMove(selectedRow, tabs.movingRow, dragStart);
+        tabs.cancelMove();
     }
 
     spacing: Kirigami.Units.largeSpacing
 
     FocusScope {
+        id: tabArea
+
         objectName: "tabElements"
         Layout.fillWidth: true
         implicitHeight: elements.implicitHeight
@@ -75,6 +124,15 @@ ColumnLayout {
             width: parent.width
             spacing: Kirigami.Units.smallSpacing
 
+            // The tabs make room for the dragged one, as the album's items do.
+            move: Transition {
+                NumberAnimation {
+                    properties: "x,y"
+                    duration: Kirigami.Units.shortDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
+
             Repeater {
                 id: repeater
 
@@ -87,14 +145,10 @@ ColumnLayout {
                     required property string name
 
                     readonly property bool selected: index === settings.selectedRow
-                    property point shift  // while dragged: how far from its place, as the row keeps its place
+                    readonly property bool dragged: index === settings.tabs.movingRow
 
                     objectName: "tabElement_" + index
-                    z: dragHandler.active ? 1 : 0
-                    transform: Translate {
-                        x: element.shift.x
-                        y: element.shift.y
-                    }
+                    opacity: dragged ? 0.35 : 1  // where it will land; a copy follows the pointer
                     padding: Kirigami.Units.smallSpacing
                     leftPadding: Kirigami.Units.largeSpacing
                     Accessible.role: Accessible.ListItem
@@ -105,7 +159,7 @@ ColumnLayout {
                         radius: Kirigami.Units.cornerRadius
                         color: element.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.25)
                                                 : Kirigami.Theme.alternateBackgroundColor
-                        border.width: element.selected || dragHandler.active ? 2 : 1
+                        border.width: element.selected ? 2 : 1
                         border.color: element.selected ? Kirigami.Theme.highlightColor
                                                        : Qt.alpha(Kirigami.Theme.textColor, 0.25)
                     }
@@ -146,18 +200,11 @@ ColumnLayout {
                     }
 
                     DragHandler {
-                        id: dragHandler
-
-                        target: null  // the row places the tabs: shown shifted instead
-                        onActiveTranslationChanged: {
+                        target: null  // the row places the tabs: it makes room instead
+                        onActiveChanged: active ? settings.startDrag(element.index) : settings.endDrag()
+                        onCentroidChanged: {
                             if (active) {
-                                element.shift = activeTranslation;
-                            }
-                        }
-                        onActiveChanged: {
-                            if (!active) {
-                                settings.drop(element, element.index, element.shift);
-                                element.shift = Qt.point(0, 0);
+                                settings.moveDrag(centroid.scenePosition);
                             }
                         }
                     }
@@ -176,14 +223,46 @@ ColumnLayout {
                 Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
+
+        // The dragged tab's name at the pointer
+        Rectangle {
+            objectName: "draggedTab"
+
+            readonly property point position: tabArea.mapFromItem(null, settings.dragScenePosition)
+
+            visible: settings.moving
+            z: 1
+            x: position.x - width / 2
+            y: position.y - height / 2
+            width: draggedName.implicitWidth + Kirigami.Units.largeSpacing * 2
+            height: draggedName.implicitHeight + Kirigami.Units.smallSpacing * 2
+            radius: Kirigami.Units.cornerRadius
+            color: Kirigami.Theme.highlightColor
+            opacity: 0.9
+
+            Controls.Label {
+                id: draggedName
+
+                anchors.centerIn: parent
+                text: settings.moving ? settings.tabs.tabAt(settings.tabs.movingRow).name : ""
+                color: Kirigami.Theme.highlightedTextColor
+            }
+        }
     }
 
     Controls.Label {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: Kirigami.Theme.disabledTextColor
-        text: KI18n.i18nc("@info", "Drag a tab to move it. The Albums tab and at least one other tab always stay.")
+        text: KI18n.i18nc("@info", "Drag a tab to move it; Escape puts it back. The Albums tab and at least one other tab always stay.")
     }
+
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: settings.moving
+        onActivated: settings.cancelDrag()
+    }
+
 
     Kirigami.PromptDialog {
         id: removeDialog

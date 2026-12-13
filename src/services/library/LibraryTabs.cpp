@@ -190,17 +190,90 @@ bool LibraryTabs::update(int row, const Tab& tab)
 
 bool LibraryTabs::move(int from, int to)
 {
-    if (from < 0 || from >= count() || to < 0 || to >= count() || from == to)
+    if (m_moveStart >= 0 || from < 0 || from >= count() || to < 0 || to >= count() || from == to)
     {
         return false;
     }
 
+    const int currentBefore = m_current;
+    moveRow(from, to);
+    save();
+    if (m_current != currentBefore)
+    {
+        saveCurrent();
+    }
+
+    return true;
+}
+
+int LibraryTabs::movingRow() const
+{
+    return m_movingRow;
+}
+
+bool LibraryTabs::startMove(int row)
+{
+    if (m_moveStart >= 0 || row < 0 || row >= count())
+    {
+        return false;
+    }
+
+    m_moveStart = row;
+    m_movingRow = row;
+    Q_EMIT movingChanged();
+    return true;
+}
+
+void LibraryTabs::previewMove(int toRow)
+{
+    if (m_movingRow < 0 || toRow < 0 || toRow >= count() || toRow == m_movingRow)
+    {
+        return;
+    }
+
+    moveRow(m_movingRow, toRow);
+    m_movingRow = toRow;
+    Q_EMIT movingChanged();
+}
+
+void LibraryTabs::finishMove()
+{
+    if (m_moveStart < 0)
+    {
+        return;
+    }
+
+    if (m_movingRow != m_moveStart)
+    {
+        save();
+        saveCurrent();
+    }
+
+    m_moveStart = -1;
+    m_movingRow = -1;
+    Q_EMIT movingChanged();
+}
+
+void LibraryTabs::cancelMove()
+{
+    if (m_moveStart < 0)
+    {
+        return;
+    }
+
+    previewMove(m_moveStart);
+    m_moveStart = -1;
+    m_movingRow = -1;
+    Q_EMIT movingChanged();
+}
+
+// The rows only, not saved; the current tab stays current, its row may change.
+void LibraryTabs::moveRow(int from, int to)
+{
     // Qt's destination is the row the moved one goes before, in the list as it was
     beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
     m_tabs.move(from, to);
     endMoveRows();
-    save();
-    // The current tab stays current: its row may have changed.
     const int currentBefore = m_current;
     if (m_current == from)
     {
@@ -217,11 +290,8 @@ bool LibraryTabs::move(int from, int to)
 
     if (m_current != currentBefore)
     {
-        saveCurrent();
         Q_EMIT currentChanged();
     }
-
-    return true;
 }
 
 bool LibraryTabs::remove(int row)
