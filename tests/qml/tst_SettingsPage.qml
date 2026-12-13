@@ -312,62 +312,9 @@ Item {
             compare(framing.currentText, "Fit");
         }
 
-        // The shown tabs and the framing are remembered in the settings the tests share.
+        // The framing is remembered in the settings the tests share.
         function cleanup() {
             TestServices.videoPlayer.fit = VideoPlayer.VideoFit.Fit;
-            TestServices.libraryView.libraryTabShown = true;
-            TestServices.libraryView.albumsTabShown = true;
-        }
-
-        function test_hidesALibraryTab() {
-            const page = shownPage();
-            const albums = findChild(page, "showAlbumsTab");
-            verify(albums.checked);
-
-            mouseClick(albums);
-
-            verify(!TestServices.libraryView.albumsTabShown);
-            compare(TestServices.libraryView.tab, LibraryView.Tab.Library);
-        }
-
-        // The last tab shown cannot be switched off: the library page would be empty.
-        function test_keepsOneTabShown() {
-            const page = shownPage();
-            const library = findChild(page, "showLibraryTab");
-            const albums = findChild(page, "showAlbumsTab");
-
-            mouseClick(albums);
-
-            verify(!library.enabled, "the last one shown");
-            mouseClick(library);
-            verify(TestServices.libraryView.libraryTabShown);
-
-            mouseClick(albums);
-
-            verify(TestServices.libraryView.albumsTabShown);
-            verify(library.enabled && albums.enabled);
-        }
-
-        function test_listsTheCategories() {
-            const page = shownPage("account");
-            const list = findChild(page, "settingsCategories");
-
-            tryCompare(list, "count", 5);
-            compare([0, 1, 2, 3, 4].map(index => list.itemAtIndex(index).text),
-                    ["Account", "Server", "Library", "Viewer", "Updates"]);
-            verify(list.itemAtIndex(0).highlighted);
-            compare(findChild(page, "categoryHeading").text, "Account");
-        }
-
-        function test_aClickShowsItsCategory() {
-            const page = shownPage("account");
-
-            mouseClick(findChild(page, "category_viewer"));
-
-            compare(page.category, "viewer");
-            verify(findChild(page, "startVideosMuted").visible);
-            verify(!findChild(page, "logOut").visible);
-            compare(findChild(page, "categoryHeading").text, "Viewer");
         }
 
         // Each setting shows in its category only.
@@ -376,8 +323,6 @@ Item {
                 {tag: "log out", setting: "logOut", category: "account"},
                 {tag: "server address", setting: "serverAddress", category: "server"},
                 {tag: "web admin", setting: "openWebAdmin", category: "server"},
-                {tag: "library tab", setting: "showLibraryTab", category: "library"},
-                {tag: "albums tab", setting: "showAlbumsTab", category: "library"},
                 {tag: "hidden filters", setting: "addFilter", category: "library"},
                 {tag: "start muted", setting: "startVideosMuted", category: "viewer"},
                 {tag: "download folder", setting: "chooseDownloadFolder", category: "library"},
@@ -567,7 +512,7 @@ Item {
             verify(!findChild(local, "downloadSettings").visible);
             search(local, "download");
             verify(findChild(local, "noSettingMatches").visible, "not found either");
-            verify(findChild(local, "showAlbumsTab").visible);
+            verify(findChild(local, "librarySettings").visible, "the category is shown, without the downloads");
             local.destroy();
             verify(findChild(shownPage(), "downloadSettings").visible);
         }

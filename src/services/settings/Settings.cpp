@@ -21,6 +21,12 @@ constexpr const char* tileSizeKey = "TileSize";
 constexpr const char* tabKey = "Tab";
 constexpr const char* showLibraryTabKey = "ShowLibraryTab";
 constexpr const char* showAlbumsTabKey = "ShowAlbumsTab";
+const QString libraryTabsGroupName = QStringLiteral("LibraryTabs");
+constexpr const char* countKey = "Count";
+constexpr const char* nameKey = "Name";
+constexpr const char* kindKey = "Kind";
+constexpr const char* showOnlyKey = "ShowOnly";
+constexpr const char* leaveOutKey = "LeaveOut";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
 constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
@@ -149,40 +155,83 @@ void Settings::setLibraryTileSize(int gridUnits)
     writeLibraryEntry(tileSizeKey, gridUnits);
 }
 
-std::optional<QString> Settings::libraryTab() const
+// [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, ShowOnly=…, LeaveOut=…
+std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
 {
-    const KConfigGroup group = libraryGroup();
-    if (!group.hasKey(tabKey))
+    const KConfigGroup group = m_config->group(libraryTabsGroupName);
+    if (!group.hasKey(countKey))
     {
         return std::nullopt;
     }
 
-    return group.readEntry(tabKey, QString());
+    QList<LibraryTab> tabs;
+    const int count = group.readEntry(countKey, 0);
+    for (int position = 0; position < count; ++position)
+    {
+        const KConfigGroup tab = group.group(QStringLiteral("Tab%1").arg(position));
+        tabs.append({tab.readEntry(nameKey, QString()),
+                     tab.readEntry(kindKey, QString()),
+                     tab.readEntry(showOnlyKey, QStringList()),
+                     tab.readEntry(leaveOutKey, QStringList())});
+    }
+
+    return tabs;
 }
 
-void Settings::setLibraryTab(const QString& tab)
+void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
 {
-    writeLibraryEntry(tabKey, tab);
+    KConfigGroup group = m_config->group(libraryTabsGroupName);
+    const int countBefore = group.readEntry(countKey, 0);
+    group.writeEntry(countKey, static_cast<int>(tabs.size()));
+    for (int position = 0; position < tabs.size(); ++position)
+    {
+        KConfigGroup tab = group.group(QStringLiteral("Tab%1").arg(position));
+        tab.writeEntry(nameKey, tabs.at(position).name);
+        tab.writeEntry(kindKey, tabs.at(position).kind);
+        tab.writeEntry(showOnlyKey, tabs.at(position).showOnly);
+        tab.writeEntry(leaveOutKey, tabs.at(position).leaveOut);
+    }
+
+    for (int position = static_cast<int>(tabs.size()); position < countBefore; ++position)
+    {
+        group.deleteGroup(QStringLiteral("Tab%1").arg(position));
+    }
+
+    m_config->sync();
 }
 
-std::optional<bool> Settings::libraryTabShown() const
+std::optional<int> Settings::currentLibraryTab() const
 {
-    return readLibraryFlag(showLibraryTabKey);
+    bool isNumber = false;
+    const int position = libraryGroup().readEntry(tabKey, QString()).toInt(&isNumber);
+    return isNumber ? std::optional<int>(position) : std::nullopt;
 }
 
-void Settings::setLibraryTabShown(bool shown)
+void Settings::setCurrentLibraryTab(int position)
 {
-    writeLibraryEntry(showLibraryTabKey, shown);
+    writeLibraryEntry(tabKey, position);
 }
 
-std::optional<bool> Settings::albumsTabShown() const
+Settings::OldLibraryTabs Settings::oldLibraryTabs() const
 {
-    return readLibraryFlag(showAlbumsTabKey);
+    const KConfigGroup group = libraryGroup();
+    OldLibraryTabs old;
+    if (group.hasKey(tabKey) && !currentLibraryTab().has_value())
+    {
+        old.current = group.readEntry(tabKey, QString());
+    }
+
+    old.libraryShown = readLibraryFlag(showLibraryTabKey);
+    old.albumsShown = readLibraryFlag(showAlbumsTabKey);
+    return old;
 }
 
-void Settings::setAlbumsTabShown(bool shown)
+void Settings::removeOldLibraryTabSwitches()
 {
-    writeLibraryEntry(showAlbumsTabKey, shown);
+    KConfigGroup group = libraryGroup();
+    group.deleteEntry(showLibraryTabKey);
+    group.deleteEntry(showAlbumsTabKey);
+    m_config->sync();
 }
 
 std::optional<bool> Settings::tagPaneOpen() const

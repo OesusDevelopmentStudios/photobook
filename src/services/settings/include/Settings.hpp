@@ -43,13 +43,34 @@ public:
     // In Kirigami grid units, so tiles scale with the system font
     std::optional<int> libraryTileSize() const;
     void setLibraryTileSize(int gridUnits);
-    // A word such as "albums"
-    std::optional<QString> libraryTab() const;
-    void setLibraryTab(const QString& tab);
-    std::optional<bool> libraryTabShown() const;
-    void setLibraryTabShown(bool shown);
-    std::optional<bool> albumsTabShown() const;
-    void setAlbumsTabShown(bool shown);
+
+    // A tab of the library page as stored: the kind a word, "media" (a grid, with its rules) or "albums"
+    struct LibraryTab
+    {
+        QString name;
+        QString kind;
+        QStringList showOnly;
+        QStringList leaveOut;
+        bool operator==(const LibraryTab&) const = default;
+    };
+
+    // In their order; nothing if never stored
+    std::optional<QList<LibraryTab>> libraryTabs() const;
+    void setLibraryTabs(const QList<LibraryTab>& tabs);
+    // The current tab's position among them; nothing if none is stored as a number
+    std::optional<int> currentLibraryTab() const;
+    void setCurrentLibraryTab(int position);
+
+    // Before the tabs, two switches showed or hid the Library and Albums tabs; read once to make the tabs.
+    struct OldLibraryTabs
+    {
+        std::optional<QString> current;  // "library" or "albums"
+        std::optional<bool> libraryShown;
+        std::optional<bool> albumsShown;
+    };
+
+    OldLibraryTabs oldLibraryTabs() const;
+    void removeOldLibraryTabSwitches();  // the current tab's key stays: it holds a position from now on
 
     std::optional<bool> tagPaneOpen() const;
     void setTagPaneOpen(bool open);

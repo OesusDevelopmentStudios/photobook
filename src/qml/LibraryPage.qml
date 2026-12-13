@@ -38,10 +38,10 @@ Kirigami.Page {
 
     readonly property int connectionState: connection.state
     readonly property bool loggedIn: connectionState === Connection.State.LoggedIn
-    readonly property bool albumsTab: libraryView.tab === LibraryView.Tab.Albums
-    readonly property bool bothTabs: libraryView.libraryTabShown && libraryView.albumsTabShown
+    readonly property bool albumsTab: libraryView.tabs.currentKind === LibraryTabList.Kind.Albums
+    readonly property bool severalTabs: libraryView.tabs.count > 1
 
-    title: albumsTab ? KI18n.i18nc("@title", "Albums") : KI18n.i18nc("@title", "Library")
+    title: libraryView.tabs.currentName  // shown with a single tab, which has no tab bar
     padding: 0
     // Above both tabs, also while not logged in
     header: ColumnLayout {
@@ -106,7 +106,7 @@ Kirigami.Page {
 
         Kirigami.Heading {
             Layout.fillWidth: true
-            visible: !page.loggedIn || !page.bothTabs
+            visible: !page.loggedIn || !page.severalTabs
             text: page.title
             elide: Text.ElideRight
             maximumLineCount: 1
@@ -116,7 +116,7 @@ Kirigami.Page {
         LibraryTabs {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: page.loggedIn && page.bothTabs
+            visible: page.loggedIn && page.severalTabs
             enabled: !page.library.selecting
             libraryView: page.libraryView
             centreOf: page

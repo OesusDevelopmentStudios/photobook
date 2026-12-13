@@ -31,27 +31,38 @@ Item {
             }
         }
 
+        // The current tab is remembered in the settings the tests share.
         function cleanup() {
-            TestServices.libraryView.tab = LibraryView.Tab.Library;
+            TestServices.libraryView.tabs.current = 0;
+        }
+
+        // One per tab of the list, by its name
+        function test_showsTheTabsOfTheList() {
+            const tabs = createTemporaryObject(tabsComponent, root);
+
+            compare(findChild(tabs, "tab_0").text, "Library");
+            compare(findChild(tabs, "tab_1").text, "Albums");
+            compare(findChild(tabs, "tab_2"), null);
         }
 
         function test_switchesTheTab() {
             const tabs = createTemporaryObject(tabsComponent, root);
-            const library = findChild(tabs, "libraryTab");
-            const albums = findChild(tabs, "albumsTab");
+            const library = findChild(tabs, "tab_0");
+            const albums = findChild(tabs, "tab_1");
             verify(library.current && !albums.current);
 
             mouseClick(albums);
 
-            compare(TestServices.libraryView.tab, LibraryView.Tab.Albums);
+            compare(TestServices.libraryView.tabs.current, 1);
+            compare(TestServices.libraryView.tabs.currentKind, LibraryTabList.Kind.Albums);
             verify(albums.current && !library.current);
         }
 
         // In the middle of the page, as the web admin's, not of the room the header leaves
         function test_sitsInTheMiddleOfThePage() {
             const tabs = createTemporaryObject(tabsComponent, root);
-            const library = findChild(tabs, "libraryTab");
-            const albums = findChild(tabs, "albumsTab");
+            const library = findChild(tabs, "tab_0");
+            const albums = findChild(tabs, "tab_1");
 
             const left = library.mapToItem(root, 0, 0).x;
             const right = albums.mapToItem(root, albums.width, 0).x;
@@ -61,10 +72,10 @@ Item {
         // Without room for that, they stay inside the header's room.
         function test_staysInItsRoom() {
             const tabs = createTemporaryObject(tabsComponent, root, {x: 600, width: 250});
-            const albums = findChild(tabs, "albumsTab");
+            const albums = findChild(tabs, "tab_1");
 
             tryVerify(() => albums.mapToItem(root, albums.width, 0).x <= 850 + 0.5);
-            verify(findChild(tabs, "libraryTab").mapToItem(root, 0, 0).x >= 600 - 0.5);
+            verify(findChild(tabs, "tab_0").mapToItem(root, 0, 0).x >= 600 - 0.5);
         }
     }
 }

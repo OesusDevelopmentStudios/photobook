@@ -5,6 +5,7 @@
 
 #include <memory>
 
+#include <KLocalizedString>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -21,14 +22,10 @@ class TestLibraryView : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void initTestCase();
     void init();
 
     void startsWithTheDefaults();
-    void remembersTheTab();
-    void hidesATabAndShowsTheOther();
-    void neverHidesBothTabs();
-    void remembersTheShownTabs();
-    void opensOnTheShownTabWhenTheLastOneIsHidden();
     void remembersHiddenSidebar();
     void announcesOnlyChanges();
 
@@ -49,6 +46,11 @@ private:
     std::unique_ptr<LibraryView> m_libraryView;
 };
 
+void TestLibraryView::initTestCase()
+{
+    KLocalizedString::setApplicationDomain("photobook");  // the tabs' default names
+}
+
 void TestLibraryView::init()
 {
     m_libraryView.reset();  // before the settings it uses
@@ -65,80 +67,9 @@ void TestLibraryView::recreateLibraryView()
 
 void TestLibraryView::startsWithTheDefaults()
 {
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Library);
+    QCOMPARE(m_libraryView->tabs()->count(), 2);  // Library and Albums; see TestLibraryTabs
     QVERIFY(m_libraryView->isSidebarVisible());
     QCOMPARE(m_libraryView->tileSize(), LibraryView::defaultTileSize);
-}
-
-void TestLibraryView::remembersTheTab()
-{
-    QSignalSpy changed(m_libraryView.get(), &LibraryView::tabChanged);
-
-    m_libraryView->setTab(LibraryView::Tab::Albums);
-    m_libraryView->setTab(LibraryView::Tab::Albums);
-
-    QCOMPARE(changed.size(), 1);
-    recreateLibraryView();
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Albums);
-    m_libraryView->setTab(LibraryView::Tab::Library);
-    recreateLibraryView();
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Library);
-}
-
-void TestLibraryView::hidesATabAndShowsTheOther()
-{
-    m_libraryView->setTab(LibraryView::Tab::Albums);
-    QSignalSpy tabChanged(m_libraryView.get(), &LibraryView::tabChanged);
-    QSignalSpy shownChanged(m_libraryView.get(), &LibraryView::shownTabsChanged);
-
-    m_libraryView->setAlbumsTabShown(false);
-
-    QVERIFY(!m_libraryView->isAlbumsTabShown());
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Library);
-    QCOMPARE(tabChanged.size(), 1);
-    QCOMPARE(shownChanged.size(), 1);
-
-    m_libraryView->setTab(LibraryView::Tab::Albums);  // hidden: not chosen
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Library);
-
-    m_libraryView->setAlbumsTabShown(true);
-    QVERIFY(m_libraryView->isAlbumsTabShown());
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Albums);  // the one chosen last, shown again
-}
-
-void TestLibraryView::neverHidesBothTabs()
-{
-    m_libraryView->setLibraryTabShown(false);
-    QSignalSpy shownChanged(m_libraryView.get(), &LibraryView::shownTabsChanged);
-
-    m_libraryView->setAlbumsTabShown(false);
-
-    QVERIFY(m_libraryView->isAlbumsTabShown());
-    QCOMPARE(shownChanged.size(), 0);
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Albums);
-}
-
-void TestLibraryView::remembersTheShownTabs()
-{
-    m_libraryView->setLibraryTabShown(false);
-    recreateLibraryView();
-
-    QVERIFY(!m_libraryView->isLibraryTabShown());
-    QVERIFY(m_libraryView->isAlbumsTabShown());
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Albums);
-}
-
-// Also when the settings file says both are hidden, e.g. edited by hand
-void TestLibraryView::opensOnTheShownTabWhenTheLastOneIsHidden()
-{
-    m_settings->setLibraryTab(QStringLiteral("albums"));
-    m_settings->setAlbumsTabShown(false);
-    recreateLibraryView();
-    QCOMPARE(m_libraryView->tab(), LibraryView::Tab::Library);
-
-    m_settings->setLibraryTabShown(false);
-    recreateLibraryView();
-    QVERIFY(m_libraryView->isLibraryTabShown() && m_libraryView->isAlbumsTabShown());
 }
 
 void TestLibraryView::remembersHiddenSidebar()

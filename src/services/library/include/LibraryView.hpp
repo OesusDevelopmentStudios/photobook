@@ -7,6 +7,7 @@
 
 #include <QObject>
 
+#include "LibraryTabs.hpp"
 #include "Settings.hpp"
 
 namespace photobook::library
@@ -17,22 +18,13 @@ class LibraryView : public QObject
 {
     Q_OBJECT
 
-    Q_PROPERTY(Tab tab READ tab WRITE setTab NOTIFY tabChanged)
-    Q_PROPERTY(bool libraryTabShown READ isLibraryTabShown WRITE setLibraryTabShown NOTIFY shownTabsChanged)
-    Q_PROPERTY(bool albumsTabShown READ isAlbumsTabShown WRITE setAlbumsTabShown NOTIFY shownTabsChanged)
+    Q_PROPERTY(photobook::library::LibraryTabs* tabs READ tabs CONSTANT)
     Q_PROPERTY(bool sidebarVisible READ isSidebarVisible WRITE setSidebarVisible NOTIFY sidebarVisibleChanged)
     Q_PROPERTY(int tileSize READ tileSize WRITE setTileSize NOTIFY tileSizeChanged)
     Q_PROPERTY(int minimumTileSize READ minimumTileSizeForQml CONSTANT)
     Q_PROPERTY(int maximumTileSize READ maximumTileSizeForQml CONSTANT)
 
 public:
-    enum class Tab
-    {
-        Library,
-        Albums,
-    };
-    Q_ENUM(Tab)
-
     // Tile sizes in Kirigami grid units, so tiles scale with the system font
     static constexpr int minimumTileSize = 6;
     static constexpr int maximumTileSize = 24;
@@ -40,14 +32,7 @@ public:
 
     explicit LibraryView(settings::Settings* settings, QObject* parent = nullptr);
 
-    Tab tab() const;       // the one used last, if it is shown; the Library tab at first
-    void setTab(Tab tab);  // a hidden tab is not chosen
-
-    // Either tab can be hidden, not both: hiding the last one shown does nothing.
-    bool isLibraryTabShown() const;
-    void setLibraryTabShown(bool shown);
-    bool isAlbumsTabShown() const;
-    void setAlbumsTabShown(bool shown);
+    LibraryTabs* tabs() const;
 
     bool isSidebarVisible() const;
     void setSidebarVisible(bool visible);
@@ -63,8 +48,6 @@ public:
     Q_INVOKABLE bool needsLargeThumbnail(qreal tilePixels) const;
 
 Q_SIGNALS:
-    void tabChanged();
-    void shownTabsChanged();
     void sidebarVisibleChanged();
     void tileSizeChanged();
 
@@ -74,12 +57,7 @@ private:
     int maximumTileSizeForQml() const;
 
     settings::Settings* m_settings;
-    bool isShown(Tab tab) const;
-    void setShown(Tab tab, bool shown);
-
-    Tab m_tab;
-    bool m_libraryTabShown;
-    bool m_albumsTabShown;
+    LibraryTabs* m_tabs;  // a child
     bool m_sidebarVisible;
     int m_tileSize;
     qreal m_partialSteps = 0;  // from a touchpad, not yet a whole step

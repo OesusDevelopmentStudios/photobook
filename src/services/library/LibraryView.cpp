@@ -15,15 +15,6 @@ namespace
 
 using photobook::library::LibraryView;
 
-// As stored in the settings: words, so the config file stays readable
-const QString libraryWord = QStringLiteral("library");
-const QString albumsWord = QStringLiteral("albums");
-
-LibraryView::Tab otherThan(LibraryView::Tab tab)
-{
-    return tab == LibraryView::Tab::Albums ? LibraryView::Tab::Library : LibraryView::Tab::Albums;
-}
-
 int limitedTileSize(int gridUnits)
 {
     return std::clamp(gridUnits, LibraryView::minimumTileSize, LibraryView::maximumTileSize);
@@ -37,88 +28,14 @@ namespace photobook::library
 LibraryView::LibraryView(settings::Settings* settings, QObject* parent)
     : QObject(parent)
     , m_settings(settings)
-    , m_tab(m_settings->libraryTab() == albumsWord ? Tab::Albums : Tab::Library)
-    , m_libraryTabShown(m_settings->libraryTabShown().value_or(true))
-    , m_albumsTabShown(m_settings->albumsTabShown().value_or(true))
+    , m_tabs(new LibraryTabs(settings, this))
     , m_sidebarVisible(m_settings->librarySidebarVisible().value_or(true))
     , m_tileSize(limitedTileSize(m_settings->libraryTileSize().value_or(defaultTileSize)))
+{}
+
+LibraryTabs* LibraryView::tabs() const
 {
-    if (!m_libraryTabShown && !m_albumsTabShown)
-    {
-        m_libraryTabShown = m_albumsTabShown = true;  // a settings file edited by hand: one must be shown
-    }
-}
-
-LibraryView::Tab LibraryView::tab() const
-{
-    return isShown(m_tab) ? m_tab : otherThan(m_tab);
-}
-
-void LibraryView::setTab(Tab tab)
-{
-    if (tab == m_tab || !isShown(tab))
-    {
-        return;
-    }
-
-    const Tab tabBefore = this->tab();
-    m_tab = tab;
-    m_settings->setLibraryTab(tab == Tab::Albums ? albumsWord : libraryWord);
-    if (this->tab() != tabBefore)
-    {
-        Q_EMIT tabChanged();
-    }
-}
-
-bool LibraryView::isLibraryTabShown() const
-{
-    return m_libraryTabShown;
-}
-
-void LibraryView::setLibraryTabShown(bool shown)
-{
-    setShown(Tab::Library, shown);
-}
-
-bool LibraryView::isAlbumsTabShown() const
-{
-    return m_albumsTabShown;
-}
-
-void LibraryView::setAlbumsTabShown(bool shown)
-{
-    setShown(Tab::Albums, shown);
-}
-
-bool LibraryView::isShown(Tab tab) const
-{
-    return tab == Tab::Albums ? m_albumsTabShown : m_libraryTabShown;
-}
-
-void LibraryView::setShown(Tab tab, bool shown)
-{
-    if (shown == isShown(tab) || (!shown && !isShown(otherThan(tab))))
-    {
-        return;  // unchanged, or the last tab shown
-    }
-
-    const Tab tabBefore = this->tab();
-    if (tab == Tab::Albums)
-    {
-        m_albumsTabShown = shown;
-        m_settings->setAlbumsTabShown(shown);
-    }
-    else
-    {
-        m_libraryTabShown = shown;
-        m_settings->setLibraryTabShown(shown);
-    }
-
-    Q_EMIT shownTabsChanged();
-    if (this->tab() != tabBefore)
-    {
-        Q_EMIT tabChanged();
-    }
+    return m_tabs;
 }
 
 bool LibraryView::isSidebarVisible() const

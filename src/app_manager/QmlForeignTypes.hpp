@@ -14,6 +14,7 @@
 #include "Downloader.hpp"
 #include "HiddenFilterEditor.hpp"
 #include "Library.hpp"
+#include "LibraryTabs.hpp"
 #include "LibraryView.hpp"
 #include "MediaActions.hpp"
 #include "Navigator.hpp"
@@ -99,6 +100,15 @@ struct ForeignLibraryView
     QML_FOREIGN(photobook::library::LibraryView)
     QML_NAMED_ELEMENT(LibraryView)
     QML_UNCREATABLE("Provided by AppManager")
+};
+
+// Not "LibraryTabs": that is the tab bar, LibraryTabs.qml
+struct ForeignLibraryTabs
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::LibraryTabs)
+    QML_NAMED_ELEMENT(LibraryTabList)
+    QML_UNCREATABLE("Provided by LibraryView")
 };
 
 struct ForeignTagEditor

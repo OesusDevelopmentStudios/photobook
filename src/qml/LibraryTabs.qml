@@ -63,18 +63,18 @@ Item {
         x: Math.max(0, Math.min(bar.width - width, centredX))
         height: bar.height
 
-        HeaderTab {
-            objectName: "libraryTab"
-            text: KI18n.i18nc("@title:tab", "Library")
-            current: bar.libraryView.tab === LibraryView.Tab.Library
-            onClicked: bar.libraryView.tab = LibraryView.Tab.Library
-        }
+        Repeater {
+            model: bar.libraryView.tabs
 
-        HeaderTab {
-            objectName: "albumsTab"
-            text: KI18n.i18nc("@title:tab", "Albums")
-            current: bar.libraryView.tab === LibraryView.Tab.Albums
-            onClicked: bar.libraryView.tab = LibraryView.Tab.Albums
+            HeaderTab {
+                required property int index
+                required property string name
+
+                objectName: "tab_" + index
+                text: name
+                current: index === bar.libraryView.tabs.current
+                onClicked: bar.libraryView.tabs.current = index
+            }
         }
     }
 }

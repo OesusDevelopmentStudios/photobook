@@ -51,8 +51,6 @@ Kirigami.Page {
          name: KI18n.i18nc("@item:inlistbox A setting", "Server update"),
          keywords: [KI18n.i18nc("@info:search keyword", "update"), KI18n.i18nc("@info:search keyword", "upgrade"),
                     KI18n.i18nc("@info:search keyword", "new version")]},
-        {category: "library", target: tabsField, name: KI18n.i18nc("@item:inlistbox A setting", "Library page tabs"),
-         keywords: [KI18n.i18nc("@info:search keyword", "albums"), KI18n.i18nc("@info:search keyword", "sections")]},
         {category: "library", target: hiddenFiltersSection,
          name: KI18n.i18nc("@item:inlistbox A setting", "Hidden filters"),
          keywords: [KI18n.i18nc("@info:search keyword", "hide"), KI18n.i18nc("@info:search keyword", "tags"),
@@ -273,33 +271,6 @@ Kirigami.Page {
                     Layout.fillWidth: true
                     visible: page.category === "library"
                     spacing: Kirigami.Units.largeSpacing
-
-                    SettingsSection {
-                        title: KI18n.i18nc("@title:group", "Sections")
-
-                        // One label for both, so that it is not greyed out with the switch that cannot be turned off
-                        SettingsField {
-                            id: tabsField
-
-                            label: KI18n.i18nc("@label", "Library page tabs:")
-
-                            Controls.Switch {
-                                objectName: "showLibraryTab"
-                                text: KI18n.i18nc("@option:check The tab with the grid of photos and videos", "Library")
-                                checked: page.libraryView.libraryTabShown
-                                enabled: !checked || page.libraryView.albumsTabShown
-                                onToggled: page.libraryView.libraryTabShown = checked
-                            }
-
-                            Controls.Switch {
-                                objectName: "showAlbumsTab"
-                                text: KI18n.i18nc("@option:check The tab with the albums", "Albums")
-                                checked: page.libraryView.albumsTabShown
-                                enabled: !checked || page.libraryView.libraryTabShown
-                                onToggled: page.libraryView.albumsTabShown = checked
-                            }
-                        }
-                    }
 
                     SettingsSection {
                         id: hiddenFiltersSection
