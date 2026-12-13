@@ -21,6 +21,7 @@
 #include "SearchSuggestions.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "Slideshow.hpp"
+#include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
 #include "TagRowsEditor.hpp"
@@ -109,6 +110,14 @@ struct ForeignLibraryTabs
     QML_FOREIGN(photobook::library::LibraryTabs)
     QML_NAMED_ELEMENT(LibraryTabList)
     QML_UNCREATABLE("Provided by LibraryView")
+};
+
+struct ForeignTabQueryCheck
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::TabQueryCheck)
+    QML_NAMED_ELEMENT(TabQueryCheck)
+    QML_UNCREATABLE("Provided by AppManager")
 };
 
 struct ForeignTagEditor

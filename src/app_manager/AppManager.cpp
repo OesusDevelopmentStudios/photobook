@@ -115,6 +115,8 @@ AppManager::AppManager(QObject* parent)
           m_connection.get(), m_uploadTagEditor.get(), local_media::createTrash(), m_webMediaFetcher.get()))
     , m_hiddenFilterEditor(std::make_unique<tag_editor::HiddenFilterEditor>(m_connection.get()))
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
+    , m_tabQueryCheck(std::make_unique<library::TabQueryCheck>(m_connection.get()))
+    , m_tabQuerySuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
     , m_mediaActions(media_actions::createMediaActions(m_connection.get()))
     , m_videoPlayer(video_player::createVideoPlayer(m_connection.get(), m_settings.get()))
     , m_downloader(std::make_unique<downloader::Downloader>(m_connection.get(), m_settings.get()))
@@ -365,6 +367,16 @@ tag_editor::HiddenFilterEditor* AppManager::hiddenFilterEditor() const
 tag_editor::SearchSuggestions* AppManager::searchSuggestions() const
 {
     return m_searchSuggestions.get();
+}
+
+library::TabQueryCheck* AppManager::tabQueryCheck() const
+{
+    return m_tabQueryCheck.get();
+}
+
+tag_editor::SearchSuggestions* AppManager::tabQuerySuggestions() const
+{
+    return m_tabQuerySuggestions.get();
 }
 
 media_actions::MediaActions* AppManager::mediaActions() const

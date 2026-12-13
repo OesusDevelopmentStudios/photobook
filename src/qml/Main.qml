@@ -484,6 +484,8 @@ Kirigami.ApplicationWindow {
         SettingsPage {
             connection: root.appManager.connection
             libraryView: root.appManager.libraryView
+            tabQuerySuggestions: root.appManager.tabQuerySuggestions
+            tabQueryCheck: root.appManager.tabQueryCheck
             videoPlayer: root.appManager.videoPlayer
             downloader: root.appManager.downloader
             updateCheck: root.appManager.updateCheck

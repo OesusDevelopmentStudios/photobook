@@ -27,6 +27,8 @@ Item {
                 anchors.fill: parent
                 connection: TestServices.accountConnection
                 libraryView: TestServices.libraryView
+                tabQuerySuggestions: TestServices.tabQuerySuggestions
+                tabQueryCheck: TestServices.tabQueryCheck
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
                 updateCheck: TestServices.updateCheck
@@ -44,6 +46,8 @@ Item {
                 font.pointSize: 11
                 connection: TestServices.accountConnection
                 libraryView: TestServices.libraryView
+                tabQuerySuggestions: TestServices.tabQuerySuggestions
+                tabQueryCheck: TestServices.tabQueryCheck
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
                 updateCheck: TestServices.updateCheck
@@ -59,6 +63,8 @@ Item {
                 anchors.fill: parent
                 connection: TestServices.localConnection
                 libraryView: TestServices.libraryView
+                tabQuerySuggestions: TestServices.tabQuerySuggestions
+                tabQueryCheck: TestServices.tabQueryCheck
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
                 updateCheck: TestServices.updateCheck

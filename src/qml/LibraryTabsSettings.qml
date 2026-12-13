@@ -10,20 +10,105 @@ import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
 // The library page's tabs, in their order: dragging one moves it, its × removes it after asking (Delete does too for
-// the selected one), and + adds a media tab. A click selects a tab, to be edited below. The Albums tab and the last
-// media tab stay. Every change is saved at once, on this computer.
+// the selected one), and + adds a media tab. A click selects a tab, to be edited below: its name, and for a media tab
+// the search query that is its filter. The Albums tab and the last media tab stay. Every change is saved at once, on
+// this computer; a query only once the server has taken it.
 ColumnLayout {
     id: settings
 
     required property LibraryTabList tabs
+    required property SearchSuggestions searchSuggestions
+    required property TabQueryCheck queryCheck
 
     property int selectedRow: 0
     property int dragStart: -1  // where the dragged tab was
     property point dragScenePosition
     readonly property bool moving: tabs.movingRow >= 0
 
+    // The selected tab as saved
+    property string savedName
+    property string savedQuery
+    property bool albumsSelected: false
+
+    // Whose query the server was last asked about, and whether it was typed here, to be saved if taken; -1: none
+    property int checkedRow: -1
+    property bool checkingEdit: false
+    property string checkedQuery
+
+    function readSelected() {
+        const tab = tabs.tabAt(selectedRow);
+        savedName = tab.name ?? "";
+        savedQuery = tab.query ?? "";
+        albumsSelected = tab.kind === LibraryTabList.Kind.Albums;
+    }
+
+    // The selected tab in the fields, and what its query holds; an edit still being checked is answered first.
+    function showSelected() {
+        readSelected();
+        nameField.text = savedName;
+        queryField.setText(savedQuery, savedQuery.length);
+        if (queryCheck.checking && checkingEdit) {
+            return;
+        }
+        if (albumsSelected) {
+            checkedRow = -1;
+            queryCheck.clear();
+        } else {
+            checkQuery(selectedRow, savedQuery, false);
+        }
+    }
+
     function select(row: int) {
+        saveName();
+        checkTypedQuery();
         selectedRow = Math.max(0, Math.min(row, tabs.count - 1));
+        showSelected();
+    }
+
+    // The tabs keep no empty name: the saved one comes back.
+    function saveName() {
+        tabs.updateTab(selectedRow, nameField.text, savedQuery);
+        readSelected();
+        nameField.text = savedName;
+    }
+
+    function checkQuery(row: int, query: string, edit: bool) {
+        checkedRow = row;
+        checkingEdit = edit;
+        checkedQuery = query.trim();
+        queryCheck.check(query);
+    }
+
+    // The query typed, unless it is saved or was already asked about
+    function checkTypedQuery() {
+        const typed = queryField.text.trim();
+        if (albumsSelected || typed === savedQuery || (checkedRow === selectedRow && typed === checkedQuery)) {
+            return;
+        }
+        checkQuery(selectedRow, typed, true);
+    }
+
+    // The server took the query: an edit is kept. The selection may have moved on meanwhile.
+    function takeCheckedQuery(query: string) {
+        if (checkingEdit && checkedRow >= 0) {
+            tabs.updateTab(checkedRow, tabs.tabAt(checkedRow).name, query);
+            checkingEdit = false;
+        }
+        if (checkedRow === selectedRow) {
+            readSelected();
+        } else {
+            showSelected();
+        }
+    }
+
+    // A refused edit of a tab no longer selected: the message names it. One of the selected tab: the query stays typed.
+    function refusalText(): string {
+        if (checkedRow < 0 || checkedRow === selectedRow) {
+            return queryCheck.errorMessage;
+        }
+        return KI18n.i18nc("@info %1 is a tab's name, %2 why its search query was refused",
+                           "The tab “%1” keeps its search query. %2", tabs.tabAt(checkedRow).name ?? "",
+                           queryCheck.errorMessage);
     }
 
     function addTab() {
@@ -31,6 +116,25 @@ ColumnLayout {
         if (row >= 0) {
             select(row);
         }
+    }
+
+    // What was asked about it goes with it.
+    function removeTab(row: int) {
+        saveName();
+        checkTypedQuery();
+        if (!tabs.remove(row)) {
+            return;
+        }
+        if (checkedRow === row) {
+            checkedRow = -1;
+            checkingEdit = false;
+            queryCheck.clear();
+        } else if (checkedRow > row) {
+            --checkedRow;
+        }
+        selectedRow = Math.max(0, Math.min(selectedRow > row ? selectedRow - 1 : selectedRow, tabs.count - 1));
+        showSelected();
+        removeDialog.close();
     }
 
     function askToRemove(row: int) {
@@ -56,6 +160,8 @@ ColumnLayout {
     }
 
     function startDrag(row: int) {
+        saveName();
+        checkTypedQuery();
         if (tabs.startMove(row)) {
             dragStart = row;
         }
@@ -93,6 +199,7 @@ ColumnLayout {
         const centre = other.x + other.width / 2;
         if ((nearest < dragged && pointer.x < centre) || (nearest > dragged && pointer.x >= centre)) {
             selectedRow = rowAfterMove(selectedRow, dragged, nearest);
+            checkedRow = rowAfterMove(checkedRow, dragged, nearest);
             tabs.previewMove(nearest);
         }
     }
@@ -103,6 +210,7 @@ ColumnLayout {
 
     function cancelDrag() {
         selectedRow = rowAfterMove(selectedRow, tabs.movingRow, dragStart);
+        checkedRow = rowAfterMove(checkedRow, tabs.movingRow, dragStart);
         tabs.cancelMove();
     }
 
@@ -257,12 +365,122 @@ ColumnLayout {
         text: KI18n.i18nc("@info", "Drag a tab to move it; Escape puts it back. The Albums tab and at least one other tab always stay.")
     }
 
+    Kirigami.Separator {
+        Layout.fillWidth: true
+    }
+
+    SettingsField {
+        label: KI18n.i18nc("@label", "Name:")
+
+        Controls.TextField {
+            id: nameField
+
+            objectName: "tabNameField"
+            Layout.fillWidth: true
+            onEditingFinished: settings.saveName()
+        }
+    }
+
+    // What the tab shows: what this search finds, as typed in the library's search field
+    SettingsField {
+        objectName: "tabQuerySettings"
+        visible: !settings.albumsSelected
+        label: KI18n.i18nc("@label", "Search query:")
+
+        LibrarySearchField {
+            id: queryField
+
+            objectName: "tabQueryField"
+            Layout.fillWidth: true
+            searchSuggestions: settings.searchSuggestions
+            searchedText: settings.savedQuery
+            onSearchRequested: settings.checkTypedQuery()
+            onHelpRequested: searchHelp.open()
+            onActiveFocusChanged: {
+                if (!activeFocus) {
+                    settings.checkTypedQuery();
+                }
+            }
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "tabQueryError"
+            Layout.fillWidth: true
+            visible: settings.queryCheck.errorMessage.length > 0
+            type: Kirigami.MessageType.Error
+            text: settings.refusalText()
+        }
+
+        RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            Controls.BusyIndicator {
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                visible: settings.queryCheck.checking
+                running: visible
+            }
+
+            Controls.Label {
+                objectName: "tabMediaCount"
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Kirigami.Theme.disabledTextColor
+                text: {
+                    if (settings.queryCheck.checking) {
+                        return KI18n.i18nc("@info", "Asking the server…");
+                    }
+                    if (settings.queryCheck.errorMessage.length > 0) {
+                        return "";  // the refusal says it
+                    }
+                    if (settings.queryCheck.mediaCount < 0 || settings.checkedRow !== settings.selectedRow) {
+                        return settings.savedQuery.length === 0
+                               ? KI18n.i18nc("@info", "Without a search query the tab shows everything.") : "";
+                    }
+                    return KI18n.i18ncp("@info", "This tab holds %1 photo or video.",
+                                        "This tab holds %1 photos and videos.", settings.queryCheck.mediaCount);
+                }
+            }
+        }
+    }
+
+    Controls.Label {
+        objectName: "albumsTabNote"
+        Layout.fillWidth: true
+        visible: settings.albumsSelected
+        wrapMode: Text.Wrap
+        color: Kirigami.Theme.disabledTextColor
+        text: KI18n.i18nc("@info", "The Albums tab shows your albums. Only its name can be changed.")
+    }
+
+    SearchHelpSheet {
+        id: searchHelp
+    }
+
+    Connections {
+        target: settings.queryCheck
+
+        function onAccepted(query: string) {
+            settings.takeCheckedQuery(query);
+        }
+    }
+
+    // A query edited elsewhere: in the tests, or a later change
+    Connections {
+        target: settings.tabs
+
+        function onDataChanged() {
+            settings.readSelected();
+        }
+    }
+
+    Component.onCompleted: showSelected()
+
     Shortcut {
         sequences: [StandardKey.Cancel]
         enabled: settings.moving
         onActivated: settings.cancelDrag()
     }
-
 
     Kirigami.PromptDialog {
         id: removeDialog
@@ -279,12 +497,7 @@ ColumnLayout {
             Kirigami.Action {
                 icon.name: "edit-delete-remove"
                 text: KI18n.i18nc("@action:button", "Remove")
-                onTriggered: {
-                    settings.tabs.remove(removeDialog.row);
-                    settings.select(settings.selectedRow > removeDialog.row ? settings.selectedRow - 1
-                                                                            : settings.selectedRow);
-                    removeDialog.close();
-                }
+                onTriggered: settings.removeTab(removeDialog.row)
             }
         ]
     }

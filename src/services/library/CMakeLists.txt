@@ -8,10 +8,12 @@ add_library(photobook_library STATIC
     include/Library.hpp
     include/LibraryTabs.hpp
     include/LibraryView.hpp
+    include/TabQueryCheck.hpp
     Albums.cpp
     Library.cpp
     LibraryTabs.cpp
     LibraryView.cpp
+    TabQueryCheck.cpp
 )
 
 target_include_directories(photobook_library

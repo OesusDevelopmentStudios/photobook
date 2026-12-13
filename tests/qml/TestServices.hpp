@@ -32,6 +32,7 @@
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
 #include "Slideshow.hpp"
+#include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
 #include "UpdateCheck.hpp"
@@ -89,6 +90,8 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::connection::Connection* localConnection READ localConnection CONSTANT)
     Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
+    Q_PROPERTY(photobook::library::TabQueryCheck* tabQueryCheck READ tabQueryCheck CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::SearchSuggestions* tabQuerySuggestions READ tabQuerySuggestions CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
     // Of the logged-in account, its folder remembered in the account's settings
     Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
@@ -296,6 +299,16 @@ public:
         return m_searchSuggestions.get();
     }
 
+    library::TabQueryCheck* tabQueryCheck() const
+    {
+        return m_tabQueryCheck.get();
+    }
+
+    tag_editor::SearchSuggestions* tabQuerySuggestions() const
+    {
+        return m_tabQuerySuggestions.get();
+    }
+
     downloader::Downloader* downloader() const
     {
         return m_downloader.get();
@@ -329,6 +342,18 @@ public:
             version, QUrl(QStringLiteral("https://github.com/example/photobook/releases/tag/v") + version));
         m_updateSettings->setLastAppUpdateNotice(now.addDays(-2));
         m_updateCheck->start();
+    }
+
+    // The account server's answers wait until released, e.g. while the selection moves on
+    Q_INVOKABLE void holdAccountAnswers()
+    {
+        m_accountServer->holdAnswers = true;
+    }
+
+    Q_INVOKABLE void releaseAccountAnswers()
+    {
+        m_accountServer->holdAnswers = false;
+        m_accountServer->releaseAnswers();
     }
 
     library::Albums* albums() const
@@ -469,6 +494,7 @@ private:
         const QString serverUrl = QStringLiteral("https://photos.example.org");
         const QString api = serverUrl + QStringLiteral("/api/v1");
         auto server = std::make_shared<fakes::FakeServer>();
+        m_accountServer = server;
         server->answer("GET",
                        api + QStringLiteral("/namespaces"),
                        fakes::jsonResponse(200,
@@ -490,6 +516,21 @@ private:
                 200,
                 {{QStringLiteral("items"),
                   QJsonArray{QJsonObject{{QStringLiteral("tag"), tag}, {QStringLiteral("media_count"), 3}}}}});
+        });
+        // A tab's query: one naming the namespace "weather", which there is not, is refused; any other finds 12
+        server->answerWith("GET", api + QStringLiteral("/media"), [](const server_client::HttpRequest& request) {
+            if (QUrlQuery(request.url).queryItemValue(QStringLiteral("q")).contains(QStringLiteral("weather:")))
+            {
+                return fakes::jsonResponse(
+                    400,
+                    {{QStringLiteral("type"), QStringLiteral("t")},
+                     {QStringLiteral("title"), QStringLiteral("Invalid search")},
+                     {QStringLiteral("status"), 400},
+                     {QStringLiteral("code"), QStringLiteral("invalid_query")},
+                     {QStringLiteral("detail"), QStringLiteral("There is no namespace weather.")}});
+            }
+
+            return fakes::mediaPageJson({11}, QStringLiteral("more"), 12);
         });
         server->answer(
             "GET",
@@ -598,6 +639,8 @@ private:
         m_accountConnection->restoreLogin();  // tests wait until it is logged in
         m_hiddenFilterEditor = std::make_unique<tag_editor::HiddenFilterEditor>(m_accountConnection.get());
         m_searchSuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
+        m_tabQueryCheck = std::make_unique<library::TabQueryCheck>(m_accountConnection.get());
+        m_tabQuerySuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
         m_albums = std::make_unique<library::Albums>(m_accountConnection.get(), m_accountSettings.get());
         m_downloader = std::make_unique<downloader::Downloader>(m_accountConnection.get(), m_accountSettings.get());
         m_libraryView = std::make_unique<library::LibraryView>(m_accountSettings.get());
@@ -633,6 +676,7 @@ private:
     std::unique_ptr<connection::Connection> m_deleterConnection;
     std::unique_ptr<library::Library> m_albumMedia;
     std::unique_ptr<video_player::VideoPlayer> m_previewPlayer;
+    std::shared_ptr<fakes::FakeServer> m_accountServer;
     std::unique_ptr<settings::Settings> m_accountSettings;
     std::unique_ptr<connection::Connection> m_accountConnection;
     std::shared_ptr<fakes::FakeServer> m_localServer = std::make_shared<fakes::FakeServer>();
@@ -640,6 +684,8 @@ private:
     std::unique_ptr<connection::Connection> m_localConnection;
     std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
+    std::unique_ptr<library::TabQueryCheck> m_tabQueryCheck;
+    std::unique_ptr<tag_editor::SearchSuggestions> m_tabQuerySuggestions;
     std::unique_ptr<library::Albums> m_albums;
     std::unique_ptr<downloader::Downloader> m_downloader;
     std::unique_ptr<library::LibraryView> m_libraryView;

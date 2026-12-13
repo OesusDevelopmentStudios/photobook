@@ -18,6 +18,8 @@ Kirigami.Page {
 
     required property Connection connection
     required property LibraryView libraryView
+    required property SearchSuggestions tabQuerySuggestions
+    required property TabQueryCheck tabQueryCheck
     required property VideoPlayer videoPlayer
     required property Downloader downloader
     required property UpdateCheck updateCheck
@@ -270,6 +272,8 @@ Kirigami.Page {
                             objectName: "libraryTabsSettings"
                             Layout.fillWidth: true
                             tabs: page.libraryView.tabs
+                            searchSuggestions: page.tabQuerySuggestions
+                            queryCheck: page.tabQueryCheck
                         }
                     }
 

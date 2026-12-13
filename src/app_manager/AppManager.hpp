@@ -27,6 +27,7 @@
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
 #include "Slideshow.hpp"
+#include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
 #include "UpdateCheck.hpp"
@@ -64,6 +65,9 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
+    // Settings: a library tab's query, before it is kept, and its own suggestions: a tag taken there stays there
+    Q_PROPERTY(photobook::library::TabQueryCheck* tabQueryCheck READ tabQueryCheck CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::SearchSuggestions* tabQuerySuggestions READ tabQuerySuggestions CONSTANT)
     Q_PROPERTY(photobook::media_actions::MediaActions* mediaActions READ mediaActions CONSTANT)
     Q_PROPERTY(photobook::uploader::Uploader* uploader READ uploader CONSTANT)
     Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
@@ -94,6 +98,8 @@ public:
     tag_editor::UploadTagEditor* uploadTagEditor() const;
     tag_editor::HiddenFilterEditor* hiddenFilterEditor() const;
     tag_editor::SearchSuggestions* searchSuggestions() const;
+    library::TabQueryCheck* tabQueryCheck() const;
+    tag_editor::SearchSuggestions* tabQuerySuggestions() const;
     media_actions::MediaActions* mediaActions() const;
     uploader::Uploader* uploader() const;
     downloader::Downloader* downloader() const;
@@ -172,6 +178,8 @@ private:
     std::unique_ptr<uploader::Uploader> m_uploader;
     std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
+    std::unique_ptr<library::TabQueryCheck> m_tabQueryCheck;
+    std::unique_ptr<tag_editor::SearchSuggestions> m_tabQuerySuggestions;
     std::unique_ptr<media_actions::MediaActions> m_mediaActions;
     std::unique_ptr<video_player::VideoPlayer> m_videoPlayer;
     std::unique_ptr<downloader::Downloader> m_downloader;

@@ -86,6 +86,7 @@ ecm_add_tests(
     services/library/TestAlbums.cpp
     services/library/TestLibraryView.cpp
     services/library/TestLibraryTabs.cpp
+    services/library/TestTabQueryCheck.cpp
     LINK_LIBRARIES photobook_library Qt6::Test KF6::I18n
 )
 

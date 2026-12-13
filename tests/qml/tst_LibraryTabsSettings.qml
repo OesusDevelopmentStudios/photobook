@@ -6,12 +6,13 @@ import QtTest
 import io.github.oesusdevelopmentstudios.photobook
 import photobook.tests
 
-// The tabs are Library and Albums at first.
+// The tabs are Library and Albums at first. The server finds 12 photos and videos for any query, and refuses one with
+// the namespace "weather", which it does not have.
 Item {
     id: root
 
     width: 700
-    height: 400
+    height: 600
 
     TestCase {
         name: "LibraryTabsSettings"
@@ -25,11 +26,19 @@ Item {
             LibraryTabsSettings {
                 width: 600
                 tabs: TestServices.libraryView.tabs
+                searchSuggestions: TestServices.tabQuerySuggestions
+                queryCheck: TestServices.tabQueryCheck
             }
+        }
+
+        function initTestCase() {
+            tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
         }
 
         // The tabs are remembered in the settings the tests share.
         function cleanup() {
+            TestServices.releaseAccountAnswers();
+            TestServices.tabQueryCheck.clear();
             TestServices.resetLibraryTabs();
         }
 
@@ -71,6 +80,19 @@ Item {
                 wait(30);
             }
             return end;
+        }
+
+        function type(text: string) {
+            for (const character of text) {
+                keyClick(character);
+            }
+        }
+
+        // In place of what the field holds
+        function typeInto(field: Item, text: string) {
+            field.forceActiveFocus();
+            field.selectAll();
+            type(text);
         }
 
         function confirmRemoval(settings: Item) {
@@ -190,6 +212,136 @@ Item {
             compare(names(), ["Library", "Albums", "Portraits"]);
             compare(settings.selectedRow, 2);
             compare(tabs.movingRow, -1);
+        }
+
+        // Under the tabs: the selected one's name and query, and what it holds
+        function test_showsWhatTheSelectedTabHolds() {
+            const settings = shown();
+
+            compare(findChild(settings, "tabNameField").text, "Library");
+            verify(findChild(settings, "tabQuerySettings").visible);
+            verify(!findChild(settings, "albumsTabNote").visible);
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+        }
+
+        function test_renamesTheAlbumsTabButGivesItNoQuery() {
+            const settings = shown();
+            mouseClick(element(settings, 1));
+
+            verify(!findChild(settings, "tabQuerySettings").visible);
+            verify(findChild(settings, "albumsTabNote").visible);
+            typeInto(findChild(settings, "tabNameField"), "Collections");
+            keyClick(Qt.Key_Return);
+
+            compare(names(), ["Library", "Collections"]);
+        }
+
+        function test_keepsTheNameWhenItIsEmptied() {
+            const settings = shown();
+            const nameField = findChild(settings, "tabNameField");
+
+            typeInto(nameField, " ");
+            keyClick(Qt.Key_Return);
+
+            compare(names(), ["Library", "Albums"]);
+            compare(nameField.text, "Library");
+        }
+
+        // A name typed is the tab's that was selected while it was typed
+        function test_aNameGoesWithItsTab() {
+            const settings = shown();
+
+            typeInto(findChild(settings, "tabNameField"), "Everything");
+            mouseClick(element(settings, 1));
+
+            compare(names(), ["Everything", "Albums"]);
+            compare(findChild(settings, "tabNameField").text, "Albums");
+        }
+
+        function test_keepsAQueryTheServerTakes() {
+            const settings = shown();
+
+            typeInto(findChild(settings, "tabQueryField"), "category:photo -rating:private");
+            keyClick(Qt.Key_Return);
+
+            tryVerify(() => tabs.tabAt(0).query === "category:photo -rating:private");
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+            verify(!findChild(settings, "tabQueryError").visible);
+        }
+
+        // Refused: the query stays as it was, and the field as typed, to be put right
+        function test_keepsNoQueryTheServerRefuses() {
+            const settings = shown();
+            const queryField = findChild(settings, "tabQueryField");
+
+            typeInto(queryField, "weather:rain");
+            keyClick(Qt.Key_Return);
+
+            const error = findChild(settings, "tabQueryError");
+            tryCompare(error, "visible", true);
+            verify(error.text.includes("There is no namespace weather."), error.text);
+            compare(tabs.tabAt(0).query, "");
+            compare(queryField.text, "weather:rain");
+            compare(findChild(settings, "tabMediaCount").text, "");
+        }
+
+        function test_checksTheQueryWhenTheFieldIsLeft() {
+            const settings = shown();
+
+            typeInto(findChild(settings, "tabQueryField"), "beach");
+            findChild(settings, "tabNameField").forceActiveFocus();
+
+            tryVerify(() => tabs.tabAt(0).query === "beach");
+        }
+
+        // Checked and kept for the tab it was typed for; the next one's own query shows.
+        function test_aQueryGoesWithItsTab() {
+            TestServices.addLibraryTab("Portraits");
+            const settings = shown();
+
+            typeInto(findChild(settings, "tabQueryField"), "beach");
+            mouseClick(element(settings, 2));
+
+            tryVerify(() => tabs.tabAt(0).query === "beach");
+            compare(tabs.tabAt(2).query, "");
+            compare(findChild(settings, "tabQueryField").text, "");
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+        }
+
+        // The answer came after another tab was selected: the message says whose query was refused.
+        function test_saysWhoseQueryWasRefused() {
+            TestServices.addLibraryTab("Portraits");
+            const settings = shown();
+            typeInto(findChild(settings, "tabQueryField"), "weather:rain");
+
+            TestServices.holdAccountAnswers();
+            mouseClick(element(settings, 2));
+            TestServices.releaseAccountAnswers();
+
+            const error = findChild(settings, "tabQueryError");
+            tryCompare(error, "visible", true);
+            verify(error.text.includes("“Library”") && error.text.includes("There is no namespace weather."),
+                   error.text);
+            compare(tabs.tabAt(0).query, "");
+            compare(findChild(settings, "tabNameField").text, "Portraits");
+        }
+
+        // Taking it only completes the text, and the field keeps the focus: nothing is checked half typed.
+        function test_aSuggestionClickedIsNotCheckedYet() {
+            const settings = shown();
+            const queryField = findChild(settings, "tabQueryField");
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+
+            typeInto(queryField, "sample");
+            const list = findChild(queryField, "searchSuggestionList");
+            tryVerify(() => list.count === 1 && list.itemAtIndex(0) !== null);
+            mouseClick(list.itemAtIndex(0));
+
+            tryCompare(queryField, "text", "character:sample_hero ");
+            verify(queryField.activeFocus);
+            compare(tabs.tabAt(0).query, "");
+            keyClick(Qt.Key_Return);
+            tryVerify(() => tabs.tabAt(0).query === "character:sample_hero");
         }
     }
 }
