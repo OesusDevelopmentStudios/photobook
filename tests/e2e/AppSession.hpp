@@ -203,10 +203,10 @@ public:
         return m_library->errorMessage();
     }
 
-    // As when a media tab with these rules is current; search() then searches inside it.
-    void setTabRules(const QStringList& showOnly, const QStringList& leaveOut)
+    // As when a media tab with this query is current; search() then searches inside it.
+    void setTabQuery(const QString& query)
     {
-        m_library->setTabRules(showOnly, leaveOut);
+        m_library->setTabQuery(query);
     }
 
     // As in the Albums tab: the albums listed, as loaded

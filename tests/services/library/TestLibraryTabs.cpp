@@ -23,9 +23,9 @@ namespace
 using Kind = LibraryTabs::Kind;
 using Tab = LibraryTabs::Tab;
 
-const Tab portraits{QStringLiteral("Portraits"), Kind::Media, {QStringLiteral("character:*")}, {}};
-const Tab publicOnly{QStringLiteral("Public"), Kind::Media, {}, {QStringLiteral("rating:private")}};
-const Tab albums{QStringLiteral("Albums"), Kind::Albums, {}, {}};
+const Tab portraits{QStringLiteral("Portraits"), Kind::Media, QStringLiteral("character:*")};
+const Tab publicOnly{QStringLiteral("Public"), Kind::Media, QStringLiteral("-rating:private")};
+const Tab albums{QStringLiteral("Albums"), Kind::Albums, {}};
 
 QStringList namesOf(const LibraryTabs& tabs)
 {
@@ -60,6 +60,7 @@ private Q_SLOTS:
     void keepsTheCurrentTabCurrent();
     void goesToAMediaTabForASearch();
     void showsTheTabsAsAModel();
+    void editsTabsAsTheDialogDoes();
 
 private:
     // New tabs read the settings, like those made when the application starts.
@@ -154,7 +155,7 @@ void TestLibraryTabs::makesTheTabsFromTheOldSwitches()
 // Once the tabs are stored, they are the tabs: nothing is made again
 void TestLibraryTabs::makesThemOnce()
 {
-    QVERIFY(m_tabs->update(0, {QStringLiteral("Everything"), Kind::Media, {}, {}}));
+    QVERIFY(m_tabs->update(0, {QStringLiteral("Everything"), Kind::Media, {}}));
     recreateTabs();
 
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Everything"), QStringLiteral("Albums")}));
@@ -177,9 +178,9 @@ void TestLibraryTabs::refusesWhatBreaksTheRules()
 {
     QSignalSpy countChanged(m_tabs.get(), &LibraryTabs::countChanged);
 
-    QVERIFY(!m_tabs->add({QStringLiteral("  "), Kind::Media, {}, {}}));  // no name
-    QVERIFY(!m_tabs->add(albums));                                       // a second Albums tab
-    QVERIFY(!m_tabs->update(0, albums));                                 // another kind, either way
+    QVERIFY(!m_tabs->add({QStringLiteral("  "), Kind::Media, {}}));  // no name
+    QVERIFY(!m_tabs->add(albums));                                   // a second Albums tab
+    QVERIFY(!m_tabs->update(0, albums));                             // another kind, either way
     QVERIFY(!m_tabs->update(1, portraits));
     QVERIFY(!m_tabs->update(5, portraits));
     QVERIFY(!m_tabs->move(0, 2));
@@ -194,33 +195,27 @@ void TestLibraryTabs::refusesWhatBreaksTheRules()
     QVERIFY(m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && m_tabs->isRemovable(2));
     QVERIFY(!m_tabs->remove(1));  // the Albums tab, also beside two media tabs
     QVERIFY(m_tabs->remove(0));   // not the last media tab now
-    QVERIFY(m_tabs->update(0, {QStringLiteral("My Albums"), Kind::Albums, {}, {}}));  // renaming the Albums tab
+    QVERIFY(m_tabs->update(0, {QStringLiteral("My Albums"), Kind::Albums, {}}));  // renaming the Albums tab
 }
 
 void TestLibraryTabs::tidiesATab()
 {
-    QVERIFY(m_tabs->update(0,
-                           {QStringLiteral("  Everything  "),
-                            Kind::Media,
-                            {QStringLiteral(" character:* "), QString(), QStringLiteral("character:*")},
-                            {QStringLiteral("rating:private")}}));
-    QVERIFY(m_tabs->update(1, {QStringLiteral("Albums"), Kind::Albums, {QStringLiteral("rating:public")}, {}}));
+    QVERIFY(m_tabs->update(
+        0, {QStringLiteral("  Everything  "), Kind::Media, QStringLiteral("  character:* -rating:private ")}));
+    QVERIFY(m_tabs->update(1, {QStringLiteral("Albums"), Kind::Albums, QStringLiteral("rating:public")}));
 
     QCOMPARE(m_tabs->at(0),
-             (Tab{QStringLiteral("Everything"),
-                  Kind::Media,
-                  {QStringLiteral("character:*")},
-                  {QStringLiteral("rating:private")}}));
-    QVERIFY(m_tabs->at(1).showOnly.isEmpty());  // an Albums tab has no rules
+             (Tab{QStringLiteral("Everything"), Kind::Media, QStringLiteral("character:* -rating:private")}));
+    QVERIFY(m_tabs->at(1).query.isEmpty());  // an Albums tab has no query
 }
 
 void TestLibraryTabs::tidiesAFileEditedByHand()
 {
     m_tabs.reset();
-    m_settings->setLibraryTabs({{QStringLiteral(""), QStringLiteral("media"), {}, {}},
-                                {QStringLiteral("Albums"), QStringLiteral("albums"), {}, {}},
-                                {QStringLiteral("More Albums"), QStringLiteral("albums"), {}, {}},
-                                {QStringLiteral("Odd"), QStringLiteral("unknown"), {}, {}}});
+    m_settings->setLibraryTabs({{QStringLiteral(""), QStringLiteral("media"), {}},
+                                {QStringLiteral("Albums"), QStringLiteral("albums"), {}},
+                                {QStringLiteral("More Albums"), QStringLiteral("albums"), {}},
+                                {QStringLiteral("Odd"), QStringLiteral("unknown"), {}}});
     m_settings->setCurrentLibraryTab(9);
 
     recreateTabs();
@@ -231,10 +226,10 @@ void TestLibraryTabs::tidiesAFileEditedByHand()
     QCOMPARE(m_tabs->current(), 2);  // the last one, as there is no tenth
 
     // What the rule asks for and is missing comes back: Albums, a media tab
-    m_settings->setLibraryTabs({{QStringLiteral("Albums"), QStringLiteral("albums"), {}, {}}});
+    m_settings->setLibraryTabs({{QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
     recreateTabs();
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
-    m_settings->setLibraryTabs({{QStringLiteral("Portraits"), QStringLiteral("media"), {}, {}}});
+    m_settings->setLibraryTabs({{QStringLiteral("Portraits"), QStringLiteral("media"), {}}});
     recreateTabs();
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Portraits"), QStringLiteral("Albums")}));
     m_settings->setLibraryTabs({});
@@ -288,8 +283,25 @@ void TestLibraryTabs::showsTheTabsAsAModel()
     QCOMPARE(m_tabs->rowCount(), 3);
     QCOMPARE(row.data(LibraryTabs::NameRole).toString(), QStringLiteral("Portraits"));
     QCOMPARE(row.data(LibraryTabs::KindRole).value<Kind>(), Kind::Media);
-    QCOMPARE(row.data(LibraryTabs::ShowOnlyRole).toStringList(), QStringList{QStringLiteral("character:*")});
-    QCOMPARE(m_tabs->roleNames().value(LibraryTabs::LeaveOutRole), QByteArray("leaveOut"));
+    QCOMPARE(row.data(LibraryTabs::QueryRole).toString(), QStringLiteral("character:*"));
+    QCOMPARE(m_tabs->roleNames().value(LibraryTabs::QueryRole), QByteArray("query"));
+}
+
+// What the tab dialog reads and writes, from QML: a new tab is a media tab, a tab keeps its kind
+void TestLibraryTabs::editsTabsAsTheDialogDoes()
+{
+    QVERIFY(m_tabs->tabAt(5).isEmpty());
+    QCOMPARE(m_tabs->tabAt(1).value(QStringLiteral("kind")).value<Kind>(), Kind::Albums);
+
+    QCOMPARE(m_tabs->addMediaTab(QStringLiteral(" "), {}), -1);
+    QCOMPARE(m_tabs->addMediaTab(QStringLiteral("Portraits"), QStringLiteral("character:*")), 2);
+    QVERIFY(m_tabs->updateTab(1, QStringLiteral("My Albums"), QStringLiteral("rating:public")));
+    QVERIFY(m_tabs->updateTab(0, QStringLiteral("Everything"), QStringLiteral("-rating:private")));
+    QVERIFY(!m_tabs->updateTab(7, QStringLiteral("Nothing"), {}));
+
+    QCOMPARE(m_tabs->at(2), portraits);
+    QCOMPARE(m_tabs->at(1), (Tab{QStringLiteral("My Albums"), Kind::Albums, {}}));
+    QCOMPARE(m_tabs->tabAt(0).value(QStringLiteral("query")).toString(), QStringLiteral("-rating:private"));
 }
 
 }  // namespace photobook::library

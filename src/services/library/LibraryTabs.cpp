@@ -26,37 +26,23 @@ QString defaultName(LibraryTabs::Kind kind)
 
 LibraryTabs::Tab libraryTab()
 {
-    return {defaultName(LibraryTabs::Kind::Media), LibraryTabs::Kind::Media, {}, {}};
+    return {defaultName(LibraryTabs::Kind::Media), LibraryTabs::Kind::Media, {}};
 }
 
 LibraryTabs::Tab albumsTab()
 {
-    return {defaultName(LibraryTabs::Kind::Albums), LibraryTabs::Kind::Albums, {}, {}};
+    return {defaultName(LibraryTabs::Kind::Albums), LibraryTabs::Kind::Albums, {}};
 }
 
 LibraryTabs::Tab fromStored(const Stored& stored)
 {
     const LibraryTabs::Kind kind = stored.kind == albumsWord ? LibraryTabs::Kind::Albums : LibraryTabs::Kind::Media;
-    return {stored.name, kind, stored.showOnly, stored.leaveOut};
+    return {stored.name, kind, stored.query};
 }
 
 Stored toStored(const LibraryTabs::Tab& tab)
 {
-    return {tab.name, tab.kind == LibraryTabs::Kind::Albums ? albumsWord : mediaWord, tab.showOnly, tab.leaveOut};
-}
-
-QStringList withoutEmpty(const QStringList& rules)
-{
-    QStringList kept;
-    for (const QString& rule : rules)
-    {
-        if (!rule.trimmed().isEmpty() && !kept.contains(rule.trimmed()))
-        {
-            kept.append(rule.trimmed());
-        }
-    }
-
-    return kept;
+    return {tab.name, tab.kind == LibraryTabs::Kind::Albums ? albumsWord : mediaWord, tab.query};
 }
 
 }  // namespace
@@ -266,6 +252,31 @@ bool LibraryTabs::remove(int row)
     return true;
 }
 
+QVariantMap LibraryTabs::tabAt(int row) const
+{
+    if (row < 0 || row >= count())
+    {
+        return {};
+    }
+
+    const Tab& tab = m_tabs.at(row);
+    return {
+        {QStringLiteral("name"), tab.name},
+        {QStringLiteral("kind"), QVariant::fromValue(tab.kind)},
+        {QStringLiteral("query"), tab.query},
+    };
+}
+
+int LibraryTabs::addMediaTab(const QString& name, const QString& query)
+{
+    return add({name, Kind::Media, query}) ? count() - 1 : -1;
+}
+
+bool LibraryTabs::updateTab(int row, const QString& name, const QString& query)
+{
+    return row >= 0 && row < count() && update(row, {name, m_tabs.at(row).kind, query});
+}
+
 bool LibraryTabs::isRemovable(int row) const
 {
     return row >= 0 && row < count() && m_tabs.at(row).kind == Kind::Media &&
@@ -292,10 +303,8 @@ QVariant LibraryTabs::data(const QModelIndex& index, int role) const
         return tab.name;
     case KindRole:
         return QVariant::fromValue(tab.kind);
-    case ShowOnlyRole:
-        return tab.showOnly;
-    case LeaveOutRole:
-        return tab.leaveOut;
+    case QueryRole:
+        return tab.query;
     default:
         return {};
     }
@@ -303,11 +312,11 @@ QVariant LibraryTabs::data(const QModelIndex& index, int role) const
 
 QHash<int, QByteArray> LibraryTabs::roleNames() const
 {
-    return {{NameRole, "name"}, {KindRole, "kind"}, {ShowOnlyRole, "showOnly"}, {LeaveOutRole, "leaveOut"}};
+    return {{NameRole, "name"}, {KindRole, "kind"}, {QueryRole, "query"}};
 }
 
 // The tab as kept, or nothing if it is refused: a name trimmed and not empty, no second Albums tab, an Albums tab
-// without rules, rules without blanks or repeats
+// without a query, a query trimmed
 std::optional<LibraryTabs::Tab> LibraryTabs::tidied(Tab tab, int replacing) const
 {
     tab.name = tab.name.trimmed();
@@ -326,12 +335,10 @@ std::optional<LibraryTabs::Tab> LibraryTabs::tidied(Tab tab, int replacing) cons
             }
         }
 
-        tab.showOnly.clear();
-        tab.leaveOut.clear();
+        tab.query.clear();
     }
 
-    tab.showOnly = withoutEmpty(tab.showOnly);
-    tab.leaveOut = withoutEmpty(tab.leaveOut);
+    tab.query = tab.query.trimmed();
     return tab;
 }
 

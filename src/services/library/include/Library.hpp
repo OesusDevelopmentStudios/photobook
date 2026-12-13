@@ -83,9 +83,9 @@ public:
 
     // The server's search syntax; empty: all media. Inside the library tab's rules.
     Q_INVOKABLE void search(const QString& text);
-    // The current library tab's: added to every search as terms after the user's (not to album content). Show only
-    // any of these tags (none: everything); leave out those with any of these. Reloads if they change.
-    void setTabRules(const QStringList& showOnly, const QStringList& leaveOut);
+    // The current library tab's filter, in the search syntax: searched together with the user's text, after it (not
+    // with album content). Reloads if it changes.
+    void setTabQuery(const QString& query);
     Q_INVOKABLE void reload();
     // Does nothing if all is loaded or a page is on its way.
     Q_INVOKABLE void loadMore();
@@ -199,8 +199,7 @@ private:
     QString m_albumName;  // none yet: nothing to show
     QList<server_client::Media> m_media;
     QString m_searchText;
-    QStringList m_showOnly;
-    QStringList m_leaveOut;
+    QString m_tabQuery;
     Order m_order = Order::NewestFirst;
     qint64 m_randomSeed = 0;  // a random order stays the same while paging
     QString m_nextCursor;

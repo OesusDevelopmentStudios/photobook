@@ -25,8 +25,7 @@ const QString libraryTabsGroupName = QStringLiteral("LibraryTabs");
 constexpr const char* countKey = "Count";
 constexpr const char* nameKey = "Name";
 constexpr const char* kindKey = "Kind";
-constexpr const char* showOnlyKey = "ShowOnly";
-constexpr const char* leaveOutKey = "LeaveOut";
+constexpr const char* queryKey = "Query";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
 constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
@@ -155,7 +154,7 @@ void Settings::setLibraryTileSize(int gridUnits)
     writeLibraryEntry(tileSizeKey, gridUnits);
 }
 
-// [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, ShowOnly=…, LeaveOut=…
+// [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, Query=…
 std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
 {
     const KConfigGroup group = m_config->group(libraryTabsGroupName);
@@ -169,10 +168,8 @@ std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
     for (int position = 0; position < count; ++position)
     {
         const KConfigGroup tab = group.group(QStringLiteral("Tab%1").arg(position));
-        tabs.append({tab.readEntry(nameKey, QString()),
-                     tab.readEntry(kindKey, QString()),
-                     tab.readEntry(showOnlyKey, QStringList()),
-                     tab.readEntry(leaveOutKey, QStringList())});
+        tabs.append(
+            {tab.readEntry(nameKey, QString()), tab.readEntry(kindKey, QString()), tab.readEntry(queryKey, QString())});
     }
 
     return tabs;
@@ -188,8 +185,7 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
         KConfigGroup tab = group.group(QStringLiteral("Tab%1").arg(position));
         tab.writeEntry(nameKey, tabs.at(position).name);
         tab.writeEntry(kindKey, tabs.at(position).kind);
-        tab.writeEntry(showOnlyKey, tabs.at(position).showOnly);
-        tab.writeEntry(leaveOutKey, tabs.at(position).leaveOut);
+        tab.writeEntry(queryKey, tabs.at(position).query);
     }
 
     for (int position = static_cast<int>(tabs.size()); position < countBefore; ++position)

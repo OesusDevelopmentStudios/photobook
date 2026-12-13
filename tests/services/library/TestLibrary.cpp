@@ -232,24 +232,22 @@ void TestLibrary::searchesAndStartsOver()
     QCOMPARE(m_library->mediaAt(0)->id, 7);
 }
 
-// The tab's rules after the user's search: show only as one term, in brackets when there are several, so that the
-// first one's namespace does not hold for the others; leave out one term per rule.
+// The tab's query after the user's search, as terms of their own; alone when nothing is typed
 void TestLibrary::searchesInsideTheTab()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
-    m_library->setTabRules({QStringLiteral("category:photo")}, {});
+    m_library->setTabQuery(QStringLiteral("category:photo"));
 
     QTRY_COMPARE(m_library->count(), 1);  // the fake's answer to "category:photo"
     QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
 
-    m_library->setTabRules({QStringLiteral("character:*"), QStringLiteral("hero@sample_studio")},
-                           {QStringLiteral("rating:private"), QStringLiteral("general:fog")});
+    m_library->setTabQuery(QStringLiteral("(character:*|hero@sample_studio) -rating:private"));
     m_library->search(QStringLiteral("summer"));
 
     QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")),
-                 QStringLiteral("summer (character:*|hero@sample_studio) -rating:private -general:fog"));
+                 QStringLiteral("summer (character:*|hero@sample_studio) -rating:private"));
     QCOMPARE(m_library->searchText(), QStringLiteral("summer"));  // the field shows the user's own text
     QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("include_hidden")), QStringLiteral("true"));
 }
@@ -257,11 +255,11 @@ void TestLibrary::searchesInsideTheTab()
 void TestLibrary::reloadsOnlyForOtherRules()
 {
     fakes::logIn(*m_connection);
-    m_library->setTabRules({}, {QStringLiteral("rating:private")});
+    m_library->setTabQuery(QStringLiteral("-rating:private"));
     QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("-rating:private"));
     const qsizetype asked = searches().size();
 
-    m_library->setTabRules({}, {QStringLiteral("rating:private")});
+    m_library->setTabQuery(QStringLiteral("-rating:private"));
     QTest::qWait(50);
 
     QCOMPARE(searches().size(), asked);
@@ -765,11 +763,11 @@ void TestLibrary::albumContentIgnoresTheTab()
     Library album(m_connection.get(), Library::Content::Album);
     fakes::logIn(*m_connection);
 
-    album.setTabRules({QStringLiteral("category:photo")}, {QStringLiteral("rating:private")});
+    album.setTabQuery(QStringLiteral("category:photo -rating:private"));
     album.openAlbum(QStringLiteral("vacation_2015"));
 
     QTRY_COMPARE(album.count(), 2);
-    QCOMPARE(searches().size(), 1);  // no reload for the rules
+    QCOMPARE(searches().size(), 1);  // no reload for the tab's query
     QVERIFY(fakes::queryValue(searches().first(), QStringLiteral("q")).isEmpty());
 }
 

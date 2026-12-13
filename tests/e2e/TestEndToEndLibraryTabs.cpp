@@ -25,7 +25,7 @@ const QString fog = QStringLiteral("general:tabs_fog");
 
 }  // namespace
 
-// Searches inside a library tab's rules, through a real server: two coast images, one of them in fog. The tabs live on
+// Searches inside a library tab's query, through a real server: two coast images, one of them in fog. The tabs live on
 // this computer; the server's hidden filters belong to older apps, and this one ignores them. The filters belong to
 // the user, whom the other end-to-end tests share, so each test leaves none behind.
 class TestEndToEndLibraryTabs : public QObject
@@ -88,7 +88,7 @@ void TestEndToEndLibraryTabs::cleanup()
 
 void TestEndToEndLibraryTabs::leavesOutWhatTheTabLeavesOut()
 {
-    m_session->setTabRules({}, {fog});
+    m_session->setTabQuery(QLatin1Char('-') + fog);
 
     QCOMPARE(fileNamesOf(m_session->search(coast)), QStringList{QStringLiteral("tabs_coast_in_sun.png")});
     QVERIFY2(m_session->effectiveQuery().contains(QStringLiteral("-general:tabs_fog")),
@@ -97,7 +97,7 @@ void TestEndToEndLibraryTabs::leavesOutWhatTheTabLeavesOut()
 
 void TestEndToEndLibraryTabs::showsOnlyWhatTheTabShows()
 {
-    m_session->setTabRules({fog, QStringLiteral("general:tabs_nothing_has_it")}, {});
+    m_session->setTabQuery(QStringLiteral("(%1|general:tabs_nothing_has_it)").arg(fog));
 
     QCOMPARE(fileNamesOf(m_session->search(coast)), QStringList{QStringLiteral("tabs_coast_in_fog.png")});
     QVERIFY2(m_session->libraryError().isEmpty(), qPrintable(m_session->libraryError()));
@@ -106,7 +106,7 @@ void TestEndToEndLibraryTabs::showsOnlyWhatTheTabShows()
 // Unlike a hidden filter, which a search naming its tag lifted: the tab always applies.
 void TestEndToEndLibraryTabs::appliesTheTabAlsoToASearchForALeftOutTag()
 {
-    m_session->setTabRules({}, {fog});
+    m_session->setTabQuery(QLatin1Char('-') + fog);
 
     QVERIFY(m_session->search(fog).isEmpty());
     QVERIFY2(m_session->libraryError().isEmpty(), qPrintable(m_session->libraryError()));

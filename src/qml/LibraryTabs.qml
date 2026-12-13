@@ -6,11 +6,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.components as Components
-import org.kde.ki18n
 
 // Centred on centreOf (the page), not just in the room the header leaves, as long as they fit; when they do not, the
-// current tab's name with a drop-down of all tabs. A right-click on a tab offers what can be done with it.
+// current tab's name with a drop-down of all tabs. The tabs are set up in the settings.
 Item {
     id: bar
 
@@ -20,28 +18,16 @@ Item {
     readonly property LibraryTabList tabList: libraryView.tabs
     readonly property bool collapsed: tabs.implicitWidth > width
 
-    function showMenu(row: int) {
-        tabMenu.row = row;
-        tabMenu.removable = tabList.isRemovable(row);
-        tabMenu.popup();
-    }
-
     component HeaderTab: Controls.AbstractButton {
         id: tab
 
         property bool current: false
-        property int row: -1
 
         height: bar.height
         leftPadding: Kirigami.Units.gridUnit
         rightPadding: Kirigami.Units.gridUnit
         Accessible.role: Accessible.PageTab
         Accessible.selected: current
-
-        TapHandler {
-            acceptedButtons: Qt.RightButton
-            onTapped: bar.showMenu(tab.row)
-        }
 
         contentItem: Controls.Label {
             text: tab.text
@@ -93,7 +79,6 @@ Item {
 
                 objectName: "tab_" + index
                 text: name
-                row: index
                 current: index === bar.tabList.current
                 onClicked: bar.tabList.current = index
             }
@@ -112,27 +97,5 @@ Item {
         textRole: "name"
         currentIndex: bar.tabList.current
         onActivated: index => bar.tabList.current = index
-
-        TapHandler {
-            acceptedButtons: Qt.RightButton
-            onTapped: bar.showMenu(bar.tabList.current)
-        }
-    }
-
-    // The Albums tab and the last media tab cannot go: greyed out there.
-    Components.ConvergentContextMenu {
-        id: tabMenu
-
-        objectName: "tabMenu"
-
-        property int row: -1
-        property bool removable: false
-
-        Kirigami.Action {
-            icon.name: "tab-close"
-            text: KI18n.i18nc("@action:inmenu", "Remove Tab")
-            enabled: tabMenu.removable
-            onTriggered: bar.tabList.remove(tabMenu.row)
-        }
     }
 }

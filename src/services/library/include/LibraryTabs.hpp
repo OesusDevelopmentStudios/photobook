@@ -8,6 +8,7 @@
 #include <QAbstractListModel>
 #include <QList>
 #include <QStringList>
+#include <QVariantMap>
 
 #include "Settings.hpp"
 
@@ -38,10 +39,9 @@ public:
     {
         QString name;
         Kind kind = Kind::Media;
-        // A media tab's rules, each a tag or a pattern such as "character:*": it shows only what has one of the first
-        // (none: everything) and leaves out what has any of the second.
-        QStringList showOnly;
-        QStringList leaveOut;
+        // A media tab's filter, in the search syntax, e.g. "character:* -rating:private"; empty: everything. An
+        // Albums tab has none.
+        QString query;
         bool operator==(const Tab&) const = default;
     };
 
@@ -49,8 +49,7 @@ public:
     {
         NameRole = Qt::UserRole + 1,
         KindRole,
-        ShowOnlyRole,
-        LeaveOutRole,
+        QueryRole,
     };
 
     explicit LibraryTabs(settings::Settings* settings, QObject* parent = nullptr);
@@ -71,6 +70,13 @@ public:
     bool update(int row, const Tab& tab);
     bool move(int from, int to);
     Q_INVOKABLE bool remove(int row);
+
+    // For the settings: {"name", "kind", "query"}; empty for a row that is not there
+    Q_INVOKABLE QVariantMap tabAt(int row) const;
+    // The new tab's row, or -1 if refused, e.g. for an empty name
+    Q_INVOKABLE int addMediaTab(const QString& name, const QString& query);
+    // The tab keeps its kind; an Albums tab ignores the query.
+    Q_INVOKABLE bool updateTab(int row, const QString& name, const QString& query);
     Q_INVOKABLE bool isRemovable(int row) const;  // not the Albums tab nor the last media tab
 
     int rowCount(const QModelIndex& parent = {}) const override;

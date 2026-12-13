@@ -20,32 +20,10 @@ namespace
 
 using namespace photobook::server_client;
 
-// The user's search, then the tab's rules as terms of their own, so that an error's position stays in the user's
-// text: show only as one term of alternatives, in brackets so that a namespace before the first does not hold for the
-// others; leave out one negated term per rule.
-QString withTabRules(const QString& search, const QStringList& showOnly, const QStringList& leaveOut)
+// The user's search, then the tab's filter: terms of their own, so that an error's position stays in the user's text
+QString withTabQuery(const QString& search, const QString& tabQuery)
 {
-    QStringList terms;
-    if (!search.isEmpty())
-    {
-        terms.append(search);
-    }
-
-    if (showOnly.size() == 1)
-    {
-        terms.append(showOnly.first());
-    }
-    else if (showOnly.size() > 1)
-    {
-        terms.append(QLatin1Char('(') + showOnly.join(QLatin1Char('|')) + QLatin1Char(')'));
-    }
-
-    for (const QString& rule : leaveOut)
-    {
-        terms.append(QLatin1Char('-') + rule);
-    }
-
-    return terms.join(QLatin1Char(' '));
+    return search.isEmpty() ? tabQuery : tabQuery.isEmpty() ? search : search + QLatin1Char(' ') + tabQuery;
 }
 
 }  // namespace
@@ -74,15 +52,14 @@ void Library::search(const QString& text)
     }
 }
 
-void Library::setTabRules(const QStringList& showOnly, const QStringList& leaveOut)
+void Library::setTabQuery(const QString& query)
 {
-    if (showOnly == m_showOnly && leaveOut == m_leaveOut)
+    if (query == m_tabQuery)
     {
         return;
     }
 
-    m_showOnly = showOnly;
-    m_leaveOut = leaveOut;
+    m_tabQuery = query;
     if (m_content == Content::Search)
     {
         reload();
@@ -958,7 +935,7 @@ server_client::MediaQuery Library::queryFor(const QString& cursor) const
         return query;
     }
 
-    query.text = withTabRules(m_searchText, m_showOnly, m_leaveOut);
+    query.text = withTabQuery(m_searchText, m_tabQuery);
 
     switch (m_order)
     {

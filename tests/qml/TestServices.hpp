@@ -341,10 +341,10 @@ public:
         return m_libraryView.get();
     }
 
-    // A media tab at the end, as the tab dialog adds one
+    // A media tab at the end, as the settings add one
     Q_INVOKABLE void addLibraryTab(const QString& name)
     {
-        m_libraryView->tabs()->add({name, library::LibraryTabs::Kind::Media, {}, {}});
+        m_libraryView->tabs()->add({name, library::LibraryTabs::Kind::Media, {}});
     }
 
     // Library and Albums again, Library current: the tabs are in the settings the tests share
@@ -356,6 +356,13 @@ public:
             tabs.remove(row);  // all it may: the Albums tab and the last media tab stay
         }
 
+        if (tabs.at(0).kind == library::LibraryTabs::Kind::Albums)
+        {
+            tabs.move(0, 1);
+        }
+
+        tabs.update(0, {QStringLiteral("Library"), library::LibraryTabs::Kind::Media, {}});
+        tabs.update(1, {QStringLiteral("Albums"), library::LibraryTabs::Kind::Albums, {}});
         tabs.setCurrent(0);
     }
 

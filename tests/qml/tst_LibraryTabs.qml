@@ -36,43 +36,6 @@ Item {
             TestServices.resetLibraryTabs();
         }
 
-        // Right-clicked, a tab's menu; the menu is made anew each time, so the one shown now
-        function menuOf(tabs: Item, tab: Item): var {
-            mouseClick(tab, 5, 5, Qt.RightButton);
-            const menu = findChild(tabs, "tabMenu");
-            tryVerify(() => menu._desktopMenuItem?.opened === true);
-            return menu._desktopMenuItem;
-        }
-
-        function closeMenu(tabs: Item) {
-            keyClick(Qt.Key_Escape);
-            tryVerify(() => !findChild(tabs, "tabMenu")._desktopMenuItem?.visible);
-        }
-
-        function test_removesATabFromItsMenu() {
-            TestServices.addLibraryTab("Portraits");
-            const tabs = createTemporaryObject(tabsComponent, root);
-            tryVerify(() => findChild(tabs, "tab_2") !== null);
-
-            const menu = menuOf(tabs, findChild(tabs, "tab_2"));
-            compare(menu.itemAt(0).text, "Remove Tab");
-            verify(menu.itemAt(0).enabled);
-            mouseClick(menu.itemAt(0));
-
-            tryCompare(TestServices.libraryView.tabs, "count", 2);
-            tryVerify(() => findChild(tabs, "tab_2") === null);
-        }
-
-        // Always the Albums tab and at least one media tab
-        function test_keepsTheAlbumsTabAndTheLastMediaTab() {
-            const tabs = createTemporaryObject(tabsComponent, root);
-
-            verify(!menuOf(tabs, findChild(tabs, "tab_1")).itemAt(0).enabled, "the Albums tab");
-            closeMenu(tabs);
-            verify(!menuOf(tabs, findChild(tabs, "tab_0")).itemAt(0).enabled, "the last media tab");
-            closeMenu(tabs);
-        }
-
         // Too little room for the tabs: the current one's name, which drops down a list of all of them
         function test_offersADropDownWhenTheTabsDoNotFit() {
             const tabs = createTemporaryObject(tabsComponent, root, {width: 100});
@@ -90,10 +53,6 @@ Item {
             compare(TestServices.libraryView.tabs.current, 1);
             compare(dropDown.currentText, "Albums");
             tryVerify(() => !dropDown.popup.visible);
-            const menu = menuOf(tabs, dropDown);  // the current tab's: Albums, which stays
-            compare(menu.itemAt(0).text, "Remove Tab");
-            verify(!menu.itemAt(0).enabled);
-            closeMenu(tabs);
         }
 
         function test_showsTheTabsWhenTheyFit() {

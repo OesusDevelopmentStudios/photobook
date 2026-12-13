@@ -49,8 +49,7 @@ public:
     {
         QString name;
         QString kind;
-        QStringList showOnly;
-        QStringList leaveOut;
+        QString query;  // a media tab's filter, in the search syntax
         bool operator==(const LibraryTab&) const = default;
     };
 
