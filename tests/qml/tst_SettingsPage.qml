@@ -20,15 +20,12 @@ Item {
         name: "SettingsPage"
         when: windowShown
 
-        readonly property HiddenFilterEditor editor: TestServices.hiddenFilterEditor
-
         Component {
             id: pageComponent
 
             SettingsPage {
                 anchors.fill: parent
                 connection: TestServices.accountConnection
-                hiddenFilterEditor: TestServices.hiddenFilterEditor
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
@@ -46,7 +43,6 @@ Item {
                 font.family: "monospace"
                 font.pointSize: 11
                 connection: TestServices.accountConnection
-                hiddenFilterEditor: TestServices.hiddenFilterEditor
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
@@ -62,7 +58,6 @@ Item {
             SettingsPage {
                 anchors.fill: parent
                 connection: TestServices.localConnection
-                hiddenFilterEditor: TestServices.hiddenFilterEditor
                 libraryView: TestServices.libraryView
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
@@ -75,141 +70,15 @@ Item {
             tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
         }
 
-        // Opened at a category, laid out, with the saved filters loaded. The chips are placed side by side only after they
-        // appear; until then a click on the first would reach the second, on top of it.
+        // Opened at a category, laid out: the sidebar has its rows, the settings their width, the tabs their places.
         function shownPage(category = "library"): SettingsPage {
             const page = createTemporaryObject(pageComponent, root, {category: category});
-            tryCompare(editor, "loading", false);
-            // Laid out: the sidebar has its rows, the settings their width
             tryVerify(() => findChild(page, "categoryArea").width > 0
                             && findChild(page, "settingsCategories").itemAtIndex(3) !== null);
-            if (category !== "library") {
-                return page;
+            if (category === "library") {
+                tryVerify(() => findChild(page, "tabElement_1")?.x > findChild(page, "tabElement_0").x);
             }
-
-            tryCompare(findChild(page, "filterChips"), "count", 2);
-            tryVerify(() => chipAt(page, 1).x > chipAt(page, 0).x);
-            // The form places its fields once more after the chips came: wait until they are inside the settings.
-            const area = findChild(page, "categoryArea");
-            tryVerify(() => {
-                const chip = chipAt(page, 1);
-                return chip.mapToItem(area, chip.width, 0).x <= area.width;
-            });
             return page;
-        }
-
-        function chipAt(page: SettingsPage, index: int): TagChip {
-            return findChild(page, "filterChips").itemAt(index);
-        }
-
-        function shownFilters(page: SettingsPage): list<string> {
-            const chips = findChild(page, "filterChips");
-            const shown = [];
-            for (let index = 0; index < chips.count; ++index) {
-                const chip = chips.itemAt(index);
-                shown.push((chip.isAdded ? "+" : chip.isRemoved ? "-" : "") + chip.text);
-            }
-            return shown;
-        }
-
-        function typeFilter(page: SettingsPage, text: string) {
-            const field = findChild(page, "addFilter");
-            field.forceActiveFocus();
-            field.text = text;
-            keyClick(Qt.Key_Return);
-        }
-
-        function test_showsTheSavedFilters() {
-            const page = shownPage();
-
-            compare(shownFilters(page), ["rating:private", "category:refs"]);
-            verify(!findChild(page, "saveFilters").enabled, "nothing to save");
-            verify(!findChild(page, "noFilters").visible);
-        }
-
-        function test_marksARemovedFilterUntilCancel() {
-            const page = shownPage();
-
-            mouseClick(chipAt(page, 0).indicator);
-
-            compare(shownFilters(page), ["-rating:private", "category:refs"]);
-            verify(findChild(page, "saveFilters").enabled);
-
-            mouseClick(findChild(page, "cancelFilters"));
-
-            compare(shownFilters(page), ["rating:private", "category:refs"]);
-            verify(!findChild(page, "saveFilters").enabled);
-        }
-
-        function test_addsATypedFilter() {
-            const page = shownPage();
-
-            typeFilter(page, "character:*");
-
-            compare(shownFilters(page), ["rating:private", "category:refs", "+character:*"]);
-            compare(findChild(page, "addFilter").text, "", "the field empties once added");
-        }
-
-        // Unlike a namespace's row, the field adds a suggestion with its namespace.
-        function test_addsASuggestionAsAWholeTag() {
-            const page = shownPage();
-            const field = findChild(page, "addFilter");
-            field.forceActiveFocus();
-            field.text = "sample";
-            tryCompare(editor.suggestions, "count", 1);
-
-            keyClick(Qt.Key_Down);
-            keyClick(Qt.Key_Return);
-
-            compare(shownFilters(page), ["rating:private", "category:refs", "+character:sample_hero"]);
-        }
-
-        function test_saysWhyAFilterIsRefused() {
-            const page = shownPage();
-
-            typeFilter(page, "-rating:private");
-
-            verify(findChild(page, "errorMessage").visible);
-            compare(shownFilters(page), ["rating:private", "category:refs"]);
-            compare(findChild(page, "addFilter").text, "-rating:private", "kept, to correct");
-        }
-
-        function test_savesTheChanges() {
-            const page = shownPage();
-            mouseClick(chipAt(page, 1).indicator);
-            typeFilter(page, "character:*");
-
-            mouseClick(findChild(page, "saveFilters"));
-
-            tryCompare(editor, "saving", false);
-            compare(shownFilters(page), ["rating:private", "character:*"]);
-            verify(!findChild(page, "saveFilters").enabled, "nothing left to save");
-        }
-
-        // As Kirigami sends it, e.g. for the toolbar's back button
-        function requestBack(page: SettingsPage): bool {
-            const event = {accepted: false};
-            page.backRequested(event);
-            return event.accepted;
-        }
-
-        function test_goesBackWithoutChanges() {
-            const page = shownPage();
-            const leaveRequested = createTemporaryObject(spyComponent, testCase, {target: page,
-                                                                                  signalName: "leaveRequested"});
-
-            verify(!requestBack(page), "Kirigami goes back");
-            compare(leaveRequested.count, 0);
-        }
-
-        function test_staysWithUnsavedChanges() {
-            const page = shownPage();
-            const leaveRequested = createTemporaryObject(spyComponent, testCase, {target: page,
-                                                                                  signalName: "leaveRequested"});
-            findChild(page, "addFilter").text = "character:*";  // typed, not added: a change too
-
-            verify(requestBack(page), "the page stays");
-            compare(leaveRequested.count, 1);
         }
 
         function test_leavesLoggingOutToTheWindow() {
@@ -323,7 +192,7 @@ Item {
                 {tag: "log out", setting: "logOut", category: "account"},
                 {tag: "server address", setting: "serverAddress", category: "server"},
                 {tag: "web admin", setting: "openWebAdmin", category: "server"},
-                {tag: "hidden filters", setting: "addFilter", category: "library"},
+                {tag: "library tabs", setting: "libraryTabsSettings", category: "library"},
                 {tag: "start muted", setting: "startVideosMuted", category: "viewer"},
                 {tag: "download folder", setting: "chooseDownloadFolder", category: "library"},
                 {tag: "framing", setting: "videoFraming", category: "viewer"},
@@ -352,8 +221,8 @@ Item {
         function test_nothingSticksOut(data) {
             const page = createTemporaryObject(largeFontPageComponent, root, {width: data.width});
             const area = findChild(page, "categoryArea");
-            tryCompare(editor, "loading", false);
             tryVerify(() => area.width > 0);
+            tryVerify(() => findChild(page, "tabElement_1")?.x > findChild(page, "tabElement_0").x);
             const outside = [];
             const walk = item => {
                 for (const child of item.children) {
@@ -412,7 +281,7 @@ Item {
                 {tag: "any case", text: "LOG", rows: ["Account", "  Logged in as", "  Log Out"]},
                 {tag: "updates", text: "upgrade", rows: ["Updates", "  Check for new versions"]},
                 {tag: "in two categories", text: "tags",
-                 rows: ["Server", "  Web admin", "Library", "  Hidden filters"]},
+                 rows: ["Server", "  Web admin", "Library", "  Library tabs"]},
             ];
         }
 
@@ -517,29 +386,5 @@ Item {
             verify(findChild(shownPage(), "downloadSettings").visible);
         }
 
-        // Unsaved filter changes stay while another category is shown; leaving still asks.
-        function test_keepsUnsavedChangesAcrossCategories() {
-            const page = shownPage();
-            const leaveRequested = createTemporaryObject(spyComponent, testCase, {target: page,
-                                                                                  signalName: "leaveRequested"});
-            typeFilter(page, "character:*");
-
-            page.category = "viewer";
-            page.category = "library";
-
-            compare(shownFilters(page), ["rating:private", "category:refs", "+character:*"]);
-            verify(requestBack(page));
-            compare(leaveRequested.count, 1);
-            mouseClick(findChild(page, "cancelFilters"));
-        }
-
-        function test_showsWhenNoFiltersAreHidden() {
-            const page = shownPage();
-            mouseClick(chipAt(page, 0).indicator);
-            mouseClick(chipAt(page, 1).indicator);
-            mouseClick(findChild(page, "saveFilters"));
-
-            tryCompare(findChild(page, "noFilters"), "visible", true);
-        }
     }
 }

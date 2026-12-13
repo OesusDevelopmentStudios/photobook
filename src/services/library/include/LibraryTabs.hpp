@@ -68,7 +68,7 @@ public:
     // the Albums tab or the last media tab. An Albums tab has no rules.
     bool add(const Tab& tab);  // at the end
     bool update(int row, const Tab& tab);
-    bool move(int from, int to);
+    Q_INVOKABLE bool move(int from, int to);
     Q_INVOKABLE bool remove(int row);
 
     // For the settings: {"name", "kind", "query"}; empty for a row that is not there

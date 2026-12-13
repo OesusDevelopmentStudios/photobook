@@ -7,7 +7,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Before an action that would lose an editor's unsaved changes (tags, hidden filters or bulk tag changes): Save, or
+// Before an action that would lose an editor's unsaved changes (an item's tags or bulk tag changes): Save, or
 // Apply for bulk changes, then the action; Discard, then the action; or Cancel. The action never waits for a later
 // save after a refused one.
 Kirigami.PromptDialog {
@@ -16,7 +16,6 @@ Kirigami.PromptDialog {
     property var editor: null
     property var action: null
 
-    readonly property bool filters: editor instanceof HiddenFilterEditor
     readonly property bool bulk: editor instanceof BulkTagEditor
     // With no item selected, bulk changes have nothing to apply to; with too many, the server would refuse them.
     readonly property int selectedCount: bulk ? editor.mediaCount : 0
@@ -51,14 +50,9 @@ Kirigami.PromptDialog {
         }
     }
 
-    title: filters ? KI18n.i18nc("@title:window", "Unsaved Hidden Filters")
-                   : bulk ? KI18n.i18nc("@title:window", "Tag Changes Not Applied")
-                          : KI18n.i18nc("@title:window", "Unsaved Tags")
+    title: bulk ? KI18n.i18nc("@title:window", "Tag Changes Not Applied")
+                : KI18n.i18nc("@title:window", "Unsaved Tags")
     subtitle: {
-        if (filters) {
-            return KI18n.i18nc("@info", "Save the changes to your hidden filters?");
-        }
-
         if (!bulk) {
             return KI18n.i18nc("@info", "Save the changes to this item's tags?");
         }

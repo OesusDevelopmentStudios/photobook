@@ -64,11 +64,11 @@ set(qmlFiles
     qml/DropOverlay.qml
     qml/EdgeFade.qml
     qml/FloatingControls.qml
-    qml/HiddenFilterSettings.qml
     qml/LibraryPage.qml
     qml/LibrarySearchField.qml
     qml/LibrarySidebar.qml
     qml/LibraryTabs.qml
+    qml/LibraryTabsSettings.qml
     qml/LibraryTile.qml
     qml/LocalServerPage.qml
     qml/Main.qml

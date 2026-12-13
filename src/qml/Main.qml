@@ -201,7 +201,7 @@ Kirigami.ApplicationWindow {
 
     // Settling an editor closes again, so this comes back here for the next editor or a running upload.
     onClosing: close => {
-        const unsaved = [appManager.tagEditor, appManager.hiddenFilterEditor, appManager.bulkTagEditor].find(
+        const unsaved = [appManager.tagEditor, appManager.bulkTagEditor].find(
             editor => editor.hasChanges);
         if (unsaved) {
             close.accepted = false;
@@ -483,15 +483,12 @@ Kirigami.ApplicationWindow {
 
         SettingsPage {
             connection: root.appManager.connection
-            hiddenFilterEditor: root.appManager.hiddenFilterEditor
             libraryView: root.appManager.libraryView
             videoPlayer: root.appManager.videoPlayer
             downloader: root.appManager.downloader
             updateCheck: root.appManager.updateCheck
             applicationName: root.appManager.applicationName
-            onLeaveRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor, () => root.pageStack.pop())
-            onLogOutRequested: root.afterChangesSettled(root.appManager.hiddenFilterEditor,
-                                                        () => root.appManager.connection.logOut())
+            onLogOutRequested: root.appManager.connection.logOut()
             onAboutRequested: root.pageStack.push(aboutPage)
             Component.onCompleted: root.addTransferStatus(this)
         }

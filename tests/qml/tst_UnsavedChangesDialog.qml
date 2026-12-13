@@ -6,7 +6,7 @@ import QtTest
 import io.github.oesusdevelopmentstudios.photobook
 import photobook.tests
 
-// With the hidden filter editor, logged in to a server that keeps the filters
+// With the tag pane's editor, on a photo of a server that applies the changes it is sent
 Item {
     id: root
 
@@ -21,7 +21,7 @@ Item {
         name: "UnsavedChangesDialog"
         when: windowShown
 
-        readonly property HiddenFilterEditor editor: TestServices.hiddenFilterEditor
+        readonly property TagEditor editor: TestServices.paneTagEditor
         property int actionsRun: 0
 
         function initTestCase() {
@@ -30,15 +30,14 @@ Item {
 
         function init() {
             actionsRun = 0;
-            editor.load();
-            tryCompare(editor, "loading", false);
-            verify(editor.addTag("", "character:*"));
+            TestServices.showSamplePhoto();
+            editor.startEditing();
+            verify(editor.addTag("general", "dune"));
         }
 
         function cleanup() {
             dialog.close();
-            editor.load();  // the unsaved changes go
-            tryCompare(editor, "loading", false);
+            editor.cancel();  // the unsaved changes go
         }
 
         function test_theActionFollowsTheSave() {
@@ -52,7 +51,7 @@ Item {
 
         // Refused again with the same message, so nothing changes that would say so: the action is forgotten anyway.
         function test_aRefusedSaveForgetsTheAction() {
-            editor.setTypedName("", "-rating:public");
+            editor.setTypedName("general", "a,b");
             editor.save();
             verify(editor.errorMessage.length > 0);
             dialog.settle(editor, () => ++actionsRun);
@@ -60,10 +59,9 @@ Item {
 
             dialog.accept();
 
-            editor.setTypedName("", "");
+            editor.setTypedName("general", "");
             editor.save();
-            tryCompare(editor, "saving", false);
-            verify(!editor.hasChanges);
+            tryCompare(editor, "editing", false);  // saved
             wait(50);
             compare(actionsRun, 0);
         }

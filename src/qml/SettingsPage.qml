@@ -17,7 +17,6 @@ Kirigami.Page {
     id: page
 
     required property Connection connection
-    required property HiddenFilterEditor hiddenFilterEditor
     required property LibraryView libraryView
     required property VideoPlayer videoPlayer
     required property Downloader downloader
@@ -51,10 +50,10 @@ Kirigami.Page {
          name: KI18n.i18nc("@item:inlistbox A setting", "Server update"),
          keywords: [KI18n.i18nc("@info:search keyword", "update"), KI18n.i18nc("@info:search keyword", "upgrade"),
                     KI18n.i18nc("@info:search keyword", "new version")]},
-        {category: "library", target: hiddenFiltersSection,
-         name: KI18n.i18nc("@item:inlistbox A setting", "Hidden filters"),
-         keywords: [KI18n.i18nc("@info:search keyword", "hide"), KI18n.i18nc("@info:search keyword", "tags"),
-                    KI18n.i18nc("@info:search keyword", "exclude")]},
+        {category: "library", target: tabsSection, name: KI18n.i18nc("@item:inlistbox A setting", "Library tabs"),
+         keywords: [KI18n.i18nc("@info:search keyword", "albums"), KI18n.i18nc("@info:search keyword", "filter"),
+                    KI18n.i18nc("@info:search keyword", "query"), KI18n.i18nc("@info:search keyword", "tags"),
+                    KI18n.i18nc("@info:search keyword", "hide")]},
         {category: "library", target: downloadSection, shown: connection.localLibraryDir.length === 0,
          name: KI18n.i18nc("@item:inlistbox A setting", "Download folder"),
          keywords: [KI18n.i18nc("@info:search keyword", "downloads"), KI18n.i18nc("@info:search keyword", "save")]},
@@ -72,7 +71,6 @@ Kirigami.Page {
                     KI18n.i18nc("@info:search keyword", "release"), KI18n.i18nc("@info:search keyword", "notice")]},
     ]
 
-    signal leaveRequested()  // the window asks first about unsaved filter changes
     signal logOutRequested()
     signal aboutRequested()
 
@@ -98,15 +96,6 @@ Kirigami.Page {
 
     title: KI18n.i18nc("@title", "Settings")
     padding: 0
-
-    Component.onCompleted: hiddenFilterEditor.load()
-
-    onBackRequested: event => {
-        if (hiddenFilterEditor.hasChanges) {
-            event.accepted = true;  // the page stays until the changes are saved or dropped
-            leaveRequested();
-        }
-    }
 
     RowLayout {
         anchors.fill: parent
@@ -273,13 +262,14 @@ Kirigami.Page {
                     spacing: Kirigami.Units.largeSpacing
 
                     SettingsSection {
-                        id: hiddenFiltersSection
+                        id: tabsSection
 
-                        title: KI18n.i18nc("@title:group", "Hidden Filters")
+                        title: KI18n.i18nc("@title:group", "Tabs")
 
-                        HiddenFilterSettings {
+                        LibraryTabsSettings {
+                            objectName: "libraryTabsSettings"
                             Layout.fillWidth: true
-                            editor: page.hiddenFilterEditor
+                            tabs: page.libraryView.tabs
                         }
                     }
 
