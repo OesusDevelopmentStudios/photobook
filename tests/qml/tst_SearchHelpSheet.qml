@@ -28,22 +28,68 @@ Item {
             searchField.forceActiveFocus();
         }
 
+        function queries(): list<string> {
+            const found = [];
+            for (const section of sheet.sections) {
+                for (const example of section.examples) {
+                    found.push(example.query);
+                }
+            }
+            return found;
+        }
+
         function test_explainsEachPartOfTheSearchLanguage() {
             const titles = sheet.sections.map(section => section.title);
 
-            for (const part of ["Namespaces", "Leaving out", "Either, both, groups", "Beginnings", "Dates"]) {
+            for (const part of ["Tags", "Leaving out", "Kinds of tags", "Either", "Starts with", "Dates", "Owners",
+                                "Groups"]) {
                 verify(titles.includes(part), part);
             }
         }
 
         // The examples are what the search field takes, letter for letter.
         function test_examplesUseTheSearchSyntax() {
-            const examples = sheet.sections.map(section => section.example).join(" ");
+            const examples = queries().join(" ");
 
-            for (const syntax of ["category:photo", "-rating:private", "(sample_hero|sample_villain)", "beach,sunset",
-                                  "summer_*", "month:2025-06..2025-08"]) {
+            for (const syntax of ["category:photo", "-rating:private", "(hero|villain)", "beach,sunset",
+                                  "summer_*", "month:2025-06..2025-08", "hero@sample_studio"]) {
                 verify(examples.includes(syntax), syntax);
             }
+        }
+
+        // Each rule has an example, and each example says what it finds.
+        function test_saysWhatEachExampleFinds() {
+            for (const section of sheet.sections) {
+                verify(section.examples.length > 0, section.title);
+                for (const example of section.examples) {
+                    verify(example.meaning.length > 0, example.query);
+                }
+            }
+        }
+
+        // Shown as typed: in a frame like the search field's, beside what it finds
+        function test_showsEachExampleAsTyped() {
+            sheet.open();
+            tryCompare(sheet, "opened", true);
+
+            for (const query of queries()) {
+                verify(findLabel(sheet.contentItem, query) !== null, query);
+            }
+            sheet.close();
+            tryCompare(sheet, "visible", false);
+        }
+
+        function findLabel(item: Item, text: string): Item {
+            if (item.text === text) {
+                return item;
+            }
+            for (const child of item.children) {
+                const found = findLabel(child, text);
+                if (found !== null) {
+                    return found;
+                }
+            }
+            return null;
         }
 
         function test_escapeClosesItAndTheFieldGetsTheFocusBack() {
