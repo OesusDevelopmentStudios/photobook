@@ -40,7 +40,7 @@ std::optional<server_client::Album> albumIn(const QList<server_client::Album>& a
 }  // namespace
 
 // Three images put into an album one by one, in an order that is neither their names' nor their dates': forest,
-// lake, harbour. The lake is misty, which the user may hide. The filters belong to the user, whom the other
+// lake, harbour. The lake is misty, which an older app may hide. The filters belong to the user, whom the other
 // end-to-end tests share, so each test leaves none behind.
 class TestEndToEndAlbums : public QObject
 {
@@ -53,7 +53,7 @@ private Q_SLOTS:
 
     void opensAnAlbumInTheOrderItsMediaWereAdded();
     void listsTheAlbumWithItsFirstImageAsCover();
-    void showsHiddenMediaInAnOpenedAlbum();
+    void listsAndOpensAnAlbumAnOlderAppHides();
     void reordersTheAlbumForEveryone();
     void renamesTheAlbumForEveryone();
 
@@ -124,7 +124,7 @@ void TestEndToEndAlbums::opensAnAlbumInTheOrderItsMediaWereAdded()
 
 void TestEndToEndAlbums::listsTheAlbumWithItsFirstImageAsCover()
 {
-    const std::optional<server_client::Album> album = albumIn(m_session->albums(false), albumTag);
+    const std::optional<server_client::Album> album = albumIn(m_session->albums(), albumTag);
 
     QVERIFY(album.has_value());
     QCOMPARE(album->mediaCount, 3);
@@ -133,14 +133,13 @@ void TestEndToEndAlbums::listsTheAlbumWithItsFirstImageAsCover()
     QCOMPARE(album->coverMediaId, images.first().id);  // the forest, added first
 }
 
-// Opened on purpose, an album shows all its images; only the list leaves out an album with hidden ones.
-void TestEndToEndAlbums::showsHiddenMediaInAnOpenedAlbum()
+// The server's hidden filters belong to older apps: this one lists such an album and opens it in full.
+void TestEndToEndAlbums::listsAndOpensAnAlbumAnOlderAppHides()
 {
     QVERIFY2(m_session->saveHiddenFilters({hiddenTag}), qPrintable(m_session->hiddenFilterError()));
 
+    QVERIFY(albumIn(m_session->albums(), albumTag).has_value());
     QCOMPARE(m_session->openAlbum(albumName).size(), 3);
-    QVERIFY(!albumIn(m_session->albums(false), albumTag).has_value());
-    QVERIFY(albumIn(m_session->albums(true), albumTag).has_value());
 }
 
 // Moved, read back by another session, and moved back for the other tests
@@ -178,7 +177,7 @@ void TestEndToEndAlbums::renamesTheAlbumForEveryone()
     QVERIFY(other.logIn(*m_server, restrictedUserName));
     QCOMPARE(fileNamesOf(other.openAlbum(*renamed)), order);
     QVERIFY(other.openAlbum(albumName).isEmpty());
-    QVERIFY(albumIn(other.albums(false), QStringLiteral("album:e2e_holiday")).has_value());
+    QVERIFY(albumIn(other.albums(), QStringLiteral("album:e2e_holiday")).has_value());
     QCOMPARE(m_session->renameAlbum(*renamed, albumName).value_or({}), albumName);
 }
 

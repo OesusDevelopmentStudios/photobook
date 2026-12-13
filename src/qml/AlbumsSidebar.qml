@@ -85,20 +85,6 @@ Rectangle {
             onToggled: sidebar.albums.sort = Albums.Sort.Size
         }
 
-        Controls.CheckBox {
-            objectName: "showHiddenAlbums"
-            Layout.fillWidth: true
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            text: KI18n.i18nc("@option:check", "Show albums with hidden items")
-            checked: sidebar.albums.includeHidden
-            onToggled: sidebar.albums.includeHidden = checked
-
-            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip",
-                                               "Also list albums with items that your hidden filters match")
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
-        }
-
         Kirigami.Heading {
             Layout.topMargin: Kirigami.Units.largeSpacing
             level: 4

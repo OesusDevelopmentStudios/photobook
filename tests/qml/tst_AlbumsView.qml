@@ -56,7 +56,6 @@ Item {
         function cleanup() {
             albums.filterText = "";
             albums.sort = Albums.Sort.RecentlyChanged;
-            albums.includeHidden = false;
             TestServices.libraryView.sidebarVisible = true;
             tryCompare(albums, "loading", false);
         }
@@ -155,14 +154,6 @@ Item {
             const placeholder = findChild(view, "noAlbums");
             tryCompare(placeholder, "visible", true);
             compare(placeholder.text, "No album matches");
-        }
-
-        function test_listsAlbumsWithHiddenMediaWhenChecked() {
-            const view = shownView();
-
-            mouseClick(findChild(view, "showHiddenAlbums"));
-
-            verify(albums.includeHidden);
         }
 
         function test_aClickAsksToOpenTheAlbum() {

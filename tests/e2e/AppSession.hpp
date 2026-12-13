@@ -203,10 +203,15 @@ public:
         return m_library->errorMessage();
     }
 
-    // As in the Albums tab, with "Show albums with hidden items" as given: the albums listed, as loaded
-    QList<server_client::Album> albums(bool includeHidden)
+    // As when a media tab with these rules is current; search() then searches inside it.
+    void setTabRules(const QStringList& showOnly, const QStringList& leaveOut)
     {
-        m_albums->setIncludeHidden(includeHidden);
+        m_library->setTabRules(showOnly, leaveOut);
+    }
+
+    // As in the Albums tab: the albums listed, as loaded
+    QList<server_client::Album> albums()
+    {
         m_albums->reload();
         QList<server_client::Album> albums;
         if (!QTest::qWaitFor([this]() { return !m_albums->isLoading(); }, answerTimeout))

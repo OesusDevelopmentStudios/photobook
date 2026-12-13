@@ -76,13 +76,16 @@ public:
 
     explicit Library(connection::Connection* connection, Content content = Content::Search, QObject* parent = nullptr);
 
-    // The album's media in the order they were added, without the hidden filters, as it was opened on purpose. The
-    // name is without "album:". An album without media (its tag removed since it was listed) is an error.
+    // The album's media in the order they were added, all of them, as it was opened on purpose: no tab's rules apply.
+    // The name is without "album:". An album without media (its tag removed since it was listed) is an error.
     void openAlbum(const QString& albumName);
     QString albumName() const;
 
-    // The server's search syntax; empty: all media.
+    // The server's search syntax; empty: all media. Inside the library tab's rules.
     Q_INVOKABLE void search(const QString& text);
+    // The current library tab's: added to every search as terms after the user's (not to album content). Show only
+    // any of these tags (none: everything); leave out those with any of these. Reloads if they change.
+    void setTabRules(const QStringList& showOnly, const QStringList& leaveOut);
     Q_INVOKABLE void reload();
     // Does nothing if all is loaded or a page is on its way.
     Q_INVOKABLE void loadMore();
@@ -92,7 +95,7 @@ public:
     void setOrder(Order order);
     bool isLoading() const;
     QString errorMessage() const;
-    QString effectiveQuery() const;  // the search with the hidden filters added; the app does not show it
+    QString effectiveQuery() const;  // the search as the server ran it; the app does not show it
     int count() const;               // loaded so far
     int totalCount() const;          // over all pages; -1 until the server has said, or if it could not
     bool hasMoreToLoad() const;
@@ -196,6 +199,8 @@ private:
     QString m_albumName;  // none yet: nothing to show
     QList<server_client::Media> m_media;
     QString m_searchText;
+    QStringList m_showOnly;
+    QStringList m_leaveOut;
     Order m_order = Order::NewestFirst;
     qint64 m_randomSeed = 0;  // a random order stays the same while paging
     QString m_nextCursor;

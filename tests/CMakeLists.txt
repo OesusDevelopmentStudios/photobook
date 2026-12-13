@@ -146,7 +146,7 @@ ecm_add_tests(
     e2e/TestEndToEndLogin.cpp
     e2e/TestEndToEndLibrary.cpp
     e2e/TestEndToEndDuplicates.cpp
-    e2e/TestEndToEndHiddenFilters.cpp
+    e2e/TestEndToEndLibraryTabs.cpp
     e2e/TestEndToEndAlbums.cpp
     e2e/TestEndToEndRestrictions.cpp
     e2e/TestEndToEndLocalLibrary.cpp

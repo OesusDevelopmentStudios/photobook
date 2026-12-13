@@ -54,12 +54,11 @@ bool includesHidden(const HttpRequest& request)
     return fakes::queryValue(request, QStringLiteral("include_hidden")) == QLatin1String("true");
 }
 
-// Three albums; with the hidden ones, a fourth whose images a hidden filter matches. The server sends them most
-// recently changed first.
-server_client::HttpResponse albumsAnswer(const HttpRequest& request)
+// Three albums, or four, as after one more was made. The server sends them most recently changed first.
+server_client::HttpResponse albumsAnswer(bool withPrivateTrip = false)
 {
     QJsonArray items;
-    if (includesHidden(request))
+    if (withPrivateTrip)
     {
         items.append(albumJson(QStringLiteral("private_trip"), 5, 30, 0, QStringLiteral("2026-11-23T08:00:00Z")));
     }
@@ -84,8 +83,7 @@ private Q_SLOTS:
     void givesTheGridWhatItShows();
     void sortsByNameAndSize();
     void filtersByName();
-    void listsAlbumsWithHiddenMediaWhenAsked();
-    void remembersTheSortAndTheHiddenChoice();
+    void remembersTheSort();
     void ignoresTheAnswerToAnOlderLoad();
     void keepsTheGridWhenNothingChanged();
     void showsWhyLoadingFailed();
@@ -117,7 +115,7 @@ void TestAlbums::init()
     m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    m_server->answerWith("GET", albumsUrl, albumsAnswer);
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return albumsAnswer(); });
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     m_albums = std::make_unique<Albums>(m_connection.get(), m_settings.get());
@@ -142,7 +140,7 @@ void TestAlbums::loadsOnceLoggedIn()
 
     QTRY_COMPARE(m_albums->count(), 3);
     QVERIFY(!m_albums->isLoading());
-    QVERIFY(!includesHidden(m_server->requestsTo("GET", albumsUrl).last()));
+    QVERIFY(includesHidden(m_server->requestsTo("GET", albumsUrl).last()));  // the tabs replace hidden filters
     QCOMPARE(m_albums->sort(), Albums::Sort::RecentlyChanged);
     QCOMPARE(
         shownNames(),
@@ -210,31 +208,17 @@ void TestAlbums::filtersByName()
     QCOMPARE(m_albums->totalCount(), 3);  // "No album matches", not "No albums yet"
 }
 
-void TestAlbums::listsAlbumsWithHiddenMediaWhenAsked()
-{
-    fakes::logIn(*m_connection);
-    QTRY_COMPARE(m_albums->count(), 3);
-
-    m_albums->setIncludeHidden(true);
-
-    QTRY_COMPARE(m_albums->count(), 4);
-    QVERIFY(includesHidden(m_server->requestsTo("GET", albumsUrl).last()));
-    QCOMPARE(shownNames().first(), QStringLiteral("private trip"));
-}
-
-void TestAlbums::remembersTheSortAndTheHiddenChoice()
+void TestAlbums::remembersTheSort()
 {
     m_albums->setSort(Albums::Sort::Size);
-    m_albums->setIncludeHidden(true);
     m_albums->setFilterText(QStringLiteral("garden"));
 
     const Albums nextRun(m_connection.get(), m_settings.get());
     fakes::logIn(*m_connection);
 
     QCOMPARE(nextRun.sort(), Albums::Sort::Size);
-    QVERIFY(nextRun.includesHidden());
     QVERIFY(nextRun.filterText().isEmpty());
-    QTRY_COMPARE(nextRun.count(), 4);
+    QTRY_COMPARE(nextRun.count(), 3);
     QCOMPARE(nextRun.albumAt(0)->name, QStringLiteral("vacation_2015"));  // the largest
 }
 
@@ -244,7 +228,8 @@ void TestAlbums::ignoresTheAnswerToAnOlderLoad()
     QTRY_COMPARE(m_albums->count(), 3);
     m_server->holdAnswers = true;
     m_albums->reload();
-    m_albums->setIncludeHidden(true);
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return albumsAnswer(true); });
+    m_albums->reload();
     QTRY_COMPARE(m_server->requestsTo("GET", albumsUrl).size(), 3);
 
     m_server->releaseAnswer(1);  // the newer answer first…
@@ -289,7 +274,7 @@ void TestAlbums::showsWhyLoadingFailed()
     QCOMPARE(m_albums->count(), 3);
     QVERIFY(!m_albums->isLoading());
 
-    m_server->answerWith("GET", albumsUrl, albumsAnswer);
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return albumsAnswer(); });
     m_albums->reload();
 
     QVERIFY(m_albums->errorMessage().isEmpty());

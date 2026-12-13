@@ -146,6 +146,19 @@ AppManager::AppManager(QObject* parent)
             m_navigator.get(),
             &viewer::Navigator::removeFile);
 
+    // The grid searches inside the current media tab, also when its rules change; while Albums is current, it keeps
+    // the last media tab's.
+    const auto searchInsideTheTab = [this]() {
+        const library::LibraryTabs& tabs = *m_libraryView->tabs();
+        if (tabs.currentKind() == library::LibraryTabs::Kind::Media)
+        {
+            const library::LibraryTabs::Tab& tab = tabs.at(tabs.current());
+            m_library->setTabRules(tab.showOnly, tab.leaveOut);
+        }
+    };
+    connect(m_libraryView->tabs(), &library::LibraryTabs::currentChanged, this, searchInsideTheTab);
+    searchInsideTheTab();
+
     // An album's order or content changed: its cover and count may have too; a removed item keeps its other tags.
     connect(m_albumMedia.get(), &library::Library::changingAlbumChanged, this, [this]() {
         if (!m_albumMedia->isChangingAlbum())

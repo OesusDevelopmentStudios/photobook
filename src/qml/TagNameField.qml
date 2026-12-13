@@ -5,7 +5,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
-import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
 // Without a namespace (the hidden filters), suggestions come from every namespace and are added as whole tags.

@@ -282,20 +282,14 @@ void Settings::setAlbumSort(const QString& sort)
     writeAlbumsEntry(sortKey, sort);
 }
 
-std::optional<bool> Settings::showAlbumsWithHiddenMedia() const
+void Settings::removeShowAlbumsWithHiddenMedia()
 {
-    const KConfigGroup group = albumsGroup();
-    if (!group.hasKey(showWithHiddenMediaKey))
+    KConfigGroup group = albumsGroup();
+    if (group.hasKey(showWithHiddenMediaKey))
     {
-        return std::nullopt;
+        group.deleteEntry(showWithHiddenMediaKey);
+        m_config->sync();
     }
-
-    return group.readEntry(showWithHiddenMediaKey, false);
-}
-
-void Settings::setShowAlbumsWithHiddenMedia(bool show)
-{
-    writeAlbumsEntry(showWithHiddenMediaKey, show);
 }
 
 KConfigGroup Settings::slideshowGroup() const

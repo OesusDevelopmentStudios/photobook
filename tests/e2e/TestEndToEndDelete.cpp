@@ -92,14 +92,14 @@ void TestEndToEndDelete::deletesAnItemFromSearchAndAlbum()
     const std::optional<server_client::Media> item =
         upload(session, QStringLiteral("e2e_doomed"), QStringLiteral("e2e_doomed"));
     QVERIFY(item.has_value());
-    QVERIFY(hasAlbum(session.albums(false), albumName));
+    QVERIFY(hasAlbum(session.albums(), albumName));
 
     const std::optional<server_client::Result<int>> deleted =
         answerOf(session.connection().client()->deleteMedia({item->id}));
 
     QVERIFY(deleted.has_value() && deleted->has_value());
     QVERIFY(session.search(QStringLiteral("general:e2e_doomed")).isEmpty());
-    QVERIFY(!hasAlbum(session.albums(true), albumName));  // its only item is gone
+    QVERIFY(!hasAlbum(session.albums(), albumName));  // its only item is gone
 }
 
 void TestEndToEndDelete::deletesManyAtOnce()

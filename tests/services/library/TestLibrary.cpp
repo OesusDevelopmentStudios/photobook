@@ -69,6 +69,9 @@ private Q_SLOTS:
     void loadsTheFirstPageOnceLoggedIn();
     void loadsTheNextPageWhenTheGridAsks();
     void searchesAndStartsOver();
+    void searchesInsideTheTab();
+    void reloadsOnlyForOtherRules();
+    void albumContentIgnoresTheTab();
     void keepsARandomOrderWhilePaging();
     void ignoresTheAnswerToAnOlderSearch();
     void neverMixesANewOrderWithTheOldOrdersPages();
@@ -197,6 +200,7 @@ void TestLibrary::loadsTheFirstPageOnceLoggedIn()
     QCOMPARE(fakes::queryValue(request, QStringLiteral("limit")), QStringLiteral("100"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("taken_at"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("order")), QStringLiteral("desc"));
+    QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));  // tabs instead
     QCOMPARE(m_library->effectiveQuery(), QStringLiteral("-rating:private"));
     QVERIFY(m_library->canFetchMore({}));
     QVERIFY(m_library->hasMoreToLoad());
@@ -226,6 +230,41 @@ void TestLibrary::searchesAndStartsOver()
     QCOMPARE(m_library->searchText(), QStringLiteral("category:photo"));
     QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
     QCOMPARE(m_library->mediaAt(0)->id, 7);
+}
+
+// The tab's rules after the user's search: show only as one term, in brackets when there are several, so that the
+// first one's namespace does not hold for the others; leave out one term per rule.
+void TestLibrary::searchesInsideTheTab()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+
+    m_library->setTabRules({QStringLiteral("category:photo")}, {});
+
+    QTRY_COMPARE(m_library->count(), 1);  // the fake's answer to "category:photo"
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
+
+    m_library->setTabRules({QStringLiteral("character:*"), QStringLiteral("hero@sample_studio")},
+                           {QStringLiteral("rating:private"), QStringLiteral("general:fog")});
+    m_library->search(QStringLiteral("summer"));
+
+    QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")),
+                 QStringLiteral("summer (character:*|hero@sample_studio) -rating:private -general:fog"));
+    QCOMPARE(m_library->searchText(), QStringLiteral("summer"));  // the field shows the user's own text
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("include_hidden")), QStringLiteral("true"));
+}
+
+void TestLibrary::reloadsOnlyForOtherRules()
+{
+    fakes::logIn(*m_connection);
+    m_library->setTabRules({}, {QStringLiteral("rating:private")});
+    QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("-rating:private"));
+    const qsizetype asked = searches().size();
+
+    m_library->setTabRules({}, {QStringLiteral("rating:private")});
+    QTest::qWait(50);
+
+    QCOMPARE(searches().size(), asked);
 }
 
 void TestLibrary::keepsARandomOrderWhilePaging()
@@ -719,6 +758,21 @@ void TestLibrary::opensAnAlbumInTheOrderItsMediaWereAdded()
 }
 
 // The album "trip" has 11, 12, 13 and 14, in that order.
+// Opened on purpose, an album shows all its media, whichever tab it was opened from.
+void TestLibrary::albumContentIgnoresTheTab()
+{
+    m_library.reset();
+    Library album(m_connection.get(), Library::Content::Album);
+    fakes::logIn(*m_connection);
+
+    album.setTabRules({QStringLiteral("category:photo")}, {QStringLiteral("rating:private")});
+    album.openAlbum(QStringLiteral("vacation_2015"));
+
+    QTRY_COMPARE(album.count(), 2);
+    QCOMPARE(searches().size(), 1);  // no reload for the rules
+    QVERIFY(fakes::queryValue(searches().first(), QStringLiteral("q")).isEmpty());
+}
+
 std::unique_ptr<Library> TestLibrary::openedAlbum(const QString& name, int count)
 {
     m_library.reset();

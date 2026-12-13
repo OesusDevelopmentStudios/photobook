@@ -29,6 +29,7 @@ private Q_SLOTS:
     void writesReadableConfigFile();
     void readsAndRemovesTheOldTabSwitches();
     void forgetsTabsNoLongerThere();
+    void removesTheOldHiddenAlbumsSwitch();
 
 private:
     QString configFilePath() const;
@@ -57,7 +58,6 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->tagPaneOpen(), std::nullopt);
     QCOMPARE(settings->foldedTagNamespaces(), std::nullopt);
     QCOMPARE(settings->albumSort(), std::nullopt);
-    QCOMPARE(settings->showAlbumsWithHiddenMedia(), std::nullopt);
     QCOMPARE(settings->videoVolume(), std::nullopt);
     QCOMPARE(settings->videoSpeed(), std::nullopt);
     QCOMPARE(settings->startVideosMuted(), std::nullopt);
@@ -90,7 +90,6 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setTagPaneOpen(false);
         settings->setFoldedTagNamespaces({QStringLiteral("general"), QStringLiteral("meta")});
         settings->setAlbumSort(QStringLiteral("size"));
-        settings->setShowAlbumsWithHiddenMedia(true);
         settings->setVideoVolume(0.35);
         settings->setVideoSpeed(1.5);
         settings->setStartVideosMuted(true);
@@ -122,7 +121,6 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->foldedTagNamespaces(),
              QStringList({QStringLiteral("general"), QStringLiteral("meta")}));
     QCOMPARE(settingsAfterRestart->albumSort(), QStringLiteral("size"));
-    QCOMPARE(settingsAfterRestart->showAlbumsWithHiddenMedia(), true);
     QCOMPARE(settingsAfterRestart->videoVolume(), 0.35);
     QCOMPARE(settingsAfterRestart->videoSpeed(), 1.5);
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
@@ -158,7 +156,6 @@ void TestSettings::writesReadableConfigFile()
     settings->setTagPaneOpen(false);
     settings->setFoldedTagNamespaces({QStringLiteral("general")});
     settings->setAlbumSort(QStringLiteral("name"));
-    settings->setShowAlbumsWithHiddenMedia(true);
     settings->setVideoVolume(0.5);
     settings->setVideoSpeed(2);
     settings->setStartVideosMuted(true);
@@ -199,7 +196,6 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(albumsGroup.readEntry("Sort", QString()), QStringLiteral("name"));
     QCOMPARE(tagPaneGroup.readEntry("Open", QString()), QStringLiteral("false"));
     QCOMPARE(tagPaneGroup.readEntry("FoldedNamespaces", QString()), QStringLiteral("general"));
-    QCOMPARE(albumsGroup.readEntry("ShowWithHiddenMedia", QString()), QStringLiteral("true"));
     QCOMPARE(videoGroup.readEntry("Volume", QString()), QStringLiteral("0.5"));
     QCOMPARE(videoGroup.readEntry("Speed", QString()), QStringLiteral("2"));
     QCOMPARE(videoGroup.readEntry("StartMuted", QString()), QStringLiteral("true"));
@@ -241,6 +237,22 @@ void TestSettings::readsAndRemovesTheOldTabSwitches()
     QCOMPARE(after.current, std::nullopt);
     QCOMPARE(after.libraryShown, std::nullopt);
     QCOMPARE(after.albumsShown, std::nullopt);
+}
+
+// The Albums tab's "Show albums with hidden items" of the app before the library tabs: removed, nothing else
+void TestSettings::removesTheOldHiddenAlbumsSwitch()
+{
+    {
+        KConfig configFile(configFilePath(), KConfig::SimpleConfig);
+        KConfigGroup albums = configFile.group(QStringLiteral("Albums"));
+        albums.writeEntry("ShowWithHiddenMedia", true);
+        albums.writeEntry("Sort", QStringLiteral("size"));
+    }
+
+    Settings(configFilePath()).removeShowAlbumsWithHiddenMedia();
+
+    const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
+    QCOMPARE(configFile.group(QStringLiteral("Albums")).keyList(), QStringList{QStringLiteral("Sort")});
 }
 
 // Fewer tabs than before: the groups of those gone do not linger in the file

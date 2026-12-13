@@ -97,8 +97,8 @@ Albums::Albums(connection::Connection* connection, settings::Settings* settings,
     , m_connection(connection)
     , m_settings(settings)
     , m_sort(sortFromWord(settings->albumSort()))
-    , m_includeHidden(settings->showAlbumsWithHiddenMedia().value_or(false))
 {
+    settings->removeShowAlbumsWithHiddenMedia();  // the switch of the app before the library tabs
     connect(m_connection, &connection::Connection::stateChanged, this, &Albums::reload);
     reload();
 }
@@ -115,23 +115,22 @@ void Albums::reload()
     }
 
     setLoading(true);
-    m_connection->client()
-        ->albums(m_includeHidden)
-        .then(this, [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
-            if (loadNumber != m_loadNumber)
-            {
-                return;
-            }
+    m_connection->client()->albums(true).then(this,
+                                              [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
+                                                  if (loadNumber != m_loadNumber)
+                                                  {
+                                                      return;
+                                                  }
 
-            setLoading(false);
-            if (!answer.has_value())
-            {
-                setErrorMessage(server_client::describeError(answer.error()));
-                return;  // the albums shown before stay
-            }
+                                                  setLoading(false);
+                                                  if (!answer.has_value())
+                                                  {
+                                                      setErrorMessage(server_client::describeError(answer.error()));
+                                                      return;  // the albums shown before stay
+                                                  }
 
-            setAlbums(*answer);
-        });
+                                                  setAlbums(*answer);
+                                              });
 }
 
 Albums::Sort Albums::sort() const
@@ -150,24 +149,6 @@ void Albums::setSort(Sort sort)
     m_settings->setAlbumSort(wordOf(sort));
     showAlbums();
     Q_EMIT sortChanged();
-}
-
-bool Albums::includesHidden() const
-{
-    return m_includeHidden;
-}
-
-void Albums::setIncludeHidden(bool include)
-{
-    if (include == m_includeHidden)
-    {
-        return;
-    }
-
-    m_includeHidden = include;
-    m_settings->setShowAlbumsWithHiddenMedia(include);
-    reload();  // the server decides which albums hold hidden media
-    Q_EMIT includeHiddenChanged();
 }
 
 QString Albums::filterText() const
