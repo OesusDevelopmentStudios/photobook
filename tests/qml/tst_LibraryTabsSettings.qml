@@ -220,8 +220,8 @@ Item {
 
             compare(findChild(settings, "tabNameField").text, "Library");
             verify(findChild(settings, "tabQuerySettings").visible);
-            verify(!findChild(settings, "albumsTabNote").visible);
-            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+            compare(findChild(settings, "tabQueryField").helpText, "Help");
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "12 photos and videos");
         }
 
         function test_renamesTheAlbumsTabButGivesItNoQuery() {
@@ -229,7 +229,6 @@ Item {
             mouseClick(element(settings, 1));
 
             verify(!findChild(settings, "tabQuerySettings").visible);
-            verify(findChild(settings, "albumsTabNote").visible);
             typeInto(findChild(settings, "tabNameField"), "Collections");
             keyClick(Qt.Key_Return);
 
@@ -265,7 +264,7 @@ Item {
             keyClick(Qt.Key_Return);
 
             tryVerify(() => tabs.tabAt(0).query === "category:photo -rating:private");
-            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "12 photos and videos");
             verify(!findChild(settings, "tabQueryError").visible);
         }
 
@@ -305,7 +304,7 @@ Item {
             tryVerify(() => tabs.tabAt(0).query === "beach");
             compare(tabs.tabAt(2).query, "");
             compare(findChild(settings, "tabQueryField").text, "");
-            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "12 photos and videos");
         }
 
         // The answer came after another tab was selected: the message says whose query was refused.
@@ -326,11 +325,24 @@ Item {
             compare(findChild(settings, "tabNameField").text, "Portraits");
         }
 
+        // A hand over a tab, closed while one is dragged; none over its ×
+        function test_showsAHandToGrabATab() {
+            TestServices.addLibraryTab("Portraits");
+            const settings = shown();
+            const hover = element(settings, 2);
+
+            compare(hover.cursorShape, Qt.OpenHandCursor);
+            const end = dragOnto(element(settings, 2), element(settings, 0));
+            compare(hover.cursorShape, Qt.ClosedHandCursor);
+            mouseRelease(root, end.x, end.y);
+            compare(hover.cursorShape, Qt.OpenHandCursor);
+        }
+
         // Taking it only completes the text, and the field keeps the focus: nothing is checked half typed.
         function test_aSuggestionClickedIsNotCheckedYet() {
             const settings = shown();
             const queryField = findChild(settings, "tabQueryField");
-            tryCompare(findChild(settings, "tabMediaCount"), "text", "This tab holds 12 photos and videos.");
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "12 photos and videos");
 
             typeInto(queryField, "sample");
             const list = findChild(queryField, "searchSuggestionList");

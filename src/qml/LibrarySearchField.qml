@@ -25,6 +25,7 @@ FocusScope {
     property int typedCursorPosition: -1
     property alias text: bar.text
     property alias cursorPosition: bar.cursorPosition
+    property alias helpText: helpLink.text
     readonly property alias maximumLines: bar.maximumLines
 
     signal searchRequested(string text)

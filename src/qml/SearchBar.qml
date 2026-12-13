@@ -75,15 +75,8 @@ FocusScope {
         Controls.ScrollBar.horizontal.policy: Controls.ScrollBar.AlwaysOff
 
         // A frame of its own: the style's is too faint on the sidebar's colour.
-        background: Rectangle {
-            Kirigami.Theme.colorSet: Kirigami.Theme.View
-            Kirigami.Theme.inherit: false
-            color: Kirigami.Theme.backgroundColor
-            radius: Kirigami.Units.cornerRadius
-            border.width: 1
-            border.color: area.activeFocus ? Kirigami.Theme.focusColor
-                                           : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor,
-                                                                                     Kirigami.Theme.textColor, 0.3)
+        background: FieldFrame {
+            focused: area.activeFocus
         }
 
         Controls.TextArea {

@@ -63,6 +63,7 @@ set(qmlFiles
     qml/DownloadIndicator.qml
     qml/DropOverlay.qml
     qml/EdgeFade.qml
+    qml/FieldFrame.qml
     qml/FloatingControls.qml
     qml/LibraryPage.qml
     qml/LibrarySearchField.qml

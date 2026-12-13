@@ -254,6 +254,7 @@ ColumnLayout {
 
                     readonly property bool selected: index === settings.selectedRow
                     readonly property bool dragged: index === settings.tabs.movingRow
+                    readonly property alias cursorShape: grabHover.cursorShape
 
                     objectName: "tabElement_" + index
                     opacity: dragged ? 0.35 : 1  // where it will land; a copy follows the pointer
@@ -294,10 +295,21 @@ ColumnLayout {
                             text: KI18n.i18nc("@action:button %1 is a tab's name", "Remove %1", element.name)
                             onClicked: settings.askToRemove(element.index)
 
+                            HoverHandler {
+                                cursorShape: Qt.ArrowCursor  // a button, not a handle
+                            }
+
                             Controls.ToolTip.text: text
                             Controls.ToolTip.visible: hovered
                             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         }
+                    }
+
+                    // A hand to show it can be grabbed, closed while it is
+                    HoverHandler {
+                        id: grabHover
+
+                        cursorShape: settings.moving ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                     }
 
                     TapHandler {
@@ -309,6 +321,7 @@ ColumnLayout {
 
                     DragHandler {
                         target: null  // the row places the tabs: it makes room instead
+                        cursorShape: Qt.ClosedHandCursor
                         onActiveChanged: active ? settings.startDrag(element.index) : settings.endDrag()
                         onCentroidChanged: {
                             if (active) {
@@ -358,13 +371,6 @@ ColumnLayout {
         }
     }
 
-    Controls.Label {
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        color: Kirigami.Theme.disabledTextColor
-        text: KI18n.i18nc("@info", "Drag a tab to move it; Escape puts it back. The Albums tab and at least one other tab always stay.")
-    }
-
     Kirigami.Separator {
         Layout.fillWidth: true
     }
@@ -378,14 +384,18 @@ ColumnLayout {
             objectName: "tabNameField"
             Layout.fillWidth: true
             onEditingFinished: settings.saveName()
+
+            background: FieldFrame {
+                focused: nameField.activeFocus
+            }
         }
     }
 
-    // What the tab shows: what this search finds, as typed in the library's search field
+    // What the tab shows: what this search finds, as typed in the library's search field. The Albums tab has none.
     SettingsField {
         objectName: "tabQuerySettings"
         visible: !settings.albumsSelected
-        label: KI18n.i18nc("@label", "Search query:")
+        label: KI18n.i18nc("@label A search query a library tab shows the results of", "Tab filter:")
 
         LibrarySearchField {
             id: queryField
@@ -394,6 +404,7 @@ ColumnLayout {
             Layout.fillWidth: true
             searchSuggestions: settings.searchSuggestions
             searchedText: settings.savedQuery
+            helpText: KI18n.i18nc("@action:button", "Help")
             onSearchRequested: settings.checkTypedQuery()
             onHelpRequested: searchHelp.open()
             onActiveFocusChanged: {
@@ -426,31 +437,13 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.disabledTextColor
-                text: {
-                    if (settings.queryCheck.checking) {
-                        return KI18n.i18nc("@info", "Asking the server…");
-                    }
-                    if (settings.queryCheck.errorMessage.length > 0) {
-                        return "";  // the refusal says it
-                    }
-                    if (settings.queryCheck.mediaCount < 0 || settings.checkedRow !== settings.selectedRow) {
-                        return settings.savedQuery.length === 0
-                               ? KI18n.i18nc("@info", "Without a search query the tab shows everything.") : "";
-                    }
-                    return KI18n.i18ncp("@info", "This tab holds %1 photo or video.",
-                                        "This tab holds %1 photos and videos.", settings.queryCheck.mediaCount);
-                }
+                visible: text.length > 0
+                text: settings.queryCheck.checking || settings.queryCheck.mediaCount < 0
+                      || settings.checkedRow !== settings.selectedRow
+                      ? "" : KI18n.i18ncp("@info What a library tab holds", "%1 photo or video",
+                                          "%1 photos and videos", settings.queryCheck.mediaCount)
             }
         }
-    }
-
-    Controls.Label {
-        objectName: "albumsTabNote"
-        Layout.fillWidth: true
-        visible: settings.albumsSelected
-        wrapMode: Text.Wrap
-        color: Kirigami.Theme.disabledTextColor
-        text: KI18n.i18nc("@info", "The Albums tab shows your albums. Only its name can be changed.")
     }
 
     SearchHelpSheet {
