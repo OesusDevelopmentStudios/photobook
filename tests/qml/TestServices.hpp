@@ -341,6 +341,24 @@ public:
         return m_libraryView.get();
     }
 
+    // A media tab at the end, as the tab dialog adds one
+    Q_INVOKABLE void addLibraryTab(const QString& name)
+    {
+        m_libraryView->tabs()->add({name, library::LibraryTabs::Kind::Media, {}, {}});
+    }
+
+    // Library and Albums again, Library current: the tabs are in the settings the tests share
+    Q_INVOKABLE void resetLibraryTabs()
+    {
+        library::LibraryTabs& tabs = *m_libraryView->tabs();
+        for (int row = tabs.count() - 1; row >= 0; --row)
+        {
+            tabs.remove(row);  // all it may: the Albums tab and the last media tab stay
+        }
+
+        tabs.setCurrent(0);
+    }
+
     tag_editor::TagEditor* paneTagEditor() const
     {
         return m_paneTagEditor.get();

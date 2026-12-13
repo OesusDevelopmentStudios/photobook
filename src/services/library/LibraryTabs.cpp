@@ -240,10 +240,9 @@ bool LibraryTabs::move(int from, int to)
 
 bool LibraryTabs::remove(int row)
 {
-    if (row < 0 || row >= count() || m_tabs.at(row).kind == Kind::Albums ||
-        std::ranges::count(m_tabs, Kind::Media, &Tab::kind) == 1)
+    if (!isRemovable(row))
     {
-        return false;  // the Albums tab, or the last media tab
+        return false;
     }
 
     const int currentBefore = m_current;
@@ -265,6 +264,12 @@ bool LibraryTabs::remove(int row)
 
     Q_EMIT countChanged();
     return true;
+}
+
+bool LibraryTabs::isRemovable(int row) const
+{
+    return row >= 0 && row < count() && m_tabs.at(row).kind == Kind::Media &&
+           std::ranges::count(m_tabs, Kind::Media, &Tab::kind) > 1;
 }
 
 int LibraryTabs::rowCount(const QModelIndex& parent) const

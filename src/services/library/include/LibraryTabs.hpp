@@ -70,7 +70,8 @@ public:
     bool add(const Tab& tab);  // at the end
     bool update(int row, const Tab& tab);
     bool move(int from, int to);
-    bool remove(int row);
+    Q_INVOKABLE bool remove(int row);
+    Q_INVOKABLE bool isRemovable(int row) const;  // not the Albums tab nor the last media tab
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;

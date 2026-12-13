@@ -189,7 +189,9 @@ void TestLibraryTabs::refusesWhatBreaksTheRules()
 
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
     QCOMPARE(countChanged.size(), 0);
+    QVERIFY(!m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && !m_tabs->isRemovable(2));  // as the menu asks
     QVERIFY(m_tabs->add(portraits));
+    QVERIFY(m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && m_tabs->isRemovable(2));
     QVERIFY(!m_tabs->remove(1));  // the Albums tab, also beside two media tabs
     QVERIFY(m_tabs->remove(0));   // not the last media tab now
     QVERIFY(m_tabs->update(0, {QStringLiteral("My Albums"), Kind::Albums, {}, {}}));  // renaming the Albums tab
