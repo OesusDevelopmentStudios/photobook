@@ -28,6 +28,7 @@ QVariantMap tagEntry(const TagName& tag, Change change)
     return {
         {QStringLiteral("tag"), tag.text()},
         {QStringLiteral("name"), tag.name},
+        {QStringLiteral("owner"), tag.owner},
         {QStringLiteral("change"), static_cast<int>(change)},
     };
 }
@@ -373,9 +374,9 @@ void BulkTagEditor::updateRows()
                     continue;
                 }
 
-                if (!presentNames.contains(tag.name))
+                if (!presentNames.contains(tag.nameWithOwner()))
                 {
-                    presentNames.append(tag.name);
+                    presentNames.append(tag.nameWithOwner());
                 }
 
                 if (countWith(text) == mediaCount() || m_removals.contains(text))
@@ -394,7 +395,7 @@ void BulkTagEditor::updateRows()
             if (tagFromServer(text).namespaceName == info.name)
             {
                 changes[text] = Change::Added;
-                addedValue = tagFromServer(text).name;
+                addedValue = tagFromServer(text).nameWithOwner();
             }
         }
 
@@ -408,7 +409,7 @@ void BulkTagEditor::updateRows()
             tags.append(tagEntry(tag, change));
             if (change == Change::Kept)
             {
-                sharedValue = tag.name;
+                sharedValue = tag.nameWithOwner();
             }
 
             if (change != Change::Added)

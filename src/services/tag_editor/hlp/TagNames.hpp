@@ -17,21 +17,27 @@ namespace photobook::tag_editor
 // The namespace of a tag written without one: "summer" is "general:summer"
 inline const QString generalNamespace = QStringLiteral("general");
 
+// Between a tag's name and its owner's: "hero@sample_studio"
+inline const QChar ownerSeparator = QLatin1Char('@');
+
 struct TagName
 {
     QString namespaceName;
     QString name;
+    QString owner;  // empty: none. The same name with another owner is another tag.
 
-    QString text() const;  // e.g. "general:summer"
+    QString nameWithOwner() const;  // e.g. "hero@sample_studio", or "summer"
+    QString text() const;           // e.g. "character:hero@sample_studio", or "general:summer"
     bool operator==(const TagName&) const = default;
 };
 
 // A name typed for a namespace, e.g. in that namespace's row, in the form the server saves it: "Sample Artist"
-// in "author" is author:sample_artist. A ':' is part of the name. Or why the server would refuse it: the
-// same rules as the server's, so the user hears of a mistake before anything is sent.
+// in "author" is author:sample_artist, "Hero@Sample Studio" in "character" character:hero@sample_studio. A ':'
+// is part of the name. Or why the server would refuse it: the same rules as the server's, so the user hears of a
+// mistake before anything is sent. Which namespaces may have owners is left to the server.
 std::expected<TagName, QString> tagFromTypedName(const QString& namespaceName, const QString& typedName);
 
-// A tag as the server writes it, always with its namespace, e.g. "category:photo"
+// A tag as the server writes it, always with its namespace, e.g. "category:photo" or "character:hero@sample_studio"
 TagName tagFromServer(const QString& text);
 
 QList<TagName> tagNamesOf(const QStringList& texts);

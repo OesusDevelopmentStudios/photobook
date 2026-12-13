@@ -27,6 +27,7 @@ namespace
 {
 
 using connection::Connection;
+using fakes::entryOf;
 using fakes::FakeServer;
 using fakes::namespaceJson;
 using fakes::rowOf;
@@ -123,6 +124,8 @@ private Q_SLOTS:
     void cancelDropsTheChanges();
     void tidiesTypedNames();
     void refusesAnInvalidName();
+    void addsAnOwnedTag();
+    void keepsTheOwnerOfAOneTagValue();
     void dropsAnAddedTagWhenRemoved();
 
     void setsTheValueOfAOneTagNamespace();
@@ -429,6 +432,33 @@ void TestTagEditor::refusesAnInvalidName()
 
     QVERIFY(!m_editor->errorMessage().isEmpty());
     QVERIFY(!m_editor->hasChanges());
+}
+
+void TestTagEditor::addsAnOwnedTag()
+{
+    startEditingTheBeachPhoto();
+
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("Hero@Sample Studio")));
+
+    const QVariantMap entry = entryOf(*m_editor, QStringLiteral("general:hero@sample_studio"));
+    QCOMPARE(entry.value(QStringLiteral("name")).toString(), QStringLiteral("hero"));
+    QCOMPARE(entry.value(QStringLiteral("owner")).toString(), QStringLiteral("sample_studio"));
+    QCOMPARE(entryOf(*m_editor, QStringLiteral("general:summer")).value(QStringLiteral("owner")).toString(), QString());
+}
+
+// A value with an owner stays that value, not the one of its name alone.
+void TestTagEditor::keepsTheOwnerOfAOneTagValue()
+{
+    startEditingTheBeachPhoto();
+
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("category"), QStringLiteral("Screenshot@Sample Studio")));
+
+    const QVariantMap category = rowOf(*m_editor, QStringLiteral("category"));
+    QCOMPARE(category.value(QStringLiteral("value")).toString(), QStringLiteral("screenshot@sample_studio"));
+    QVERIFY(
+        category.value(QStringLiteral("options")).toStringList().contains(QStringLiteral("screenshot@sample_studio")));
+    QCOMPARE(changesShown(*m_editor).value(QStringLiteral("category:screenshot@sample_studio")),
+             TagEditor::Change::Added);
 }
 
 void TestTagEditor::dropsAnAddedTagWhenRemoved()

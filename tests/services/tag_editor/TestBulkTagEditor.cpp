@@ -27,6 +27,7 @@ namespace
 {
 
 using connection::Connection;
+using fakes::entryOf;
 using fakes::FakeServer;
 using fakes::namespaceJson;
 using fakes::rowOf;
@@ -93,6 +94,7 @@ private Q_SLOTS:
 
     void showsOnlyTheTagsAllImagesShare();
     void showsTheValueAllImagesShare();
+    void showsTheOwnersOfSharedTags();
     void keepsAPendingRemovalInView();
     void collectsChangesUntilApplied();
     void appliesToAllImagesInOneChange();
@@ -209,6 +211,21 @@ void TestBulkTagEditor::showsTheValueAllImagesShare()
     QCOMPARE(category.value(QStringLiteral("value")).toString(), QString());
     QCOMPARE(category.value(QStringLiteral("options")).toStringList(),
              QStringList({QStringLiteral("artwork"), QStringLiteral("photo")}));  // of any image
+}
+
+void TestBulkTagEditor::showsTheOwnersOfSharedTags()
+{
+    const QStringList tags{QStringLiteral("category:screenshot@sample_studio"),
+                           QStringLiteral("general:hero@sample_studio")};
+    selectImages({imageWith(1, tags), imageWith(2, tags)});
+
+    const QVariantMap hero = entryOf(*m_editor, QStringLiteral("general:hero@sample_studio"));
+    QCOMPARE(hero.value(QStringLiteral("name")).toString(), QStringLiteral("hero"));
+    QCOMPARE(hero.value(QStringLiteral("owner")).toString(), QStringLiteral("sample_studio"));
+    const QVariantMap category = rowOf(*m_editor, QStringLiteral("category"));
+    QCOMPARE(category.value(QStringLiteral("value")).toString(), QStringLiteral("screenshot@sample_studio"));
+    QVERIFY(
+        category.value(QStringLiteral("options")).toStringList().contains(QStringLiteral("screenshot@sample_studio")));
 }
 
 // Changes stay when the selection changes: a removal stays in view, to be undone, also once not all share the tag.

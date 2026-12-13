@@ -26,6 +26,7 @@ namespace
 {
 
 using connection::Connection;
+using fakes::entryOf;
 using fakes::FakeServer;
 using fakes::namespaceJson;
 using fakes::rowOf;
@@ -49,6 +50,7 @@ private Q_SLOTS:
     void removesATag();
     void refusesAValueThatIsNotAllowed();
     void addsWhatIsTyped();
+    void keepsTheOwnersOfTypedTags();
     void givesNothingIfWhatIsTypedIsRefused();
     void keepsTheTagsWhileBusy();
     void clearDropsTheTags();
@@ -171,6 +173,21 @@ void TestUploadTagEditor::addsWhatIsTyped()
 
     QCOMPARE(m_editor->tagsToUpload(), QStringList{QStringLiteral("general:sunset")});
     QVERIFY(m_editor->typedName(QStringLiteral("general")).isEmpty());
+}
+
+void TestUploadTagEditor::keepsTheOwnersOfTypedTags()
+{
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("Hero@Sample Studio")));
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("category"), QStringLiteral("Screenshot@Sample Studio")));
+
+    QCOMPARE(m_editor->tagsToUpload(),
+             QStringList(
+                 {QStringLiteral("general:hero@sample_studio"), QStringLiteral("category:screenshot@sample_studio")}));
+    const QVariantMap hero = entryOf(*m_editor, QStringLiteral("general:hero@sample_studio"));
+    QCOMPARE(hero.value(QStringLiteral("name")).toString(), QStringLiteral("hero"));
+    QCOMPARE(hero.value(QStringLiteral("owner")).toString(), QStringLiteral("sample_studio"));
+    QCOMPARE(rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("value")).toString(),
+             QStringLiteral("screenshot@sample_studio"));
 }
 
 void TestUploadTagEditor::givesNothingIfWhatIsTypedIsRefused()

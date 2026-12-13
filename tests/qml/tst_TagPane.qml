@@ -129,6 +129,22 @@ Item {
             compare(partOf(pane, "tag_general:beach_day").text, "beach day");
         }
 
+        function test_showsTheOwnerDimmedAfterTheName() {
+            TestServices.showPhotoWith(["character:hero@sample_studio", "character:villain", "category:photo"]);
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "owner_character:hero@sample_studio")?.visible ?? false);
+            waitForRendering(pane);
+
+            const name = partOf(pane, "tag_character:hero@sample_studio");
+            const owner = partOf(pane, "owner_character:hero@sample_studio");
+            compare(name.text, "hero");
+            compare(owner.text, "(sample studio)");
+            compare(owner.color, partOf(pane, "count_character:hero@sample_studio").color);  // dimmed as the count
+            verify(!Qt.colorEqual(owner.color, name.color));
+            verify(owner.mapToItem(pane, 0, 0).x > name.mapToItem(pane, name.width, 0).x, "after the name");
+            verify(!partOf(pane, "owner_character:villain").visible, "a tag without owner shows none");
+        }
+
         function test_showsShortCounts() {
             const pane = shownPane();
 

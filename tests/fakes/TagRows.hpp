@@ -13,6 +13,25 @@
 namespace photobook::fakes
 {
 
+// A tag's entry in an edit view's rows: {"tag", "name", "owner", "change", ...}; empty if it is not shown
+inline QVariantMap entryOf(const tag_editor::TagRowsEditor& editor, const QString& tagText)
+{
+    const QAbstractListModel* rows = editor.namespaceRows();
+    const int tagsRole = rows->roleNames().key("tags");
+    for (int row = 0; row < rows->rowCount(); ++row)
+    {
+        for (const QVariant& entry : rows->index(row).data(tagsRole).toList())
+        {
+            if (entry.toMap().value(QStringLiteral("tag")).toString() == tagText)
+            {
+                return entry.toMap();
+            }
+        }
+    }
+
+    return {};
+}
+
 // A namespace's row in an edit view, by role name, e.g. row["value"]; empty if it has none
 inline QVariantMap rowOf(const tag_editor::TagRowsEditor& editor, const QString& namespaceName)
 {

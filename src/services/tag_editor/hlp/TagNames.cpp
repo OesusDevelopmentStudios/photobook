@@ -19,16 +19,25 @@ constexpr int maximumNameLength = 100;  // in characters, as the server counts t
 const QString pathCharacters = QStringLiteral("/\\");
 const QString searchOperators = QStringLiteral(",|()*");
 
-std::optional<QString> problemWith(const QString& name)
+enum class Part
 {
+    Name,
+    Owner,
+};
+
+std::optional<QString> problemWith(const QString& name, Part part)
+{
+    const bool owner = part == Part::Owner;
     if (name.isEmpty())
     {
-        return i18nc("@info", "A tag name cannot be empty.");
+        return owner ? i18nc("@info", "An owner's name cannot be empty.")
+                     : i18nc("@info", "A tag name cannot be empty.");
     }
 
     if (name == QLatin1String(".") || name == QLatin1String(".."))
     {
-        return i18nc("@info", "A tag name cannot be '.' or '..'.");
+        return owner ? i18nc("@info", "An owner's name cannot be '.' or '..'.")
+                     : i18nc("@info", "A tag name cannot be '.' or '..'.");
     }
 
     const QList<uint> characters = name.toUcs4();
@@ -37,31 +46,76 @@ std::optional<QString> problemWith(const QString& name)
         const QString text = QString::fromUcs4(reinterpret_cast<const char32_t*>(&character), 1);
         if (pathCharacters.contains(text))
         {
-            return i18nc("@info %1 is a character", "A tag name cannot contain '%1'.", text);
+            return owner ? i18nc("@info %1 is a character", "An owner's name cannot contain '%1'.", text)
+                         : i18nc("@info %1 is a character", "A tag name cannot contain '%1'.", text);
         }
 
         if (searchOperators.contains(text))
         {
-            return i18nc("@info %1 is a character", "A tag name cannot contain '%1': it is a search operator.", text);
+            return owner ? i18nc("@info %1 is a character",
+                                 "An owner's name cannot contain '%1': it is a search operator.",
+                                 text)
+                         : i18nc("@info %1 is a character",
+                                 "A tag name cannot contain '%1': it is a search operator.",
+                                 text);
+        }
+
+        if (text == photobook::tag_editor::ownerSeparator)
+        {
+            return owner ? i18nc("@info %1 is a character",
+                                 "An owner's name cannot contain '%1': it separates a tag from its owner.",
+                                 text)
+                         : i18nc("@info %1 is a character",
+                                 "A tag name cannot contain '%1': it separates a tag from its owner.",
+                                 text);
         }
 
         if (QChar::category(static_cast<char32_t>(character)) == QChar::Other_Control)
         {
-            return i18nc("@info", "A tag name cannot contain control characters.");
+            return owner ? i18nc("@info", "An owner's name cannot contain control characters.")
+                         : i18nc("@info", "A tag name cannot contain control characters.");
         }
     }
 
     if (name.startsWith(QLatin1Char('-')))
     {
-        return i18nc("@info", "A tag name cannot start with '-': it means NOT in a search.");
+        return owner ? i18nc("@info", "An owner's name cannot start with '-': it means NOT in a search.")
+                     : i18nc("@info", "A tag name cannot start with '-': it means NOT in a search.");
     }
 
     if (characters.size() > maximumNameLength)
     {
-        return i18nc("@info", "A tag name can have at most %1 characters.", maximumNameLength);
+        return owner ? i18nc("@info", "An owner's name can have at most %1 characters.", maximumNameLength)
+                     : i18nc("@info", "A tag name can have at most %1 characters.", maximumNameLength);
     }
 
     return std::nullopt;
+}
+
+// As the server normalizes a typed name: "Sample Artist" is sample_artist
+QString normalized(const QString& typed)
+{
+    static const QRegularExpression spaces(QStringLiteral(" +"));
+    return typed.normalized(QString::NormalizationForm_C).trimmed().toLower().replace(spaces, QStringLiteral("_"));
+}
+
+// "hero@sample_studio" is {"hero", "sample_studio"}; without an owner, the owner is empty and there is no separator.
+struct NameAndOwner
+{
+    QString name;
+    QString owner;
+    bool hasSeparator = false;
+};
+
+NameAndOwner splitOwner(const QString& text)
+{
+    const qsizetype separator = text.indexOf(photobook::tag_editor::ownerSeparator);
+    if (separator < 0)
+    {
+        return {text, {}, false};
+    }
+
+    return {text.left(separator), text.mid(separator + 1), true};
 }
 
 }  // namespace
@@ -69,28 +123,42 @@ std::optional<QString> problemWith(const QString& name)
 namespace photobook::tag_editor
 {
 
+QString TagName::nameWithOwner() const
+{
+    return owner.isEmpty() ? name : name + ownerSeparator + owner;
+}
+
 QString TagName::text() const
 {
-    return namespaceName + QLatin1Char(':') + name;
+    return namespaceName + QLatin1Char(':') + nameWithOwner();
 }
 
 std::expected<TagName, QString> tagFromTypedName(const QString& namespaceName, const QString& typedName)
 {
-    static const QRegularExpression spaces(QStringLiteral(" +"));
-    const QString name =
-        typedName.normalized(QString::NormalizationForm_C).trimmed().toLower().replace(spaces, QStringLiteral("_"));
-    if (const std::optional<QString> problem = problemWith(name))
+    const NameAndOwner typed = splitOwner(typedName);
+    const QString name = normalized(typed.name);
+    if (const std::optional<QString> problem = problemWith(name, Part::Name))
     {
         return std::unexpected(*problem);
     }
 
-    return TagName{namespaceName, name};
+    const QString owner = normalized(typed.owner);
+    if (typed.hasSeparator)
+    {
+        if (const std::optional<QString> problem = problemWith(owner, Part::Owner))
+        {
+            return std::unexpected(*problem);
+        }
+    }
+
+    return TagName{namespaceName, name, owner};
 }
 
 TagName tagFromServer(const QString& text)
 {
     const qsizetype colon = text.indexOf(QLatin1Char(':'));
-    return colon < 0 ? TagName{generalNamespace, text} : TagName{text.left(colon), text.mid(colon + 1)};
+    const NameAndOwner nameAndOwner = splitOwner(colon < 0 ? text : text.mid(colon + 1));
+    return {colon < 0 ? generalNamespace : text.left(colon), nameAndOwner.name, nameAndOwner.owner};
 }
 
 QList<TagName> tagNamesOf(const QStringList& texts)

@@ -28,6 +28,7 @@ QVariantMap tagEntry(const TagName& tag, TagEditor::Change change, int count = -
     return {
         {QStringLiteral("tag"), tag.text()},
         {QStringLiteral("name"), tag.name},
+        {QStringLiteral("owner"), tag.owner},
         {QStringLiteral("change"), static_cast<int>(change)},  // a number, which QML compares with TagRowsEditor.Change
         {QStringLiteral("count"), count},                      // media with the tag; -1 until known
     };
@@ -392,16 +393,16 @@ void TagEditor::updateRows()
             entries.append({tag, own ? (after.contains(text) ? Change::Kept : Change::Removed) : Change::Added});
             if (own)
             {
-                valueBefore = tag.name;
+                valueBefore = tag.nameWithOwner();
             }
 
             if (after.contains(text))
             {
-                valueAfter = tag.name;
+                valueAfter = tag.nameWithOwner();
             }
         }
 
-        std::ranges::sort(entries, {}, [](const auto& entry) { return entry.first.name; });
+        std::ranges::sort(entries, {}, [](const auto& entry) { return entry.first.nameWithOwner(); });
         QVariantList tags;
         for (const auto& [tag, change] : entries)
         {

@@ -192,23 +192,24 @@ void UploadTagEditor::updateRows()
     QList<NamespaceRows::Row> rows;
     for (const Namespaces::Info& info : m_namespaces->editable())
     {
-        QStringList names;
+        QList<TagName> inNamespace;
         QVariantList tags;
         for (const QString& text : m_tags)
         {
             const TagName tag = tagFromServer(text);
             if (tag.namespaceName == info.name)
             {
-                names.append(tag.name);
+                inNamespace.append(tag);
             }
         }
 
-        std::ranges::sort(names);
-        for (const QString& name : names)
+        std::ranges::sort(inNamespace, {}, &TagName::nameWithOwner);
+        for (const TagName& tag : inNamespace)
         {
             tags.append(QVariantMap{
-                {QStringLiteral("tag"), TagName{info.name, name}.text()},
-                {QStringLiteral("name"), name},
+                {QStringLiteral("tag"), tag.text()},
+                {QStringLiteral("name"), tag.name},
+                {QStringLiteral("owner"), tag.owner},
                 {QStringLiteral("change"), static_cast<int>(Change::Added)},
             });
         }
@@ -220,7 +221,7 @@ void UploadTagEditor::updateRows()
         row.tags = tags;
         if (row.dropdown)
         {
-            row.value = names.value(0);
+            row.value = inNamespace.isEmpty() ? QString() : inNamespace.first().nameWithOwner();
             row.changed = !row.value.isEmpty();
             row.options = info.allowedValues.value_or(m_namespaces->knownValues(info.name));
             if (!row.value.isEmpty() && !row.options.contains(row.value))

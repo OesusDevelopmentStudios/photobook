@@ -161,7 +161,7 @@ void Namespaces::loadKnownValues()
                       QStringList names;
                       for (const server_client::TagCount& known : answer.value_or(QList<server_client::TagCount>()))
                       {
-                          names.append(tagFromServer(known.tag).name);
+                          names.append(tagFromServer(known.tag).nameWithOwner());
                       }
 
                       m_knownValues.insert(name, names);

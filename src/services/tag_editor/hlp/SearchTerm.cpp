@@ -14,6 +14,7 @@ namespace
 {
 
 using photobook::tag_editor::generalNamespace;
+using photobook::tag_editor::ownerSeparator;
 using photobook::tag_editor::searchDateFields;
 using photobook::tag_editor::SearchTerm;
 using photobook::tag_editor::TagName;
@@ -173,11 +174,20 @@ private:
             return std::nullopt;  // '*' only at the end
         }
 
+        const qsizetype separator = text.indexOf(ownerSeparator);
+        const QString owner = separator < 0 ? QString() : text.mid(separator + 1);
+        if (separator >= 0 && (star >= 0 || separator == 0 || owner.isEmpty() || owner.contains(ownerSeparator)))
+        {
+            return std::nullopt;  // as the server: one owner, never with '*'
+        }
+
+        const auto tidied = [](const QString& part) { return part.normalized(QString::NormalizationForm_C).toLower(); };
         Node node;
         node.kind = Node::Kind::Tag;
         node.anyNameStarting = star >= 0;
-        node.tag =
-            TagName{namespaceName, text.chopped(star >= 0 ? 1 : 0).normalized(QString::NormalizationForm_C).toLower()};
+        node.tag = TagName{namespaceName,
+                           tidied(separator < 0 ? text.chopped(star >= 0 ? 1 : 0) : text.left(separator)),
+                           tidied(owner)};
         return node;
     }
 

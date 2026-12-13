@@ -60,12 +60,14 @@ private Q_SLOTS:
     void refusesInvalidNames();
     void countsCharactersNotBytes();
     void tidiesANameTypedForANamespace();
+    void namesThePartThatIsWrong();
     void readsTagsAsTheServerWritesThem();
     void worksOutTheTagsAfterAChange();
     void replacesTheTagOfASingleValueNamespace();
 
     void refusesInvalidTerms_data();
     void refusesInvalidTerms();
+    void readsAnOwnerInATerm();
 
     void findsTheOperandUnderTheCursor_data();
     void findsTheOperandUnderTheCursor();
@@ -90,6 +92,9 @@ void TestTagRules::normalisesTypedTags_data()
     QTest::newRow("a colon is part of the name") << QStringLiteral("re:zero") << QStringLiteral("general:re:zero");
     QTest::newRow("unicode") << QStringLiteral("ĄĘ") << QStringLiteral("general:ąę");
     QTest::newRow("no case") << QStringLiteral("日本") << QStringLiteral("general:日本");
+    QTest::newRow("an owner") << QStringLiteral("Hero@Sample Studio") << QStringLiteral("general:hero@sample_studio");
+    QTest::newRow("spaces around the owner")
+        << QStringLiteral(" hero @ sample studio ") << QStringLiteral("general:hero@sample_studio");
 }
 
 void TestTagRules::normalisesTypedTags()
@@ -120,6 +125,12 @@ void TestTagRules::refusesInvalidNames_data()
     QTest::newRow("leading minus") << QStringLiteral("-a");
     QTest::newRow("tab") << QStringLiteral("a\tb");
     QTest::newRow("too long") << QString(101, QLatin1Char('a'));
+    QTest::newRow("no name before the owner") << QStringLiteral("@sample_studio");
+    QTest::newRow("no owner after '@'") << QStringLiteral("hero@");
+    QTest::newRow("two owners") << QStringLiteral("hero@a@b");
+    QTest::newRow("slash in the owner") << QStringLiteral("hero@a/b");
+    QTest::newRow("owner starting with a minus") << QStringLiteral("hero@-a");
+    QTest::newRow("owner too long") << QStringLiteral("hero@") + QString(101, QLatin1Char('a'));
 }
 
 void TestTagRules::refusesInvalidNames()
@@ -156,12 +167,29 @@ void TestTagRules::tidiesANameTypedForANamespace()
     QVERIFY(!tagFromTypedName(QStringLiteral("author"), QStringLiteral("a,b")).has_value());
 }
 
+// The message says which part is wrong, as the server's does.
+void TestTagRules::namesThePartThatIsWrong()
+{
+    QCOMPARE(tagFromTypedName(generalNamespace, QStringLiteral("hero@")).error(),
+             QStringLiteral("An owner's name cannot be empty."));
+    QCOMPARE(tagFromTypedName(generalNamespace, QStringLiteral("@studio")).error(),
+             QStringLiteral("A tag name cannot be empty."));
+    QCOMPARE(tagFromTypedName(generalNamespace, QStringLiteral("hero@a@b")).error(),
+             QStringLiteral("An owner's name cannot contain '@': it separates a tag from its owner."));
+}
+
 void TestTagRules::readsTagsAsTheServerWritesThem()
 {
     QCOMPARE(tagFromServer(QStringLiteral("category:photo")),
-             (TagName{QStringLiteral("category"), QStringLiteral("photo")}));
+             (TagName{QStringLiteral("category"), QStringLiteral("photo"), {}}));
     QCOMPARE(tagFromServer(QStringLiteral("general:re:zero")),
-             (TagName{QStringLiteral("general"), QStringLiteral("re:zero")}));
+             (TagName{QStringLiteral("general"), QStringLiteral("re:zero"), {}}));
+
+    const TagName owned = tagFromServer(QStringLiteral("character:hero@sample_studio"));
+    QCOMPARE(owned, (TagName{QStringLiteral("character"), QStringLiteral("hero"), QStringLiteral("sample_studio")}));
+    QCOMPARE(owned.nameWithOwner(), QStringLiteral("hero@sample_studio"));
+    QCOMPARE(owned.text(), QStringLiteral("character:hero@sample_studio"));
+    QVERIFY(owned != tagFromServer(QStringLiteral("character:hero")));
 }
 
 void TestTagRules::worksOutTheTagsAfterAChange()
@@ -213,6 +241,17 @@ void TestTagRules::refusesInvalidTerms_data()
     QTest::newRow("no such month") << QStringLiteral("month:2025-13");
     QTest::newRow("no such day") << QStringLiteral("date:2025-02-30");
     QTest::newRow("range backwards") << QStringLiteral("date:2025-07-14..2025-07-01");
+    QTest::newRow("star with an owner") << QStringLiteral("her*@sample_studio");
+    QTest::newRow("star in the owner") << QStringLiteral("hero@sample_*");
+    QTest::newRow("no name before the owner") << QStringLiteral("@sample_studio");
+    QTest::newRow("no owner after '@'") << QStringLiteral("hero@");
+    QTest::newRow("two owners") << QStringLiteral("hero@a@b");
+}
+
+void TestTagRules::readsAnOwnerInATerm()
+{
+    QVERIFY(SearchTerm::parse(QStringLiteral("character:hero@sample_studio"), namespaces).has_value());
+    QVERIFY(SearchTerm::parse(QStringLiteral("hero@sample_studio|-villain"), namespaces).has_value());
 }
 
 void TestTagRules::refusesInvalidTerms()
@@ -315,6 +354,8 @@ void TestTagRules::putsAChosenTagInPlaceOfTheOperand_data()
     row("all of the operand", "su^mmer beach", "general:sunset", "sunset ^beach");
     row("general named", "general:sum^", "general:summer", "general:summer ^");
     row("in a group without a prefix", "(sam^|beach)", "author:sample_artist", "(author:sample_artist^|beach)");
+    row("an owned tag, bare", "her^", "general:hero@sample_studio", "hero@sample_studio ^");
+    row("an owned tag, whole", "her^", "character:hero@sample_studio", "character:hero@sample_studio ^");
 }
 
 void TestTagRules::putsAChosenTagInPlaceOfTheOperand()

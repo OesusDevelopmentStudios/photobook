@@ -209,6 +209,7 @@ Rectangle {
                                             - (removeButton.visible ? removeButton.implicitWidth : 0)
                                             - (overviewButton.visible ? overviewButton.implicitWidth : 0)
                                             - (tagLine.isAdded ? Kirigami.Units.iconSizes.small : 0)
+                                            - (owner.visible ? owner.implicitWidth + tagLine.spacing : 0)
                                             - tagLine.spacing * 3)
                             text: tagLine.modelData.name.replace(/_/g, " ")
                             color: pane.tagColor(section.namespaceName)
@@ -228,6 +229,19 @@ Rectangle {
                                 enabled: pane.searchable && !pane.editing
                                 onTapped: pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag))
                             }
+                        }
+
+                        // Its owner, dimmed, in brackets: "hero (sample studio)". '@' is only for typing and searching.
+                        Controls.Label {
+                            id: owner
+
+                            objectName: "owner_" + tagLine.modelData.tag
+                            anchors.baseline: name.baseline
+                            visible: text !== ""
+                            text: tagLine.modelData.owner ? "(" + tagLine.modelData.owner.replace(/_/g, " ") + ")" : ""
+                            color: Kirigami.Theme.disabledTextColor
+                            font.strikeout: tagLine.isRemoved
+                            opacity: name.opacity
                         }
 
                         Controls.Label {

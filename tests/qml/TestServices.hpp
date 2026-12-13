@@ -346,10 +346,16 @@ public:
     // A library photo on screen in the pane's tag editor, not being edited; its tags' counts come from the server.
     Q_INVOKABLE void showSamplePhoto()
     {
+        showPhotoWith(samplePhotoTags(), 5);
+    }
+
+    // Another photo, with these tags; the server gives no counts for it.
+    Q_INVOKABLE void showPhotoWith(const QStringList& tags, int id = 6)
+    {
         server_client::Media photo;
-        photo.id = 5;
+        photo.id = id;
         photo.originalFilename = QStringLiteral("beach.jpg");
-        photo.tags = samplePhotoTags();
+        photo.tags = tags;
         m_paneTagEditor->setMedia(photo);
     }
 

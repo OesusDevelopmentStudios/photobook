@@ -137,7 +137,7 @@ searchOperandAt(const QString& search, qsizetype cursor, const QSet<QString>& na
 CompletedSearch completedSearch(const QString& search, const SearchOperand& operand, const TagName& tag)
 {
     const QString namespaceInForce = operand.namespaceName.isEmpty() ? generalNamespace : operand.namespaceName;
-    const QString written = tag.namespaceName == namespaceInForce ? tag.name : tag.text();
+    const QString written = tag.namespaceName == namespaceInForce ? tag.nameWithOwner() : tag.text();
     const bool addSpace = operand.endsTerm && operand.end == search.size();
 
     CompletedSearch completed;
