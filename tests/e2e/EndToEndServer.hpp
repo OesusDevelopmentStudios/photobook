@@ -26,6 +26,8 @@ namespace photobook::e2e
 inline const QString userName = QStringLiteral("sample_user");  // may delete
 inline const QString restrictedUserName =
     QStringLiteral("restrictedUser");  // restricted from rating:private; may not delete
+inline const QString ownerRestrictedUserName =
+    QStringLiteral("ownerRestrictedUser");  // restricted from character:owned_villain; may not delete
 
 // A real server answers over the network, more slowly than the fakes of the unit tests.
 constexpr std::chrono::milliseconds answerTimeout{10'000};

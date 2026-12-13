@@ -41,6 +41,7 @@ ADMIN = "admin"
 USERS = {
     "sample_user": ([], True),
     "restrictedUser": (["rating:private"], False),
+    "ownerRestrictedUser": (["character:owned_villain"], False),  # every owner's, as written without one
 }
 SERVER_START_TIMEOUT = 60  # seconds; the first start creates the database
 
