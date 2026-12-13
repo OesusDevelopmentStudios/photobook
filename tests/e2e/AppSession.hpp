@@ -13,7 +13,13 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QList>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QSize>
@@ -25,8 +31,9 @@
 
 #include "Albums.hpp"
 #include "ApiTypes.hpp"
-#include "HiddenFilterEditor.hpp"
+#include "HiddenFilterCarryOver.hpp"
 #include "Library.hpp"
+#include "LibraryTabs.hpp"
 #include "TagEditor.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
@@ -101,11 +108,11 @@ public:
         , m_albums(std::make_unique<library::Albums>(&*m_connection, m_connection.settings()))
         , m_albumImages(std::make_unique<library::Library>(&*m_connection, library::Library::Content::Album))
         , m_tagEditor(std::make_unique<tag_editor::TagEditor>(&*m_connection))
-        , m_hiddenFilterEditor(std::make_unique<tag_editor::HiddenFilterEditor>(&*m_connection))
     {}
 
     bool logIn(const EndToEndServer& server, const QString& username)
     {
+        m_username = username;
         return m_connection.logIn(server, username, server.password);
     }
 
@@ -305,48 +312,70 @@ public:
         return m_tagEditor->errorMessage();
     }
 
-    // As on the settings page: the saved filters loaded, these instead, Save. True once the server has them.
-    bool saveHiddenFilters(const QStringList& filters)
+    // As an older app saves them on its settings page, with a login of its own: the server keeps them for such apps.
+    // Empty once the server has them, else why not.
+    QString saveHiddenFiltersAsAnOlderApp(const EndToEndServer& server, const QStringList& filters) const
     {
-        tag_editor::HiddenFilterEditor& editor = *m_hiddenFilterEditor;
-        editor.load();
-        if (!QTest::qWaitFor([&editor]() { return !editor.isLoading(); }, answerTimeout) ||
-            !editor.errorMessage().isEmpty())
-        {
-            return false;
-        }
-
-        for (const QString& filter : editor.filtersAfterChanges())
-        {
-            editor.removeTag(filter);
-        }
-
-        for (const QString& filter : filters)
-        {
-            if (!editor.addTag({}, filter))
+        QNetworkAccessManager network;
+        const QString api = server.url.toString() + QStringLiteral("/api/v1");
+        const auto send = [&network](const QByteArray& method,
+                                     const QString& url,
+                                     const QString& token,
+                                     const QJsonObject& body) -> std::expected<QJsonObject, QString> {
+            QNetworkRequest request{QUrl(url)};
+            request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+            if (!token.isEmpty())
             {
-                return false;
+                request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
             }
-        }
 
-        if (!editor.hasChanges())
+            QNetworkReply* reply = network.sendCustomRequest(request, method, QJsonDocument(body).toJson());
+            if (!QTest::qWaitFor([reply]() { return reply->isFinished(); }, answerTimeout))
+            {
+                reply->deleteLater();
+                return std::unexpected(QStringLiteral("no answer"));
+            }
+
+            reply->deleteLater();
+            const QByteArray answer = reply->readAll();
+            if (reply->error() != QNetworkReply::NoError)
+            {
+                return std::unexpected(reply->errorString() + QLatin1Char(' ') + QString::fromUtf8(answer));
+            }
+
+            return QJsonDocument::fromJson(answer).object();
+        };
+
+        const auto login = send("POST",
+                                api + QStringLiteral("/auth/tokens"),
+                                {},
+                                {{QStringLiteral("username"), m_username},
+                                 {QStringLiteral("password"), server.password},
+                                 {QStringLiteral("device_name"), QStringLiteral("older app")}});
+        if (!login.has_value())
         {
-            return true;  // already as wanted
+            return login.error();
         }
 
-        bool saved = false;
-        const QMetaObject::Connection onSaved =
-            QObject::connect(&editor, &tag_editor::HiddenFilterEditor::saved, [&saved]() { saved = true; });
-        editor.save();
-        const bool answered =
-            QTest::qWaitFor([&saved, &editor]() { return saved || !editor.isSaving(); }, answerTimeout);
-        QObject::disconnect(onSaved);
-        return answered && saved;
+        const auto saved = send("PUT",
+                                api + QStringLiteral("/preferences"),
+                                login->value(QStringLiteral("token")).toString(),
+                                {{QStringLiteral("hidden_filters"), QJsonArray::fromStringList(filters)}});
+        return saved.has_value() ? QString() : saved.error();
     }
 
-    QString hiddenFilterError() const
+    // As the app does at its first login: the tabs made on this computer, and the server's hidden filters carried over
+    // into the first media tab's filter. That filter, once done; nothing if it was not done.
+    std::optional<QString> carryOverHiddenFilters()
     {
-        return m_hiddenFilterEditor->errorMessage();
+        library::LibraryTabs tabs(m_connection.settings());
+        library::HiddenFilterCarryOver carryOver(&*m_connection, &tabs, m_connection.settings());
+        if (!QTest::qWaitFor([this]() { return m_connection.settings()->hiddenFiltersCarriedOver(); }, answerTimeout))
+        {
+            return std::nullopt;
+        }
+
+        return tabs.at(0).query;  // Library, then Albums
     }
 
 private:
@@ -359,7 +388,7 @@ private:
     std::unique_ptr<library::Albums> m_albums;
     std::unique_ptr<library::Library> m_albumImages;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
-    std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
+    QString m_username;
 };
 
 }  // namespace photobook::e2e

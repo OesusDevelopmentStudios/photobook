@@ -55,6 +55,7 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->libraryTileSize(), std::nullopt);
     QCOMPARE(settings->libraryTabs(), std::nullopt);
     QCOMPARE(settings->currentLibraryTab(), std::nullopt);
+    QVERIFY(!settings->hiddenFiltersCarriedOver());
     QCOMPARE(settings->tagPaneOpen(), std::nullopt);
     QCOMPARE(settings->foldedTagNamespaces(), std::nullopt);
     QCOMPARE(settings->albumSort(), std::nullopt);
@@ -87,6 +88,7 @@ void TestSettings::keepsValuesAfterRestart()
             {{QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
              {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
         settings->setCurrentLibraryTab(1);
+        settings->setHiddenFiltersCarriedOver();
         settings->setTagPaneOpen(false);
         settings->setFoldedTagNamespaces({QStringLiteral("general"), QStringLiteral("meta")});
         settings->setAlbumSort(QStringLiteral("size"));
@@ -117,6 +119,7 @@ void TestSettings::keepsValuesAfterRestart()
                  {QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
                  {QStringLiteral("Albums"), QStringLiteral("albums"), {}}}));
     QCOMPARE(settingsAfterRestart->currentLibraryTab(), 1);
+    QVERIFY(settingsAfterRestart->hiddenFiltersCarriedOver());
     QCOMPARE(settingsAfterRestart->tagPaneOpen(), false);
     QCOMPARE(settingsAfterRestart->foldedTagNamespaces(),
              QStringList({QStringLiteral("general"), QStringLiteral("meta")}));
@@ -152,6 +155,7 @@ void TestSettings::writesReadableConfigFile()
                                QStringLiteral("media"),
                                QStringLiteral("(character:*|author:sample_artist) -rating:private")}});
     settings->setCurrentLibraryTab(0);
+    settings->setHiddenFiltersCarriedOver();
     settings->setTagPaneOpen(false);
     settings->setFoldedTagNamespaces({QStringLiteral("general")});
     settings->setAlbumSort(QStringLiteral("name"));
@@ -188,6 +192,7 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(libraryGroup.readEntry("TileSize", 0), 12);
     QCOMPARE(libraryGroup.readEntry("Tab", QString()), QStringLiteral("0"));
     QCOMPARE(tabsGroup.readEntry("Count", QString()), QStringLiteral("1"));
+    QCOMPARE(tabsGroup.readEntry("HiddenFiltersCarriedOver", QString()), QStringLiteral("true"));
     QCOMPARE(firstTab.readEntry("Name", QString()), QStringLiteral("Portraits"));
     QCOMPARE(firstTab.readEntry("Kind", QString()), QStringLiteral("media"));
     QCOMPARE(firstTab.readEntry("Query", QString()),
@@ -257,11 +262,13 @@ void TestSettings::forgetsTabsNoLongerThere()
     settings->setLibraryTabs({{QStringLiteral("Library"), QStringLiteral("media"), {}},
                               {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
 
+    settings->setHiddenFiltersCarriedOver();
     settings->setLibraryTabs({{QStringLiteral("Library"), QStringLiteral("media"), {}}});
 
     const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
     QCOMPARE(configFile.group(QStringLiteral("LibraryTabs")).groupList(), QStringList{QStringLiteral("Tab0")});
     QCOMPARE(Settings(configFilePath()).libraryTabs()->size(), 1);
+    QVERIFY(Settings(configFilePath()).hiddenFiltersCarriedOver());  // not one of a tab's keys
 }
 
 QString TestSettings::configFilePath() const

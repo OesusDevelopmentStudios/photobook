@@ -26,8 +26,9 @@ const QString fog = QStringLiteral("general:tabs_fog");
 }  // namespace
 
 // Searches inside a library tab's query, through a real server: two coast images, one of them in fog. The tabs live on
-// this computer; the server's hidden filters belong to older apps, and this one ignores them. The filters belong to
-// the user, whom the other end-to-end tests share, so each test leaves none behind.
+// this computer; the server's hidden filters belong to older apps: this one ignores them, but carries them over once
+// into the first tab. The filters belong to the user, whom the other end-to-end tests share, so each test leaves none
+// behind.
 class TestEndToEndLibraryTabs : public QObject
 {
     Q_OBJECT
@@ -41,6 +42,7 @@ private Q_SLOTS:
     void showsOnlyWhatTheTabShows();
     void appliesTheTabAlsoToASearchForALeftOutTag();
     void ignoresTheHiddenFiltersOfOlderApps();
+    void carriesTheHiddenFiltersOverIntoTheFirstTab();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -83,7 +85,8 @@ void TestEndToEndLibraryTabs::init()
 
 void TestEndToEndLibraryTabs::cleanup()
 {
-    QVERIFY2(m_session->saveHiddenFilters({}), qPrintable(m_session->hiddenFilterError()));
+    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {});
+    QVERIFY2(error.isEmpty(), qPrintable(error));
 }
 
 void TestEndToEndLibraryTabs::leavesOutWhatTheTabLeavesOut()
@@ -114,10 +117,24 @@ void TestEndToEndLibraryTabs::appliesTheTabAlsoToASearchForALeftOutTag()
 
 void TestEndToEndLibraryTabs::ignoresTheHiddenFiltersOfOlderApps()
 {
-    QVERIFY2(m_session->saveHiddenFilters({fog}), qPrintable(m_session->hiddenFilterError()));
+    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {fog});
+    QVERIFY2(error.isEmpty(), qPrintable(error));
 
     QCOMPARE(sortedFileNamesOf(m_session->search(coast)),
              QStringList({QStringLiteral("tabs_coast_in_fog.png"), QStringLiteral("tabs_coast_in_sun.png")}));
+}
+
+// At the first login, once: what an older app hid, the first tab leaves out
+void TestEndToEndLibraryTabs::carriesTheHiddenFiltersOverIntoTheFirstTab()
+{
+    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {fog});
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+
+    const std::optional<QString> query = m_session->carryOverHiddenFilters();
+
+    QCOMPARE(query, QLatin1Char('-') + fog);
+    m_session->setTabQuery(*query);
+    QCOMPARE(fileNamesOf(m_session->search(coast)), QStringList{QStringLiteral("tabs_coast_in_sun.png")});
 }
 
 }  // namespace photobook::e2e

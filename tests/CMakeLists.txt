@@ -87,6 +87,7 @@ ecm_add_tests(
     services/library/TestLibraryView.cpp
     services/library/TestLibraryTabs.cpp
     services/library/TestTabQueryCheck.cpp
+    services/library/TestHiddenFilterCarryOver.cpp
     LINK_LIBRARIES photobook_library Qt6::Test KF6::I18n
 )
 
@@ -97,7 +98,6 @@ ecm_add_tests(
     services/tag_editor/TestTagEditor.cpp
     services/tag_editor/TestBulkTagEditor.cpp
     services/tag_editor/TestUploadTagEditor.cpp
-    services/tag_editor/TestHiddenFilterEditor.cpp
     LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
 )
 # Tests the rules in hlp/.

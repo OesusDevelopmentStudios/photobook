@@ -17,7 +17,7 @@
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
-#include "HiddenFilterEditor.hpp"
+#include "HiddenFilterCarryOver.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "MediaActions.hpp"
@@ -63,7 +63,6 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
-    Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     // Settings: a library tab's query, before it is kept, and its own suggestions: a tag taken there stays there
     Q_PROPERTY(photobook::library::TabQueryCheck* tabQueryCheck READ tabQueryCheck CONSTANT)
@@ -96,7 +95,6 @@ public:
     tag_editor::TagPaneLayout* tagPaneLayout() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
     tag_editor::UploadTagEditor* uploadTagEditor() const;
-    tag_editor::HiddenFilterEditor* hiddenFilterEditor() const;
     tag_editor::SearchSuggestions* searchSuggestions() const;
     library::TabQueryCheck* tabQueryCheck() const;
     tag_editor::SearchSuggestions* tabQuerySuggestions() const;
@@ -149,6 +147,8 @@ Q_SIGNALS:
     void albumNotOpened(const QString& message);
     void nothingLeftToShow();  // the viewer's item was deleted or trashed, and there is no other to show
     void deleteFailed(const QString& message);
+    // Once: the server's hidden filters were made part of this tab's filter
+    void hiddenFiltersCarriedOver(const QString& tabName);
 
 private:
     void showLibraryMedia(int row);
@@ -176,7 +176,7 @@ private:
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
     std::unique_ptr<uploader::Uploader> m_uploader;
-    std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
+    std::unique_ptr<library::HiddenFilterCarryOver> m_hiddenFilterCarryOver;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::TabQueryCheck> m_tabQueryCheck;
     std::unique_ptr<tag_editor::SearchSuggestions> m_tabQuerySuggestions;

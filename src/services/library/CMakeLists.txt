@@ -5,11 +5,13 @@
 # kept between runs.
 add_library(photobook_library STATIC
     include/Albums.hpp
+    include/HiddenFilterCarryOver.hpp
     include/Library.hpp
     include/LibraryTabs.hpp
     include/LibraryView.hpp
     include/TabQueryCheck.hpp
     Albums.cpp
+    HiddenFilterCarryOver.cpp
     Library.cpp
     LibraryTabs.cpp
     LibraryView.cpp

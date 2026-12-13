@@ -117,10 +117,8 @@ public:
 
     QFuture<Result<QList<Namespace>>> namespaces();
 
+    // An older app's hidden filters, to carry over into a tab
     QFuture<Result<Preferences>> preferences();
-
-    // Replaces them all
-    QFuture<Result<Preferences>> setPreferences(const Preferences& preferences);
 
 private:
     QFuture<HttpResponse> send(const QByteArray& method,

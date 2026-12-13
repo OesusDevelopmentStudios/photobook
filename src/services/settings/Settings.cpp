@@ -26,6 +26,7 @@ constexpr const char* countKey = "Count";
 constexpr const char* nameKey = "Name";
 constexpr const char* kindKey = "Kind";
 constexpr const char* queryKey = "Query";
+constexpr const char* hiddenFiltersCarriedOverKey = "HiddenFiltersCarriedOver";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
 constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
@@ -193,6 +194,19 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
         group.deleteGroup(QStringLiteral("Tab%1").arg(position));
     }
 
+    m_config->sync();
+}
+
+// [LibraryTabs] HiddenFiltersCarriedOver=true; the tabs' own keys leave it be
+bool Settings::hiddenFiltersCarriedOver() const
+{
+    return m_config->group(libraryTabsGroupName).readEntry(hiddenFiltersCarriedOverKey, false);
+}
+
+void Settings::setHiddenFiltersCarriedOver()
+{
+    KConfigGroup group = m_config->group(libraryTabsGroupName);
+    group.writeEntry(hiddenFiltersCarriedOverKey, true);
     m_config->sync();
 }
 

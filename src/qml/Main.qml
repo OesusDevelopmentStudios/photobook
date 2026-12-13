@@ -75,7 +75,7 @@ Kirigami.ApplicationWindow {
         pageStack.replace(libraryPage);
     }
 
-    // The action once the editor's unsaved changes (tags, hidden filters or bulk tags) are saved or discarded
+    // The action once the editor's unsaved changes (tags or bulk tags) are saved or discarded
     function afterChangesSettled(editor, action) {
         unsavedChangesDialog.settle(editor, action);
     }
@@ -570,6 +570,13 @@ Kirigami.ApplicationWindow {
 
         function onDeleteFailed(message: string) {
             root.showPassiveNotification(message, "long");
+        }
+
+        function onHiddenFiltersCarriedOver(tabName: string) {
+            root.showPassiveNotification(
+                KI18n.i18nc("@info %1 is a tab's name", "Your hidden filters are now part of the “%1” tab's filter.",
+                            tabName), "long", KI18n.i18nc("@action:button", "Show"),
+                () => root.pageStack.push(settingsPage, {category: "library"}));
         }
 
         // The viewer's last item was deleted or moved to the trash: back to where it was opened from

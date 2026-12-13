@@ -63,9 +63,9 @@ Kirigami.Dialog {
             example: ""
         },
         {
-            title: KI18n.i18nc("@title:group search help", "Hidden and restricted"),
+            title: KI18n.i18nc("@title:group search help", "Tabs and restrictions"),
             text: KI18n.i18nc("@info search help",
-                              "Your hidden filters (in Settings) leave out what they match, unless your search names one of their tags. Photos and videos with a tag an admin restricted for your account never show."),
+                              "A tab's filter (in Settings) applies to every search in that tab. Photos and videos with a tag an admin restricted for your account never show."),
             example: ""
         },
         {

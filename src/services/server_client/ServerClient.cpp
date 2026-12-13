@@ -497,14 +497,6 @@ QFuture<Result<Preferences>> ServerClient::preferences()
     });
 }
 
-QFuture<Result<Preferences>> ServerClient::setPreferences(const Preferences& preferences)
-{
-    const QJsonObject body{{QStringLiteral("hidden_filters"), QJsonArray::fromStringList(preferences.hiddenFilters)}};
-    return send("PUT", QStringLiteral("/preferences"), body).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, preferencesFrom);
-    });
-}
-
 QFuture<HttpResponse> ServerClient::send(const QByteArray& method,
                                          const QString& path,
                                          const std::optional<QJsonObject>& body,

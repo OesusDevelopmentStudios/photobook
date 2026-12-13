@@ -379,7 +379,7 @@ Kirigami.Page {
                 text: page.library.searchText.length > 0
                       ? KI18n.i18nc("@info:placeholder", "Nothing matches")
                       : KI18n.i18nc("@info:placeholder", "No photos or videos in the library yet")
-                explanation: page.library.searchText  // as typed: the hidden filters stay out of sight
+                explanation: page.library.searchText  // as typed: the tab's filter stays out of sight
             }
         }
     }

@@ -60,6 +60,10 @@ public:
     std::optional<int> currentLibraryTab() const;
     void setCurrentLibraryTab(int position);
 
+    // Whether the server's hidden filters were made part of a tab's filter: done once, at the first login
+    bool hiddenFiltersCarriedOver() const;
+    void setHiddenFiltersCarriedOver();
+
     // Before the tabs: the tab used last, a word ("library" or "albums"); read once to make the tabs. The two switches
     // that showed or hid them are removed then; the current tab's key stays, holding a position from now on.
     std::optional<QString> oldLibraryTab() const;

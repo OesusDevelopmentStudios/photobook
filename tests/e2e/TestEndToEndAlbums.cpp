@@ -111,7 +111,8 @@ void TestEndToEndAlbums::init()
 
 void TestEndToEndAlbums::cleanup()
 {
-    QVERIFY2(m_session->saveHiddenFilters({}), qPrintable(m_session->hiddenFilterError()));
+    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {});
+    QVERIFY2(error.isEmpty(), qPrintable(error));
 }
 
 void TestEndToEndAlbums::opensAnAlbumInTheOrderItsMediaWereAdded()
@@ -136,7 +137,8 @@ void TestEndToEndAlbums::listsTheAlbumWithItsFirstImageAsCover()
 // The server's hidden filters belong to older apps: this one lists such an album and opens it in full.
 void TestEndToEndAlbums::listsAndOpensAnAlbumAnOlderAppHides()
 {
-    QVERIFY2(m_session->saveHiddenFilters({hiddenTag}), qPrintable(m_session->hiddenFilterError()));
+    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {hiddenTag});
+    QVERIFY2(error.isEmpty(), qPrintable(error));
 
     QVERIFY(albumIn(m_session->albums(), albumTag).has_value());
     QCOMPARE(m_session->openAlbum(albumName).size(), 3);

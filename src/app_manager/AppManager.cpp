@@ -17,7 +17,7 @@
 #include "Albums.hpp"
 #include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
-#include "HiddenFilterEditor.hpp"
+#include "HiddenFilterCarryOver.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
@@ -113,7 +113,8 @@ AppManager::AppManager(QObject* parent)
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get()))
     , m_uploader(std::make_unique<uploader::Uploader>(
           m_connection.get(), m_uploadTagEditor.get(), local_media::createTrash(), m_webMediaFetcher.get()))
-    , m_hiddenFilterEditor(std::make_unique<tag_editor::HiddenFilterEditor>(m_connection.get()))
+    , m_hiddenFilterCarryOver(
+          std::make_unique<library::HiddenFilterCarryOver>(m_connection.get(), m_libraryView->tabs(), m_settings.get()))
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
     , m_tabQueryCheck(std::make_unique<library::TabQueryCheck>(m_connection.get()))
     , m_tabQuerySuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get()))
@@ -236,9 +237,10 @@ AppManager::AppManager(QObject* parent)
     // Uploads go on in the background, also while the Albums tab is shown; it reloads itself when shown.
     connect(m_uploader.get(), &uploader::Uploader::finished, m_albums.get(), &library::Albums::reload);
 
-    // Saved hidden filters change what the server leaves out of a search, so the search runs again.
-    connect(
-        m_hiddenFilterEditor.get(), &tag_editor::HiddenFilterEditor::saved, m_library.get(), &library::Library::reload);
+    connect(m_hiddenFilterCarryOver.get(),
+            &library::HiddenFilterCarryOver::carriedOver,
+            this,
+            &AppManager::hiddenFiltersCarriedOver);
 
     connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& media) {
         m_library->replaceMedia(media);
@@ -357,11 +359,6 @@ tag_editor::BulkTagEditor* AppManager::bulkTagEditor() const
 tag_editor::UploadTagEditor* AppManager::uploadTagEditor() const
 {
     return m_uploadTagEditor.get();
-}
-
-tag_editor::HiddenFilterEditor* AppManager::hiddenFilterEditor() const
-{
-    return m_hiddenFilterEditor.get();
 }
 
 tag_editor::SearchSuggestions* AppManager::searchSuggestions() const

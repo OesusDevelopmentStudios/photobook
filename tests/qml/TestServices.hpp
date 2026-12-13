@@ -20,7 +20,6 @@
 #include "Albums.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
-#include "HiddenFilterEditor.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
@@ -56,11 +55,9 @@ namespace photobook::tests
 
 // Real services for QML parts that need them, over fakes: a viewer showing a photo from a fake image loader,
 // and a tag editor and an uploader of a connection that is not logged in, with a folder of images to upload.
-// The hidden filter editor has a connection of its own, logged in to a server that has two hidden filters saved
-// and keeps what is saved; the search suggestions, the albums (vacation_2015 and garden; vacation_2015 may be renamed
-// to any name but garden's) and the library view use it
-// too, and a tag editor for the tag pane, which shows a library photo once asked to. Registered for the QML tests in
-// TestQml.cpp.
+// An account connection of its own, logged in to a fake server: the search suggestions, the tab query check, the albums
+// (vacation_2015 and garden; vacation_2015 may be renamed to any name but garden's) and the library view use it, and a
+// tag editor for the tag pane, which shows a library photo once asked to. Registered for the QML tests in TestQml.cpp.
 class TestServices : public QObject
 {
     Q_OBJECT
@@ -88,7 +85,6 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::connection::Connection* accountConnection READ accountConnection CONSTANT)
     // Logged in to a server on this computer (its library in /srv/photobook-library); tests wait until it is
     Q_PROPERTY(photobook::connection::Connection* localConnection READ localConnection CONSTANT)
-    Q_PROPERTY(photobook::tag_editor::HiddenFilterEditor* hiddenFilterEditor READ hiddenFilterEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     Q_PROPERTY(photobook::library::TabQueryCheck* tabQueryCheck READ tabQueryCheck CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* tabQuerySuggestions READ tabQuerySuggestions CONSTANT)
@@ -130,7 +126,7 @@ public:
               std::make_unique<fakes::FakeTrash>(m_trashCan)))
     {
         m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
-        logInForHiddenFilters();
+        logInToTheAccountServer();
         logInOnThisComputer();
         m_deleterSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("deleterrc")));
         m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
@@ -287,11 +283,6 @@ public:
     connection::Connection* localConnection() const
     {
         return m_localConnection.get();
-    }
-
-    tag_editor::HiddenFilterEditor* hiddenFilterEditor() const
-    {
-        return m_hiddenFilterEditor.get();
     }
 
     tag_editor::SearchSuggestions* searchSuggestions() const
@@ -489,7 +480,7 @@ private:
         m_localConnection->restoreLogin();
     }
 
-    void logInForHiddenFilters()
+    void logInToTheAccountServer()
     {
         const QString serverUrl = QStringLiteral("https://photos.example.org");
         const QString api = serverUrl + QStringLiteral("/api/v1");
@@ -532,12 +523,6 @@ private:
 
             return fakes::mediaPageJson({11}, QStringLiteral("more"), 12);
         });
-        server->answer(
-            "GET",
-            api + QStringLiteral("/preferences"),
-            fakes::jsonResponse(200,
-                                {{QStringLiteral("hidden_filters"),
-                                  QJsonArray{QStringLiteral("rating:private"), QStringLiteral("category:refs")}}}));
         const auto albumJson = [](const QString& name, int mediaCount, int coverId, const QString& lastChanged) {
             return QJsonObject{
                 {QStringLiteral("name"), name},
@@ -629,15 +614,11 @@ private:
                                  {QStringLiteral("frame_height"), 90},
                                  {QStringLiteral("columns"), 10},
                                  {QStringLiteral("sprite"), QStringLiteral("/api/v1/media/9/storyboard/sprite")}}));
-        server->answerWith("PUT", api + QStringLiteral("/preferences"), [](const server_client::HttpRequest& request) {
-            return fakes::jsonResponse(200, QJsonDocument::fromJson(request.body).object());
-        });
 
         m_accountSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("accountrc")));
         m_accountSettings->setServerUrl(QUrl(serverUrl));
         m_accountConnection = fakes::keptLoginConnection(server, m_accountSettings.get(), serverUrl);
         m_accountConnection->restoreLogin();  // tests wait until it is logged in
-        m_hiddenFilterEditor = std::make_unique<tag_editor::HiddenFilterEditor>(m_accountConnection.get());
         m_searchSuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
         m_tabQueryCheck = std::make_unique<library::TabQueryCheck>(m_accountConnection.get());
         m_tabQuerySuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
@@ -682,7 +663,6 @@ private:
     std::shared_ptr<fakes::FakeServer> m_localServer = std::make_shared<fakes::FakeServer>();
     std::unique_ptr<settings::Settings> m_localSettings;
     std::unique_ptr<connection::Connection> m_localConnection;
-    std::unique_ptr<tag_editor::HiddenFilterEditor> m_hiddenFilterEditor;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::TabQueryCheck> m_tabQueryCheck;
     std::unique_ptr<tag_editor::SearchSuggestions> m_tabQuerySuggestions;

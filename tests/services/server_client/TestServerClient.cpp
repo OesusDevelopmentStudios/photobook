@@ -268,7 +268,7 @@ private Q_SLOTS:
     void refusesAStoryboardWithoutFrames();
     void namesTheFieldOfACoverThatIsMissing();
     void readsTheNamespaces();
-    void readsAndReplacesThePreferences();
+    void readsThePreferences();
     void namesTheItemThatIsWrong();
 
     void realTransportReadsAnAnswer();
@@ -1152,24 +1152,14 @@ void TestServerClient::readsTheNamespaces()
     QVERIFY(category.userEditable && !namespaces->at(3).userEditable);  // the server sets meta tags
 }
 
-void TestServerClient::readsAndReplacesThePreferences()
+// Read once, to carry an older app's hidden filters over into a tab
+void TestServerClient::readsThePreferences()
 {
     m_transport->nextResponse = answer(200, R"({"hidden_filters":["rating:private"]})");
     const Result<Preferences> stored = valueOf(m_client->preferences());
+    QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/preferences"));
     QCOMPARE(stored->hiddenFilters, QStringList({QStringLiteral("rating:private")}));
-
-    m_transport->nextResponse = answer(200, R"({"hidden_filters":["rating:private","category:refs"]})");
-    Preferences changed;
-    changed.hiddenFilters = {QStringLiteral("rating:private"), QStringLiteral("category:refs")};
-    const Result<Preferences> saved = valueOf(m_client->setPreferences(changed));
-
-    const HttpRequest request = m_transport->lastRequest();
-    QCOMPARE(request.method, QByteArray("PUT"));
-    QCOMPARE(jsonBodyOf(request),
-             QJsonObject({{QStringLiteral("hidden_filters"),
-                           QJsonArray({QStringLiteral("rating:private"), QStringLiteral("category:refs")})}}));
-    QCOMPARE(saved->hiddenFilters, changed.hiddenFilters);
 }
 
 void TestServerClient::namesTheItemThatIsWrong()
