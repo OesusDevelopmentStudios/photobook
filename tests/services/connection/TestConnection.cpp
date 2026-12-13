@@ -70,6 +70,8 @@ private Q_SLOTS:
 
     void startsWithoutServerIfNoneIsRemembered();
     void restoresTheLoginAtStart();
+    void asksTheServerAlsoWithoutAKeptLogin();
+    void refusesATooOldServerAlsoWithoutAKeptLogin();
     void ignoresARestoredLoginAfterAServerChange();
     void asksToLogInAgainWhenTheLoginHasEnded();
     void staysOfflineWhenTheServerDoesNotAnswer();
@@ -385,6 +387,34 @@ void TestConnection::restoresTheLoginAtStart()
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/auth/tokens")).isEmpty());  // no password
     const QList<HttpRequest> meRequests = m_server->requestsTo("GET", serverUrl + QStringLiteral("/api/v1/auth/me"));
     QCOMPARE(fakes::authorizationOf(meRequests.last()), QByteArray("Bearer pk_kept"));
+}
+
+// E.g. after logging out and starting again: the login page, and the server's features already known for it
+void TestConnection::asksTheServerAlsoWithoutAKeptLogin()
+{
+    m_settings->setServerUrl(QUrl(serverUrl));
+    const auto connection = createConnection();
+
+    connection->restoreLogin();
+
+    QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
+    QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.3.0"));
+    QVERIFY(connection->hasVideoSupport());
+}
+
+void TestConnection::refusesATooOldServerAlsoWithoutAKeptLogin()
+{
+    m_settings->setServerUrl(QUrl(serverUrl));
+    m_server->answer(
+        "GET",
+        serverUrl + QStringLiteral("/api/v1/server/info"),
+        response(200, R"({"name":"photobook-db","version":"0.2.0","api_version":1,"setup_required":false})"));
+    const auto connection = createConnection();
+
+    connection->restoreLogin();
+
+    QTRY_COMPARE(connection->state(), Connection::State::ServerUnusable);
+    QVERIFY(connection->errorMessage().contains(QStringLiteral("too old")));
 }
 
 void TestConnection::asksToLogInAgainWhenTheLoginHasEnded()

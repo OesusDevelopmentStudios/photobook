@@ -117,21 +117,20 @@ void Connection::restoreLogin()
             return;
         }
 
-        if (!token.has_value() || token->isEmpty())
+        if (!token.has_value())
         {
-            if (!token.has_value())
-            {
-                setKeyringWarning(token.error());
-            }
-
-            setState(State::ServerFound);
-            return;
+            setKeyringWarning(token.error());
         }
 
-        m_token = *token;
-        m_client->setToken(m_token);
-        // The server first: it may be too old for this app.
-        m_client->serverInfo().then(this, [this, checkNumber](const Result<ServerInfo>& info) {
+        const bool kept = token.has_value() && !token->isEmpty();
+        if (kept)
+        {
+            m_token = *token;
+            m_client->setToken(m_token);
+        }
+
+        // The server first, also without a kept login: it may be too old for this app, and says what it supports.
+        m_client->serverInfo().then(this, [this, checkNumber, kept](const Result<ServerInfo>& info) {
             if (checkNumber != m_checkNumber)
             {
                 return;
@@ -153,7 +152,14 @@ void Connection::restoreLogin()
                 Q_EMIT serverChanged();
             }
 
-            checkKeptLogin(checkNumber);  // no answer: the login check reports it
+            if (kept)
+            {
+                checkKeptLogin(checkNumber);  // no answer: the login check reports it
+            }
+            else
+            {
+                setState(State::ServerFound);  // no answer: the login reports it
+            }
         });
     });
 }
