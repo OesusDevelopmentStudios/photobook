@@ -6,6 +6,7 @@
 #include <memory>
 
 #include <KLocalizedString>
+#include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -103,6 +104,7 @@ private Q_SLOTS:
     void keepsAValueAsIs();
     void addsNothingEveryImageHas();
     void refusesMoreImagesThanTheServerTakes();
+    void showsTheTagsOfALargeSelectionQuickly();
     void keepsTheChangesWhenTheSelectionChanges();
     void clearDropsTheChanges();
     void appliesTypedNamesToo();
@@ -342,6 +344,34 @@ void TestBulkTagEditor::refusesMoreImagesThanTheServerTakes()
     QVERIFY(!m_editor->errorMessage().isEmpty());  // the numbers are written as the user's language does
     QVERIFY(m_server->requestsTo("POST", bulkUrl).isEmpty());
     QVERIFY(m_editor->hasChanges());
+}
+
+// The rows are laid out again on every change of the selection: with as many items as can be changed at once,
+// it takes milliseconds, not seconds.
+void TestBulkTagEditor::showsTheTagsOfALargeSelectionQuickly()
+{
+    QList<Media> images;
+    for (int id = 1; id <= BulkTagEditor::maximumMediaCount; ++id)
+    {
+        QStringList tags{QStringLiteral("category:photo"), QStringLiteral("general:beach")};
+        for (int tag = 0; tag < 18; ++tag)
+        {
+            tags.append(QStringLiteral("general:place_%1").arg((id + tag) % 300));
+        }
+
+        images.append(imageWith(id, tags));
+    }
+
+    selectImages(images.mid(0, 1));  // the namespaces are in
+    QElapsedTimer timer;
+    timer.start();
+
+    m_editor->setMedia(images);
+
+    QCOMPARE_LT(timer.elapsed(), 300);  // 1.7 s when each tag was counted for every item that has it
+    QCOMPARE(tagsShown(*m_editor),
+             (QHash<QString, TagEditor::Change>{{QStringLiteral("general:beach"), TagEditor::Change::Kept},
+                                                {QStringLiteral("category:photo"), TagEditor::Change::Kept}}));
 }
 
 // The changes apply to whatever is selected on Apply.

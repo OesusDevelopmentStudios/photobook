@@ -10,6 +10,7 @@
 #include <memory>
 
 #include <KLocalizedString>
+#include <QHash>
 #include <QVariantMap>
 
 #include "ErrorMessages.hpp"
@@ -31,6 +32,27 @@ QVariantMap tagEntry(const TagName& tag, Change change)
         {QStringLiteral("owner"), tag.owner},
         {QStringLiteral("change"), static_cast<int>(change)},
     };
+}
+
+// How many of the media have each tag, by namespace. Counted in one pass: a selection may hold a thousand items.
+QHash<QString, QHash<QString, int>> tagCountsByNamespace(const QList<photobook::server_client::Media>& media)
+{
+    QHash<QString, int> counts;
+    for (const photobook::server_client::Media& item : media)
+    {
+        for (const QString& tag : item.tags)
+        {
+            ++counts[tag];
+        }
+    }
+
+    QHash<QString, QHash<QString, int>> byNamespace;
+    for (const auto& [tag, count] : counts.asKeyValueRange())
+    {
+        byNamespace[photobook::tag_editor::tagFromServer(tag).namespaceName].insert(tag, count);
+    }
+
+    return byNamespace;
 }
 
 }  // namespace
@@ -354,6 +376,7 @@ void BulkTagEditor::updateRows()
     }
 
     const QSet<QString> singleValue = m_namespaces->singleValueNames();
+    const QHash<QString, QHash<QString, int>> tagCounts = tagCountsByNamespace(m_media);
     QList<NamespaceRows::Row> rows;
     for (const Namespaces::Info& info : m_namespaces->editable())
     {
@@ -364,26 +387,13 @@ void BulkTagEditor::updateRows()
         const bool replacing = addingHere && singleValue.contains(info.name);
         std::map<QString, Change> changes;
         QStringList presentNames;  // of any selected item, for the dropdown
-        for (const server_client::Media& item : m_media)
+        for (const auto& [text, count] : tagCounts.value(info.name).asKeyValueRange())
         {
-            for (const QString& text : item.tags)
+            presentNames.append(tagFromServer(text).nameWithOwner());
+            if (count == mediaCount() || m_removals.contains(text))
             {
-                const TagName tag = tagFromServer(text);
-                if (tag.namespaceName != info.name)
-                {
-                    continue;
-                }
-
-                if (!presentNames.contains(tag.nameWithOwner()))
-                {
-                    presentNames.append(tag.nameWithOwner());
-                }
-
-                if (countWith(text) == mediaCount() || m_removals.contains(text))
-                {
-                    const bool replaced = replacing && !m_additions.contains(text);
-                    changes[text] = m_removals.contains(text) || replaced ? Change::Removed : Change::Kept;
-                }
+                const bool replaced = replacing && !m_additions.contains(text);
+                changes[text] = m_removals.contains(text) || replaced ? Change::Removed : Change::Kept;
             }
         }
 
