@@ -115,22 +115,21 @@ void Albums::reload()
     }
 
     setLoading(true);
-    m_connection->client()->albums(true).then(this,
-                                              [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
-                                                  if (loadNumber != m_loadNumber)
-                                                  {
-                                                      return;
-                                                  }
+    m_connection->client()->albums().then(this, [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
+        if (loadNumber != m_loadNumber)
+        {
+            return;
+        }
 
-                                                  setLoading(false);
-                                                  if (!answer.has_value())
-                                                  {
-                                                      setErrorMessage(server_client::describeError(answer.error()));
-                                                      return;  // the albums shown before stay
-                                                  }
+        setLoading(false);
+        if (!answer.has_value())
+        {
+            setErrorMessage(server_client::describeError(answer.error()));
+            return;  // the albums shown before stay
+        }
 
-                                                  setAlbums(*answer);
-                                              });
+        setAlbums(*answer);
+    });
 }
 
 Albums::Sort Albums::sort() const

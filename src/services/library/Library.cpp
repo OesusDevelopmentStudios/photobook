@@ -927,7 +927,6 @@ server_client::MediaQuery Library::queryFor(const QString& cursor) const
     query.text = m_searchText;
     query.limit = pageSize;
     query.cursor = cursor;
-    query.includeHidden = true;  // the tabs' rules replace the server's hidden filters, which older apps use
     if (m_content == Content::Album)
     {
         query.album = m_albumName;

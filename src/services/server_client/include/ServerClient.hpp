@@ -50,7 +50,8 @@ public:
     // Revoking the current token logs this app out
     QFuture<Result<void>> revokeDevice(int tokenId);
 
-    // The total comes with the first page only
+    // The total comes with the first page only. Searches and albums ignore the user's hidden filters, which belong to
+    // older apps: this one has its library tabs instead.
     QFuture<Result<MediaPage>> searchMedia(const MediaQuery& query);
 
     QFuture<Result<Media>> media(int mediaId);
@@ -111,9 +112,8 @@ public:
     // cannot.
     QFuture<Result<Storyboard>> storyboard(int mediaId);
 
-    // Most recently changed first; albums with an item the user's hidden filters match are left out unless
-    // includeHidden.
-    QFuture<Result<QList<Album>>> albums(bool includeHidden);
+    // Most recently changed first
+    QFuture<Result<QList<Album>>> albums();
 
     QFuture<Result<QList<Namespace>>> namespaces();
 

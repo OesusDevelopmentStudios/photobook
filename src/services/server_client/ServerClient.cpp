@@ -122,11 +122,6 @@ QString sortName(SortBy sortBy)
     return QStringLiteral("taken_at");
 }
 
-QString booleanValue(bool value)
-{
-    return value ? QStringLiteral("true") : QStringLiteral("false");
-}
-
 void addAlbum(QUrlQuery& parameters, const MediaQuery& query)
 {
     if (!query.album.isEmpty())
@@ -243,7 +238,7 @@ QFuture<Result<MediaPage>> ServerClient::searchMedia(const MediaQuery& query)
         parameters.addQueryItem(QStringLiteral("cursor"), queryValue(query.cursor));
     }
 
-    parameters.addQueryItem(QStringLiteral("include_hidden"), booleanValue(query.includeHidden));
+    parameters.addQueryItem(QStringLiteral("include_hidden"), QStringLiteral("true"));
     return send("GET", QStringLiteral("/media"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, mediaPageFrom);
     });
@@ -474,10 +469,10 @@ QFuture<Result<Storyboard>> ServerClient::storyboard(int mediaId)
         });
 }
 
-QFuture<Result<QList<Album>>> ServerClient::albums(bool includeHidden)
+QFuture<Result<QList<Album>>> ServerClient::albums()
 {
     QUrlQuery parameters;
-    parameters.addQueryItem(QStringLiteral("include_hidden"), booleanValue(includeHidden));
+    parameters.addQueryItem(QStringLiteral("include_hidden"), QStringLiteral("true"));
     return send("GET", QStringLiteral("/albums"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, albumsFrom);
     });

@@ -28,12 +28,11 @@ void TabQueryCheck::check(const QString& query)
         return;
     }
 
-    // As the library searches inside the tab: everything, also what the server's hidden filters would hide
+    // As the library searches inside the tab
     server_client::MediaQuery mediaQuery;
     mediaQuery.text = query.trimmed();
     const QString text = mediaQuery.text;
     mediaQuery.limit = 1;
-    mediaQuery.includeHidden = true;
     setResult(true, {}, -1);
     client->searchMedia(mediaQuery)
         .then(this, [this, checkNumber, text](const server_client::Result<server_client::MediaPage>& answer) {

@@ -262,7 +262,6 @@ private Q_SLOTS:
     void suggestsTags();
     void countsTheMediaOfAnItemsTags();
     void readsTheAlbums();
-    void listsAlbumsWithHiddenMediaWhenAsked();
     void asksForAStreamUrl();
     void keepsTheServersPathInAStreamUrl();
     void readsAStoryboard();
@@ -577,7 +576,6 @@ void TestServerClient::searchesWithEveryParameter()
     query.seed = 7;
     query.limit = 50;
     query.cursor = QStringLiteral("eyJ0IjoiMjAyNSJ9+x");
-    query.includeHidden = true;
 
     QVERIFY(valueOf(m_client->searchMedia(query)).has_value());
 
@@ -633,7 +631,6 @@ void TestServerClient::hasNoCursorOnTheLastPage()
     QVERIFY(page.has_value());
     QVERIFY(page->nextCursor.isEmpty());
     QCOMPARE(page->total, std::nullopt);  // a later page
-    QCOMPARE(serverSideValue(m_transport->lastRequest().url, "include_hidden"), QStringLiteral("false"));
     QVERIFY(!m_transport->lastRequest().url.query().contains(QStringLiteral("cursor")));
     QVERIFY(!m_transport->lastRequest().url.query().contains(QStringLiteral("album")));
 }
@@ -1029,11 +1026,11 @@ void TestServerClient::readsTheAlbums()
         {"name":"garden","media_count":1,"cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},
          "last_changed_at":"2026-11-02T08:00:00Z"}]})");
 
-    const Result<QList<Album>> albums = valueOf(m_client->albums(false));
+    const Result<QList<Album>> albums = valueOf(m_client->albums());
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(url.path(), QStringLiteral("/api/v1/albums"));
-    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("false"));
+    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
     QVERIFY(albums.has_value());
     QCOMPARE(albums->size(), 2);
     const Album vacation = albums->at(0);
@@ -1105,23 +1102,12 @@ void TestServerClient::refusesAStoryboardWithoutFrames()
     QVERIFY(!storyboard.has_value());
 }
 
-void TestServerClient::listsAlbumsWithHiddenMediaWhenAsked()
-{
-    m_transport->nextResponse = answer(200, R"({"items":[]})");
-
-    const Result<QList<Album>> albums = valueOf(m_client->albums(true));
-
-    QCOMPARE(serverSideValue(m_transport->lastRequest().url, "include_hidden"), QStringLiteral("true"));
-    QVERIFY(albums.has_value());
-    QVERIFY(albums->isEmpty());
-}
-
 void TestServerClient::namesTheFieldOfACoverThatIsMissing()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
         {"name":"garden","media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
 
-    const Result<QList<Album>> albums = valueOf(m_client->albums(false));
+    const Result<QList<Album>> albums = valueOf(m_client->albums());
 
     QVERIFY(!albums.has_value());
     QCOMPARE(albums.error().code, invalidResponseCode);
