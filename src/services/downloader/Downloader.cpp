@@ -37,9 +37,11 @@ Downloader::Downloader(connection::Connection* connection, settings::Settings* s
     });
 }
 
-// The file on its way is removed at once, while the server client is still there.
+// The file on its way is removed at once, while the server client is still there. Its answer comes back at once
+// too: unheard, as nobody may hear from an object being destroyed.
 Downloader::~Downloader()
 {
+    blockSignals(true);
     m_stopCurrent.request_stop();
 }
 

@@ -65,6 +65,7 @@ private Q_SLOTS:
     void stopsAndLeavesNothingBehind();
     void stopsWhenTheUserLogsOut();
     void leavesNothingBehindWhenDestroyed();
+    void saysNothingWhileDestroyed();
     void remembersTheFolder();
     void remembersAFolderChosenInSettings();
     void startsInTheDownloadsFolder();
@@ -220,6 +221,25 @@ void TestDownloader::leavesNothingBehindWhenDestroyed()
 
     m_downloader.reset();
 
+    QVERIFY(filesInTarget().isEmpty());
+}
+
+// The app's pages may be watching it; they must not hear from it half destroyed.
+void TestDownloader::saysNothingWhileDestroyed()
+{
+    m_server->holdAnswers = true;
+    m_downloader->download({walk, waves}, QUrl::fromLocalFile(m_target->path()));
+    int signalsHeard = 0;
+    const auto heard = [&signalsHeard]() { ++signalsHeard; };
+    connect(m_downloader.get(), &Downloader::finished, this, heard);
+    connect(m_downloader.get(), &Downloader::runningChanged, this, heard);
+    connect(m_downloader.get(), &Downloader::progressChanged, this, heard);
+    connect(m_downloader.get(), &Downloader::runProgressChanged, this, heard);
+
+    m_downloader.reset();
+    QTest::qWait(20);
+
+    QCOMPARE(signalsHeard, 0);
     QVERIFY(filesInTarget().isEmpty());
 }
 
