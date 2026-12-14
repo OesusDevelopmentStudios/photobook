@@ -76,6 +76,7 @@ set(qmlFiles
     qml/MediaDetailsFooter.qml
     qml/MediaDetailsZone.qml
     qml/MediaTileMenu.qml
+    qml/PageStacks.js
     qml/RenameAlbumDialog.qml
     qml/SearchBar.qml
     qml/SearchHelpSheet.qml
