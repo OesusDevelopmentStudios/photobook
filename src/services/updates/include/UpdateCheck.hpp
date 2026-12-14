@@ -40,8 +40,8 @@ public:
                 QObject* parent = nullptr);
     ~UpdateCheck() override;
 
-    // Once, at the app's start. True if it asks GitHub: checked() follows.
-    bool start();
+    // Once, at the app's start; checked() follows if it asks GitHub.
+    void start();
 
     bool isEnabled() const;
     void setEnabled(bool enabled);  // remembered; turned off, the notice goes too

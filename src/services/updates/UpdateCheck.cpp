@@ -43,12 +43,12 @@ UpdateCheck::UpdateCheck(settings::Settings* settings, QString currentVersion, Q
 
 UpdateCheck::~UpdateCheck() = default;
 
-bool UpdateCheck::start()
+void UpdateCheck::start()
 {
     if (!isEnabled() || !aDayAgoOrMore(m_settings->lastUpdateCheck()))
     {
         offerNotice();
-        return false;
+        return;
     }
 
     QNetworkRequest request(m_latestRelease);
@@ -57,7 +57,6 @@ bool UpdateCheck::start()
     request.setTransferTimeout(timeout);
     QNetworkReply* reply = m_network->get(request);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() { receive(reply); });
-    return true;
 }
 
 bool UpdateCheck::isEnabled() const

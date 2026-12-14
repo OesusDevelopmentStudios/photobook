@@ -59,6 +59,7 @@ private Q_SLOTS:
 
 private:
     std::unique_ptr<UpdateCheck> startedCheck(const QString& currentVersion = QStringLiteral("0.3.0"));
+    std::unique_ptr<UpdateCheck> startedWithoutAsking();
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -73,17 +74,30 @@ void TestUpdateCheck::init()
     m_github->answers[latestPath] = releaseAnswer("v0.3.1");
 }
 
-// Started as the app starts it; waits for its check if it makes one.
+// Started as the app starts it, and its check of GitHub answered
 std::unique_ptr<UpdateCheck> TestUpdateCheck::startedCheck(const QString& currentVersion)
 {
     auto check =
         std::make_unique<UpdateCheck>(m_settings.get(), currentVersion, m_github->url(QString::fromLatin1(latestPath)));
     QSignalSpy checked(check.get(), &UpdateCheck::checked);
-    if (check->start() && !checked.wait(2000))
+    check->start();
+    if (!checked.wait(2000))
     {
         qWarning("the check got no answer in time");
     }
 
+    return check;
+}
+
+// Started as the app starts it, when it should not ask GitHub: if it does anyway, the answer comes meanwhile and the
+// tests count the request.
+std::unique_ptr<UpdateCheck> TestUpdateCheck::startedWithoutAsking()
+{
+    auto check = std::make_unique<UpdateCheck>(
+        m_settings.get(), QStringLiteral("0.3.0"), m_github->url(QString::fromLatin1(latestPath)));
+    QSignalSpy checked(check.get(), &UpdateCheck::checked);
+    check->start();
+    checked.wait(100);
     return check;
 }
 
@@ -144,9 +158,9 @@ void TestUpdateCheck::offersNothingForTheSameOrAnOlderRelease()
 void TestUpdateCheck::checksAtMostOnceADay()
 {
     startedCheck();
-    startedCheck();
+    startedWithoutAsking();
     m_settings->setLastUpdateCheck(daysAgo(0.9));
-    startedCheck();
+    startedWithoutAsking();
     QCOMPARE(m_github->requests.size(), 1);
 
     m_settings->setLastUpdateCheck(daysAgo(1.1));
@@ -164,7 +178,7 @@ void TestUpdateCheck::aFailureIsSilentAndWaitsADay()
     QVERIFY(check->noticeVersion().isEmpty());
     QVERIFY(m_settings->lastUpdateCheck().has_value());
     QVERIFY(!m_settings->latestAppVersion().has_value());
-    startedCheck();
+    startedWithoutAsking();
     QCOMPARE(m_github->requests.size(), 1);
 }
 
@@ -193,9 +207,9 @@ void TestUpdateCheck::offersTheNoticeAtMostOnceADay()
 {
     startedCheck();
 
-    QVERIFY(startedCheck()->noticeVersion().isEmpty());  // the same day again: from the stored answer, but not shown
+    QVERIFY(startedWithoutAsking()->noticeVersion().isEmpty());  // the same day: from the stored answer, not shown
     m_settings->setLastAppUpdateNotice(daysAgo(1.1));
-    QCOMPARE(startedCheck()->noticeVersion(), QStringLiteral("0.3.1"));
+    QCOMPARE(startedWithoutAsking()->noticeVersion(), QStringLiteral("0.3.1"));
     QCOMPARE(m_github->requests.size(), 1);
 }
 
@@ -222,7 +236,7 @@ void TestUpdateCheck::turnedOffItAsksNothingAndOffersNothing()
     m_settings->setUpdateCheckEnabled(false);
     m_settings->setLatestAppRelease(QStringLiteral("0.3.1"), releasePage);  // known from before it was turned off
 
-    auto check = startedCheck();
+    auto check = startedWithoutAsking();
 
     QVERIFY(!check->isEnabled());
     QVERIFY(check->noticeVersion().isEmpty());

@@ -68,16 +68,6 @@ void VideoPreview::close()
     stopWork();
 }
 
-QString VideoPreview::filePath() const
-{
-    return m_current.has_value() ? m_current->filePath : QString();
-}
-
-int VideoPreview::frameCount() const
-{
-    return m_current.has_value() ? static_cast<int>(m_current->images.size()) : 0;
-}
-
 qint64 VideoPreview::intervalMs() const
 {
     return m_current.has_value() ? m_current->intervalMs : 0;

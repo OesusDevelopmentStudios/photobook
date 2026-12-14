@@ -108,7 +108,6 @@ void TestVideoPreviewFrames::makesEveryFrameAtItsTime()
     m_preview->open(video);
 
     QTRY_COMPARE_WITH_TIMEOUT(m_preview->madeCount(), 12, timeoutMs);
-    QCOMPARE(m_preview->frameCount(), 12);
     QCOMPARE(m_preview->frameSize(), QSize(160, 90));
     for (int second = 0; second < 12; ++second)
     {

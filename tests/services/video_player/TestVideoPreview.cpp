@@ -69,14 +69,13 @@ void TestVideoPreview::openTenSecondVideo(const QString& filePath)
 
 void TestVideoPreview::hasNoFramesAtFirst()
 {
-    QCOMPARE(m_preview->frameCount(), 0);
     QVERIFY(m_preview->frameNear(0).isNull());
 
     m_preview->open(beachVideo);
 
     QCOMPARE(m_grabber->openedFiles, QStringList{beachVideo});
-    QCOMPARE(m_preview->filePath(), beachVideo);
-    QCOMPARE(m_preview->frameCount(), 0);  // until the length is known
+    QCOMPARE(m_preview->intervalMs(), Q_INT64_C(0));  // until the length is known
+    QVERIFY(m_grabber->grabbedTimes.isEmpty());
     QVERIFY(m_preview->frameNear(0).isNull());
 }
 
@@ -84,8 +83,7 @@ void TestVideoPreview::hasNoFramesAtFirst()
 void TestVideoPreview::asksForTheFramesInTheFillOrder()
 {
     openTenSecondVideo();
-    QCOMPARE(m_preview->frameCount(), 10);
-    QCOMPARE(m_preview->intervalMs(), Q_INT64_C(1000));
+    QCOMPARE(m_preview->intervalMs(), Q_INT64_C(1000));  // ten frames
     QCOMPARE(m_grabber->grabbedTimes, QList<qint64>{5000});
 
     m_grabber->answerFrame();
@@ -184,7 +182,6 @@ void TestVideoPreview::ignoresAFrameOfTheVideoBefore()
 
     m_grabber->answerFrame();
 
-    QCOMPARE(m_preview->filePath(), harbourVideo);
     QCOMPARE(m_preview->madeCount(), 0);
 }
 
@@ -197,7 +194,6 @@ void TestVideoPreview::keepsThePreviousVideosFrames()
 
     m_preview->open(beachVideo);
 
-    QCOMPARE(m_preview->filePath(), beachVideo);
     QCOMPARE(m_preview->madeCount(), 1);
     QCOMPARE(m_preview->frameNear(5000).pixelColor(0, 0), QColor(Qt::red));
     m_preview->open(harbourVideo);
@@ -213,7 +209,7 @@ void TestVideoPreview::forgetsTheVideoBeforeThePreviousOne()
 
     m_preview->open(beachVideo);
 
-    QCOMPARE(m_preview->frameCount(), 0);  // starts over
+    QCOMPARE(m_preview->intervalMs(), Q_INT64_C(0));  // starts over
     QCOMPARE(m_preview->madeCount(), 0);
 }
 
@@ -223,7 +219,6 @@ void TestVideoPreview::hasNoFramesForAVideoThatCannotPlay()
 
     m_grabber->answerFailed();
 
-    QCOMPARE(m_preview->frameCount(), 0);
     QVERIFY(m_preview->frameNear(0).isNull());
     QVERIFY(m_grabber->grabbedTimes.isEmpty());
 }

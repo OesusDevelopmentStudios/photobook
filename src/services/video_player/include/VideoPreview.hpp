@@ -37,9 +37,7 @@ public:
     // Stops the work, e.g. while a photo is on screen; the frames are kept.
     void close();
 
-    QString filePath() const;  // the video opened last; empty if none
-    int frameCount() const;    // the frames there will be; 0 until the video's length is known
-    qint64 intervalMs() const;
+    qint64 intervalMs() const;  // between frames; 0 until the video's length is known
     int madeCount() const;
     QSize frameSize() const;  // known once a frame is made
     // The frame made so far nearest to that time; a null image if none
