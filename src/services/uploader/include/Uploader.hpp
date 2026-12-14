@@ -30,7 +30,8 @@ namespace photobook::uploader
 //
 // When the upload ends, the files that made it without a problem leave the list; failed ones stay to be sent
 // again, and so do files with a problem to tell (e.g. the trash failed) until the next upload. If none is left,
-// the tags and options start afresh too. How the upload went is kept for the page until it is dismissed.
+// the tags and options start afresh too. How the upload went is kept for the page until it is dismissed. Files
+// added while an upload runs wait for the next one.
 class Uploader : public QAbstractListModel
 {
     Q_OBJECT
@@ -141,6 +142,7 @@ private:
         QUrl webAddress;  // a dropped web address; empty for a file
         FileState state = FileState::Waiting;
         QString message;
+        bool inRun = false;  // sent by the upload that is running, or was the last
     };
 
     struct Outcome
@@ -167,6 +169,7 @@ private:
     void setOutcome(const std::optional<Outcome>& outcome);
     void setState(int row, FileState state, const QString& message = {});
     int countIn(FileState state) const;
+    int countInRun(FileState state) const;
     void setRunning(bool running);
     void setCurrentFileShare(double share);
 

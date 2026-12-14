@@ -424,7 +424,7 @@ Kirigami.Page {
                     objectName: "startUpload"
                     icon.name: "cloud-upload"
                     text: KI18n.i18nc("@action:button", "Start Upload")
-                    // Not while a folder is still being listed: its files would join a running upload.
+                    // Not while a folder is still being listed: its files would wait for the next upload.
                     enabled: !page.uploader.running && !page.uploader.findingFiles && page.uploader.waitingCount > 0
                     onClicked: page.uploader.start()  // a refused tag keeps it from starting; the message says why
                 }

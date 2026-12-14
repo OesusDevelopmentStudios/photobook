@@ -172,11 +172,12 @@ void Uploader::start()
     setOutcome(std::nullopt);
     m_tags = *tags;
     m_cancelled = false;
-    m_filesInRun = countIn(FileState::Waiting);
+    m_filesInRun = count();  // every file left is waiting
     m_bytesInRun = 0;
-    for (const UploadFile& file : std::as_const(m_files))
+    for (UploadFile& file : m_files)
     {
-        m_bytesInRun += file.state == FileState::Waiting ? QFileInfo(file.path).size() : 0;
+        file.inRun = true;
+        m_bytesInRun += QFileInfo(file.path).size();
     }
 
     m_bytesDoneInRun = 0;
@@ -238,7 +239,7 @@ int Uploader::filesInRun() const
 // The run's files that are neither waiting nor being sent; after a cancel, the rest stays waiting.
 int Uploader::filesDoneInRun() const
 {
-    return m_filesInRun - countIn(FileState::Waiting) - countIn(FileState::Uploading);
+    return m_filesInRun - countInRun(FileState::Waiting) - countInRun(FileState::Uploading);
 }
 
 // By the files instead if they are all empty, so that the bar still moves.
@@ -398,8 +399,8 @@ void Uploader::uploadNext()
     m_bytesDoneInRun += m_currentFileBytes;  // the file before, if any
     m_currentFileBytes = 0;
     m_currentFileShare = 0;
-    const auto waiting =
-        std::ranges::find_if(m_files, [](const UploadFile& file) { return file.state == FileState::Waiting; });
+    const auto waiting = std::ranges::find_if(
+        m_files, [](const UploadFile& file) { return file.inRun && file.state == FileState::Waiting; });
     if (m_cancelled || waiting == m_files.end())
     {
         Q_EMIT runProgressChanged();
@@ -639,6 +640,12 @@ int Uploader::countIn(FileState state) const
 {
     return static_cast<int>(
         std::ranges::count_if(m_files, [state](const UploadFile& file) { return file.state == state; }));
+}
+
+int Uploader::countInRun(FileState state) const
+{
+    return static_cast<int>(
+        std::ranges::count_if(m_files, [state](const UploadFile& file) { return file.inRun && file.state == state; }));
 }
 
 void Uploader::setCurrentFileShare(double share)

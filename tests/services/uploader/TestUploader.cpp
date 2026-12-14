@@ -128,6 +128,7 @@ private Q_SLOTS:
     void sendsNothingWhenATagIsRefused();
     void keepsTheTagsWhileSending();
     void keepsTheListWhileSending();
+    void keepsFilesAddedWhileSendingForTheNextUpload();
     void keepsTheOriginalsByDefault();
     void trashesOnlyWhatTheServerHas();
     void trashesOnlyAfterTheServerAnswers();
@@ -602,6 +603,34 @@ void TestUploader::keepsTheListWhileSending()
     m_server->releaseAnswers();
     QTRY_VERIFY(!m_uploader->isRunning());
     QCOMPARE(m_uploader->count(), 0);  // it made it
+}
+
+// Dropped elsewhere in the app, or a folder listed late: they wait for an upload of their own, with its own tags.
+void TestUploader::keepsFilesAddedWhileSendingForTheNextUpload()
+{
+    fileNamed(QStringLiteral("holiday/sunset.jpg"));
+    m_uploader->addFiles({fileOfSize(QStringLiteral("beach.jpg"), 100)});
+    m_server->holdAnswers = true;
+    m_uploader->start();
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
+
+    m_uploader->addFiles({fileOfSize(QStringLiteral("dog.jpg"), 300)});
+    m_uploader->addFolder(QUrl::fromLocalFile(pathOf(QStringLiteral("holiday"))), false);
+    QTRY_VERIFY(!m_uploader->isFindingFiles());
+
+    QCOMPARE(m_uploader->filesInRun(), 1);
+    QCOMPARE(m_uploader->filesDoneInRun(), 0);
+    m_server->requestsTo("POST", mediaUrl).last().form->onProgress(50, 100);
+    QCOMPARE(m_uploader->runProgress(), 0.5);
+    m_server->releaseAnswers();
+    QTRY_VERIFY(!m_uploader->isRunning());
+
+    QCOMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
+    QCOMPARE(m_uploader->filesDoneInRun(), 1);
+    QCOMPARE(m_uploader->runProgress(), 1.0);
+    QCOMPARE(m_uploader->outcomeUploaded(), 1);
+    QCOMPARE(states(), (QList<FileState>{FileState::Waiting, FileState::Waiting}));
+    QCOMPARE(m_uploader->waitingCount(), 2);
 }
 
 void TestUploader::keepsTheOriginalsByDefault()
