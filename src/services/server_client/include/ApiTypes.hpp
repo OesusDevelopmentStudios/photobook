@@ -155,7 +155,6 @@ struct MediaPage
 {
     QList<Media> items;
     QString nextCursor;        // empty on the last page
-    QString effectiveQuery;    // the query with the hidden filters that were added
     std::optional<int> total;  // over all pages; on the first page only
 };
 

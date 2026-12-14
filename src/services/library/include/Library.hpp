@@ -95,9 +95,8 @@ public:
     void setOrder(Order order);
     bool isLoading() const;
     QString errorMessage() const;
-    QString effectiveQuery() const;  // the search as the server ran it; the app does not show it
-    int count() const;               // loaded so far
-    int totalCount() const;          // over all pages; -1 until the server has said, or if it could not
+    int count() const;       // loaded so far
+    int totalCount() const;  // over all pages; -1 until the server has said, or if it could not
     bool hasMoreToLoad() const;
     std::optional<server_client::Media> mediaAt(int row) const;  // nothing for a row that is not there
     // Matched by id, e.g. after its tags changed on the server.
@@ -207,7 +206,6 @@ private:
     bool m_loading = false;
     int m_searchNumber = 0;  // answers to an older search are ignored
     QString m_errorMessage;
-    QString m_effectiveQuery;
     int m_totalCount = -1;
     QSet<int> m_selectedMediaIds;
     int m_rangeStartRow = -1;  // none yet

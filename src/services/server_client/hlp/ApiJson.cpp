@@ -286,7 +286,6 @@ Result<MediaPage> mediaPageFrom(const QJsonValue& json)
     MediaPage page;
     page.items = *items;
     page.nextCursor = reader.optionalString(QStringLiteral("next_cursor"));  // null on the last page
-    page.effectiveQuery = reader.string(QStringLiteral("effective_query"));
     page.total = reader.optionalInteger(QStringLiteral("total"));
     return checked(reader, page);
 }

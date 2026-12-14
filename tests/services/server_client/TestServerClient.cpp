@@ -601,7 +601,6 @@ void TestServerClient::readsAPageOfMedia()
 
     QVERIFY(page.has_value());
     QCOMPARE(page->nextCursor, QStringLiteral("eyJ0IjoiMjAyNSJ9"));
-    QCOMPARE(page->effectiveQuery, QStringLiteral("category:photo -rating:private"));
     QCOMPARE(page->total, 11230);
     QCOMPARE(page->items.size(), 1);
     const Media beach = page->items.at(0);
@@ -622,9 +621,10 @@ void TestServerClient::readsAPageOfMedia()
     QCOMPARE(beach.thumbnailLink, QUrl(QStringLiteral("/api/v1/media/5/thumbnail")));
 }
 
+// Also without effective_query, which servers from 0.4.0 on leave out
 void TestServerClient::hasNoCursorOnTheLastPage()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":null})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"total":null})");
 
     const Result<MediaPage> page = valueOf(m_client->searchMedia(MediaQuery()));
 

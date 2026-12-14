@@ -276,12 +276,6 @@ public:
         return m_albumImages->errorMessage();
     }
 
-    // The last search as the server ran it, with the hidden filters it added
-    QString effectiveQuery() const
-    {
-        return m_library->effectiveQuery();
-    }
-
     // As in the viewer's footer: Edit Tags, then the change, then Save. The image as the server saved it.
     template <typename Change>
     std::optional<server_client::Media> editTags(const server_client::Media& image, Change change)

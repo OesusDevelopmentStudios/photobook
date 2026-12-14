@@ -95,8 +95,6 @@ void TestEndToEndLibraryTabs::leavesOutWhatTheTabLeavesOut()
     m_session->setTabQuery(QLatin1Char('-') + fog);
 
     QCOMPARE(fileNamesOf(m_session->search(coast)), QStringList{QStringLiteral("tabs_coast_in_sun.png")});
-    QVERIFY2(m_session->effectiveQuery().contains(QStringLiteral("-general:tabs_fog")),
-             qPrintable(m_session->effectiveQuery()));
 }
 
 void TestEndToEndLibraryTabs::showsOnlyWhatTheTabShows()

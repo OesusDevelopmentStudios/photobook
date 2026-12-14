@@ -201,7 +201,6 @@ void TestLibrary::loadsTheFirstPageOnceLoggedIn()
     QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("taken_at"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("order")), QStringLiteral("desc"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));  // tabs instead
-    QCOMPARE(m_library->effectiveQuery(), QStringLiteral("-rating:private"));
     QVERIFY(m_library->canFetchMore({}));
     QVERIFY(m_library->hasMoreToLoad());
 }

@@ -141,11 +141,6 @@ QString Library::errorMessage() const
     return m_errorMessage;
 }
 
-QString Library::effectiveQuery() const
-{
-    return m_effectiveQuery;
-}
-
 int Library::count() const
 {
     return static_cast<int>(m_media.size());
@@ -864,7 +859,6 @@ void Library::addPage(const server_client::MediaPage& page)
     m_nextCursor = page.nextCursor;
     m_complete = page.nextCursor.isEmpty();
     setLoading(false);
-    m_effectiveQuery = page.effectiveQuery;
     if (m_content == Content::Album && m_media.isEmpty() && page.items.isEmpty())
     {
         setErrorMessage(i18nc("@info", "The album has no photos or videos any more."));
