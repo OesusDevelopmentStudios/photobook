@@ -77,27 +77,25 @@ Item {
             compare(overlay.zonesFor(data.page, data.loggedIn, data.immersive), data.zones);
         }
 
-        function test_theLeftHalfUploadsTheRightHalfOpens() {
-            const overlay = shownOverlay(DropOverlay.Zones.UploadAndOpen);
+        function test_aDropUploadsOrOpensByWhereItFalls_data() {
+            return [
+                {tag: "left half: upload", zones: DropOverlay.Zones.UploadAndOpen, x: 100, signal: "uploadDropped"},
+                {tag: "right half: open", zones: DropOverlay.Zones.UploadAndOpen, x: 700, signal: "openDropped"},
+                {tag: "open alone: the whole window", zones: DropOverlay.Zones.OpenOnly, x: 100, signal: "openDropped"},
+            ];
+        }
+
+        function test_aDropUploadsOrOpensByWhereItFalls(data) {
+            const overlay = shownOverlay(data.zones);
             const uploads = createTemporaryObject(spyComponent, root, {target: overlay, signalName: "uploadDropped"});
             const opens = createTemporaryObject(spyComponent, root, {target: overlay, signalName: "openDropped"});
 
-            overlay.takeDrop(["file:///photos/beach.jpg"], 100);
-            overlay.takeDrop(["file:///photos/lake.jpg"], 700);
+            overlay.takeDrop(["file:///photos/beach.jpg"], data.x);
 
-            compare(uploads.count, 1);
-            compare(uploads.signalArguments[0][0][0], "file:///photos/beach.jpg");
-            compare(opens.count, 1);
-            compare(opens.signalArguments[0][0][0], "file:///photos/lake.jpg");
-        }
-
-        function test_openAloneTakesTheWholeWindow() {
-            const overlay = shownOverlay(DropOverlay.Zones.OpenOnly);
-            const opens = createTemporaryObject(spyComponent, root, {target: overlay, signalName: "openDropped"});
-
-            overlay.takeDrop(["file:///photos/beach.jpg"], 100);
-
-            compare(opens.count, 1);
+            const [taken, other] = data.signal === "uploadDropped" ? [uploads, opens] : [opens, uploads];
+            compare(taken.count, 1);
+            compare(taken.signalArguments[0][0][0], "file:///photos/beach.jpg");
+            compare(other.count, 0);
         }
 
         function test_showsTheZonesWhileDragging() {

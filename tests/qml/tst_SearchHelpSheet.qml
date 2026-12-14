@@ -38,27 +38,21 @@ Item {
             return found;
         }
 
-        function test_explainsEachPartOfTheSearchLanguage() {
+        // Each part of the search language with examples, letter for letter what the search field takes, and what
+        // each finds
+        function test_explainsEachPartOfTheSearchLanguageByExample() {
             const titles = sheet.sections.map(section => section.title);
-
             for (const part of ["Tags", "Leaving out", "Kinds of tags", "Either", "Starts with", "Dates", "Owners",
                                 "Groups"]) {
                 verify(titles.includes(part), part);
             }
-        }
 
-        // The examples are what the search field takes, letter for letter.
-        function test_examplesUseTheSearchSyntax() {
             const examples = queries().join(" ");
-
             for (const syntax of ["category:photo", "-rating:private", "(hero|villain)", "beach,sunset",
                                   "summer_*", "month:2025-06..2025-08", "hero@sample_studio"]) {
                 verify(examples.includes(syntax), syntax);
             }
-        }
 
-        // Each rule has an example, and each example says what it finds.
-        function test_saysWhatEachExampleFinds() {
             for (const section of sheet.sections) {
                 verify(section.examples.length > 0, section.title);
                 for (const example of section.examples) {

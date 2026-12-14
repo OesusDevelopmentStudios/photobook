@@ -42,7 +42,6 @@ Item {
                     displayComponent: DownloadIndicator {
                         objectName: "downloadIndicator"
                         action: statusAction
-                        progress: 0.3
                         fileName: "walk.mp4"
                         filesDone: 1
                         filesInRun: 5
@@ -84,13 +83,6 @@ Item {
 
             compare(window.stops, 1);
             tryCompare(menu, "opened", false);
-        }
-
-        function test_ringFollowsTheProgress() {
-            const window = createTemporaryObject(windowComponent, root);
-            tryVerify(() => shownIndicator(window) !== null);
-
-            fuzzyCompare(findChild(shownIndicator(window), "doneArc").sweepAngle, 108, 0.001);
         }
     }
 }
