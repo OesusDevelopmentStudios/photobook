@@ -221,7 +221,6 @@ void TestMediaLoader::readsSizeAndTypeOfPng()
     QVERIFY(result.has_value());
     QCOMPARE(result->displaySize, QSize(40, 20));
     QCOMPARE(result->mimeType, QStringLiteral("image/png"));
-    QCOMPARE(result->exifTransformation, QImageIOHandler::TransformationNone);
     QVERIFY(!result->animated);
     QVERIFY(!result->captureDate.isValid());
     QVERIFY(!result->video);
@@ -270,21 +269,18 @@ void TestMediaLoader::detectsTypeFromContent()
 void TestMediaLoader::appliesExifOrientation_data()
 {
     QTest::addColumn<int>("exifOrientation");
-    QTest::addColumn<int>("expectedTransformation");
     QTest::addColumn<QSize>("expectedDisplaySize");
 
     // Every test image is stored as 40 x 20 (landscape).
-    QTest::newRow("normal") << 1 << int(QImageIOHandler::TransformationNone) << QSize(40, 20);
-    QTest::newRow("rotate 180") << 3 << int(QImageIOHandler::TransformationRotate180) << QSize(40, 20);
-    QTest::newRow("rotate 90 (camera held upright)")
-        << 6 << int(QImageIOHandler::TransformationRotate90) << QSize(20, 40);
-    QTest::newRow("rotate 270") << 8 << int(QImageIOHandler::TransformationRotate270) << QSize(20, 40);
+    QTest::newRow("normal") << 1 << QSize(40, 20);
+    QTest::newRow("rotate 180") << 3 << QSize(40, 20);
+    QTest::newRow("rotate 90 (camera held upright)") << 6 << QSize(20, 40);
+    QTest::newRow("rotate 270") << 8 << QSize(20, 40);
 }
 
 void TestMediaLoader::appliesExifOrientation()
 {
     QFETCH(int, exifOrientation);
-    QFETCH(int, expectedTransformation);
     QFETCH(QSize, expectedDisplaySize);
 
     const QString imagePath = writeJpegWithExifOrientation(
@@ -293,7 +289,6 @@ void TestMediaLoader::appliesExifOrientation()
     const auto result = m_mediaLoader->loadInfo(imagePath);
 
     QVERIFY(result.has_value());
-    QCOMPARE(int(result->exifTransformation), expectedTransformation);
     QCOMPARE(result->displaySize, expectedDisplaySize);
 }
 

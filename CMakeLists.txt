@@ -34,6 +34,10 @@ if(PHOTOBOOK_WARNINGS_AS_ERRORS)
     add_compile_options(-Werror)
 endif()
 
+# Deprecations from newer Frameworks than KF_MIN_VERSION do not warn: the code must still build with that version, where
+# their replacements may not exist yet.
+add_compile_definitions(KF_DEPRECATED_WARNINGS_SINCE=0x061500)  # 6.21
+
 # ON builds "Photobook Dev", a separate app with its own ID, settings and login, installed beside the released one.
 option(PHOTOBOOK_DEVEL "Build the separate development app, Photobook Dev" OFF)
 if(PHOTOBOOK_DEVEL)

@@ -122,7 +122,6 @@ private:
     void writeServerEntry(const char* key, const QString& value);
     KConfigGroup libraryGroup() const;
     void writeLibraryEntry(const char* key, const QVariant& value);
-    std::optional<bool> readLibraryFlag(const char* key) const;
     KConfigGroup tagPaneGroup() const;
     void writeTagPaneEntry(const char* key, const QVariant& value);
     KConfigGroup albumsGroup() const;

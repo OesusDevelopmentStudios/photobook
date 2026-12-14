@@ -374,7 +374,9 @@ public:
 
         if (tabs.at(0).kind == library::LibraryTabs::Kind::Albums)
         {
-            tabs.move(0, 1);
+            tabs.startMove(0);
+            tabs.previewMove(1);
+            tabs.finishMove();
         }
 
         tabs.update(0, {QStringLiteral("Library"), library::LibraryTabs::Kind::Media, {}});

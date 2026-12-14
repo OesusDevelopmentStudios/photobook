@@ -341,17 +341,6 @@ void Settings::writeLibraryEntry(const char* key, const QVariant& value)
     m_config->sync();
 }
 
-std::optional<bool> Settings::readLibraryFlag(const char* key) const
-{
-    const KConfigGroup group = libraryGroup();
-    if (!group.hasKey(key))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(key, true);
-}
-
 std::optional<double> Settings::videoVolume() const
 {
     return readVideoNumber(volumeKey);

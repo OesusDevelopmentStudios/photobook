@@ -86,7 +86,9 @@ void TestHiddenFilterCarryOver::init()
     m_server->answer("GET", preferencesUrl, hiddenFilters({QStringLiteral("rating:private")}));
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     m_tabs = std::make_unique<LibraryTabs>(m_settings.get());
-    m_tabs->move(1, 0);
+    m_tabs->startMove(1);  // Albums first
+    m_tabs->previewMove(0);
+    m_tabs->finishMove();
     m_tabs->update(1, {QStringLiteral("Library"), LibraryTabs::Kind::Media, QStringLiteral("category:photo")});
     m_tabs->add({QStringLiteral("Portraits"), LibraryTabs::Kind::Media, {}});
 }

@@ -34,11 +34,6 @@ HttpResponse responseFrom(QNetworkReply& reply)
         return response;
     }
 
-    for (const QNetworkReply::RawHeaderPair& header : reply.rawHeaderPairs())
-    {
-        response.headers.append({header.first, header.second});
-    }
-
     if (reply.isOpen())  // not after abort()
     {
         response.body = reply.readAll();

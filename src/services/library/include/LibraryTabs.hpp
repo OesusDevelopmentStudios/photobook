@@ -69,7 +69,6 @@ public:
     // the Albums tab or the last media tab. An Albums tab has no rules.
     bool add(const Tab& tab);  // at the end
     bool update(int row, const Tab& tab);
-    Q_INVOKABLE bool move(int from, int to);  // not while one is dragged
 
     // Dragging a tab: the others make room as it goes; the order is saved once it is dropped, and cancelling puts it
     // back where it was.

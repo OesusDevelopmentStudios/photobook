@@ -38,6 +38,14 @@ QStringList namesOf(const LibraryTabs& tabs)
     return names;
 }
 
+// As a drag along the tab bar does
+void drag(LibraryTabs& tabs, int from, int to)
+{
+    QVERIFY(tabs.startMove(from));
+    tabs.previewMove(to);
+    tabs.finishMove();
+}
+
 }  // namespace
 
 // The settings are in a temporary config file, never the user's real one.
@@ -185,7 +193,7 @@ void TestLibraryTabs::refusesWhatBreaksTheRules()
     QVERIFY(!m_tabs->update(0, albums));                             // another kind, either way
     QVERIFY(!m_tabs->update(1, portraits));
     QVERIFY(!m_tabs->update(5, portraits));
-    QVERIFY(!m_tabs->move(0, 2));
+    QVERIFY(!m_tabs->startMove(2));
     QVERIFY(!m_tabs->remove(2));
     QVERIFY(!m_tabs->remove(1));  // the Albums tab
     QVERIFY(!m_tabs->remove(0));  // the last media tab
@@ -247,9 +255,9 @@ void TestLibraryTabs::keepsTheCurrentTabCurrent()
     m_tabs->setCurrent(2);
     QSignalSpy currentChanged(m_tabs.get(), &LibraryTabs::currentChanged);
 
-    QVERIFY(m_tabs->move(2, 0));  // Portraits, Library, Albums, Public
+    drag(*m_tabs, 2, 0);  // Portraits, Library, Albums, Public
     QCOMPARE(m_tabs->current(), 0);
-    QVERIFY(m_tabs->move(3, 0));  // Public, Portraits, Library, Albums
+    drag(*m_tabs, 3, 0);  // Public, Portraits, Library, Albums
     QCOMPARE(m_tabs->currentName(), QStringLiteral("Portraits"));
     QVERIFY(m_tabs->remove(2));  // Library, after it: nothing changes
     QCOMPARE(m_tabs->currentName(), QStringLiteral("Portraits"));
@@ -331,7 +339,6 @@ void TestLibraryTabs::previewsAMoveAndSavesItOnTheDrop()
                           QStringLiteral("Portraits")}));
     QCOMPARE(m_tabs->movingRow(), 2);
     QCOMPARE(m_tabs->currentName(), QStringLiteral("Portraits"));
-    QVERIFY(!m_tabs->move(0, 1));  // not while dragging
     m_tabs->previewMove(0);
     QCOMPARE(storedNames(),
              QStringList({QStringLiteral("Library"),
@@ -362,8 +369,8 @@ void TestLibraryTabs::putsBackACancelledMove()
              QStringList({QStringLiteral("Library"), QStringLiteral("Albums"), QStringLiteral("Portraits")}));
     QCOMPARE(m_tabs->current(), 0);
     QCOMPARE(m_tabs->movingRow(), -1);
-    QCOMPARE(moving.size(), 4);   // started, moved, back, ended
-    QVERIFY(m_tabs->move(0, 1));  // free again
+    QCOMPARE(moving.size(), 4);     // started, moved, back, ended
+    QVERIFY(m_tabs->startMove(0));  // free again
 }
 
 }  // namespace photobook::library

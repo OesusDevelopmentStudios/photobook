@@ -114,8 +114,7 @@ std::expected<MediaInfo, MediaLoadError> QtMediaLoader::loadInfo(const QString& 
         return std::unexpected(MediaLoadError::InvalidImageData);
     }
 
-    info.exifTransformation = reader.transformation();
-    info.displaySize = applyTransformationToSize(storedSize, info.exifTransformation);
+    info.displaySize = applyTransformationToSize(storedSize, reader.transformation());
     info.mimeType = mimeType.name();
     info.animated = reader.supportsAnimation() && reader.imageCount() > 1;
     info.captureDate = readCaptureDate(info.filePath);

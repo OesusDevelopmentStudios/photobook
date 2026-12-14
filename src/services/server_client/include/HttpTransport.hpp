@@ -53,12 +53,9 @@ struct HttpRequest
 struct HttpResponse
 {
     int status = 0;  // 0 if no answer arrived
-    QList<QPair<QByteArray, QByteArray>> headers;
     QByteArray body;
     QString networkError;  // why no answer arrived, or not all of it; empty if one did
     QString fileError;     // why the sink's file could not be written; the transfer stopped there
-
-    QByteArray header(const QByteArray& name) const;  // case-insensitive; empty if missing
 };
 
 // Sends HTTP requests. The server client builds the requests and reads the answers; this only carries

@@ -188,24 +188,6 @@ bool LibraryTabs::update(int row, const Tab& tab)
     return true;
 }
 
-bool LibraryTabs::move(int from, int to)
-{
-    if (m_moveStart >= 0 || from < 0 || from >= count() || to < 0 || to >= count() || from == to)
-    {
-        return false;
-    }
-
-    const int currentBefore = m_current;
-    moveRow(from, to);
-    save();
-    if (m_current != currentBefore)
-    {
-        saveCurrent();
-    }
-
-    return true;
-}
-
 int LibraryTabs::movingRow() const
 {
     return m_movingRow;
