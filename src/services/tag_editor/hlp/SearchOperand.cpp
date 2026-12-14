@@ -7,10 +7,13 @@
 
 #include <algorithm>
 
-#include "hlp/SearchTerm.hpp"
+#include <QSet>
 
 namespace
 {
+
+// Search fields that use the namespace syntax and match the date a photo was taken, e.g. "year:2025"
+const QSet<QString> searchDateFields{QStringLiteral("year"), QStringLiteral("month"), QStringLiteral("date")};
 
 const QString operatorCharacters = QStringLiteral(",|()");
 

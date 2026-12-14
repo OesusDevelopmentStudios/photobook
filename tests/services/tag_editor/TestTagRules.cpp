@@ -7,7 +7,6 @@
 #include <QTest>
 
 #include "hlp/SearchOperand.hpp"
-#include "hlp/SearchTerm.hpp"
 #include "hlp/TagNames.hpp"
 
 namespace photobook::tag_editor
@@ -64,10 +63,6 @@ private Q_SLOTS:
     void readsTagsAsTheServerWritesThem();
     void worksOutTheTagsAfterAChange();
     void replacesTheTagOfASingleValueNamespace();
-
-    void refusesInvalidTerms_data();
-    void refusesInvalidTerms();
-    void readsAnOwnerInATerm();
 
     void findsTheOperandUnderTheCursor_data();
     void findsTheOperandUnderTheCursor();
@@ -225,40 +220,6 @@ void TestTagRules::replacesTheTagOfASingleValueNamespace()
              tagsFrom({QStringLiteral("category:photo"),
                        QStringLiteral("author:restrictedUser"),
                        QStringLiteral("author:normalUser")}));
-}
-
-void TestTagRules::refusesInvalidTerms_data()
-{
-    QTest::addColumn<QString>("term");
-
-    QTest::newRow("empty") << QString();
-    QTest::newRow("two terms") << QStringLiteral("a b");
-    QTest::newRow("empty operand") << QStringLiteral("a,,b");
-    QTest::newRow("open group") << QStringLiteral("(a");
-    QTest::newRow("closing too many") << QStringLiteral("a)");
-    QTest::newRow("star inside") << QStringLiteral("a*b");
-    QTest::newRow("not a year") << QStringLiteral("year:20x5");
-    QTest::newRow("no such month") << QStringLiteral("month:2025-13");
-    QTest::newRow("no such day") << QStringLiteral("date:2025-02-30");
-    QTest::newRow("range backwards") << QStringLiteral("date:2025-07-14..2025-07-01");
-    QTest::newRow("star with an owner") << QStringLiteral("her*@sample_studio");
-    QTest::newRow("star in the owner") << QStringLiteral("hero@sample_*");
-    QTest::newRow("no name before the owner") << QStringLiteral("@sample_studio");
-    QTest::newRow("no owner after '@'") << QStringLiteral("hero@");
-    QTest::newRow("two owners") << QStringLiteral("hero@a@b");
-}
-
-void TestTagRules::readsAnOwnerInATerm()
-{
-    QVERIFY(SearchTerm::parse(QStringLiteral("character:hero@sample_studio"), namespaces).has_value());
-    QVERIFY(SearchTerm::parse(QStringLiteral("hero@sample_studio|-villain"), namespaces).has_value());
-}
-
-void TestTagRules::refusesInvalidTerms()
-{
-    QFETCH(QString, term);
-
-    QVERIFY(!SearchTerm::parse(term, namespaces).has_value());
 }
 
 // The tag being typed in a search, for suggestions: the grammar's examples

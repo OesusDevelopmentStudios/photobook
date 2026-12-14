@@ -12,8 +12,6 @@ add_library(photobook_tag_editor STATIC
     include/UploadTagEditor.hpp
     hlp/TagNames.hpp
     hlp/TagNames.cpp
-    hlp/SearchTerm.hpp
-    hlp/SearchTerm.cpp
     hlp/SearchOperand.hpp
     hlp/SearchOperand.cpp
     impl/Namespaces.hpp
