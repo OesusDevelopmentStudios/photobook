@@ -206,54 +206,17 @@ Kirigami.ApplicationWindow {
         if (unsaved) {
             close.accepted = false;
             afterChangesSettled(unsaved, () => root.close());
-        } else if (appManager.uploader.running && !quitDuringUpload) {
+        } else if (!transferQuitPrompts.mayQuit()) {
             close.accepted = false;
-            runningUploadDialog.open();
-        } else if (appManager.downloader.running && !quitDuringDownload) {
-            close.accepted = false;
-            runningDownloadDialog.open();
         }
     }
 
-    property bool quitDuringUpload: false
-    property bool quitDuringDownload: false
+    TransferQuitPrompts {
+        id: transferQuitPrompts
 
-    // Quitting stops the downloads; the file on its way is removed.
-    Kirigami.PromptDialog {
-        id: runningDownloadDialog
-
-        title: KI18n.i18nc("@title:window", "Download Running")
-        subtitle: KI18n.i18nc("@info", "Quitting stops the download. The file not finished yet is removed.")
-        standardButtons: Kirigami.Dialog.Cancel
-        customFooterActions: [
-            Kirigami.Action {
-                icon.name: "application-exit"
-                text: KI18n.i18nc("@action:button", "Quit Anyway")
-                onTriggered: {
-                    root.quitDuringDownload = true;
-                    root.close();
-                }
-            }
-        ]
-    }
-
-    // Quitting stops an upload; leaving its page does not.
-    Kirigami.PromptDialog {
-        id: runningUploadDialog
-
-        title: KI18n.i18nc("@title:window", "Upload Running")
-        subtitle: KI18n.i18nc("@info", "Quitting stops the upload. The files not sent yet stay where they are.")
-        standardButtons: Kirigami.Dialog.Cancel
-        customFooterActions: [
-            Kirigami.Action {
-                icon.name: "application-exit"
-                text: KI18n.i18nc("@action:button", "Quit Anyway")
-                onTriggered: {
-                    root.quitDuringUpload = true;
-                    root.close();
-                }
-            }
-        ]
+        uploadRunning: root.appManager.uploader.running
+        downloadRunning: root.appManager.downloader.running
+        onQuitConfirmed: root.close()
     }
 
     UnsavedChangesDialog {

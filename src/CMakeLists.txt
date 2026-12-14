@@ -94,6 +94,7 @@ set(qmlFiles
     qml/TagValueBox.qml
     qml/ToolbarPriority.qml
     qml/TransferIndicator.qml
+    qml/TransferQuitPrompts.qml
     qml/UnsavedChangesDialog.qml
     qml/UpdateBanner.qml
     qml/UploadPage.qml
