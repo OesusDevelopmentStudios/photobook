@@ -66,11 +66,11 @@ public:
                   std::shared_ptr<fakes::Keyring> keyring,
                   const QString& appSpecificMachineId = {})
         : m_settings(std::make_unique<settings::Settings>(settingsFile))
-        , m_connection(std::make_unique<connection::Connection>(
-              [](const QUrl& url) { return server_client::createServerClient(url); },
-              std::make_unique<fakes::FakeTokenStore>(std::move(keyring)),
-              m_settings.get(),
-              appSpecificMachineId))
+        , m_connection(
+              std::make_unique<connection::Connection>(server_client::createServerClientFactory(),
+                                                       std::make_unique<fakes::FakeTokenStore>(std::move(keyring)),
+                                                       m_settings.get(),
+                                                       appSpecificMachineId))
     {}
 
     connection::Connection& operator*() const

@@ -23,6 +23,7 @@
 #include "HttpTransport.hpp"
 #include "ServerClient.hpp"
 #include "ServerClientFactory.hpp"
+#include "fakes/WebServer.hpp"
 
 namespace photobook::server_client
 {
@@ -277,6 +278,7 @@ private Q_SLOTS:
     void realTransportDownloadsIntoTheFile();
     void realTransportLeavesNothingWhenADownloadBreaksOff();
     void realTransportStopsADownloadAtOnce();
+    void aRequestOutlivesItsClient();
 
 private:
     std::shared_ptr<FakeTransport> m_transport;
@@ -1173,6 +1175,26 @@ void TestServerClient::namesTheItemThatIsWrong()
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().detail, QStringLiteral("items[1].id: missing"));
+}
+
+// The app's connection replaces its client, e.g. for a new server or Try Again, while requests are on their way; they
+// still end, else whoever waits for them waits for good. Over the real network.
+void TestServerClient::aRequestOutlivesItsClient()
+{
+    fakes::WebServer server;
+    server.answers.insert("/api/v1/server/info",
+                          fakes::webAnswer("application/json",
+                                           R"({"name":"photobook-db","version":"0.3.2","api_version":1,)"
+                                           R"("setup_required":false})"));
+    const ServerClientFactory makeClient = createServerClientFactory();
+    std::unique_ptr<ServerClient> client = makeClient(server.url({}));
+    const QFuture<Result<ServerInfo>> future = client->serverInfo();
+
+    client = makeClient(server.url({}));
+
+    QTRY_VERIFY(future.isFinished());
+    QVERIFY(!future.isCanceled());
+    QVERIFY(future.result().has_value());
 }
 
 // The real network transport, against a one-answer HTTP server on this computer.

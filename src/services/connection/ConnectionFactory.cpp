@@ -15,8 +15,7 @@ namespace photobook::connection
 
 std::unique_ptr<Connection> createConnection(settings::Settings* settings)
 {
-    auto serverClientFactory = [](const QUrl& serverUrl) { return server_client::createServerClient(serverUrl); };
-    return std::make_unique<Connection>(serverClientFactory,
+    return std::make_unique<Connection>(server_client::createServerClientFactory(),
                                         std::make_unique<KeychainTokenStore>(utils::applicationId),
                                         settings,
                                         utils::thisComputersAppSpecificId());
