@@ -69,7 +69,8 @@ public:
     void setWrapAround(bool wrapAround);
     Q_INVOKABLE void goToPrevious();
     Q_INVOKABLE void goToNext();
-    // A file of the folder that is gone, e.g. moved to the trash: the next one takes its place if it was shown
+    // A file of the folder that is gone, e.g. moved to the trash: the next one takes its place if it was shown. While
+    // the folder is being listed, that happens once the listing is in.
     void removeFile(const QString& filePath);
 
     int currentIndex() const;  // -1 while the folder is being listed, or if the item is not in the list
@@ -115,7 +116,8 @@ private:
     QString m_requestedFolderPath;  // the folder being shown, whose listing is wanted
     QString m_folderPath;           // the folder m_mediaPaths belongs to
     QStringList m_mediaPaths;
-    int m_currentIndex = -1;  // in the folder, or the row in the library
+    QStringList m_removedWhileListing;  // left out of the listing, which may have been made before they went
+    int m_currentIndex = -1;            // in the folder, or the row in the library
 
     QPointer<library::Library> m_library;  // set while browsing the library
     int m_waitingForRow = -1;              // stepped past the loaded results; shown once its page is in

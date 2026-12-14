@@ -6,6 +6,7 @@
 #include "Navigator.hpp"
 
 #include <optional>
+#include <utility>
 
 #include <QDir>
 #include <QFileInfo>
@@ -204,7 +205,9 @@ void Navigator::setSorting(const local_media::Sorting& sorting)
         return;
     }
 
+    const QStringList removed = m_removedWhileListing;  // still gone in the new order
     clearListing();
+    m_removedWhileListing = removed;
     startListingFolder(m_requestedFolderPath);
     Q_EMIT positionChanged();
 }
@@ -308,6 +311,7 @@ void Navigator::clearListing()
 {
     m_folderPath.clear();
     m_mediaPaths.clear();
+    m_removedWhileListing.clear();
     m_currentIndex = -1;
 }
 
@@ -323,14 +327,21 @@ void Navigator::takeFolderListing()
 
     m_folderPath = listing.folderPath;
     m_mediaPaths = std::move(listing.mediaPaths);
+    const QStringList removed = std::exchange(m_removedWhileListing, {});
     if (!m_currentPath.isEmpty())
     {
         m_currentIndex = m_mediaPaths.indexOf(m_currentPath);
         Q_EMIT positionChanged();
+        for (const QString& filePath : removed)
+        {
+            removeFile(filePath);
+        }
+
         return;
     }
 
     // A folder was opened: show its first item.
+    m_mediaPaths.removeIf([&removed](const QString& filePath) { return removed.contains(filePath); });
     if (m_mediaPaths.isEmpty())
     {
         Q_EMIT positionChanged();
@@ -397,6 +408,12 @@ void Navigator::removeFile(const QString& filePath)
         return;
     }
 
+    if (m_folderPath.isEmpty())  // not listed yet
+    {
+        m_removedWhileListing.append(filePath);
+        return;
+    }
+
     const qsizetype index = m_mediaPaths.indexOf(filePath);
     const bool shown = filePath == m_currentPath;
     if (index >= 0)
@@ -423,7 +440,7 @@ void Navigator::removeFile(const QString& filePath)
         return;
     }
 
-    // Not listed yet (the listing still on its way): the first one, as when a folder is opened
+    // Not in the listing, made after it went: the first one, as when a folder is opened
     const qsizetype next = index < 0 ? 0 : std::min(index, m_mediaPaths.size() - 1);
     goToIndex(static_cast<int>(next));
 }

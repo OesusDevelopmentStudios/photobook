@@ -85,6 +85,12 @@ private Q_SLOTS:
     void showsThePreviousFileAtTheEnd();
     void keepsTheFileWhenAnotherIsTrashed();
     void saysWhenTheFolderHasNoFileLeft();
+    void takesTrashedFilesOutOfTheListingStillOnItsWay();
+    void saysNothingIsLeftOnceTheListingIsIn();
+    void opensAFolderAtItsFirstFileNotTrashed();
+    void keepsTrashedFilesOutWhenTheOrderChanges();
+    void forgetsTrashedFilesWhenTheirListingIsNotTaken();
+    void forgetsTrashedFilesOnceTheListingIsIn();
 
 private:
     void openAndWaitForListing(const QString& filePath);
@@ -288,6 +294,103 @@ void TestNavigator::saysWhenTheFolderHasNoFileLeft()
 
     QCOMPARE(nothingLeft.count(), 1);
     QCOMPARE(m_navigator->currentIndex(), -1);
+}
+
+// Trashed before the folder's listing came, which may still have them: the shown one's place is taken once it is in.
+void TestNavigator::takesTrashedFilesOutOfTheListingStillOnItsWay()
+{
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
+    m_navigator->openFile(holidayImages.at(1));
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+    QSignalSpy nothingLeft(m_navigator.get(), &Navigator::nothingLeftToShow);
+
+    m_navigator->removeFile(holidayImages.at(1));
+    m_navigator->removeFile(holidayImages.at(0));
+
+    QVERIFY(requestSpy.isEmpty());
+    m_folderScanner->gate.release(FakeFolderScanner::openGate);
+    QTRY_COMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), holidayImages.at(2));
+    QCOMPARE(m_navigator->currentIndex(), 0);
+    QCOMPARE(m_navigator->mediaCount(), 1);
+    QVERIFY(nothingLeft.isEmpty());
+}
+
+void TestNavigator::saysNothingIsLeftOnceTheListingIsIn()
+{
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
+    m_navigator->openFile(singleImage);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+    QSignalSpy nothingLeft(m_navigator.get(), &Navigator::nothingLeftToShow);
+
+    m_navigator->removeFile(singleImage);
+
+    QVERIFY(nothingLeft.isEmpty());
+    m_folderScanner->gate.release(FakeFolderScanner::openGate);
+    QTRY_COMPARE(nothingLeft.count(), 1);
+    QTest::qWait(20);
+    QVERIFY(requestSpy.isEmpty());
+    QCOMPARE(m_navigator->currentIndex(), -1);
+}
+
+void TestNavigator::opensAFolderAtItsFirstFileNotTrashed()
+{
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
+    m_navigator->openFolder(holidayFolder);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    m_navigator->removeFile(holidayImages.at(0));
+    m_folderScanner->gate.release(FakeFolderScanner::openGate);
+
+    QTRY_COMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), holidayImages.at(1));
+    QCOMPARE(m_navigator->mediaCount(), 2);
+}
+
+void TestNavigator::keepsTrashedFilesOutWhenTheOrderChanges()
+{
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
+    m_navigator->openFile(holidayImages.at(1));
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    m_navigator->removeFile(holidayImages.at(1));
+    m_navigator->setSorting({SortOrder::Date});  // sunset, hotel, beach
+    m_folderScanner->gate.release(FakeFolderScanner::openGate);
+
+    QTRY_COMPARE(requestSpy.count(), 1);
+    QCOMPARE(requestSpy.first().first().toString(), holidayImages.at(0));
+    QCOMPARE(m_navigator->mediaCount(), 2);
+}
+
+// The trashed file is back (restored from the trash) and opened later: it stays.
+void TestNavigator::forgetsTrashedFilesWhenTheirListingIsNotTaken()
+{
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
+    m_navigator->openFile(holidayImages.at(1));
+    m_navigator->removeFile(holidayImages.at(0));
+    m_navigator->clear();
+    m_folderScanner->gate.release(FakeFolderScanner::openGate);
+    QSignalSpy requestSpy(m_navigator.get(), &Navigator::fileRequested);
+
+    openAndWaitForListing(holidayImages.at(0));
+
+    QCOMPARE(requestSpy.count(), 1);  // only the opened one
+    QCOMPARE(m_navigator->currentIndex(), 0);
+    QCOMPARE(m_navigator->mediaCount(), 3);
+}
+
+void TestNavigator::forgetsTrashedFilesOnceTheListingIsIn()
+{
+    m_folderScanner->gate.acquire(FakeFolderScanner::openGate);
+    m_navigator->openFile(holidayImages.at(1));
+    m_navigator->removeFile(holidayImages.at(0));
+    m_folderScanner->gate.release(FakeFolderScanner::openGate);
+    QTRY_COMPARE(m_navigator->mediaCount(), 2);
+
+    m_navigator->setSorting({SortOrder::Date});  // beach.jpg is back by now
+    waitForListing();
+
+    QCOMPARE(m_navigator->mediaCount(), 3);
 }
 
 void TestNavigator::startsWithoutPosition()
