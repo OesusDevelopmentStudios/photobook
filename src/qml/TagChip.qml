@@ -9,12 +9,12 @@ import org.kde.ki18n
 Kirigami.Chip {
     id: chip
 
-    required property var modelData  // {"tag", "name", "owner" (may be missing), "change"}
+    required property var modelData  // {"tag", "name", "owner", "change"}
     required property TagRowsEditor editor
     // Not "removed": a property of that name would hide the Chip's removed() signal, and ✕ would do nothing.
     readonly property bool isAdded: modelData.change === TagRowsEditor.Change.Added
     readonly property bool isRemoved: modelData.change === TagRowsEditor.Change.Removed
-    readonly property string owner: modelData.owner ?? ""
+    readonly property string owner: modelData.owner
 
     function escaped(text: string): string {
         return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

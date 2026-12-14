@@ -43,8 +43,8 @@ Item {
     signal rangeSelected(int row, bool addToSelection)
     signal menuRequested(int row)
     signal reorderStarted(int row)
-    signal reorderMoved(int row, point scenePosition)  // the tile itself moves while dragged
-    signal reorderEnded(int row)
+    signal reorderMoved(point scenePosition)  // the tile itself moves while dragged
+    signal reorderEnded()
 
     HoverHandler {
         id: hover
@@ -57,10 +57,10 @@ Item {
         target: null
         acceptedButtons: Qt.LeftButton
         grabPermissions: PointerHandler.TakeOverForbidden  // or the grid would take it for scrolling
-        onActiveChanged: active ? tile.reorderStarted(tile.index) : tile.reorderEnded(tile.index)
+        onActiveChanged: active ? tile.reorderStarted(tile.index) : tile.reorderEnded()
         onCentroidChanged: {
             if (active) {
-                tile.reorderMoved(tile.index, centroid.scenePosition);
+                tile.reorderMoved(centroid.scenePosition);
             }
         }
     }

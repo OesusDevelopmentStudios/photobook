@@ -7,14 +7,12 @@ import QtQuick
 import QtQuick.Controls as Controls
 import org.kde.ki18n
 
-// Without a namespace (the hidden filters), suggestions come from every namespace and are added as whole tags.
 Controls.TextField {
     id: field
 
     required property TagRowsEditor editor
     required property string namespaceName
     readonly property TagSuggestions suggestions: editor.suggestions
-    readonly property bool wholeTags: namespaceName === ""
     // One list per editor, for the field typed in last: only this field's may be chosen.
     readonly property bool offersSuggestions: activeFocus && suggestions.namespaceName === namespaceName
                                               && suggestions.count > 0
@@ -24,7 +22,7 @@ Controls.TextField {
     onTextChanged: editor.setTypedName(namespaceName, text)
     onAccepted: {
         const row = offersSuggestions ? suggestionList.currentIndex : -1;
-        const chosen = row < 0 ? text : wholeTags ? suggestions.tagAt(row) : suggestions.nameAt(row);
+        const chosen = row < 0 ? text : suggestions.nameAt(row);
         editor.addTag(namespaceName, chosen);  // once added, the editor empties the field
     }
 
@@ -73,18 +71,16 @@ Controls.TextField {
             delegate: Controls.ItemDelegate {
                 id: suggestion
 
-                required property string tag
                 required property string name
                 required property string owner
-                readonly property string shown: field.wholeTags ? tag : name
                 required property int mediaCount
 
                 width: ListView.view.width
                 highlighted: ListView.isCurrentItem
-                onClicked: field.editor.addTag(field.namespaceName, shown)
+                onClicked: field.editor.addTag(field.namespaceName, name)
 
                 contentItem: TagSuggestionContent {
-                    text: suggestion.shown
+                    text: suggestion.name
                     owner: suggestion.owner
                     mediaCount: suggestion.mediaCount
                 }

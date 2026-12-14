@@ -317,7 +317,7 @@ Kirigami.Page {
             }
             onMenuRequested: row => tileMenu.popupFor(row, albumTile.isVideo)
             onReorderStarted: row => page.startDrag(row)
-            onReorderMoved: (row, scenePosition) => page.moveDrag(scenePosition)
+            onReorderMoved: scenePosition => page.moveDrag(scenePosition)
             onReorderEnded: page.endDrag()
         }
 

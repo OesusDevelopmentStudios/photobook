@@ -20,7 +20,6 @@ Item {
     }
 
     property int zones: DropOverlay.Zones.None
-    readonly property bool dragging: area.containsDrag
     readonly property bool overUpload: zones === DropOverlay.Zones.UploadAndOpen && area.containsDrag
                                        && area.drag.x < width / 2
 

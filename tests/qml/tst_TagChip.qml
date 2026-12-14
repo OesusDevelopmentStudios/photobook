@@ -72,11 +72,9 @@ Item {
 
         function test_showsANameWithoutOwnerAsItIs() {
             const plain = chipFor(TagRowsEditor.Change.Kept);
-            const filter = chipWith({tag: "rating:private", name: "rating:private", change: TagRowsEditor.Change.Kept});
 
             compare(plain.labelItem.text, "beach");
             compare(plain.Accessible.name, "beach");
-            compare(filter.labelItem.text, "rating:private");  // hidden filters give no owner
         }
 
         // Styled text would read them as markup.

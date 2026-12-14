@@ -133,7 +133,7 @@ Item {
             wait(50);
 
             verify(!findChild(overlay, "dropZones").visible);
-            verify(!overlay.dragging);
+            verify(!findChild(overlay, "windowDrop").containsDrag);
         }
     }
 }

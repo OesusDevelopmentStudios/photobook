@@ -32,11 +32,6 @@ Rectangle {
     signal settingChosen(var setting)
     signal pageRequested(string key)
 
-    function focusSearch() {
-        searchBar.forceActiveFocus();
-        searchBar.selectAll();
-    }
-
     function matches(setting: var, categoryName: string): bool {
         const words = [setting.name, categoryName, ...setting.keywords].map(word => word.toLowerCase());
         return searchText.split(/\s+/).every(typed => words.some(word => word.includes(typed)));
