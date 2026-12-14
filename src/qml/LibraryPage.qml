@@ -73,19 +73,14 @@ Kirigami.Page {
         }
     }
 
-    // Keeps the top tile in view: a new tile size reflows the grid, which would otherwise jump away.
+    // The grid on show keeps its top tile in view.
     function resizeTiles(resize) {
         if (albumsTab) {
             albumsView.resizeTiles(resize);
             return;
         }
 
-        const topIndex = grid.indexAt(grid.cellWidth / 2, grid.contentY + grid.cellHeight / 2);
-        resize();
-        grid.forceLayout();
-        if (topIndex > 0) {
-            grid.positionViewAtIndex(topIndex, GridView.Beginning);
-        }
+        TileGrids.resizeKeepingTopTile(grid, resize);
     }
 
     // The sidebar's toggle sits at the left, next to the sidebar it shows.

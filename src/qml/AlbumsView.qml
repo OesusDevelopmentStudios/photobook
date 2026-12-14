@@ -25,12 +25,7 @@ RowLayout {
     }
 
     function resizeTiles(resize) {
-        const topIndex = grid.indexAt(grid.cellWidth / 2, grid.contentY + grid.cellHeight / 2);
-        resize();
-        grid.forceLayout();
-        if (topIndex > 0) {
-            grid.positionViewAtIndex(topIndex, GridView.Beginning);
-        }
+        TileGrids.resizeKeepingTopTile(grid, resize);
     }
 
     spacing: 0

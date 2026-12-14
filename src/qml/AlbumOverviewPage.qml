@@ -288,7 +288,8 @@ Kirigami.Page {
             target: null
             acceptedModifiers: Qt.ControlModifier
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            onWheel: event => page.libraryView.resizeTilesBySteps(event.angleDelta.y / 120)  // 120: one notch
+            onWheel: event => TileGrids.resizeKeepingTopTile(
+                grid, () => page.libraryView.resizeTilesBySteps(event.angleDelta.y / 120))  // 120: one notch
         }
 
         delegate: LibraryTile {
