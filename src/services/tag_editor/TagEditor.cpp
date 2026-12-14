@@ -286,11 +286,19 @@ void TagEditor::save()
                 return;
             }
 
-            m_media = answer->first();
+            // Not in the answer when it was deleted meanwhile
+            const auto changed = std::ranges::find(*answer, mediaId, &server_client::Media::id);
+            if (changed == answer->end())
+            {
+                setErrorMessage(i18nc("@info", "This item is no longer in the library."));
+                return;
+            }
+
+            m_media = *changed;
             m_counts.remove(mediaId);  // its tags changed, so the counts did
             endEditing();
             loadCounts(mediaId);
-            Q_EMIT saved(answer->first());
+            Q_EMIT saved(*changed);
         });
 }
 

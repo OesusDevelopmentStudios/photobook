@@ -145,6 +145,7 @@ private Q_SLOTS:
     void keepsTheRowsWhileTagsChange();
 
     void keepsTheChangesWhenTheServerRefuses();
+    void keepsTheChangesWhenTheItemIsGone();
     void anotherImageEndsEditing();
 
 private:
@@ -707,6 +708,25 @@ void TestTagEditor::keepsTheChangesWhenTheServerRefuses()
     QVERIFY(!m_editor->isSaving());
     QVERIFY(m_editor->isEditing());
     QVERIFY(m_editor->hasChanges());
+}
+
+// Deleted elsewhere between the change and the server's answer: the answer lists no item.
+void TestTagEditor::keepsTheChangesWhenTheItemIsGone()
+{
+    m_server->answerWith("POST", tagChangesUrl, [](const HttpRequest&) {
+        return fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray()}});
+    });
+    startEditingTheBeachPhoto();
+    m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset"));
+    QSignalSpy saved(m_editor.get(), &TagEditor::saved);
+
+    m_editor->save();
+
+    QTRY_COMPARE(m_editor->errorMessage(), QStringLiteral("This item is no longer in the library."));
+    QVERIFY(!m_editor->isSaving());
+    QVERIFY(m_editor->isEditing());
+    QVERIFY(m_editor->hasChanges());
+    QVERIFY(saved.isEmpty());
 }
 
 void TestTagEditor::anotherImageEndsEditing()
