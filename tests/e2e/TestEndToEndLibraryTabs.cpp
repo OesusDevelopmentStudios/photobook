@@ -43,6 +43,7 @@ private Q_SLOTS:
     void appliesTheTabAlsoToASearchForALeftOutTag();
     void ignoresTheHiddenFiltersOfOlderApps();
     void carriesTheHiddenFiltersOverIntoTheFirstTab();
+    void endsTheLoginOfTheOlderApp();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -135,6 +136,23 @@ void TestEndToEndLibraryTabs::carriesTheHiddenFiltersOverIntoTheFirstTab()
     QCOMPARE(query, QLatin1Char('-') + fog);
     m_session->setTabQuery(*query);
     QCOMPARE(fileNamesOf(m_session->search(coast)), QStringList{QStringLiteral("tabs_coast_in_sun.png")});
+}
+
+// A test helper's: it has its own login for each save, ended again, else the user's devices pile up.
+void TestEndToEndLibraryTabs::endsTheLoginOfTheOlderApp()
+{
+    const auto deviceCount = [this]() {
+        auto devices = m_session->connection().client()->devices();
+        const bool answered = QTest::qWaitFor([&devices]() { return devices.isFinished(); }, answerTimeout);
+        return answered && devices.result().has_value() ? devices.result()->size() : -1;
+    };
+    const qsizetype before = deviceCount();
+    QVERIFY(before > 0);
+
+    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {fog});
+
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(deviceCount(), before);
 }
 
 }  // namespace photobook::e2e

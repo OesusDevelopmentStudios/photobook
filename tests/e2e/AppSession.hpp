@@ -312,8 +312,8 @@ public:
         return m_tagEditor->errorMessage();
     }
 
-    // As an older app saves them on its settings page, with a login of its own: the server keeps them for such apps.
-    // Empty once the server has them, else why not.
+    // As an older app saves them on its settings page, with a login of its own, ended afterwards: the server keeps them
+    // for such apps. Empty once the server has them, else why not.
     QString saveHiddenFiltersAsAnOlderApp(const EndToEndServer& server, const QStringList& filters) const
     {
         QNetworkAccessManager network;
@@ -357,11 +357,16 @@ public:
             return login.error();
         }
 
+        const QString token = login->value(QStringLiteral("token")).toString();
         const auto saved = send("PUT",
                                 api + QStringLiteral("/preferences"),
-                                login->value(QStringLiteral("token")).toString(),
+                                token,
                                 {{QStringLiteral("hidden_filters"), QJsonArray::fromStringList(filters)}});
-        return saved.has_value() ? QString() : saved.error();
+        const auto ended = send("DELETE",
+                                api + QStringLiteral("/auth/tokens/%1").arg(login->value(QStringLiteral("id")).toInt()),
+                                token,
+                                {});
+        return !saved.has_value() ? saved.error() : !ended.has_value() ? ended.error() : QString();
     }
 
     // As the app does at its first login: the tabs made on this computer, and the server's hidden filters carried over
