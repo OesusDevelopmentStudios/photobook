@@ -19,7 +19,6 @@ using namespace photobook::server_client;
 UserSummary userSummaryFrom(JsonReader& reader)
 {
     UserSummary user;
-    user.id = reader.integer(QStringLiteral("id"));
     user.username = reader.string(QStringLiteral("username"));
     user.mayDeleteMedia = reader.boolean(QStringLiteral("may_delete_media"));
     return user;
@@ -30,9 +29,6 @@ DeviceToken deviceTokenFrom(JsonReader& reader)
     DeviceToken device;
     device.tokenId = reader.integer(QStringLiteral("id"));
     device.deviceName = reader.string(QStringLiteral("device_name"));
-    device.createdAt = reader.dateTime(QStringLiteral("created_at"));
-    device.lastUsedAt = reader.dateTime(QStringLiteral("last_used_at"));
-    device.expiresAt = reader.optionalDateTime(QStringLiteral("expires_at"));
     device.isCurrent = reader.boolean(QStringLiteral("is_current"));
     return device;
 }
@@ -93,7 +89,6 @@ Media mediaFieldsFrom(JsonReader& reader)
     image.takenAt = reader.wallClockTime(QStringLiteral("taken_at"));
     image.takenAtSource = takenAtSourceFrom(reader);
     image.importedAt = reader.dateTime(QStringLiteral("imported_at"));
-    image.updatedAt = reader.dateTime(QStringLiteral("updated_at"));
     image.tags = reader.stringList(QStringLiteral("tags"));
     image.revision = reader.integer(QStringLiteral("revision"));
     JsonReader linksReader(reader.object(QStringLiteral("links")), QStringLiteral("links"));
@@ -132,7 +127,6 @@ Album albumFrom(JsonReader& reader)
     album.name = reader.string(QStringLiteral("name"));
     album.mediaCount = reader.integer(QStringLiteral("media_count"));
     JsonReader coverReader(reader.object(QStringLiteral("cover")));
-    album.coverMediaId = coverReader.integer(QStringLiteral("id"));
     album.coverThumbnailLink = QUrl(coverReader.string(QStringLiteral("thumbnail")));
     if (!coverReader.isValid())
     {
@@ -149,7 +143,6 @@ Namespace namespaceFrom(JsonReader& reader)
     info.name = reader.string(QStringLiteral("name"));
     info.singleValue = reader.boolean(QStringLiteral("single_value"));
     info.isBuiltin = reader.boolean(QStringLiteral("is_builtin"));
-    info.inPathTemplate = reader.boolean(QStringLiteral("in_path_template"));
     info.userEditable = reader.boolean(QStringLiteral("user_editable"));
     info.allowedValues = reader.optionalStringList(QStringLiteral("allowed_values"));
     return info;
@@ -229,7 +222,6 @@ Result<Login> loginFrom(const QJsonValue& json)
 {
     JsonReader reader(json.toObject());
     Login login;
-    login.tokenId = reader.integer(QStringLiteral("id"));
     login.token = reader.string(QStringLiteral("token"));
     JsonReader userReader(reader.object(QStringLiteral("user")), QStringLiteral("user"));
     login.user = userSummaryFrom(userReader);
@@ -303,7 +295,6 @@ Result<StreamUrl> streamUrlFrom(const QJsonValue& json)
     JsonReader reader(json.toObject());
     StreamUrl stream;
     stream.url = QUrl(reader.string(QStringLiteral("url")));
-    stream.expiresAt = reader.dateTime(QStringLiteral("expires_at"));
     return checked(reader, stream);
 }
 

@@ -5,29 +5,8 @@
 
 #include "hlp/ProblemDetails.hpp"
 
-#include <QJsonArray>
 #include <QJsonDocument>
-
-namespace
-{
-
-using photobook::server_client::ApiError;
-using photobook::server_client::FieldError;
-
-QList<FieldError> fieldErrorsIn(const QJsonObject& problem)
-{
-    QList<FieldError> fieldErrors;
-    for (const QJsonValue& item : problem.value(QStringLiteral("errors")).toArray())
-    {
-        const QJsonObject error = item.toObject();
-        fieldErrors.append(
-            {error.value(QStringLiteral("field")).toString(), error.value(QStringLiteral("message")).toString()});
-    }
-
-    return fieldErrors;
-}
-
-}  // namespace
+#include <QJsonObject>
 
 namespace photobook::server_client
 {
@@ -56,7 +35,6 @@ ApiError apiErrorFrom(const HttpResponse& response)
     error.code = problem.value(QStringLiteral("code")).toString();
     error.title = problem.value(QStringLiteral("title")).toString();
     error.detail = problem.value(QStringLiteral("detail")).toString();
-    error.fieldErrors = fieldErrorsIn(problem);
     error.problem = problem;
     return error;
 }

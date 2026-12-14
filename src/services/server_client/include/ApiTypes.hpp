@@ -27,12 +27,6 @@ inline const QString fileUnreadableCode = QStringLiteral("file_unreadable");    
 inline const QString fileUnwritableCode = QStringLiteral("file_unwritable");    // a download's file, on this computer
 inline const QString downloadStoppedCode = QStringLiteral("download_stopped");  // the caller stopped it
 
-struct FieldError
-{
-    QString field;  // e.g. "query.limit"
-    QString message;
-};
-
 // Why a request failed: the server's Problem Details (RFC 9457), or a network or response error. The app
 // branches on `code` (e.g. "duplicate_media"), never on the title.
 struct ApiError
@@ -41,8 +35,7 @@ struct ApiError
     QString code;
     QString title;
     QString detail;
-    QList<FieldError> fieldErrors;  // for validation errors
-    QJsonObject problem;            // the whole answer, for fields that only some codes have
+    QJsonObject problem;  // the whole answer, for fields that only some codes have
 };
 
 template <typename T> using Result = std::expected<T, ApiError>;
@@ -67,14 +60,12 @@ struct ServerInfo
 
 struct UserSummary
 {
-    int id = 0;
     QString username;
     bool mayDeleteMedia = false;  // any item the user can see; set by the admin
 };
 
 struct Login
 {
-    int tokenId = 0;
     QString token;  // the only time the token is available; store it safely
     UserSummary user;
 };
@@ -84,10 +75,7 @@ struct DeviceToken
 {
     int tokenId = 0;
     QString deviceName;
-    QDateTime createdAt;  // UTC
-    QDateTime lastUsedAt;
-    std::optional<QDateTime> expiresAt;  // only web admin logins end by themselves
-    bool isCurrent = false;              // the token this app is using
+    bool isCurrent = false;  // the token this app is using
 };
 
 enum class TakenAtSource
@@ -117,11 +105,10 @@ struct Media
     QDateTime takenAt;  // local wall-clock time where the photo was taken, without a time zone
     TakenAtSource takenAtSource = TakenAtSource::ImportTime;
     QDateTime importedAt;  // UTC
-    QDateTime updatedAt;
-    QStringList tags;    // sorted by namespace, then name, e.g. "category:photo"
-    int revision = 0;    // grows when the file changes, e.g. a saved rotation
-    QUrl fileLink;       // as the server sends it, with the revision; ServerClient::fileUrl() resolves it
-    QUrl thumbnailLink;  // likewise; ServerClient::thumbnailUrl() adds the size
+    QStringList tags;      // sorted by namespace, then name, e.g. "category:photo"
+    int revision = 0;      // grows when the file changes, e.g. a saved rotation
+    QUrl fileLink;         // as the server sends it, with the revision; ServerClient::fileUrl() resolves it
+    QUrl thumbnailLink;    // likewise; ServerClient::thumbnailUrl() adds the size
     MediaKind mediaKind = MediaKind::Image;  // a video's thumbnails show its poster frame
     qint64 durationMs = 0;                   // videos only
 };
@@ -167,8 +154,7 @@ struct LocalLibrary
 // A video's file without the login token, for a player that cannot send it
 struct StreamUrl
 {
-    QUrl url;  // absolute, under the server's URL
-    QDateTime expiresAt;
+    QUrl url;  // absolute, under the server's URL; it ends after a while
 };
 
 // A video's frames at a fixed interval, in one sprite image filled row by row: previews while scrubbing
@@ -208,8 +194,7 @@ struct Album
 {
     QString name;             // of its album: tag, e.g. "vacation_2015"; for MediaQuery::album
     int mediaCount = 0;       // the photos and videos the user may see
-    int coverMediaId = 0;     // the album's first item, in the order media were added to it
-    QUrl coverThumbnailLink;  // as Media::thumbnailLink
+    QUrl coverThumbnailLink;  // as Media::thumbnailLink, of its first item in the order media were added to it
     QDateTime lastChangedAt;  // UTC; when an item was last added to it
 
     bool operator==(const Album&) const = default;
@@ -226,7 +211,6 @@ struct Namespace
     QString name;
     bool singleValue = false;  // an item has at most one tag in it, e.g. category
     bool isBuiltin = false;
-    bool inPathTemplate = false;               // its tags form folder names in the server's library
     bool userEditable = true;                  // false: the server alone sets its tags, e.g. meta
     std::optional<QStringList> allowedValues;  // the only names its tags may have, e.g. the ratings; nothing: any
 };

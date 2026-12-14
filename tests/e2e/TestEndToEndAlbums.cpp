@@ -131,7 +131,7 @@ void TestEndToEndAlbums::listsTheAlbumWithItsFirstImageAsCover()
     QCOMPARE(album->mediaCount, 3);
     const QList<server_client::Media> images = m_session->openAlbum(albumName);
     QVERIFY(!images.isEmpty());
-    QCOMPARE(album->coverMediaId, images.first().id);  // the forest, added first
+    QCOMPARE(album->coverThumbnailLink.path(), images.first().thumbnailLink.path());  // the forest, added first
 }
 
 // The server's hidden filters belong to older apps: this one lists such an album and opens it in full.

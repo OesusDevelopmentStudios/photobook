@@ -227,7 +227,7 @@ private Q_SLOTS:
     void revokesADevice();
 
     void turnsProblemDetailsIntoErrors();
-    void keepsFieldErrorsAndExtraFields();
+    void keepsExtraFields();
     void reportsNetworkErrors();
     void reportsAnswersWithoutProblemDetails();
     void reportsAnswersThatAreNotJson();
@@ -427,9 +427,7 @@ void TestServerClient::logsInAndReadsTheToken()
                           {QStringLiteral("password"), QStringLiteral("correct horse")},
                           {QStringLiteral("device_name"), QStringLiteral("laptop")}}));
     QVERIFY(login.has_value());
-    QCOMPARE(login->tokenId, 3);
     QCOMPARE(login->token, QStringLiteral("pk_new"));
-    QCOMPARE(login->user.id, 2);
     QCOMPARE(login->user.username, QStringLiteral("restrictedUser"));
     QVERIFY(login->user.mayDeleteMedia);
 }
@@ -475,10 +473,8 @@ void TestServerClient::readsTheDevices()
     QCOMPARE(devices->size(), 2);
     const DeviceToken laptop = devices->at(0);
     QCOMPARE(laptop.deviceName, QStringLiteral("laptop"));
-    QCOMPARE(laptop.createdAt, QDateTime(QDate(2026, 11, 15), QTime(19, 22, 3, 724), QTimeZone::UTC));
-    QVERIFY(!laptop.expiresAt.has_value());
     QVERIFY(laptop.isCurrent);
-    QCOMPARE(devices->at(1).expiresAt.value(), QDateTime(QDate(2026, 11, 15), QTime(20, 0), QTimeZone::UTC));
+    QVERIFY(!devices->at(1).isCurrent);
 }
 
 void TestServerClient::revokesADevice()
@@ -506,7 +502,7 @@ void TestServerClient::turnsProblemDetailsIntoErrors()
     QCOMPARE(result.error().detail, QStringLiteral("One of the images does not exist."));
 }
 
-void TestServerClient::keepsFieldErrorsAndExtraFields()
+void TestServerClient::keepsExtraFields()
 {
     m_transport->nextResponse = answer(422, R"({"type":"t","title":"Invalid request","status":422,
         "code":"validation_error","errors":[{"field":"query.limit","message":"1 to 500"}],"tag":"a|b"})");
@@ -514,9 +510,7 @@ void TestServerClient::keepsFieldErrorsAndExtraFields()
     const Result<MediaPage> result = valueOf(m_client->searchMedia(MediaQuery{}));
 
     QVERIFY(!result.has_value());
-    QCOMPARE(result.error().fieldErrors.size(), 1);
-    QCOMPARE(result.error().fieldErrors.at(0).field, QStringLiteral("query.limit"));
-    QCOMPARE(result.error().fieldErrors.at(0).message, QStringLiteral("1 to 500"));
+    QCOMPARE(result.error().code, QStringLiteral("validation_error"));
     QCOMPARE(result.error().problem.value(QStringLiteral("tag")).toString(), QStringLiteral("a|b"));
 }
 
@@ -1036,10 +1030,9 @@ void TestServerClient::readsTheAlbums()
     const Album vacation = albums->at(0);
     QCOMPARE(vacation.name, QStringLiteral("vacation_2015"));
     QCOMPARE(vacation.mediaCount, 84);
-    QCOMPARE(vacation.coverMediaId, 1234);
     QCOMPARE(vacation.coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/1234/thumbnail?rev=2")));
     QCOMPARE(vacation.lastChangedAt, QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
-    QCOMPARE(albums->at(1).coverMediaId, 7);
+    QCOMPARE(albums->at(1).coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/7/thumbnail")));
 }
 
 // As the server answers POST /media/{id}/stream
@@ -1057,7 +1050,6 @@ void TestServerClient::asksForAStreamUrl()
     QVERIFY(stream.has_value());
     QCOMPARE(stream->url,
              QUrl(QStringLiteral("http://raspberrypi.local:8737/api/v1/media/5/file?t=56&exp=1795826657&sig=Ab-c_9")));
-    QCOMPARE(stream->expiresAt, QDateTime(QDate(2026, 11, 28), QTime(0, 44, 17), QTimeZone::UTC));
 }
 
 // Behind a proxy the server may live under a path of its own; the player must ask there, with the signature as sent.
@@ -1133,7 +1125,7 @@ void TestServerClient::readsTheNamespaces()
     QCOMPARE(namespaces->size(), 4);
     const Namespace category = namespaces->at(0);
     QCOMPARE(category.name, QStringLiteral("category"));
-    QVERIFY(category.singleValue && category.isBuiltin && category.inPathTemplate);
+    QVERIFY(category.singleValue && category.isBuiltin);
     QCOMPARE(category.allowedValues, std::nullopt);  // any name
     QCOMPARE(namespaces->at(1).allowedValues, QStringList({QStringLiteral("public"), QStringLiteral("private")}));
     QVERIFY(!namespaces->at(2).singleValue);
