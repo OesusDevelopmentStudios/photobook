@@ -47,12 +47,6 @@ struct ApiError
 
 template <typename T> using Result = std::expected<T, ApiError>;
 
-enum class Role
-{
-    User,
-    Admin,
-};
-
 // A newer photobook-db release, from the server's own daily check
 struct ServerUpdate
 {
@@ -75,7 +69,6 @@ struct UserSummary
 {
     int id = 0;
     QString username;
-    Role role = Role::User;
     bool mayDeleteMedia = false;  // any item the user can see; set by the admin
 };
 

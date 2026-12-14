@@ -38,7 +38,7 @@ public:
 
     void reject(const QString& key, const QString& reason);  // for checks the getters cannot make
     bool isValid() const;
-    QString error() const;  // e.g. "user.role: missing"
+    QString error() const;  // e.g. "user.username: missing"
 
 private:
     QJsonValue field(const QString& key, QJsonValue::Type type);

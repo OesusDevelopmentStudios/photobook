@@ -16,28 +16,11 @@ namespace
 
 using namespace photobook::server_client;
 
-Role roleFrom(JsonReader& reader)
-{
-    const QString role = reader.string(QStringLiteral("role"));
-    if (role == QLatin1String("admin"))
-    {
-        return Role::Admin;
-    }
-
-    if (role != QLatin1String("user") && reader.isValid())
-    {
-        reader.reject(QStringLiteral("role"), QStringLiteral("unknown role %1").arg(role));
-    }
-
-    return Role::User;
-}
-
 UserSummary userSummaryFrom(JsonReader& reader)
 {
     UserSummary user;
     user.id = reader.integer(QStringLiteral("id"));
     user.username = reader.string(QStringLiteral("username"));
-    user.role = roleFrom(reader);
     user.mayDeleteMedia = reader.boolean(QStringLiteral("may_delete_media"));
     return user;
 }

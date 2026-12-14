@@ -222,6 +222,7 @@ private Q_SLOTS:
     void asksWhereTheLibraryIsOnThisComputer();
     void logsInAndReadsTheToken();
     void readsTheCurrentUser();
+    void logsInWithARoleItDoesNotKnow();
     void readsTheDevices();
     void revokesADevice();
 
@@ -231,7 +232,6 @@ private Q_SLOTS:
     void reportsAnswersWithoutProblemDetails();
     void reportsAnswersThatAreNotJson();
     void namesTheFieldThatIsMissing();
-    void refusesAnUnknownRole();
 
     void searchesWithEveryParameter();
     void readsAPageOfMedia();
@@ -432,7 +432,6 @@ void TestServerClient::logsInAndReadsTheToken()
     QCOMPARE(login->token, QStringLiteral("pk_new"));
     QCOMPARE(login->user.id, 2);
     QCOMPARE(login->user.username, QStringLiteral("restrictedUser"));
-    QVERIFY(login->user.role == Role::User);
     QVERIFY(login->user.mayDeleteMedia);
 }
 
@@ -446,8 +445,20 @@ void TestServerClient::readsTheCurrentUser()
     QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/auth/me"));
     QVERIFY(currentUser.has_value());
     QCOMPARE(currentUser->username, QStringLiteral("normalUser"));
-    QVERIFY(currentUser->role == Role::Admin);
     QVERIFY(!currentUser->mayDeleteMedia);
+}
+
+// A newer server may have more roles; the app has no use for the role.
+void TestServerClient::logsInWithARoleItDoesNotKnow()
+{
+    m_transport->nextResponse = answer(201, R"({"id":3,"token":"pk_new", "user":{"id":2,"username":"restrictedUser",
+                                                "role":"moderator","may_delete_media":false}})");
+
+    const Result<Login> login = valueOf(
+        m_client->logIn(QStringLiteral("restrictedUser"), QStringLiteral("correct horse"), QStringLiteral("laptop")));
+
+    QVERIFY(login.has_value());
+    QCOMPARE(login->user.username, QStringLiteral("restrictedUser"));
 }
 
 void TestServerClient::readsTheDevices()
@@ -552,18 +563,7 @@ void TestServerClient::namesTheFieldThatIsMissing()
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().code, invalidResponseCode);
-    QCOMPARE(result.error().detail, QStringLiteral("user.role: missing"));
-}
-
-void TestServerClient::refusesAnUnknownRole()
-{
-    m_transport->nextResponse =
-        answer(200, R"({"id":1,"username":"normalUser","role":"owner","may_delete_media":false})");
-
-    const Result<UserSummary> result = valueOf(m_client->currentUser());
-
-    QVERIFY(!result.has_value());
-    QCOMPARE(result.error().detail, QStringLiteral("role: unknown role owner"));
+    QCOMPARE(result.error().detail, QStringLiteral("user.may_delete_media: missing"));
 }
 
 void TestServerClient::searchesWithEveryParameter()
