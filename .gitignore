@@ -11,3 +11,6 @@ build-*/
 # Editor settings
 .vscode/
 *.user
+
+# Backup files of editors
+*~

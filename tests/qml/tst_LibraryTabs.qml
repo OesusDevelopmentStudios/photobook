@@ -90,6 +90,18 @@ Item {
             fuzzyCompare((left + right) / 2, root.width / 2, 1);
         }
 
+        // E.g. when the toolbar's buttons leave the header less room
+        function test_staysInTheMiddleWhenItsRoomChanges() {
+            const tabs = createTemporaryObject(tabsComponent, root);
+            const library = findChild(tabs, "tab_0");
+            const before = library.mapToItem(root, 0, 0).x;
+
+            tabs.x += 40;
+            tabs.width -= 40;
+
+            fuzzyCompare(library.mapToItem(root, 0, 0).x, before, 1);
+        }
+
         // Without room for that, they stay inside the header's room.
         function test_staysInItsRoom() {
             const tabs = createTemporaryObject(tabsComponent, root, {x: 600, width: 250});

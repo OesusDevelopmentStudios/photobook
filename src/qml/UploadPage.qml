@@ -88,8 +88,9 @@ Kirigami.Page {
 
         objectName: "pageScroll"
         anchors.fill: parent
-        contentWidth: pageContent.width
-        contentHeight: pageContent.height
+        // What the content needs, not its size: that depends on the scroll bars, which would depend on it.
+        contentWidth: pageContent.implicitWidth
+        contentHeight: pageContent.implicitHeight
 
         ColumnLayout {
             id: pageContent

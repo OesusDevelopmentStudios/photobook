@@ -76,8 +76,8 @@ Item {
         }
 
         // Opened at a category, laid out: the sidebar has its rows, the settings their width, the tabs their places.
-        function shownPage(category = "library"): SettingsPage {
-            const page = createTemporaryObject(pageComponent, root, {category: category});
+        function shownPage(category = "library", component = pageComponent): SettingsPage {
+            const page = createTemporaryObject(component, root, {category: category});
             tryVerify(() => findChild(page, "categoryArea").width > 0
                             && findChild(page, "settingsCategories").itemAtIndex(3) !== null);
             if (category === "library") {
@@ -123,7 +123,7 @@ Item {
 
         // From the server's info, whatever was dismissed; its button is not clicked: that would open a browser.
         function test_showsTheServersUpdate() {
-            const page = createTemporaryObject(localPageComponent, root, {category: "server"});
+            const page = shownPage("server", localPageComponent);
             const message = findChild(page, "serverUpdate");
 
             tryVerify(() => message.visible);
@@ -381,7 +381,7 @@ Item {
         // Library videos are copied from it, not downloaded.
         function test_hidesDownloadsForAServerOnThisComputer() {
             tryVerify(() => TestServices.localConnection.localLibraryDir.length > 0);
-            const local = createTemporaryObject(localPageComponent, root, {category: "library"});
+            const local = shownPage("library", localPageComponent);
 
             verify(!findChild(local, "downloadSettings").visible);
             search(local, "download");

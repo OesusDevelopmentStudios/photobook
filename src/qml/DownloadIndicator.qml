@@ -7,7 +7,7 @@ import org.kde.ki18n
 
 // The toolbar's ring while downloads run; a click shows what is on its way and offers to stop.
 TransferIndicator {
-    id: indicator
+    id: downloadIndicator
 
     property string fileName  // the file on its way
     property int filesDone: 0
@@ -15,7 +15,7 @@ TransferIndicator {
 
     signal stopRequested()
 
-    onClicked: menu.popup(indicator, 0, indicator.height)
+    onClicked: menu.popup(downloadIndicator, 0, downloadIndicator.height)
 
     Controls.Menu {
         id: menu
@@ -25,8 +25,9 @@ TransferIndicator {
         Controls.MenuItem {
             enabled: false
             text: KI18n.i18nc("@info %1 is a file name; %2 of %3 counts the files", "%1, %2 of %3",
-                              indicator.fileName, Math.min(indicator.filesDone + 1, indicator.filesInRun),
-                              indicator.filesInRun)
+                              downloadIndicator.fileName,
+                              Math.min(downloadIndicator.filesDone + 1, downloadIndicator.filesInRun),
+                              downloadIndicator.filesInRun)
         }
 
         Controls.MenuSeparator {}
@@ -34,7 +35,7 @@ TransferIndicator {
         Controls.MenuItem {
             icon.name: "process-stop"
             text: KI18n.i18nc("@action:inmenu", "Stop Downloads")
-            onTriggered: indicator.stopRequested()
+            onTriggered: downloadIndicator.stopRequested()
         }
     }
 }

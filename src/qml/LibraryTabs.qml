@@ -58,9 +58,9 @@ Item {
         id: tabs
 
         readonly property real centredX: {
-            bar.width;  // a dependency: mapToItem() alone is not one
-            const origin = bar.mapToItem(bar.centreOf, 0, 0).x;
-            return (bar.centreOf.width - width) / 2 - origin;
+            // Measured from the bar's middle, so it follows the bar's width: mapToItem() alone is no dependency.
+            const middle = bar.mapToItem(bar.centreOf, bar.width / 2, 0).x;
+            return (bar.width - width + bar.centreOf.width) / 2 - middle;
         }
 
         x: Math.max(0, Math.min(bar.width - width, centredX))

@@ -35,8 +35,8 @@ Kirigami.Page {
 
         Item {
             width: scrollView.availableWidth
-            implicitHeight: Math.max(scrollView.availableHeight,
-                                     content.implicitHeight + Kirigami.Units.gridUnit * 2)
+            implicitHeight: content.implicitHeight + Kirigami.Units.gridUnit * 2  // what it scrolls by
+            height: Math.max(scrollView.availableHeight, implicitHeight)
 
             ColumnLayout {
                 id: content

@@ -46,6 +46,7 @@ Item {
         property Kirigami.ApplicationWindow window: null
 
         function initTestCase() {
+            failOnWarning(/Binding loop/);
             window = windowComponent.createObject(root);
         }
 

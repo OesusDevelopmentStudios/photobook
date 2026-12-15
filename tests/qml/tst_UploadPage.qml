@@ -40,6 +40,7 @@ Item {
         }
 
         function init() {
+            failOnWarning(/Binding loop/);
             TestServices.uploader.clear();
             TestServices.uploader.dismissOutcome();
             TestServices.uploader.moveOriginalsToTrash = false;

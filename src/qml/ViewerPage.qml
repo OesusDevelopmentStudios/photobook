@@ -419,21 +419,21 @@ Kirigami.Page {
     }
 
     function zoomAround(viewportPoint: point, zoomAction: var) {
-        const relativeX = (flickable.contentX + viewportPoint.x - mediaFrame.x) / mediaFrame.width;
-        const relativeY = (flickable.contentY + viewportPoint.y - mediaFrame.y) / mediaFrame.height;
+        const relativeX = (viewport.contentX + viewportPoint.x - mediaFrame.x) / mediaFrame.width;
+        const relativeY = (viewport.contentY + viewportPoint.y - mediaFrame.y) / mediaFrame.height;
 
         zoomAction();  // updates the bindings below, including mediaFrame's position and size
 
         const wantedX = mediaFrame.x + relativeX * mediaFrame.width - viewportPoint.x;
         const wantedY = mediaFrame.y + relativeY * mediaFrame.height - viewportPoint.y;
-        const maximumX = flickable.contentWidth - flickable.width;
-        const maximumY = flickable.contentHeight - flickable.height;
-        flickable.contentX = Math.max(0, Math.min(wantedX, maximumX));
-        flickable.contentY = Math.max(0, Math.min(wantedY, maximumY));
+        const maximumX = viewport.contentWidth - viewport.width;
+        const maximumY = viewport.contentHeight - viewport.height;
+        viewport.contentX = Math.max(0, Math.min(wantedX, maximumX));
+        viewport.contentY = Math.max(0, Math.min(wantedY, maximumY));
     }
 
     function zoomAroundCenter(zoomAction: var) {
-        zoomAround(Qt.point(flickable.width / 2, flickable.height / 2), zoomAction);
+        zoomAround(Qt.point(viewport.width / 2, viewport.height / 2), zoomAction);
     }
 
     // Exclusive, so choosing the checked order again keeps it checked.
@@ -515,7 +515,7 @@ Kirigami.Page {
 
         source: page.showsVideo && page.isCurrentPage ? page.videoPlayer.source : ""
         playbackRate: page.videoPlayer.speed
-        videoOutput: videoOutput
+        videoOutput: videoSurface
         audioOutput: AudioOutput {
             volume: page.videoPlayer.volume
             muted: page.videoPlayer.muted
@@ -581,7 +581,7 @@ Kirigami.Page {
     Binding {
         target: page.viewTransform
         property: "viewportSize"
-        value: Qt.size(flickable.width, flickable.height)
+        value: Qt.size(viewport.width, viewport.height)
     }
 
     TagPane {
@@ -609,7 +609,7 @@ Kirigami.Page {
 
     // The content is at least as large as the viewport, so a small photo or video stays centred.
     Flickable {
-        id: flickable
+        id: viewport
 
         objectName: "mediaArea"
 
@@ -625,8 +625,8 @@ Kirigami.Page {
         Item {
             id: mediaFrame
 
-            x: (flickable.contentWidth - width) / 2
-            y: (flickable.contentHeight - height) / 2
+            x: (viewport.contentWidth - width) / 2
+            y: (viewport.contentHeight - height) / 2
             width: page.viewTransform.displayedSize.width
             height: page.viewTransform.displayedSize.height
 
@@ -644,7 +644,7 @@ Kirigami.Page {
             }
 
             VideoOutput {
-                id: videoOutput
+                id: videoSurface
 
                 anchors.fill: mediaLoader
                 visible: page.showsVideo
@@ -659,7 +659,7 @@ Kirigami.Page {
             target: null
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => page.zoomAround(
-                Qt.point(event.x - flickable.contentX, event.y - flickable.contentY),
+                Qt.point(event.x - viewport.contentX, event.y - viewport.contentY),
                 () => page.viewTransform.zoomBySteps(event.angleDelta.y / 120))  // 120 = one wheel notch
         }
 
@@ -668,8 +668,8 @@ Kirigami.Page {
 
             target: null
             onScaleChanged: delta => page.zoomAround(
-                Qt.point(pinchHandler.centroid.position.x - flickable.contentX,
-                         pinchHandler.centroid.position.y - flickable.contentY),
+                Qt.point(pinchHandler.centroid.position.x - viewport.contentX,
+                         pinchHandler.centroid.position.y - viewport.contentY),
                 () => page.viewTransform.zoomBy(delta))
         }
 
@@ -680,7 +680,7 @@ Kirigami.Page {
 
         TapHandler {
             onDoubleTapped: eventPoint => page.zoomAround(
-                Qt.point(eventPoint.position.x - flickable.contentX, eventPoint.position.y - flickable.contentY),
+                Qt.point(eventPoint.position.x - viewport.contentX, eventPoint.position.y - viewport.contentY),
                 () => page.viewTransform.fitToWindow ? page.viewTransform.showActualSize()
                                                      : page.viewTransform.fitToWindow = true)
         }
