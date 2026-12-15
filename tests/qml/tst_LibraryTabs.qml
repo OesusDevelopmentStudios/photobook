@@ -55,17 +55,12 @@ Item {
             tryVerify(() => !dropDown.popup.visible);
         }
 
+        // One per tab of the list, by its name
         function test_showsTheTabsWhenTheyFit() {
             const tabs = createTemporaryObject(tabsComponent, root);
 
             verify(!findChild(tabs, "tabDropDown").visible);
             verify(findChild(tabs, "tab_0").enabled);
-        }
-
-        // One per tab of the list, by its name
-        function test_showsTheTabsOfTheList() {
-            const tabs = createTemporaryObject(tabsComponent, root);
-
             compare(findChild(tabs, "tab_0").text, "Library");
             compare(findChild(tabs, "tab_1").text, "Albums");
             compare(findChild(tabs, "tab_2"), null);

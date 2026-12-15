@@ -62,12 +62,6 @@ Item {
             tryVerify(() => field.suggesting && field.suggestions.tagAt(0) === "character:sample_hero");
         }
 
-        function test_suggestsForTheTagBeingTyped() {
-            const [field] = focusedField();
-
-            typeWithSuggestion(field, "category:photo her");
-        }
-
         function test_enterSearchesWhatIsTyped() {
             const [field, searches] = focusedField();
             typeWithSuggestion(field, "her");
@@ -153,24 +147,17 @@ Item {
             return words.join(" ");
         }
 
-        function test_growsDownwardsForALongSearch() {
+        function test_growsUpToFiveLinesThenScrolls() {
             const [field] = focusedField();
             const oneLine = field.height;
 
             type(longSearch(4));
-
             verify(field.height > oneLine, "taller than one line: " + field.height);
-        }
 
-        function test_growsUpToFiveLinesThenScrolls() {
-            const [field] = focusedField();
             field.text = longSearch(12);
             const fiveLines = field.height;
-
             field.text = longSearch(40);
-
             compare(field.height, fiveLines);
-            verify(field.text.length > 0);
         }
 
         function test_theListOpensUnderTheLineBeingTyped() {

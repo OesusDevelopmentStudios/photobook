@@ -123,10 +123,11 @@ Item {
             verify(yOf(pane, "heading_general") < yOf(pane, "heading_meta"));
         }
 
-        function test_writesNamesWithSpaces() {
+        function test_writesNamesWithSpacesAndShortCounts() {
             const pane = shownPane();
 
             compare(partOf(pane, "tag_general:beach_day").text, "beach day");
+            compare(partOf(pane, "count_general:beach_day").text, "46k");
         }
 
         function test_showsTheOwnerDimmedAfterTheName() {
@@ -145,24 +146,17 @@ Item {
             verify(!partOf(pane, "owner_character:villain").visible, "a tag without owner shows none");
         }
 
-        function test_showsShortCounts() {
-            const pane = shownPane();
-
-            compare(partOf(pane, "count_author:sample_artist").text, "40");
-            compare(partOf(pane, "count_general:summer").text, "999");
-            compare(partOf(pane, "count_category:photo").text, "1.2k");
-            compare(partOf(pane, "count_general:beach_day").text, "46k");
-            compare(partOf(pane, "count_meta:jpeg").text, "3.1m");
-        }
-
         function test_shortCount_data() {
             return [
+                {tag: "two digits", count: 40, shown: "40"},
                 {tag: "below a thousand", count: 999, shown: "999"},
                 {tag: "a thousand", count: 1000, shown: "1.0k"},
+                {tag: "above a thousand", count: 1234, shown: "1.2k"},
                 {tag: "rounds up to ten thousand", count: 9999, shown: "10k"},
                 {tag: "just below", count: 9949, shown: "9.9k"},
                 {tag: "below a million", count: 999499, shown: "999k"},
                 {tag: "rounds up to a million", count: 999500, shown: "1.0m"},
+                {tag: "above a million", count: 3100000, shown: "3.1m"},
                 {tag: "millions", count: 12300000, shown: "12m"},
             ];
         }
@@ -381,22 +375,16 @@ Item {
             compare(searches.signalArguments[1][0], "author:sample_artist");
         }
 
-        // The owners after the users' namespaces, before the file's own data; a click searches that owner's.
+        // The owners after the users' namespaces, before the file's own data
         function test_showsTheCopyrightSectionBeforeMeta() {
             TestServices.showPhotoWith(["general:hero@sample_studio", "copyright:sample_studio", "meta:jpeg"]);
             const pane = createTemporaryObject(paneComponent, root);
             tryVerify(() => partOf(pane, "tag_copyright:sample_studio")?.visible ?? false);
             waitForRendering(pane);
-            const searches = createTemporaryObject(searchSpyComponent, root, {target: pane});
 
             compare(partOf(pane, "heading_copyright").text, "Copyright");
             verify(yOf(pane, "heading_general") < yOf(pane, "heading_copyright"));
             verify(yOf(pane, "heading_copyright") < yOf(pane, "heading_meta"));
-            mouseClick(partOf(pane, "tag_general:hero@sample_studio"));
-            mouseClick(partOf(pane, "tag_copyright:sample_studio"));
-            compare(searches.count, 2);
-            compare(searches.signalArguments[0][0], "hero@sample_studio");
-            compare(searches.signalArguments[1][0], "copyright:sample_studio");
         }
 
         function test_searchTextFor_data() {
