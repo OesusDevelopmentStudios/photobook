@@ -20,6 +20,7 @@
 
 #include <KLocalizedString>
 
+#include "ErrorMessages.hpp"
 #include "hlp/FileRotation.hpp"
 
 namespace photobook::media_actions
@@ -105,9 +106,8 @@ void MediaActions::copyLibraryMedia(const server_client::Media& media)
             setBusy(false);
             if (!file.has_value())
             {
-                Q_EMIT failed(i18nc("@info %1 is the reason",
-                                    "The image could not be downloaded: %1",
-                                    file.error().detail.isEmpty() ? file.error().title : file.error().detail));
+                const QString reason = server_client::describeError(file.error());
+                Q_EMIT failed(i18nc("@info %1 is the reason", "The image could not be downloaded: %1", reason));
                 return;
             }
 
@@ -188,7 +188,7 @@ void MediaActions::saveLibraryRotation(int imageId, int clockwiseDegrees)
             {
                 Q_EMIT failed(i18nc("@info %1 is the reason",
                                     "The rotation could not be saved: %1",
-                                    image.error().detail.isEmpty() ? image.error().title : image.error().detail));
+                                    server_client::describeError(image.error())));
                 return;
             }
 

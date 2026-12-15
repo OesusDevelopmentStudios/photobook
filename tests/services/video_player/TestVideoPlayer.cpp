@@ -58,6 +58,7 @@ private Q_SLOTS:
     void asksForANewUrlOnceAfterARefusedOne();
     void ignoresTheUrlOfAVideoLeftBehind();
     void saysWhyTheServerGaveNoUrl();
+    void playsNothingWhenNotLoggedIn();
     void playsALocalFileAsItIs();
     void remembersVolumeAndSpeed();
     void eachVideoStartsAsStartMutedSays();
@@ -191,9 +192,18 @@ void TestVideoPlayer::saysWhyTheServerGaveNoUrl()
     m_player->openLibraryVideo(7);
 
     QTRY_COMPARE(m_player->errorMessage(),
-                 QStringLiteral("Cannot play the video: This is an image; only videos have this."));
+                 QStringLiteral("Cannot play the video: Not a video. This is an image; only videos have this."));
     QCOMPARE(m_player->source(), QUrl());
     QVERIFY(!m_player->isWaitingForSource());
+}
+
+void TestVideoPlayer::playsNothingWhenNotLoggedIn()
+{
+    m_player->openLibraryVideo(5);
+
+    QCOMPARE(m_player->errorMessage(), QStringLiteral("Cannot play the video: Not connected to the server."));
+    QVERIFY(!m_player->isWaitingForSource());
+    QVERIFY(m_server->requestsTo("POST", streamRequestUrl(5)).isEmpty());
 }
 
 void TestVideoPlayer::playsALocalFileAsItIs()

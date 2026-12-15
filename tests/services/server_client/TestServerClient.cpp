@@ -20,6 +20,7 @@
 #include <QTest>
 #include <QUrlQuery>
 
+#include "ErrorMessages.hpp"
 #include "HttpTransport.hpp"
 #include "ServerClient.hpp"
 #include "ServerClientFactory.hpp"
@@ -229,6 +230,8 @@ private Q_SLOTS:
     void turnsProblemDetailsIntoErrors();
     void keepsExtraFields();
     void reportsNetworkErrors();
+    void describesErrors_data();
+    void describesErrors();
     void reportsAnswersWithoutProblemDetails();
     void reportsAnswersThatAreNotJson();
     void namesTheFieldThatIsMissing();
@@ -524,6 +527,31 @@ void TestServerClient::reportsNetworkErrors()
     QCOMPARE(result.error().code, networkErrorCode);
     QCOMPARE(result.error().httpStatus, 0);
     QCOMPARE(result.error().detail, QStringLiteral("Connection refused"));
+}
+
+void TestServerClient::describesErrors_data()
+{
+    QTest::addColumn<QString>("code");
+    QTest::addColumn<QString>("detail");
+    QTest::addColumn<QString>("message");
+
+    QTest::newRow("a title and its explanation") << QStringLiteral("not_found") << QStringLiteral("It was deleted.")
+                                                 << QStringLiteral("Media not found. It was deleted.");
+    QTest::newRow("a title alone") << QStringLiteral("not_found") << QString() << QStringLiteral("Media not found");
+    QTest::newRow("no answer") << networkErrorCode << QStringLiteral("Connection refused")
+                               << QStringLiteral("The server does not answer: Connection refused");
+}
+
+void TestServerClient::describesErrors()
+{
+    QFETCH(const QString, code);
+    QFETCH(const QString, detail);
+    ApiError error;
+    error.code = code;
+    error.title = QStringLiteral("Media not found");
+    error.detail = detail;
+
+    QTEST(describeError(error), "message");
 }
 
 void TestServerClient::reportsAnswersWithoutProblemDetails()

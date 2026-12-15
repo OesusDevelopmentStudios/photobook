@@ -11,6 +11,7 @@
 #include <KLocalizedString>
 #include <QTimer>
 
+#include "ErrorMessages.hpp"
 #include "ServerClient.hpp"
 #include "utils/Duration.hpp"
 
@@ -61,17 +62,6 @@ QString wordOf(VideoPlayer::VideoFit fit)
 QString cannotPlay(const QString& reason)
 {
     return i18nc("@info %1 is the reason", "Cannot play the video: %1", reason);
-}
-
-QString reasonOf(const server_client::ApiError& error)
-{
-    if (error.code == server_client::networkErrorCode)
-    {
-        return i18nc(
-            "@info %1 is the reason, e.g. Connection refused", "the server does not answer (%1)", error.detail);
-    }
-
-    return error.detail.isEmpty() ? error.title : error.detail;
 }
 
 constexpr std::chrono::milliseconds localSpriteInterval{300};
@@ -374,7 +364,7 @@ void VideoPlayer::requestStreamUrl(qint64 startPositionMs)
     if (client == nullptr)
     {
         m_waitingForSource = false;
-        setErrorMessage(cannotPlay(i18nc("@info", "not connected to the server")));
+        setErrorMessage(cannotPlay(i18nc("@info", "Not connected to the server.")));
         Q_EMIT sourceChanged();
         return;
     }
@@ -390,7 +380,7 @@ void VideoPlayer::requestStreamUrl(qint64 startPositionMs)
             m_waitingForSource = false;
             if (!answer.has_value())
             {
-                setErrorMessage(cannotPlay(reasonOf(answer.error())));
+                setErrorMessage(cannotPlay(server_client::describeError(answer.error())));
                 Q_EMIT sourceChanged();
                 return;
             }

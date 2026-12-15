@@ -321,12 +321,16 @@ void TestMediaActions::copiesALibraryImageOnceDownloaded()
 
 void TestMediaActions::reportsAFailedDownload()
 {
-    m_server->answer("GET", fileUrl, fakes::problem(404, "not_found"));
+    m_server->answer(
+        "GET", fileUrl, fakes::response(404, R"({"type":"t","title":"Media not found","status":404,"code":"not_found",
+                                              "detail":"It was deleted."})"));
     QSignalSpy failed(m_actions.get(), &MediaActions::failed);
 
     m_actions->copyLibraryMedia(libraryJpeg);
 
     QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed.first().first().toString(),
+             QStringLiteral("The image could not be downloaded: Media not found. It was deleted."));
     QVERIFY(!m_actions->isBusy());
     QVERIFY(!clipboardHasImage());
 }
@@ -553,14 +557,20 @@ void TestMediaActions::savesTheRotationOfALibraryImageOnTheServer()
 
 void TestMediaActions::reportsARotationTheServerRefuses()
 {
-    m_server->answer(
-        "POST", serverUrl + QStringLiteral("/api/v1/media/7/rotation"), fakes::problem(422, "rotation_not_supported"));
+    m_server->answer("POST",
+                     serverUrl + QStringLiteral("/api/v1/media/7/rotation"),
+                     fakes::response(422, R"({"type":"t","title":"The image cannot be turned","status":422,
+                                              "code":"rotation_not_supported",
+                                              "detail":"Its EXIF data cannot be changed."})"));
     QSignalSpy failed(m_actions.get(), &MediaActions::failed);
     QSignalSpy saved(m_actions.get(), &MediaActions::rotationSaved);
 
     m_actions->saveLibraryRotation(7, 90);
 
     QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed.first().first().toString(),
+             QStringLiteral("The rotation could not be saved: The image cannot be turned. "
+                            "Its EXIF data cannot be changed."));
     QCOMPARE(saved.size(), 0);
     QVERIFY(!m_actions->isBusy());
 }
@@ -575,6 +585,10 @@ void TestMediaActions::asksForNothingAfterALogout()
     m_actions->saveLibraryRotation(7, 90);
 
     QCOMPARE(failed.size(), 2);
+    QCOMPARE(failed.first().first().toString(),
+             QStringLiteral("The image could not be downloaded: Not connected to the server."));
+    QCOMPARE(failed.last().first().toString(),
+             QStringLiteral("The rotation could not be saved: Not connected to the server."));
     QVERIFY(m_server->requestsTo("GET", fileUrl).isEmpty());
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/media/7/rotation")).isEmpty());
     QVERIFY(!m_actions->isBusy());
