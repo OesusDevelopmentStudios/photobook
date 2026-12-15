@@ -28,7 +28,7 @@ class BulkTagEditor : public TagRowsEditor
 public:
     static constexpr int maximumMediaCount = 1000;  // the most the server changes at once
 
-    explicit BulkTagEditor(connection::Connection* connection, QObject* parent = nullptr);
+    BulkTagEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent = nullptr);
 
     // The changes so far stay.
     void setMedia(const QList<server_client::Media>& media);

@@ -12,6 +12,7 @@
 #include <QTest>
 
 #include "Connection.hpp"
+#include "Namespaces.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
 #include "Settings.hpp"
@@ -120,6 +121,7 @@ private Q_SLOTS:
     void searchKnowsTheServersOwnNamespaces();
     void searchSuggestsNoDates();
     void searchPutsAChosenTagInPlace();
+    void searchSuggestsNothingAfterAChoice();
     void searchCompletesAnOwner();
 
 private:
@@ -131,6 +133,7 @@ private:
     std::unique_ptr<settings::Settings> m_settings;
     std::shared_ptr<FakeServer> m_server;
     std::unique_ptr<Connection> m_connection;
+    std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<TagSuggestions> m_suggestions;
 };
 
@@ -143,6 +146,7 @@ void TestTagSuggestions::initTestCase()
 void TestTagSuggestions::init()
 {
     m_suggestions.reset();
+    m_namespaces.reset();
     m_folder = std::make_unique<QTemporaryDir>();
     m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
@@ -194,7 +198,8 @@ QList<HttpRequest> TestTagSuggestions::tagRequestsFor(const QString& prefix) con
 
 std::unique_ptr<SearchSuggestions> TestTagSuggestions::createSearchSuggestions()
 {
-    return std::make_unique<SearchSuggestions>(m_connection.get());
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    return std::make_unique<SearchSuggestions>(m_connection.get(), m_namespaces.get());
 }
 
 void TestTagSuggestions::asksOnceTypingPauses()
@@ -380,12 +385,15 @@ void TestTagSuggestions::searchAsksEveryNamespaceWithoutAPrefix()
     QVERIFY(namespaceOf(tagRequestsFor(QStringLiteral("su")).first()).isEmpty());
 }
 
-// A custom namespace is a prefix too, once the server's list has arrived.
+// A custom namespace is a prefix too, once the server's list has arrived: also for what is typed already.
 void TestTagSuggestions::searchKnowsTheServersOwnNamespaces()
 {
+    m_server->holdAnswers = true;
     const auto search = createSearchSuggestions();
-
     search->setTypedSearch(QStringLiteral("weather:su"), 10);
+    m_server->holdAnswers = false;
+
+    m_server->releaseAnswers();
 
     QTRY_VERIFY(!tagRequestsFor(QStringLiteral("su")).isEmpty());
     QCOMPARE(namespaceOf(tagRequestsFor(QStringLiteral("su")).last()), QStringLiteral("weather"));
@@ -422,6 +430,36 @@ void TestTagSuggestions::searchPutsAChosenTagInPlace()
     search->setTypedSearch(QStringLiteral("category:photo summer "), 22);  // the field, as it shows the choice
     QTest::qWait(TagSuggestions::typingPause.count() * 2);
     QCOMPARE(search->suggestions()->count(), 0);
+}
+
+// Inside a group the cursor stays at the chosen tag; an editor may read the namespaces again meanwhile.
+void TestTagSuggestions::searchSuggestsNothingAfterAChoice()
+{
+    const auto search = createSearchSuggestions();
+    search->setTypedSearch(QStringLiteral("(hero)"), 5);
+    QTRY_COMPARE(search->suggestions()->count(), 2);
+    search->choose(1);
+    QCOMPARE(search->suggestions()->count(), 0);
+    QSignalSpy changed(m_namespaces.get(), &Namespaces::changed);
+
+    m_namespaces->load();
+
+    QTRY_VERIFY(!changed.isEmpty());
+    QTest::qWait(TagSuggestions::typingPause.count() * 2);
+    QCOMPARE(search->suggestions()->count(), 0);
+
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/namespaces"),
+                     fakes::jsonResponse(
+                         200, {{QStringLiteral("items"), QJsonArray{namespaceJson(QStringLiteral("season"), false)}}}));
+    m_server->holdAnswers = true;
+    m_namespaces->load();
+    search->setTypedSearch(QStringLiteral("season:su"), 9);  // typed on, with a namespace not known yet
+    m_server->holdAnswers = false;
+    m_server->releaseAnswers();
+
+    QTRY_VERIFY(!tagRequestsFor(QStringLiteral("su")).isEmpty());
+    QCOMPARE(namespaceOf(tagRequestsFor(QStringLiteral("su")).last()), QStringLiteral("season"));
 }
 
 void TestTagSuggestions::searchCompletesAnOwner()

@@ -11,6 +11,7 @@
 #include <QTest>
 
 #include "Connection.hpp"
+#include "Namespaces.hpp"
 #include "ServerClient.hpp"
 #include "Settings.hpp"
 #include "UploadTagEditor.hpp"
@@ -60,6 +61,7 @@ private:
     std::unique_ptr<settings::Settings> m_settings;
     std::shared_ptr<FakeServer> m_server;
     std::unique_ptr<Connection> m_connection;
+    std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<UploadTagEditor> m_editor;
 };
 
@@ -72,6 +74,7 @@ void TestUploadTagEditor::initTestCase()
 void TestUploadTagEditor::init()
 {
     m_editor.reset();
+    m_namespaces.reset();
     m_folder = std::make_unique<QTemporaryDir>();
     m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
@@ -94,7 +97,8 @@ void TestUploadTagEditor::init()
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
-    m_editor = std::make_unique<UploadTagEditor>(m_connection.get());
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<UploadTagEditor>(m_connection.get(), m_namespaces.get());
     m_editor->load();
     QTRY_COMPARE(rowOf(*m_editor, QStringLiteral("rating")).value(QStringLiteral("options")).toStringList(),
                  QStringList({QStringLiteral("public"), QStringLiteral("private")}));

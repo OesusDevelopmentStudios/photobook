@@ -12,9 +12,9 @@
 #include <QHash>
 
 #include "ErrorMessages.hpp"
+#include "Namespaces.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
-#include "impl/Namespaces.hpp"
 
 namespace
 {
@@ -48,8 +48,8 @@ QHash<QString, QHash<QString, int>> tagCountsByNamespace(const QList<photobook::
 namespace photobook::tag_editor
 {
 
-BulkTagEditor::BulkTagEditor(connection::Connection* connection, QObject* parent)
-    : TagRowsEditor(connection, parent)
+BulkTagEditor::BulkTagEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
+    : TagRowsEditor(connection, namespaces, parent)
     , m_connection(connection)
 {}
 

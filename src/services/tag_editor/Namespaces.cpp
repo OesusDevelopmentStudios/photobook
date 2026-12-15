@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include "impl/Namespaces.hpp"
+#include "Namespaces.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -39,7 +39,10 @@ Namespaces::Namespaces(connection::Connection* connection, QObject* parent)
           {QStringLiteral("album"), false, true, std::nullopt},
           {QStringLiteral("general"), false, true, std::nullopt},
       }
-{}
+{
+    connect(m_connection, &connection::Connection::stateChanged, this, &Namespaces::loadAtLogin);
+    loadAtLogin();
+}
 
 void Namespaces::load()
 {
@@ -49,15 +52,12 @@ void Namespaces::load()
         return;
     }
 
-    // Asked again each time: another login may see other values, and an answer to an earlier load is dropped.
-    m_knownValues.clear();
-    const int loadNumber = ++m_loadNumber;
-    loadKnownValues();
+    const int loadNumber = ++m_loadNumber;  // an answer to an earlier load is dropped
     client->namespaces().then(
         this, [this, loadNumber](const server_client::Result<QList<server_client::Namespace>>& answer) {
             if (!answer.has_value() || loadNumber != m_loadNumber)
             {
-                return;  // the built-in ones are still known
+                return;  // those known so far stay
             }
 
             m_infos.clear();
@@ -66,7 +66,7 @@ void Namespaces::load()
                 m_infos.append({info.name, info.singleValue, info.isBuiltin, info.allowedValues, info.userEditable});
             }
 
-            loadKnownValues();  // for dropdowns only the server knew of
+            loadKnownValues();
             Q_EMIT changed();
         });
 }
@@ -142,6 +142,15 @@ std::optional<QString> Namespaces::notAllowedProblem(const QString& namespaceNam
                  info->allowedValues->join(QStringLiteral(", ")));
 }
 
+void Namespaces::loadAtLogin()
+{
+    if (m_connection->state() == connection::Connection::State::LoggedIn)
+    {
+        m_knownValues.clear();  // another user may see other values
+        load();
+    }
+}
+
 void Namespaces::loadKnownValues()
 {
     server_client::ServerClient* client = m_connection->client();
@@ -152,23 +161,22 @@ void Namespaces::loadKnownValues()
 
     for (const Info& info : m_infos)
     {
-        if (!info.hasDropdown() || info.allowedValues.has_value() || m_knownValues.contains(info.name))
+        if (!info.hasDropdown() || info.allowedValues.has_value())
         {
             continue;
         }
 
-        m_knownValues.insert(info.name, {});  // asked once per load
         client->tags({}, info.name, knownValueCount)
             .then(this,
                   [this, name = info.name, loadNumber = m_loadNumber](
                       const server_client::Result<QList<server_client::TagCount>>& answer) {
-                      if (loadNumber != m_loadNumber)
+                      if (!answer.has_value() || loadNumber != m_loadNumber)
                       {
                           return;
                       }
 
                       QStringList names;
-                      for (const server_client::TagCount& known : answer.value_or(QList<server_client::TagCount>()))
+                      for (const server_client::TagCount& known : *answer)
                       {
                           names.append(tagFromServer(known.tag).nameWithOwner());
                       }

@@ -23,7 +23,7 @@ class UploadTagEditor : public TagRowsEditor
     Q_OBJECT
 
 public:
-    explicit UploadTagEditor(connection::Connection* connection, QObject* parent = nullptr);
+    UploadTagEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent = nullptr);
 
     Q_INVOKABLE void load();
     Q_INVOKABLE void clear();

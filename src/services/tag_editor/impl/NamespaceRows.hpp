@@ -11,9 +11,9 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "Namespaces.hpp"
 #include "TagRowsEditor.hpp"
 #include "hlp/TagNames.hpp"
-#include "impl/Namespaces.hpp"
 
 namespace photobook::tag_editor
 {

@@ -7,20 +7,20 @@
 
 #include <algorithm>
 
+#include "Namespaces.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
-#include "impl/Namespaces.hpp"
 
 namespace photobook::tag_editor
 {
 
-TagRowsEditor::TagRowsEditor(connection::Connection* connection, QObject* parent)
+TagRowsEditor::TagRowsEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
     : QObject(parent)
     , m_suggestions(std::make_unique<TagSuggestions>(connection))
-    , m_namespaces(std::make_unique<Namespaces>(connection))
+    , m_namespaces(namespaces)
     , m_rows(std::make_unique<NamespaceRows>())
 {
-    connect(m_namespaces.get(), &Namespaces::changed, this, [this]() { updateRows(); });
+    connect(m_namespaces, &Namespaces::changed, this, [this]() { updateRows(); });
 }
 
 TagRowsEditor::~TagRowsEditor() = default;

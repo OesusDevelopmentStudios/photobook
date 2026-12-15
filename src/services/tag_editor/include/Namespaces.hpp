@@ -19,7 +19,7 @@ namespace photobook::tag_editor
 {
 
 // The server's namespaces as editing tags needs them: which hold one tag, which have a dropdown and what it
-// offers. The built-in ones are known before the server's list has arrived.
+// offers. One list for all who need it, read at each login. The built-in ones are known before it has arrived.
 class Namespaces : public QObject
 {
     Q_OBJECT
@@ -38,7 +38,8 @@ public:
 
     explicit Namespaces(connection::Connection* connection, QObject* parent = nullptr);
 
-    // The server's list, and the values in use of dropdowns without a fixed list (category's)
+    // Reads the server's list again, and the values in use of dropdowns without a fixed list (category's). What
+    // is known stays until the answers arrive.
     void load();
 
     const QList<Info>& all() const;  // in the server's order: built-in ones first
@@ -56,6 +57,7 @@ Q_SIGNALS:
     void changed();
 
 private:
+    void loadAtLogin();
     void loadKnownValues();
 
     connection::Connection* m_connection;

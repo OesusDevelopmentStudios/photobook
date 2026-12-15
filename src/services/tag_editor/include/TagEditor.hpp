@@ -30,7 +30,7 @@ class TagEditor : public TagRowsEditor
     Q_PROPERTY(bool editing READ isEditing NOTIFY editingChanged)
 
 public:
-    explicit TagEditor(connection::Connection* connection, QObject* parent = nullptr);
+    TagEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent = nullptr);
 
     // None for e.g. a local file. Ends editing; unsaved changes are dropped.
     void setMedia(const std::optional<server_client::Media>& media);

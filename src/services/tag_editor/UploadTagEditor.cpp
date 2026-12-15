@@ -8,15 +8,15 @@
 #include <algorithm>
 
 #include "ErrorMessages.hpp"
+#include "Namespaces.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
-#include "impl/Namespaces.hpp"
 
 namespace photobook::tag_editor
 {
 
-UploadTagEditor::UploadTagEditor(connection::Connection* connection, QObject* parent)
-    : TagRowsEditor(connection, parent)
+UploadTagEditor::UploadTagEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
+    : TagRowsEditor(connection, namespaces, parent)
 {
     updateRows();
 }

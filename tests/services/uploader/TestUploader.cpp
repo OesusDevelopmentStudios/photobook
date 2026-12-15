@@ -13,6 +13,7 @@
 #include <QTest>
 
 #include "Connection.hpp"
+#include "Namespaces.hpp"
 #include "ServerClient.hpp"
 #include "Settings.hpp"
 #include "UploadTagEditor.hpp"
@@ -154,6 +155,7 @@ private:
     std::unique_ptr<settings::Settings> m_settings;
     std::shared_ptr<FakeServer> m_server;
     std::unique_ptr<Connection> m_connection;
+    std::unique_ptr<tag_editor::Namespaces> m_namespaces;
     std::unique_ptr<tag_editor::UploadTagEditor> m_tagEditor;
     std::shared_ptr<fakes::TrashCan> m_trashCan;
     std::unique_ptr<Uploader> m_uploader;
@@ -169,6 +171,7 @@ void TestUploader::init()
 {
     m_uploader.reset();
     m_tagEditor.reset();
+    m_namespaces.reset();
     m_folder = std::make_unique<QTemporaryDir>();
     m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
@@ -181,7 +184,8 @@ void TestUploader::init()
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
-    m_tagEditor = std::make_unique<tag_editor::UploadTagEditor>(m_connection.get());
+    m_namespaces = std::make_unique<tag_editor::Namespaces>(m_connection.get());
+    m_tagEditor = std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get());
     QVERIFY(m_tagEditor->addTag(QStringLiteral("general"), QStringLiteral("beach")));
     m_trashCan = std::make_shared<fakes::TrashCan>();
     m_uploader = std::make_unique<Uploader>(

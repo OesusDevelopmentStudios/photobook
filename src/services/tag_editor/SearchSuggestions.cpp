@@ -5,30 +5,24 @@
 
 #include "SearchSuggestions.hpp"
 
+#include "Namespaces.hpp"
 #include "hlp/SearchOperand.hpp"
-#include "impl/Namespaces.hpp"
 
 namespace photobook::tag_editor
 {
 
-SearchSuggestions::SearchSuggestions(connection::Connection* connection, QObject* parent)
+SearchSuggestions::SearchSuggestions(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
     : QObject(parent)
-    , m_connection(connection)
     , m_suggestions(std::make_unique<TagSuggestions>(connection))
-    , m_namespaces(std::make_unique<Namespaces>(connection))
+    , m_namespaces(namespaces)
 {
-    // Read at each login, as namespaces may have been added since
-    const auto loadWhenLoggedIn = [this] {
-        if (m_connection->state() == connection::Connection::State::LoggedIn)
-        {
-            m_namespaces->load();
-        }
-    };
-    connect(m_connection, &connection::Connection::stateChanged, this, loadWhenLoggedIn);
-    loadWhenLoggedIn();
-
     // The text typed before the namespaces arrived may hold a prefix only they name.
-    connect(m_namespaces.get(), &Namespaces::changed, this, &SearchSuggestions::suggestForTypedSearch);
+    connect(m_namespaces, &Namespaces::changed, this, [this]() {
+        if (!m_chosen)
+        {
+            suggestForTypedSearch();
+        }
+    });
 }
 
 SearchSuggestions::~SearchSuggestions() = default;
@@ -47,6 +41,7 @@ void SearchSuggestions::setTypedSearch(const QString& text, int cursorPosition)
 
     m_text = text;
     m_cursorPosition = cursorPosition;
+    m_chosen = false;
     suggestForTypedSearch();
 }
 
@@ -62,6 +57,7 @@ void SearchSuggestions::choose(int row)
     const CompletedSearch search = completedSearch(m_text, *operand, tagFromServer(tag));
     m_text = search.text;
     m_cursorPosition = static_cast<int>(search.cursor);
+    m_chosen = true;
     m_suggestions->setTypedText({});
     Q_EMIT completed(m_text, m_cursorPosition);
 }

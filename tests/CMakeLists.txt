@@ -93,6 +93,7 @@ ecm_add_tests(
 
 ecm_add_tests(
     services/tag_editor/TestTagRules.cpp
+    services/tag_editor/TestNamespaces.cpp
     services/tag_editor/TestTagSuggestions.cpp
     services/tag_editor/TestTagPaneLayout.cpp
     services/tag_editor/TestTagEditor.cpp

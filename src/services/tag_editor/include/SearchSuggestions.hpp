@@ -28,7 +28,7 @@ class SearchSuggestions : public QObject
     Q_PROPERTY(photobook::tag_editor::TagSuggestions* suggestions READ suggestions CONSTANT)
 
 public:
-    explicit SearchSuggestions(connection::Connection* connection, QObject* parent = nullptr);
+    SearchSuggestions(connection::Connection* connection, Namespaces* namespaces, QObject* parent = nullptr);
     ~SearchSuggestions() override;
 
     TagSuggestions* suggestions() const;
@@ -45,11 +45,11 @@ Q_SIGNALS:
 private:
     void suggestForTypedSearch();
 
-    connection::Connection* m_connection;
     std::unique_ptr<TagSuggestions> m_suggestions;
-    std::unique_ptr<Namespaces> m_namespaces;  // a prefix may name a custom namespace
+    Namespaces* m_namespaces;  // a prefix may name a custom namespace
     QString m_text;
     int m_cursorPosition = 0;
+    bool m_chosen = false;  // and the search is not typed on yet
 };
 
 }  // namespace photobook::tag_editor

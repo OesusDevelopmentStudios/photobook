@@ -11,33 +11,24 @@
 #include <QJsonArray>
 
 #include "ErrorMessages.hpp"
+#include "Namespaces.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
-#include "impl/Namespaces.hpp"
 
 namespace photobook::tag_editor
 {
 
-TagEditor::TagEditor(connection::Connection* connection, QObject* parent)
-    : TagRowsEditor(connection, parent)
+TagEditor::TagEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
+    : TagRowsEditor(connection, namespaces, parent)
     , m_connection(connection)
 {
-    // The namespaces at each login, so that the item's tags have their place; counts belong to one server.
+    // Counts belong to one server.
     connect(m_connection, &connection::Connection::stateChanged, this, [this]() {
-        if (m_connection->state() == connection::Connection::State::LoggedIn)
-        {
-            namespaces().load();
-        }
-        else
+        if (m_connection->state() != connection::Connection::State::LoggedIn)
         {
             m_counts.clear();
         }
     });
-
-    if (m_connection->state() == connection::Connection::State::LoggedIn)
-    {
-        namespaces().load();
-    }
 }
 
 void TagEditor::setMedia(const std::optional<server_client::Media>& media)

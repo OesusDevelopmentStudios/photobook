@@ -65,6 +65,7 @@ int main(int argc, char* argv[])
     qmlRegisterType<photobook::tests::FakeTagRowsEditor>("photobook.tests", 1, 0, "FakeTagRowsEditor");
     photobook::tests::TestServices services;
     photobook::tests::FakeTagRowsEditor::loggedOut = services.connection();
+    photobook::tests::FakeTagRowsEditor::namespacesKnown = services.namespaces();
     qmlRegisterSingletonInstance("photobook.tests", 1, 0, "TestServices", &services);
 
     Setup setup;

@@ -12,6 +12,7 @@
 #include <QUrlQuery>
 
 #include "Connection.hpp"
+#include "Namespaces.hpp"
 #include "ServerClient.hpp"
 #include "Settings.hpp"
 #include "TagEditor.hpp"
@@ -118,6 +119,7 @@ private Q_SLOTS:
     void showsEachTagsImageCountOnceKnown();
     void asksForTheCountsOncePerImage();
     void asksForNewCountsAfterASave();
+    void asksForNewCountsAfterALogout();
     void keepsTheCountsWhileEditing();
     void showsARowPerNamespace();
     void collectsChangesUntilSaved();
@@ -157,6 +159,7 @@ private:
     std::unique_ptr<settings::Settings> m_settings;
     std::shared_ptr<FakeServer> m_server;
     std::unique_ptr<Connection> m_connection;
+    std::unique_ptr<Namespaces> m_namespaces;
     std::unique_ptr<TagEditor> m_editor;
 };
 
@@ -169,6 +172,7 @@ void TestTagEditor::initTestCase()
 void TestTagEditor::init()
 {
     m_editor.reset();
+    m_namespaces.reset();
     m_folder = std::make_unique<QTemporaryDir>();
     m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
@@ -218,7 +222,8 @@ void TestTagEditor::init()
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
-    m_editor = std::make_unique<TagEditor>(m_connection.get());
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
 }
 
 // The fake server answers at once, so the namespaces and known values are in when this returns.
@@ -262,7 +267,8 @@ void TestTagEditor::putsTheServersOwnNamespacesLast()
                                            QJsonArray{namespaceJson(QStringLiteral("meta"), false),
                                                       namespaceJson(QStringLiteral("general"), false),
                                                       namespaceJson(QStringLiteral("category"), true)}}}));
-    m_editor = std::make_unique<TagEditor>(m_connection.get());
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
 
     m_editor->setMedia(beachPhoto());
 
@@ -281,7 +287,8 @@ void TestTagEditor::showsTheOwnersBeforeTheFilesData()
                                                       namespaceJson(QStringLiteral("general"), false),
                                                       namespaceJson(QStringLiteral("meta"), false),
                                                       namespaceJson(QStringLiteral("copyright"), false)}}}));
-    m_editor = std::make_unique<TagEditor>(m_connection.get());
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
     server_client::Media photo = beachPhoto();
     photo.tags.append({QStringLiteral("general:hero@sample_studio"), QStringLiteral("copyright:sample_studio")});
     const QStringList order{
@@ -348,6 +355,18 @@ void TestTagEditor::asksForNewCountsAfterASave()
     m_editor->save();
 
     QTRY_VERIFY(!m_editor->isEditing());
+    QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 2);
+}
+
+// Another server may have another image with that ID.
+void TestTagEditor::asksForNewCountsAfterALogout()
+{
+    m_editor->setMedia(beachPhoto());
+    QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 1);
+
+    m_connection->logOut();
+    m_editor->setMedia(beachPhoto());
+
     QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 2);
 }
 

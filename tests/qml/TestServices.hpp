@@ -25,6 +25,7 @@
 #include "LocalMediaFactory.hpp"
 #include "MediaActions.hpp"
 #include "MediaLoader.hpp"
+#include "Namespaces.hpp"
 #include "Navigator.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
@@ -110,8 +111,9 @@ public:
               std::make_unique<fakes::FakeTokenStore>(std::make_shared<fakes::Keyring>()),
               m_settings.get()))
         , m_viewer(std::make_unique<viewer::Viewer>(sampleMediaLoader()))
-        , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get()))
-        , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get()))
+        , m_namespaces(std::make_unique<tag_editor::Namespaces>(m_connection.get()))
+        , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get(), m_namespaces.get()))
+        , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get()))
         , m_uploader(std::make_unique<uploader::Uploader>(
               m_connection.get(), m_uploadTagEditor.get(), std::make_unique<fakes::FakeTrash>(m_trashCan)))
         , m_videoPlayer(std::make_unique<video_player::VideoPlayer>(
@@ -183,6 +185,11 @@ public:
     tag_editor::TagEditor* tagEditor() const
     {
         return m_tagEditor.get();
+    }
+
+    tag_editor::Namespaces* namespaces() const
+    {
+        return m_namespaces.get();
     }
 
     tag_editor::UploadTagEditor* uploadTagEditor() const
@@ -621,14 +628,18 @@ private:
         m_accountSettings->setServerUrl(QUrl(serverUrl));
         m_accountConnection = fakes::keptLoginConnection(server, m_accountSettings.get(), serverUrl);
         m_accountConnection->restoreLogin();  // tests wait until it is logged in
-        m_searchSuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
+        m_accountNamespaces = std::make_unique<tag_editor::Namespaces>(m_accountConnection.get());
+        m_searchSuggestions =
+            std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get(), m_accountNamespaces.get());
         m_tabQueryCheck = std::make_unique<library::TabQueryCheck>(m_accountConnection.get());
-        m_tabQuerySuggestions = std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get());
+        m_tabQuerySuggestions =
+            std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get(), m_accountNamespaces.get());
         m_albums = std::make_unique<library::Albums>(m_accountConnection.get(), m_accountSettings.get());
         m_downloader = std::make_unique<downloader::Downloader>(m_accountConnection.get(), m_accountSettings.get());
         m_libraryView = std::make_unique<library::LibraryView>(m_accountSettings.get());
-        m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get());
-        m_accountUploadTagEditor = std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get());
+        m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
+        m_accountUploadTagEditor =
+            std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
         m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get());
         m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
             m_accountConnection.get(),
@@ -644,6 +655,7 @@ private:
     std::unique_ptr<settings::Settings> m_settings;
     std::unique_ptr<connection::Connection> m_connection;
     std::unique_ptr<viewer::Viewer> m_viewer;
+    std::unique_ptr<tag_editor::Namespaces> m_namespaces;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_accountUploadTagEditor;
@@ -665,6 +677,7 @@ private:
     std::shared_ptr<fakes::FakeServer> m_localServer = std::make_shared<fakes::FakeServer>();
     std::unique_ptr<settings::Settings> m_localSettings;
     std::unique_ptr<connection::Connection> m_localConnection;
+    std::unique_ptr<tag_editor::Namespaces> m_accountNamespaces;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::TabQueryCheck> m_tabQueryCheck;
     std::unique_ptr<tag_editor::SearchSuggestions> m_tabQuerySuggestions;

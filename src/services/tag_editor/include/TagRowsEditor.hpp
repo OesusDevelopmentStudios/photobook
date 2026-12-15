@@ -44,7 +44,7 @@ public:
     };
     Q_ENUM(Change)
 
-    explicit TagRowsEditor(connection::Connection* connection, QObject* parent = nullptr);
+    TagRowsEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent = nullptr);
     ~TagRowsEditor() override;
 
     // A name typed in a namespace's row, e.g. "Sample Artist" for author. False if refused; errorMessage says why.
@@ -94,7 +94,7 @@ protected:
 
 private:
     std::unique_ptr<TagSuggestions> m_suggestions;
-    std::unique_ptr<Namespaces> m_namespaces;
+    Namespaces* m_namespaces;  // shared with the other editors
     std::unique_ptr<NamespaceRows> m_rows;
     QString m_errorMessage;
     bool m_busy = false;

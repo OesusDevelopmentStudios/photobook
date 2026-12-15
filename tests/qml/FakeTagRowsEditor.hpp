@@ -23,9 +23,10 @@ class FakeTagRowsEditor : public tag_editor::TagRowsEditor
 public:
     // Made by QML, which gives no connection: set before the first one. Not logged in, so nothing is asked.
     static inline connection::Connection* loggedOut = nullptr;
+    static inline tag_editor::Namespaces* namespacesKnown = nullptr;
 
     explicit FakeTagRowsEditor(QObject* parent = nullptr)
-        : TagRowsEditor(loggedOut, parent)
+        : TagRowsEditor(loggedOut, namespacesKnown, parent)
     {}
 
     bool addTag(const QString& namespaceName, const QString& typedName) override
