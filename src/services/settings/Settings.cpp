@@ -5,6 +5,9 @@
 
 #include "Settings.hpp"
 
+#include <KConfigGroup>
+#include <QVariant>
+
 namespace
 {
 
@@ -67,92 +70,63 @@ Settings::Settings(const QString& configFilePath)
 
 std::optional<int> Settings::slideshowIntervalSeconds() const
 {
-    const KConfigGroup group = slideshowGroup();
-    if (!group.hasKey(intervalKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(intervalKey, 0);
+    return read<int>(slideshowGroupName, intervalKey);
 }
 
 void Settings::setSlideshowIntervalSeconds(int intervalSeconds)
 {
-    writeSlideshowEntry(intervalKey, intervalSeconds);
+    write(slideshowGroupName, intervalKey, intervalSeconds);
 }
 
 std::optional<QString> Settings::slideshowOrder() const
 {
-    const KConfigGroup group = slideshowGroup();
-    if (!group.hasKey(orderKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(orderKey, QString());
+    return read<QString>(slideshowGroupName, orderKey);
 }
 
 void Settings::setSlideshowOrder(const QString& order)
 {
-    writeSlideshowEntry(orderKey, order);
+    write(slideshowGroupName, orderKey, order);
 }
 
 std::optional<QUrl> Settings::serverUrl() const
 {
-    const std::optional<QString> url = readServerEntry(urlKey);
-    if (!url.has_value())
-    {
-        return std::nullopt;
-    }
-
-    return QUrl(*url);
+    const std::optional<QString> url = read<QString>(serverGroupName, urlKey);
+    return url.has_value() ? std::optional(QUrl(*url)) : std::nullopt;
 }
 
 void Settings::setServerUrl(const QUrl& serverUrl)
 {
-    writeServerEntry(urlKey, serverUrl.toString());
+    write(serverGroupName, urlKey, serverUrl.toString());
 }
 
 std::optional<QString> Settings::serverUsername() const
 {
-    return readServerEntry(usernameKey);
+    return read<QString>(serverGroupName, usernameKey);
 }
 
 void Settings::setServerUsername(const QString& username)
 {
-    writeServerEntry(usernameKey, username);
+    write(serverGroupName, usernameKey, username);
 }
 
 std::optional<bool> Settings::librarySidebarVisible() const
 {
-    const KConfigGroup group = libraryGroup();
-    if (!group.hasKey(sidebarVisibleKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(sidebarVisibleKey, true);
+    return read<bool>(libraryGroupName, sidebarVisibleKey);
 }
 
 void Settings::setLibrarySidebarVisible(bool visible)
 {
-    writeLibraryEntry(sidebarVisibleKey, visible);
+    write(libraryGroupName, sidebarVisibleKey, visible);
 }
 
 std::optional<int> Settings::libraryTileSize() const
 {
-    const KConfigGroup group = libraryGroup();
-    if (!group.hasKey(tileSizeKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(tileSizeKey, 0);
+    return read<int>(libraryGroupName, tileSizeKey);
 }
 
 void Settings::setLibraryTileSize(int gridUnits)
 {
-    writeLibraryEntry(tileSizeKey, gridUnits);
+    write(libraryGroupName, tileSizeKey, gridUnits);
 }
 
 // [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, Query=…
@@ -200,42 +174,34 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
 // [LibraryTabs] HiddenFiltersCarriedOver=true; the tabs' own keys leave it be
 bool Settings::hiddenFiltersCarriedOver() const
 {
-    return m_config->group(libraryTabsGroupName).readEntry(hiddenFiltersCarriedOverKey, false);
+    return read<bool>(libraryTabsGroupName, hiddenFiltersCarriedOverKey).value_or(false);
 }
 
 void Settings::setHiddenFiltersCarriedOver()
 {
-    KConfigGroup group = m_config->group(libraryTabsGroupName);
-    group.writeEntry(hiddenFiltersCarriedOverKey, true);
-    m_config->sync();
+    write(libraryTabsGroupName, hiddenFiltersCarriedOverKey, true);
 }
 
 std::optional<int> Settings::currentLibraryTab() const
 {
     bool isNumber = false;
-    const int position = libraryGroup().readEntry(tabKey, QString()).toInt(&isNumber);
+    const int position = read<QString>(libraryGroupName, tabKey).value_or(QString()).toInt(&isNumber);
     return isNumber ? std::optional<int>(position) : std::nullopt;
 }
 
 void Settings::setCurrentLibraryTab(int position)
 {
-    writeLibraryEntry(tabKey, position);
+    write(libraryGroupName, tabKey, position);
 }
 
 std::optional<QString> Settings::oldLibraryTab() const
 {
-    const KConfigGroup group = libraryGroup();
-    if (!group.hasKey(tabKey) || currentLibraryTab().has_value())
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(tabKey, QString());
+    return currentLibraryTab().has_value() ? std::nullopt : read<QString>(libraryGroupName, tabKey);
 }
 
 void Settings::removeOldLibraryTabSwitches()
 {
-    KConfigGroup group = libraryGroup();
+    KConfigGroup group = m_config->group(libraryGroupName);
     group.deleteEntry(showLibraryTabKey);
     group.deleteEntry(showAlbumsTabKey);
     m_config->sync();
@@ -243,55 +209,37 @@ void Settings::removeOldLibraryTabSwitches()
 
 std::optional<bool> Settings::tagPaneOpen() const
 {
-    const KConfigGroup group = tagPaneGroup();
-    if (!group.hasKey(openKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(openKey, true);
+    return read<bool>(tagPaneGroupName, openKey);
 }
 
 void Settings::setTagPaneOpen(bool open)
 {
-    writeTagPaneEntry(openKey, open);
+    write(tagPaneGroupName, openKey, open);
 }
 
 std::optional<QStringList> Settings::foldedTagNamespaces() const
 {
-    const KConfigGroup group = tagPaneGroup();
-    if (!group.hasKey(foldedNamespacesKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(foldedNamespacesKey, QStringList());
+    return read<QStringList>(tagPaneGroupName, foldedNamespacesKey);
 }
 
 void Settings::setFoldedTagNamespaces(const QStringList& namespaceNames)
 {
-    writeTagPaneEntry(foldedNamespacesKey, namespaceNames);
+    write(tagPaneGroupName, foldedNamespacesKey, namespaceNames);
 }
 
 std::optional<QString> Settings::albumSort() const
 {
-    const KConfigGroup group = albumsGroup();
-    if (!group.hasKey(sortKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(sortKey, QString());
+    return read<QString>(albumsGroupName, sortKey);
 }
 
 void Settings::setAlbumSort(const QString& sort)
 {
-    writeAlbumsEntry(sortKey, sort);
+    write(albumsGroupName, sortKey, sort);
 }
 
 void Settings::removeShowAlbumsWithHiddenMedia()
 {
-    KConfigGroup group = albumsGroup();
+    KConfigGroup group = m_config->group(albumsGroupName);
     if (group.hasKey(showWithHiddenMediaKey))
     {
         group.deleteEntry(showWithHiddenMediaKey);
@@ -299,146 +247,84 @@ void Settings::removeShowAlbumsWithHiddenMedia()
     }
 }
 
-KConfigGroup Settings::slideshowGroup() const
-{
-    return m_config->group(slideshowGroupName);
-}
-
-void Settings::writeSlideshowEntry(const char* key, const QVariant& value)
-{
-    KConfigGroup group = slideshowGroup();
-    group.writeEntry(key, value);
-    m_config->sync();  // saved at once, so a crash does not lose the change
-}
-
-std::optional<QString> Settings::readServerEntry(const char* key) const
-{
-    const KConfigGroup group = m_config->group(serverGroupName);
-    if (!group.hasKey(key))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(key, QString());
-}
-
-void Settings::writeServerEntry(const char* key, const QString& value)
-{
-    KConfigGroup group = m_config->group(serverGroupName);
-    group.writeEntry(key, value);
-    m_config->sync();
-}
-
-KConfigGroup Settings::libraryGroup() const
-{
-    return m_config->group(libraryGroupName);
-}
-
-void Settings::writeLibraryEntry(const char* key, const QVariant& value)
-{
-    KConfigGroup group = libraryGroup();
-    group.writeEntry(key, value);
-    m_config->sync();
-}
-
 std::optional<double> Settings::videoVolume() const
 {
-    return readVideoNumber(volumeKey);
+    return read<double>(videoGroupName, volumeKey);
 }
 
 void Settings::setVideoVolume(double volume)
 {
-    writeVideoEntry(volumeKey, volume);
+    write(videoGroupName, volumeKey, volume);
 }
 
 std::optional<double> Settings::videoSpeed() const
 {
-    return readVideoNumber(speedKey);
+    return read<double>(videoGroupName, speedKey);
 }
 
 void Settings::setVideoSpeed(double speed)
 {
-    writeVideoEntry(speedKey, speed);
+    write(videoGroupName, speedKey, speed);
 }
 
 std::optional<bool> Settings::startVideosMuted() const
 {
-    const KConfigGroup group = m_config->group(videoGroupName);
-    if (!group.hasKey(startMutedKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(startMutedKey, false);
+    return read<bool>(videoGroupName, startMutedKey);
 }
 
 void Settings::setStartVideosMuted(bool muted)
 {
-    writeVideoEntry(startMutedKey, muted);
+    write(videoGroupName, startMutedKey, muted);
 }
 
 std::optional<QString> Settings::videoFit() const
 {
-    const KConfigGroup group = m_config->group(videoGroupName);
-    if (!group.hasKey(fitKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(fitKey, QString());
+    return read<QString>(videoGroupName, fitKey);
 }
 
 void Settings::setVideoFit(const QString& fit)
 {
-    writeVideoEntry(fitKey, fit);
+    write(videoGroupName, fitKey, fit);
 }
 
 std::optional<QString> Settings::downloadFolder() const
 {
-    const KConfigGroup group = m_config->group(downloadGroupName);
-    if (!group.hasKey(folderKey))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(folderKey, QString());
+    return read<QString>(downloadGroupName, folderKey);
 }
 
 void Settings::setDownloadFolder(const QString& folder)
 {
-    KConfigGroup group = m_config->group(downloadGroupName);
-    group.writeEntry(folderKey, folder);
-    m_config->sync();
+    write(downloadGroupName, folderKey, folder);
 }
 
 std::optional<bool> Settings::updateCheckEnabled() const
 {
-    return readUpdatesEntry<bool>(enabledKey);
+    return read<bool>(updatesGroupName, enabledKey);
 }
 
 void Settings::setUpdateCheckEnabled(bool enabled)
 {
-    writeUpdatesEntry(enabledKey, enabled);
+    write(updatesGroupName, enabledKey, enabled);
 }
 
 std::optional<QDateTime> Settings::lastUpdateCheck() const
 {
-    return readUpdatesTime(lastCheckKey);
+    return readTime(updatesGroupName, lastCheckKey);
 }
 
 void Settings::setLastUpdateCheck(const QDateTime& time)
 {
-    writeUpdatesEntry(lastCheckKey, time.toUTC().toString(Qt::ISODate));
+    writeTime(updatesGroupName, lastCheckKey, time);
 }
 
 std::optional<QString> Settings::latestAppVersion() const
 {
-    return readUpdatesEntry<QString>(latestVersionKey);
+    return read<QString>(updatesGroupName, latestVersionKey);
 }
 
 std::optional<QUrl> Settings::latestAppReleaseUrl() const
 {
-    return readUpdatesEntry<QUrl>(releaseUrlKey);
+    return read<QUrl>(updatesGroupName, releaseUrlKey);
 }
 
 void Settings::setLatestAppRelease(const QString& version, const QUrl& releaseUrl)
@@ -451,110 +337,67 @@ void Settings::setLatestAppRelease(const QString& version, const QUrl& releaseUr
 
 std::optional<QString> Settings::dismissedAppVersion() const
 {
-    return readUpdatesEntry<QString>(dismissedVersionKey);
+    return read<QString>(updatesGroupName, dismissedVersionKey);
 }
 
 void Settings::setDismissedAppVersion(const QString& version)
 {
-    writeUpdatesEntry(dismissedVersionKey, version);
+    write(updatesGroupName, dismissedVersionKey, version);
 }
 
 std::optional<QDateTime> Settings::lastAppUpdateNotice() const
 {
-    return readUpdatesTime(lastNoticeKey);
+    return readTime(updatesGroupName, lastNoticeKey);
 }
 
 void Settings::setLastAppUpdateNotice(const QDateTime& time)
 {
-    writeUpdatesEntry(lastNoticeKey, time.toUTC().toString(Qt::ISODate));
+    writeTime(updatesGroupName, lastNoticeKey, time);
 }
 
 std::optional<QString> Settings::dismissedServerVersion() const
 {
-    return readUpdatesEntry<QString>(serverDismissedVersionKey);
+    return read<QString>(updatesGroupName, serverDismissedVersionKey);
 }
 
 void Settings::setDismissedServerVersion(const QString& version)
 {
-    writeUpdatesEntry(serverDismissedVersionKey, version);
+    write(updatesGroupName, serverDismissedVersionKey, version);
 }
 
 std::optional<QDateTime> Settings::lastServerUpdateNotice() const
 {
-    return readUpdatesTime(lastServerNoticeKey);
+    return readTime(updatesGroupName, lastServerNoticeKey);
 }
 
 void Settings::setLastServerUpdateNotice(const QDateTime& time)
 {
-    writeUpdatesEntry(lastServerNoticeKey, time.toUTC().toString(Qt::ISODate));
+    writeTime(updatesGroupName, lastServerNoticeKey, time);
 }
 
-template <typename T> std::optional<T> Settings::readUpdatesEntry(const char* key) const
+template <typename T> std::optional<T> Settings::read(const QString& groupName, const char* key) const
 {
-    const KConfigGroup group = m_config->group(updatesGroupName);
-    if (!group.hasKey(key))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(key, T{});
+    const KConfigGroup group = m_config->group(groupName);
+    return group.hasKey(key) ? std::optional<T>(group.readEntry(key, T{})) : std::nullopt;
 }
 
-// Written as ISO text in UTC, which keeps the time zone; an unreadable one counts as never
-std::optional<QDateTime> Settings::readUpdatesTime(const char* key) const
+void Settings::write(const QString& groupName, const char* key, const QVariant& value)
 {
-    const std::optional<QString> text = readUpdatesEntry<QString>(key);
-    const QDateTime time = text ? QDateTime::fromString(*text, Qt::ISODate) : QDateTime();
-    return time.isValid() ? std::optional(time.toUTC()) : std::nullopt;
-}
-
-void Settings::writeUpdatesEntry(const char* key, const QVariant& value)
-{
-    KConfigGroup group = m_config->group(updatesGroupName);
+    KConfigGroup group = m_config->group(groupName);
     group.writeEntry(key, value);
-    m_config->sync();
+    m_config->sync();  // saved at once, so a crash does not lose the change
 }
 
-std::optional<double> Settings::readVideoNumber(const char* key) const
+// As ISO text in UTC, which keeps the time zone; an unreadable one counts as never
+std::optional<QDateTime> Settings::readTime(const QString& groupName, const char* key) const
 {
-    const KConfigGroup group = m_config->group(videoGroupName);
-    if (!group.hasKey(key))
-    {
-        return std::nullopt;
-    }
-
-    return group.readEntry(key, 0.0);
+    const QDateTime time = QDateTime::fromString(read<QString>(groupName, key).value_or(QString()), Qt::ISODate);
+    return time.isValid() ? std::optional(time) : std::nullopt;
 }
 
-void Settings::writeVideoEntry(const char* key, const QVariant& value)
+void Settings::writeTime(const QString& groupName, const char* key, const QDateTime& time)
 {
-    KConfigGroup group = m_config->group(videoGroupName);
-    group.writeEntry(key, value);
-    m_config->sync();
-}
-
-KConfigGroup Settings::tagPaneGroup() const
-{
-    return m_config->group(tagPaneGroupName);
-}
-
-void Settings::writeTagPaneEntry(const char* key, const QVariant& value)
-{
-    KConfigGroup group = tagPaneGroup();
-    group.writeEntry(key, value);
-    m_config->sync();
-}
-
-KConfigGroup Settings::albumsGroup() const
-{
-    return m_config->group(albumsGroupName);
-}
-
-void Settings::writeAlbumsEntry(const char* key, const QVariant& value)
-{
-    KConfigGroup group = albumsGroup();
-    group.writeEntry(key, value);
-    m_config->sync();
+    write(groupName, key, time.toUTC().toString(Qt::ISODate));
 }
 
 }  // namespace photobook::settings

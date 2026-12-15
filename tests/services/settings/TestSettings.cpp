@@ -96,7 +96,7 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setVideoSpeed(1.5);
         settings->setStartVideosMuted(true);
         settings->setVideoFit(QStringLiteral("fill"));
-        settings->setDownloadFolder(QStringLiteral("/home/apo/Videos"));
+        settings->setDownloadFolder(QStringLiteral("/home/restrictedUser/Videos"));
         settings->setUpdateCheckEnabled(false);
         settings->setLastUpdateCheck(QDateTime(QDate(2026, 12, 4), QTime(13, 30), QTimeZone(3600)));
         settings->setLatestAppRelease(QStringLiteral("0.3.1"), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
@@ -128,7 +128,7 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->videoSpeed(), 1.5);
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
     QCOMPARE(settingsAfterRestart->videoFit(), QStringLiteral("fill"));
-    QCOMPARE(settingsAfterRestart->downloadFolder(), QStringLiteral("/home/apo/Videos"));
+    QCOMPARE(settingsAfterRestart->downloadFolder(), QStringLiteral("/home/restrictedUser/Videos"));
     QCOMPARE(settingsAfterRestart->updateCheckEnabled(), false);
     QCOMPARE(settingsAfterRestart->lastUpdateCheck(), QDateTime(QDate(2026, 12, 4), QTime(12, 30), QTimeZone::UTC));
     QCOMPARE(settingsAfterRestart->lastUpdateCheck()->timeSpec(), Qt::UTC);  // the same moment, in UTC
@@ -163,9 +163,9 @@ void TestSettings::writesReadableConfigFile()
     settings->setVideoSpeed(2);
     settings->setStartVideosMuted(true);
     settings->setVideoFit(QStringLiteral("actual_size"));
-    settings->setDownloadFolder(QStringLiteral("/home/apo/Videos"));
+    settings->setDownloadFolder(QStringLiteral("/home/restrictedUser/Videos"));
     settings->setUpdateCheckEnabled(false);
-    settings->setLastUpdateCheck(QDateTime(QDate(2026, 12, 4), QTime(13, 30), QTimeZone::UTC));
+    settings->setLastUpdateCheck(QDateTime(QDate(2026, 12, 4), QTime(14, 30), QTimeZone(3600)));
     settings->setLatestAppRelease(QStringLiteral("0.3.1"), QUrl(QStringLiteral("https://github.com/x/v0.3.1")));
     settings->setDismissedAppVersion(QStringLiteral("0.3.1"));
     settings->setLastAppUpdateNotice(QDateTime(QDate(2026, 12, 3), QTime(8, 0), QTimeZone::UTC));
@@ -204,7 +204,7 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(videoGroup.readEntry("Speed", QString()), QStringLiteral("2"));
     QCOMPARE(videoGroup.readEntry("StartMuted", QString()), QStringLiteral("true"));
     QCOMPARE(videoGroup.readEntry("Fit", QString()), QStringLiteral("actual_size"));
-    QCOMPARE(downloadGroup.readEntry("Folder", QString()), QStringLiteral("/home/apo/Videos"));
+    QCOMPARE(downloadGroup.readEntry("Folder", QString()), QStringLiteral("/home/restrictedUser/Videos"));
     QCOMPARE(updatesGroup.readEntry("Enabled", QString()), QStringLiteral("false"));
     QCOMPARE(updatesGroup.readEntry("LastCheck", QString()), QStringLiteral("2026-12-04T13:30:00Z"));
     QCOMPARE(updatesGroup.readEntry("LatestVersion", QString()), QStringLiteral("0.3.1"));

@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <QSignalSpy>
 #include <QTemporaryDir>

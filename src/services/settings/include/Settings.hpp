@@ -7,7 +7,6 @@
 
 #include <optional>
 
-#include <KConfigGroup>
 #include <KSharedConfig>
 #include <QDateTime>
 #include <QString>
@@ -116,21 +115,10 @@ public:
     void setLastServerUpdateNotice(const QDateTime& time);
 
 private:
-    KConfigGroup slideshowGroup() const;
-    void writeSlideshowEntry(const char* key, const QVariant& value);
-    std::optional<QString> readServerEntry(const char* key) const;
-    void writeServerEntry(const char* key, const QString& value);
-    KConfigGroup libraryGroup() const;
-    void writeLibraryEntry(const char* key, const QVariant& value);
-    KConfigGroup tagPaneGroup() const;
-    void writeTagPaneEntry(const char* key, const QVariant& value);
-    KConfigGroup albumsGroup() const;
-    void writeAlbumsEntry(const char* key, const QVariant& value);
-    std::optional<double> readVideoNumber(const char* key) const;
-    void writeVideoEntry(const char* key, const QVariant& value);
-    template <typename T> std::optional<T> readUpdatesEntry(const char* key) const;
-    std::optional<QDateTime> readUpdatesTime(const char* key) const;
-    void writeUpdatesEntry(const char* key, const QVariant& value);
+    template <typename T> std::optional<T> read(const QString& groupName, const char* key) const;
+    void write(const QString& groupName, const char* key, const QVariant& value);
+    std::optional<QDateTime> readTime(const QString& groupName, const char* key) const;
+    void writeTime(const QString& groupName, const char* key, const QDateTime& time);
 
     KSharedConfigPtr m_config;
 };
