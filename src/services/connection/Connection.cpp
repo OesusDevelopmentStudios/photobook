@@ -76,7 +76,7 @@ QString problemWithServer(const QUrl& serverUrl, const ServerInfo& info)
 namespace photobook::connection
 {
 
-Connection::Connection(ServerClientFactory serverClientFactory,
+Connection::Connection(server_client::ServerClientFactory serverClientFactory,
                        std::unique_ptr<TokenStore> tokenStore,
                        settings::Settings* settings,
                        QString appSpecificMachineId,
@@ -356,9 +356,9 @@ QString Connection::keyringWarning() const
     return m_keyringWarning;
 }
 
-server_client::ServerClient* Connection::client() const
+server_client::ServerClient* Connection::loggedInClient() const
 {
-    return m_client.get();
+    return m_state == State::LoggedIn ? m_client.get() : nullptr;
 }
 
 void Connection::tryServerAddress(const QList<QUrl>& candidates, qsizetype index, int checkNumber)

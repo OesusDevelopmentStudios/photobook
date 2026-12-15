@@ -220,7 +220,7 @@ void BulkTagEditor::apply()
         return;
     }
 
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         setErrorMessage(i18nc("@info", "Not connected to the server."));

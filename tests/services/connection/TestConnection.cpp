@@ -78,6 +78,7 @@ private Q_SLOTS:
     void keepsTheLoginWhileTheServerIsTooOld();
 
     void logsOutAndEndsThisDevicesLogin();
+    void givesTheClientOnlyWhileLoggedIn();
 
     void learnsWhereTheLibraryIsWhenTheServerRunsHere();
     void learnsItWhenTheLoginIsRestored();
@@ -486,6 +487,26 @@ void TestConnection::logsOutAndEndsThisDevicesLogin()
     const QString revokeUrl = serverUrl + QStringLiteral("/api/v1/auth/tokens/3");
     QTRY_COMPARE(m_server->requestsTo("DELETE", revokeUrl).size(), 1);
     QCOMPARE(fakes::authorizationOf(m_server->requestsTo("DELETE", revokeUrl).first()), QByteArray("Bearer pk_new"));
+}
+
+void TestConnection::givesTheClientOnlyWhileLoggedIn()
+{
+    const auto connection = createConnection();
+    QList<Connection::State> statesWithClient;
+    connect(connection.get(), &Connection::stateChanged, this, [&statesWithClient, &connection]() {
+        if (connection->loggedInClient() != nullptr)
+        {
+            statesWithClient.append(connection->state());
+        }
+    });
+    QVERIFY(connection->loggedInClient() == nullptr);
+
+    logInAsrestrictedUser(*connection);
+    QVERIFY(connection->loggedInClient() != nullptr);
+    connection->logOut();
+
+    QVERIFY(connection->loggedInClient() == nullptr);
+    QCOMPARE(statesWithClient, QList<Connection::State>{Connection::State::LoggedIn});
 }
 
 void TestConnection::learnsWhereTheLibraryIsWhenTheServerRunsHere()

@@ -122,7 +122,7 @@ void TestEndToEndRestrictions::neverShowsARestrictedImage()
 
     // Not by its id either; as if it did not exist
     const server_client::Result<server_client::Media> byId =
-        answerTo(m_restrictedUser->connection().client()->media(m_nightImageId));
+        answerTo(m_restrictedUser->connection().loggedInClient()->media(m_nightImageId));
     QVERIFY(!byId.has_value());
     QCOMPARE(byId.error().httpStatus, 404);
 }

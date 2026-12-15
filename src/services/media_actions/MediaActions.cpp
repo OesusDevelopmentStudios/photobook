@@ -85,9 +85,17 @@ void MediaActions::copyLibraryMedia(const server_client::Media& media)
         return;
     }
 
-    server_client::ServerClient* client = m_connection->client();
-    if (m_busy || client == nullptr || media.mediaKind == server_client::MediaKind::Video)
+    if (m_busy || media.mediaKind == server_client::MediaKind::Video)
     {
+        return;
+    }
+
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
+    {
+        Q_EMIT failed(i18nc("@info %1 is the reason",
+                            "The image could not be downloaded: %1",
+                            i18nc("@info", "Not connected to the server.")));
         return;
     }
 
@@ -158,9 +166,17 @@ void MediaActions::saveLocalRotation(const QString& filePath, int clockwiseDegre
 
 void MediaActions::saveLibraryRotation(int imageId, int clockwiseDegrees)
 {
-    server_client::ServerClient* client = m_connection->client();
-    if (m_busy || client == nullptr)
+    if (m_busy)
     {
+        return;
+    }
+
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
+    {
+        Q_EMIT failed(i18nc("@info %1 is the reason",
+                            "The rotation could not be saved: %1",
+                            i18nc("@info", "Not connected to the server.")));
         return;
     }
 

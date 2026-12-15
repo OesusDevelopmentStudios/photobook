@@ -460,7 +460,7 @@ void Uploader::sendFile(int row)
 
 void Uploader::send(int row, const QString& sha256)
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         fail(row, i18nc("@info", "Not connected to the server."));
@@ -514,16 +514,23 @@ void Uploader::send(int row, const QString& sha256)
 
 void Uploader::addTagsToDuplicate(int row, int mediaId)
 {
-    m_connection->client()
-        ->changeMediaTags({mediaId}, server_client::TagChanges{m_tags, {}})
-        .then(this, [this, row](const server_client::Result<QList<server_client::Media>>& answer) {
-            setState(row,
-                     FileState::AlreadyThere,
-                     answer.has_value() ? QString()
-                                        : i18nc("@info %1 is the reason",
-                                                "Its tags could not be added: %1",
-                                                server_client::describeError(answer.error())));
-            fileIsOnTheServer(row);
+    const auto tagged = [this, row](const std::optional<QString>& problem) {
+        setState(row,
+                 FileState::AlreadyThere,
+                 problem.has_value() ? i18nc("@info %1 is the reason", "Its tags could not be added: %1", *problem)
+                                     : QString());
+        fileIsOnTheServer(row);
+    };
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)  // logged out while the file was sent
+    {
+        tagged(i18nc("@info", "Not connected to the server."));
+        return;
+    }
+
+    client->changeMediaTags({mediaId}, server_client::TagChanges{m_tags, {}})
+        .then(this, [tagged](const server_client::Result<QList<server_client::Media>>& answer) {
+            tagged(answer.has_value() ? std::nullopt : std::optional(server_client::describeError(answer.error())));
         });
 }
 

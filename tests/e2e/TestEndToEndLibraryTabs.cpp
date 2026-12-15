@@ -140,7 +140,7 @@ void TestEndToEndLibraryTabs::carriesTheHiddenFiltersOverIntoTheFirstTab()
 void TestEndToEndLibraryTabs::endsTheLoginOfTheOlderApp()
 {
     const auto deviceCount = [this]() {
-        auto devices = m_session->connection().client()->devices();
+        auto devices = m_session->connection().loggedInClient()->devices();
         const bool answered = QTest::qWaitFor([&devices]() { return devices.isFinished(); }, answerTimeout);
         return answered && devices.result().has_value() ? devices.result()->size() : -1;
     };

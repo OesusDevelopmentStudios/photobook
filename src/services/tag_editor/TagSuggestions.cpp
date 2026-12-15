@@ -128,7 +128,7 @@ QHash<int, QByteArray> TagSuggestions::roleNames() const
 // Without an answer there are no suggestions; typing on works as before.
 void TagSuggestions::askServer()
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         return;

@@ -33,12 +33,12 @@ HiddenFilterCarryOver::HiddenFilterCarryOver(connection::Connection* connection,
 
 void HiddenFilterCarryOver::carryOver()
 {
-    if (m_settings->hiddenFiltersCarriedOver() || m_connection->state() != connection::Connection::State::LoggedIn)
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (m_settings->hiddenFiltersCarriedOver() || client == nullptr)
     {
         return;
     }
 
-    server_client::ServerClient* client = m_connection->client();
     client->preferences().then(this, [this](const server_client::Result<server_client::Preferences>& answer) {
         if (answer.has_value())
         {

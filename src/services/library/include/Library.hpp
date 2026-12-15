@@ -174,7 +174,6 @@ Q_SIGNALS:
     void albumChangeFailed(const QString& message);
 
 private:
-    bool isLoggedIn() const;
     void loadPage(const QString& cursor);
     void setTotalCount(int totalCount);
     void setSelection(const QSet<int>& mediaIds);

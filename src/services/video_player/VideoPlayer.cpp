@@ -370,7 +370,7 @@ void VideoPlayer::requestStreamUrl(qint64 startPositionMs)
 {
     m_waitingForSource = true;
     setSource({}, startPositionMs);
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         m_waitingForSource = false;
@@ -402,7 +402,7 @@ void VideoPlayer::requestStreamUrl(qint64 startPositionMs)
 void VideoPlayer::requestStoryboard()
 {
     setStoryboard(std::nullopt);
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         return;

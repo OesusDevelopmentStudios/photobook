@@ -46,7 +46,7 @@ Namespaces::Namespaces(connection::Connection* connection, QObject* parent)
 
 void Namespaces::load()
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         return;
@@ -153,7 +153,7 @@ void Namespaces::loadAtLogin()
 
 void Namespaces::loadKnownValues()
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         return;

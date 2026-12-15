@@ -86,7 +86,7 @@ void Library::reload()
     setTotalCount(-1);
     setErrorMessage({});
     setLoading(false);
-    if (!isLoggedIn())
+    if (m_connection->loggedInClient() == nullptr)
     {
         setSelecting(false);
         return;
@@ -292,7 +292,7 @@ bool Library::isDeleting() const
 
 void Library::deleteMedia(const QList<server_client::Media>& media)
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (m_deleting || media.isEmpty() || client == nullptr)
     {
         return;
@@ -378,7 +378,8 @@ bool Library::startMove(int row)
 {
     // A selected item takes the selection along, any other moves alone.
     const std::optional<server_client::Media> dragged = mediaAt(row);
-    if (m_content != Content::Album || m_changingAlbum || m_movingMediaId >= 0 || !dragged.has_value() || !isLoggedIn())
+    if (m_content != Content::Album || m_changingAlbum || m_movingMediaId >= 0 || !dragged.has_value() ||
+        m_connection->loggedInClient() == nullptr)
     {
         return false;
     }
@@ -467,7 +468,7 @@ void Library::finishMove()
     }
 
     setChangingAlbum(true);
-    m_connection->client()
+    m_connection->loggedInClient()
         ->moveInAlbum(m_albumName, mediaIds, beforeMediaId)
         .then(this, [this, previous, searchNumber = m_searchNumber](const server_client::Result<void>& moved) {
             setChangingAlbum(false);
@@ -531,7 +532,8 @@ int Library::movingCount() const
 QList<QUrl> Library::movingThumbnailUrls(int most) const
 {
     QList<QUrl> urls;
-    if (!isLoggedIn())
+    const server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
     {
         return urls;
     }
@@ -545,7 +547,7 @@ QList<QUrl> Library::movingThumbnailUrls(int most) const
 
     for (const server_client::Media& media : std::as_const(moving).first(std::min(most, movingCount())))
     {
-        urls.append(m_connection->client()->thumbnailUrl(media.thumbnailLink, server_client::ThumbnailSize::Small));
+        urls.append(client->thumbnailUrl(media.thumbnailLink, server_client::ThumbnailSize::Small));
     }
 
     return urls;
@@ -553,7 +555,7 @@ QList<QUrl> Library::movingThumbnailUrls(int most) const
 
 void Library::removeChosenFromAlbum(int row)
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     const QList<server_client::Media> chosen = chosenMedia(row);
     if (m_content != Content::Album || m_changingAlbum || chosen.isEmpty() || client == nullptr)
     {
@@ -756,15 +758,16 @@ QVariant Library::data(const QModelIndex& index, int role) const
     }
 
     const server_client::Media& media = m_media.at(index.row());
+    const server_client::ServerClient* client = m_connection->loggedInClient();
     switch (role)
     {
     case FileNameRole:
     case Qt::DisplayRole:
         return media.originalFilename;
     case ThumbnailUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(media.thumbnailLink, ThumbnailSize::Small) : QUrl();
+        return client != nullptr ? client->thumbnailUrl(media.thumbnailLink, ThumbnailSize::Small) : QUrl();
     case LargeThumbnailUrlRole:
-        return isLoggedIn() ? m_connection->client()->thumbnailUrl(media.thumbnailLink, ThumbnailSize::Large) : QUrl();
+        return client != nullptr ? client->thumbnailUrl(media.thumbnailLink, ThumbnailSize::Large) : QUrl();
     case TakenAtRole:
         return media.takenAt;
     case WidthRole:
@@ -800,7 +803,8 @@ QHash<int, QByteArray> Library::roleNames() const
 // After an error the grid stops asking; a new search or reload() tries again.
 bool Library::canFetchMore(const QModelIndex& parent) const
 {
-    return !parent.isValid() && !m_complete && !m_loading && m_errorMessage.isEmpty() && isLoggedIn();
+    return !parent.isValid() && !m_complete && !m_loading && m_errorMessage.isEmpty() &&
+           m_connection->loggedInClient() != nullptr;
 }
 
 void Library::fetchMore(const QModelIndex& parent)
@@ -811,16 +815,11 @@ void Library::fetchMore(const QModelIndex& parent)
     }
 }
 
-bool Library::isLoggedIn() const
-{
-    return m_connection->state() == connection::Connection::State::LoggedIn && m_connection->client() != nullptr;
-}
-
 void Library::loadPage(const QString& cursor)
 {
     setLoading(true);
     const int searchNumber = m_searchNumber;
-    m_connection->client()
+    m_connection->loggedInClient()
         ->searchMedia(queryFor(cursor))
         .then(this, [this, searchNumber](const Result<MediaPage>& page) {
             if (searchNumber != m_searchNumber)

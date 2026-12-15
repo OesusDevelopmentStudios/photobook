@@ -190,7 +190,7 @@ void TagEditor::save()
         return;
     }
 
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         setErrorMessage(i18nc("@info", "Not connected to the server."));
@@ -406,7 +406,7 @@ void TagEditor::showImageTags()
 // Without an answer the tags are shown without counts.
 void TagEditor::loadCounts(int mediaId)
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
         return;

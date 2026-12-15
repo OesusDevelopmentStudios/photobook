@@ -107,7 +107,8 @@ void Albums::reload()
 {
     const int loadNumber = ++m_loadNumber;
     setErrorMessage({});
-    if (!isLoggedIn())
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
     {
         setLoading(false);
         setAlbums({});
@@ -115,7 +116,7 @@ void Albums::reload()
     }
 
     setLoading(true);
-    m_connection->client()->albums().then(this, [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
+    client->albums().then(this, [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
         if (loadNumber != m_loadNumber)
         {
             return;
@@ -199,14 +200,14 @@ std::optional<server_client::Album> Albums::albumAt(int row) const
 
 void Albums::renameAlbum(const QString& albumName, const QString& newName)
 {
-    if (!isLoggedIn() || m_renaming)
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr || m_renaming)
     {
         return;
     }
 
     setRenaming(true);
-    m_connection->client()
-        ->renameAlbum(albumName, newName)
+    client->renameAlbum(albumName, newName)
         .then(this, [this, albumName, newName](const server_client::Result<QString>& renamed) {
             if (!renamed.has_value())
             {
@@ -248,6 +249,7 @@ QVariant Albums::data(const QModelIndex& index, int role) const
     }
 
     const Album& album = m_shown.at(index.row());
+    const server_client::ServerClient* client = m_connection->loggedInClient();
     switch (role)
     {
     case NameRole:
@@ -256,13 +258,11 @@ QVariant Albums::data(const QModelIndex& index, int role) const
     case MediaCountRole:
         return album.mediaCount;
     case CoverUrlRole:
-        return isLoggedIn()
-                   ? m_connection->client()->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Small)
-                   : QUrl();
+        return client != nullptr ? client->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Small)
+                                 : QUrl();
     case LargeCoverUrlRole:
-        return isLoggedIn()
-                   ? m_connection->client()->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Large)
-                   : QUrl();
+        return client != nullptr ? client->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Large)
+                                 : QUrl();
     default:
         return {};
     }
@@ -276,11 +276,6 @@ QHash<int, QByteArray> Albums::roleNames() const
         {CoverUrlRole, "coverUrl"},
         {LargeCoverUrlRole, "largeCoverUrl"},
     };
-}
-
-bool Albums::isLoggedIn() const
-{
-    return m_connection->state() == connection::Connection::State::LoggedIn && m_connection->client() != nullptr;
 }
 
 // The same albums again leave the grid as it is, scrolled where it was.

@@ -83,7 +83,7 @@ void Downloader::stop()
 
 void Downloader::downloadNext()
 {
-    server_client::ServerClient* client = m_connection->client();
+    server_client::ServerClient* client = m_connection->loggedInClient();
     if (m_queue.isEmpty() || client == nullptr)
     {
         finish(false);

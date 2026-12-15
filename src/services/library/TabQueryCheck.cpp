@@ -21,8 +21,8 @@ TabQueryCheck::TabQueryCheck(connection::Connection* connection, QObject* parent
 void TabQueryCheck::check(const QString& query)
 {
     const int checkNumber = ++m_checkNumber;
-    server_client::ServerClient* client = m_connection->client();
-    if (client == nullptr || m_connection->state() != connection::Connection::State::LoggedIn)
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
     {
         setResult(false, i18nc("@info", "Not connected to the server."), -1);
         return;

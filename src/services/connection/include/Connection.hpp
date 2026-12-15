@@ -5,7 +5,6 @@
 
 #pragma once
 
-#include <functional>
 #include <memory>
 
 #include <QObject>
@@ -13,6 +12,7 @@
 #include <QUrl>
 
 #include "ServerClient.hpp"
+#include "ServerClientFactory.hpp"
 #include "Settings.hpp"
 #include "TokenStore.hpp"
 
@@ -56,12 +56,9 @@ public:
     };
     Q_ENUM(State)
 
-    // Tests answer from canned responses through it.
-    using ServerClientFactory = std::function<std::unique_ptr<server_client::ServerClient>(const QUrl&)>;
-
     // appSpecificMachineId: this computer's (utils/MachineId.hpp), to learn whether the server runs here too;
     // empty: never asked.
-    Connection(ServerClientFactory serverClientFactory,
+    Connection(server_client::ServerClientFactory serverClientFactory,
                std::unique_ptr<TokenStore> tokenStore,
                settings::Settings* settings,
                QString appSpecificMachineId = {},
@@ -92,8 +89,8 @@ public:
     QString errorMessage() const;
     QString keyringWarning() const;  // set if the login cannot be kept for the next start
 
-    // Null before a server is found; logged in only while the state is LoggedIn.
-    server_client::ServerClient* client() const;
+    // Null unless the state is LoggedIn: without a login the server refuses what the app asks for.
+    server_client::ServerClient* loggedInClient() const;
 
 Q_SIGNALS:
     void stateChanged();
@@ -119,7 +116,7 @@ private:
     void setKeyringWarning(const TokenStoreError& error);
     QString keyringKey() const;
 
-    ServerClientFactory m_serverClientFactory;
+    server_client::ServerClientFactory m_serverClientFactory;
     std::unique_ptr<TokenStore> m_tokenStore;
     settings::Settings* m_settings;
 

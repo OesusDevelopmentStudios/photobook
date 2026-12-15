@@ -151,7 +151,7 @@ void TestEndToEndAlbums::reordersTheAlbumForEveryone()
     QCOMPARE(images.size(), 3);  // b_forest, c_lake, a_harbour
     const auto move = [this](const QList<int>& mediaIds, std::optional<int> beforeMediaId) {
         QFuture<server_client::Result<void>> moved =
-            m_session->connection().client()->moveInAlbum(albumName, mediaIds, beforeMediaId);
+            m_session->connection().loggedInClient()->moveInAlbum(albumName, mediaIds, beforeMediaId);
         return QTest::qWaitFor([&moved]() { return moved.isFinished(); }, answerTimeout) && moved.result().has_value();
     };
 

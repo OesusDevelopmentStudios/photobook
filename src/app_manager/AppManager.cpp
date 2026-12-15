@@ -262,11 +262,11 @@ AppManager::AppManager(QObject* parent)
             [this](const server_client::Media& media) {
                 m_library->replaceMedia(media);
                 m_albumMedia->replaceMedia(media);
-                if (m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == media.id &&
-                    m_connection->client() != nullptr)
+                const server_client::ServerClient* client = m_connection->loggedInClient();
+                if (m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == media.id && client != nullptr)
                 {
                     m_libraryMediaOnScreen = media;
-                    m_viewer->openServerMedia(m_connection->client()->fileUrl(media), detailsOf(media));
+                    m_viewer->openServerMedia(client->fileUrl(media), detailsOf(media));
                 }
             });
 
@@ -472,21 +472,21 @@ void AppManager::openAlbumMedia(int row)
 
 void AppManager::reloadMediaOnScreen()
 {
-    if (!m_libraryMediaOnScreen.has_value() || m_connection->client() == nullptr)
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (!m_libraryMediaOnScreen.has_value() || client == nullptr)
     {
         return;
     }
 
     const int mediaId = m_libraryMediaOnScreen->id;
-    m_connection->client()->media(mediaId).then(
-        this, [this, mediaId](const server_client::Result<server_client::Media>& media) {
-            if (media.has_value() && m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == mediaId)
-            {
-                m_libraryMediaOnScreen = *media;
-                m_tagEditor->setMedia(*media);
-                m_viewer->updateDetails(detailsOf(*media));
-            }
-        });
+    client->media(mediaId).then(this, [this, mediaId](const server_client::Result<server_client::Media>& media) {
+        if (media.has_value() && m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == mediaId)
+        {
+            m_libraryMediaOnScreen = *media;
+            m_tagEditor->setMedia(*media);
+            m_viewer->updateDetails(detailsOf(*media));
+        }
+    });
 }
 
 int AppManager::currentLibraryMediaId() const
@@ -639,7 +639,8 @@ void AppManager::showLibraryMedia(int row)
         m_browsedLibrary != nullptr ? m_browsedLibrary->mediaAt(row) : std::nullopt;
     m_tagEditor->setMedia(media);
     m_libraryMediaOnScreen = media;
-    if (!media.has_value() || m_connection->client() == nullptr)
+    const server_client::ServerClient* client = m_connection->loggedInClient();
+    if (!media.has_value() || client == nullptr)
     {
         m_videoPlayer->close();
         return;
@@ -648,15 +649,14 @@ void AppManager::showLibraryMedia(int row)
     if (media->mediaKind == server_client::MediaKind::Video)
     {
         // The viewer shows the poster frame until the video plays over it.
-        m_viewer->openServerMedia(
-            m_connection->client()->thumbnailUrl(media->thumbnailLink, server_client::ThumbnailSize::Large),
-            detailsOf(*media));
+        m_viewer->openServerMedia(client->thumbnailUrl(media->thumbnailLink, server_client::ThumbnailSize::Large),
+                                  detailsOf(*media));
         m_videoPlayer->openLibraryVideo(media->id);
         return;
     }
 
     m_videoPlayer->close();
-    m_viewer->openServerMedia(m_connection->client()->fileUrl(*media), detailsOf(*media));
+    m_viewer->openServerMedia(client->fileUrl(*media), detailsOf(*media));
 }
 
 }  // namespace photobook::app_manager

@@ -157,6 +157,7 @@ private Q_SLOTS:
     void savesNoRotationOfAWebp();
     void savesTheRotationOfALibraryImageOnTheServer();
     void reportsARotationTheServerRefuses();
+    void asksForNothingAfterALogout();
 
 private:
     QString writtenFile(const QString& name, const QByteArray& content) const;
@@ -561,6 +562,21 @@ void TestMediaActions::reportsARotationTheServerRefuses()
 
     QTRY_COMPARE(failed.size(), 1);
     QCOMPARE(saved.size(), 0);
+    QVERIFY(!m_actions->isBusy());
+}
+
+// The viewer may still show the item.
+void TestMediaActions::asksForNothingAfterALogout()
+{
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
+    m_connection->logOut();
+
+    m_actions->copyLibraryMedia(libraryJpeg);
+    m_actions->saveLibraryRotation(7, 90);
+
+    QCOMPARE(failed.size(), 2);
+    QVERIFY(m_server->requestsTo("GET", fileUrl).isEmpty());
+    QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/media/7/rotation")).isEmpty());
     QVERIFY(!m_actions->isBusy());
 }
 

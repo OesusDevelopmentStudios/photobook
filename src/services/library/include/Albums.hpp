@@ -87,7 +87,6 @@ Q_SIGNALS:
     void renameFailed(const QString& message);
 
 private:
-    bool isLoggedIn() const;
     void setAlbums(const QList<server_client::Album>& albums);
     void showAlbums();
     void setLoading(bool loading);

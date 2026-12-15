@@ -119,7 +119,6 @@ private Q_SLOTS:
     void showsEachTagsImageCountOnceKnown();
     void asksForTheCountsOncePerImage();
     void asksForNewCountsAfterASave();
-    void asksForNewCountsAfterALogout();
     void keepsTheCountsWhileEditing();
     void showsARowPerNamespace();
     void collectsChangesUntilSaved();
@@ -139,7 +138,7 @@ private Q_SLOTS:
     void offersTheAllowedRatings();
     void refusesAValueThatIsNotAllowed();
     void offersTheKnownValuesOfAOneTagNamespace();
-    void asksForTheKnownValuesAgainForTheNextLogin();
+    void asksAgainForTheNextLogin();
     void givesACustomNamespaceNoDropdown();
 
     void countsATypedNameAsAChange();
@@ -355,18 +354,6 @@ void TestTagEditor::asksForNewCountsAfterASave()
     m_editor->save();
 
     QTRY_VERIFY(!m_editor->isEditing());
-    QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 2);
-}
-
-// Another server may have another image with that ID.
-void TestTagEditor::asksForNewCountsAfterALogout()
-{
-    m_editor->setMedia(beachPhoto());
-    QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 1);
-
-    m_connection->logOut();
-    m_editor->setMedia(beachPhoto());
-
     QTRY_COMPARE(m_server->requestsTo("GET", countsUrl).size(), 2);
 }
 
@@ -617,7 +604,7 @@ void TestTagEditor::offersTheKnownValuesOfAOneTagNamespace()
 }
 
 // Another account sees other values, e.g. not those an admin restricted for it: never the last account's.
-void TestTagEditor::asksForTheKnownValuesAgainForTheNextLogin()
+void TestTagEditor::asksAgainForTheNextLogin()
 {
     startEditingTheBeachPhoto();
     QTRY_COMPARE(rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("options")).toStringList(),
@@ -648,6 +635,7 @@ void TestTagEditor::asksForTheKnownValuesAgainForTheNextLogin()
 
     QTRY_COMPARE(rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("options")).toStringList(),
                  QStringList({QStringLiteral("photo")}));
+    QCOMPARE(m_server->requestsTo("GET", countsUrl).size(), 2);  // also the same image's counts
 }
 
 // A custom namespace gets an add field even if it holds one tag; a new tag replaces the one there.

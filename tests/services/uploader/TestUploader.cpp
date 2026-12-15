@@ -125,6 +125,7 @@ private Q_SLOTS:
     void addsTheTagsToADuplicate();
     void reportsADuplicateItCannotSee();
     void failsADuplicateOfAnotherFile();
+    void sendsNothingMoreAfterALogout();
     void stopsAfterTheCurrentFileWhenCancelled();
     void sendsNothingWhenATagIsRefused();
     void keepsTheTagsWhileSending();
@@ -546,6 +547,29 @@ void TestUploader::failsADuplicateOfAnotherFile()
 
     QCOMPARE(states(), QList<FileState>{FileState::Failed});
     QVERIFY(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-tags")).isEmpty());
+}
+
+void TestUploader::sendsNothingMoreAfterALogout()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("copy.jpg")), fileNamed(QStringLiteral("sunset.jpg"))});
+    m_server->holdAnswers = true;
+    QSignalSpy finished(m_uploader.get(), &Uploader::finished);
+    m_uploader->start();
+    QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
+
+    m_connection->logOut();
+    m_server->holdAnswers = false;
+    m_server->releaseAnswers();
+
+    QTRY_COMPARE(finished.count(), 1);
+    QCOMPARE(states(), QList<FileState>({FileState::AlreadyThere, FileState::Failed}));
+    QCOMPARE(m_server->requestsTo("POST", mediaUrl).size(), 1);
+    QVERIFY(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-tags")).isEmpty());
+    for (int row = 0; row < m_uploader->rowCount(); ++row)
+    {
+        const QString message = m_uploader->index(row).data(Uploader::MessageRole).toString();
+        QVERIFY2(message.contains(QStringLiteral("Not connected to the server.")), qPrintable(message));
+    }
 }
 
 void TestUploader::stopsAfterTheCurrentFileWhenCancelled()
