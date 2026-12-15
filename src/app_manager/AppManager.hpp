@@ -42,7 +42,8 @@
 namespace photobook::app_manager
 {
 
-// Creates the services through their factories and makes them available to QML. Owns no logic.
+// Creates the services through their factories and makes them available to QML, and connects what one does to the
+// others.
 class AppManager : public QObject
 {
     Q_OBJECT

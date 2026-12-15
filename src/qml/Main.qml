@@ -85,7 +85,6 @@ Kirigami.ApplicationWindow {
         pageStack.push(welcomePage);
     }
 
-    // Pushed, so going back returns to the current page.
     function showUploadPage() {
         pageStack.push(uploadPage);
     }
@@ -187,7 +186,6 @@ Kirigami.ApplicationWindow {
         page.actions.push(uploadStatusAction, downloadStatusAction);
     }
 
-    // Pushed, so going back returns to the current page.
     function showViewer() {
         if (!(pageStack.currentItem instanceof ViewerPage)) {
             pageStack.push(viewerPage);

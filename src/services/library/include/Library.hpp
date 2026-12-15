@@ -76,7 +76,7 @@ public:
 
     explicit Library(connection::Connection* connection, Content content = Content::Search, QObject* parent = nullptr);
 
-    // The album's media in the order they were added, all of them, as it was opened on purpose: no tab's rules apply.
+    // The album's media in its own order, all of them, as it was opened on purpose: no tab's rules apply.
     // The name is without "album:". An album without media (its tag removed since it was listed) is an error.
     void openAlbum(const QString& albumName);
     QString albumName() const;

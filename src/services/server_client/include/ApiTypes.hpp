@@ -118,7 +118,7 @@ enum class SortBy
     TakenAt,
     ImportedAt,
     Random,  // the same order for the same seed, so paging works
-    Album,   // the order media were added to MediaQuery::album, which it needs; ignores the sort order
+    Album,   // as the album MediaQuery::album is ordered, which it needs; ignores the sort order
 };
 
 enum class SortOrder
@@ -194,7 +194,7 @@ struct Album
 {
     QString name;             // of its album: tag, e.g. "vacation_2015"; for MediaQuery::album
     int mediaCount = 0;       // the photos and videos the user may see
-    QUrl coverThumbnailLink;  // as Media::thumbnailLink, of its first item in the order media were added to it
+    QUrl coverThumbnailLink;  // as Media::thumbnailLink, of the album's first item
     QDateTime lastChangedAt;  // UTC; when an item was last added to it
 
     bool operator==(const Album&) const = default;

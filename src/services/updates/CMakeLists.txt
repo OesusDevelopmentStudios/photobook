@@ -26,5 +26,6 @@ target_link_libraries(photobook_updates
         Qt6::Network
 )
 
-# UpdateCheck and ServerUpdateNotice are exposed to QML (app_manager/QmlForeignTypes.hpp); QML tools read its properties from these metatypes.
+# UpdateCheck and ServerUpdateNotice are exposed to QML (app_manager/QmlForeignTypes.hpp); QML tools read their
+# properties from these metatypes.
 qt_extract_metatypes(photobook_updates)

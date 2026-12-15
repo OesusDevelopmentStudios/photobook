@@ -7,7 +7,6 @@ import org.kde.kirigami as Kirigami
 import io.github.oesusdevelopmentstudios.photobook
 import photobook.tests
 
-// The server has "rating:private" and "category:refs" saved and keeps what is saved; the page loads them on opening.
 Item {
     id: root
 

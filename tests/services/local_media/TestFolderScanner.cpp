@@ -282,7 +282,7 @@ void TestFolderScanner::skipsHiddenFilesAndFolders()
     QCOMPARE(foundImages(true), QStringList{QStringLiteral("photo.jpg")});
 }
 
-// As the server's folder import: a link may lead anywhere, even back into the folder.
+// A link may lead anywhere, even back into the folder.
 void TestFolderScanner::doesNotFollowLinks()
 {
     createFiles({QStringLiteral("photo.jpg"), QStringLiteral("elsewhere/far.jpg")});

@@ -50,8 +50,7 @@ public:
     // Revoking the current token logs this app out
     QFuture<Result<void>> revokeDevice(int tokenId);
 
-    // The total comes with the first page only. Searches and albums ignore the user's hidden filters, which belong to
-    // older apps: this one has its library tabs instead.
+    // The total comes with the first page only. Searches and albums ignore the hidden filters, which older apps use.
     QFuture<Result<MediaPage>> searchMedia(const MediaQuery& query);
 
     QFuture<Result<Media>> media(int mediaId);
@@ -60,16 +59,15 @@ public:
     // user may see that item, existing_media_id.
     QFuture<Result<Media>> uploadMedia(const MediaUpload& upload);
 
-    // All or nothing; gives every item as it is then, in the order of mediaIds. The server moves a file whose
-    // folder-forming tag changed.
+    // All or nothing; gives every item as it is then, in the order of mediaIds.
     QFuture<Result<QList<Media>>> changeMediaTags(const QList<int>& mediaIds, const TagChanges& changes);
 
     // clockwiseDegrees: 90, 180 or 270, saved into the file; gives the image with its next revision. A type that cannot
     // be turned without losing quality gives rotation_not_supported.
     QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
 
-    // Only with the delete permission (else 403 delete_not_allowed). All or nothing; gives how many were deleted. The
-    // server hides them at once; an admin can bring them back for 7 days.
+    // Only with the delete permission (else 403 delete_not_allowed). All or nothing; gives how many were deleted. An
+    // admin can bring them back for 7 days.
     QFuture<Result<int>> deleteMedia(const QList<int>& mediaIds);
 
     // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its name without
@@ -108,8 +106,7 @@ public:
     // expires and while this login lasts.
     QFuture<Result<StreamUrl>> streamUrl(int mediaId);
 
-    // The first request may take a few seconds while the server makes the frames; 503 storyboard_unavailable if it
-    // cannot.
+    // The first request may take a few seconds, while the server makes the frames; or 503 storyboard_unavailable.
     QFuture<Result<Storyboard>> storyboard(int mediaId);
 
     // Most recently changed first

@@ -53,7 +53,7 @@ Q_SIGNALS:
 private:
     int maximumMediaCountForQml() const;  // QML cannot read static members
 
-    // Applies the change if every selected item stays allowed with its tags after it; otherwise says why.
+    // In place of the changes so far
     void applyChanges(const QStringList& additions, const QStringList& removals);
     int countWith(const QString& tag) const;
     void updateRows() override;

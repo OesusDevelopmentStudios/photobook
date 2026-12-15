@@ -100,7 +100,7 @@ Kirigami.Page {
             maximumLineCount: 1
         }
 
-        // Media are chosen for their tags in the Library tab only.
+        // The tab stays while media are being selected in it.
         LibraryTabs {
             Layout.fillWidth: true
             Layout.fillHeight: true

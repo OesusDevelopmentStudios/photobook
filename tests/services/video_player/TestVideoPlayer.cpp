@@ -208,15 +208,15 @@ void TestVideoPlayer::playsNothingWhenNotLoggedIn()
 
 void TestVideoPlayer::playsALocalFileAsItIs()
 {
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/waves.mp4"));
 
-    QCOMPARE(m_player->source(), QUrl::fromLocalFile(QStringLiteral("/home/apo/Videos/waves.mp4")));
+    QCOMPARE(m_player->source(), QUrl::fromLocalFile(QStringLiteral("/home/user/Videos/waves.mp4")));
     QVERIFY(!m_player->isWaitingForSource());
 
     m_player->reportPlaybackError(QStringLiteral("Unsupported codec"), 0);
 
     // Not while the player's signal runs: changing its source there can crash Qt Multimedia
-    QCOMPARE(m_player->source(), QUrl::fromLocalFile(QStringLiteral("/home/apo/Videos/waves.mp4")));
+    QCOMPARE(m_player->source(), QUrl::fromLocalFile(QStringLiteral("/home/user/Videos/waves.mp4")));
     QTRY_COMPARE(m_player->errorMessage(), QStringLiteral("Cannot play the video: Unsupported codec"));
     QVERIFY(m_server->requests.isEmpty());  // a file on this computer needs nothing from the server
 }
@@ -262,16 +262,16 @@ void TestVideoPlayer::remembersTheFit()
 void TestVideoPlayer::eachVideoStartsAsStartMutedSays()
 {
     m_player->setStartMuted(true);
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/waves.mp4"));
     QVERIFY(m_player->isMuted());
 
     m_player->setMuted(false);  // for this video only
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/beach.mp4"));
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/beach.mp4"));
 
     QVERIFY(m_player->isMuted());
     QCOMPARE(m_settings->startVideosMuted(), true);
     m_player->setStartMuted(false);
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/waves.mp4"));
     QVERIFY(!m_player->isMuted());
 }
 
@@ -337,7 +337,7 @@ void TestVideoPlayer::previewsGoWithTheirVideo()
     m_player->openLibraryVideo(5);
     QTRY_VERIFY(m_player->hasPreviews());
 
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/waves.mp4"));
     QVERIFY(!m_player->hasPreviews());
 
     m_player->openLibraryVideo(5);
@@ -350,7 +350,7 @@ void TestVideoPlayer::previewsGoWithTheirVideo()
 // The first at once, from the middle of the video, in a sprite laid out as the server's
 void TestVideoPlayer::showsALocalVideosFramesAsTheyCome()
 {
-    const QString video = QStringLiteral("/home/apo/Videos/waves.mp4");
+    const QString video = QStringLiteral("/home/user/Videos/waves.mp4");
     m_player->openLocalVideo(video);
     QCOMPARE(m_grabber->openedFiles, QStringList{video});
     QVERIFY(!m_player->hasPreviews());
@@ -374,7 +374,7 @@ void TestVideoPlayer::showsALocalVideosFramesAsTheyCome()
 // Frames come often: the sprite's address changes once for several of them, so QML loads it again.
 void TestVideoPlayer::makesTheSpriteAgainAfterAMoment()
 {
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/waves.mp4"));
     m_grabber->answerOpened(10000);
     m_grabber->answerFrame(Qt::red);
     const QUrl firstSprite = m_player->previewSprite();
@@ -395,7 +395,7 @@ void TestVideoPlayer::makesTheSpriteAgainAfterAMoment()
 void TestVideoPlayer::stopsMakingFramesWhenTheVideoIsLeft()
 {
     fakes::logIn(*m_connection);
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/waves.mp4"));
     m_grabber->answerOpened(10000);
     m_grabber->answerFrame();
 
@@ -406,7 +406,7 @@ void TestVideoPlayer::stopsMakingFramesWhenTheVideoIsLeft()
     QTRY_VERIFY(m_player->hasPreviews());  // the server's
     QCOMPARE(m_player->previewSprite().scheme(), QStringLiteral("https"));
 
-    m_player->openLocalVideo(QStringLiteral("/home/apo/Videos/waves.mp4"));  // back: the frame made is still there
+    m_player->openLocalVideo(QStringLiteral("/home/user/Videos/waves.mp4"));  // back: the frame made is still there
     QVERIFY(m_player->hasPreviews());
     QVERIFY(m_grabber->isOpen);  // and the rest are made
     m_player->close();

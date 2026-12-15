@@ -13,7 +13,6 @@
 namespace photobook::local_media
 {
 
-// Defined here rather than in the header, so the class's virtual table is created in one place only.
 MediaLoader::~MediaLoader() = default;
 
 QString describeError(MediaLoadError error)

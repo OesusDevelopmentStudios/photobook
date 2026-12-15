@@ -134,7 +134,6 @@ void TestViewer::opensImage()
     QVERIFY(m_viewer->errorMessage().isEmpty());
 }
 
-// After a rotation was saved into the file: a portrait now
 // E.g. a dropped web image
 void TestViewer::showsAnImageOnItsWayUntilItOpens()
 {
@@ -178,6 +177,7 @@ void TestViewer::showsNothingWhenLoadingStops()
     QVERIFY(m_viewer->errorMessage().isEmpty());
 }
 
+// After a rotation was saved into the file: a portrait now
 void TestViewer::readsTheFileAgain()
 {
     m_mediaLoader->nextResult = landscapePhoto();

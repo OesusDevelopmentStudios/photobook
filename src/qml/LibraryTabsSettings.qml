@@ -448,7 +448,7 @@ ColumnLayout {
         }
     }
 
-    // A query edited elsewhere: in the tests, or a later change
+    // A tab changed from outside this page
     Connections {
         target: settings.tabs
 

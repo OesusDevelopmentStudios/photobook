@@ -84,7 +84,7 @@ private Q_SLOTS:
     void replacesAnItemAfterItChanged();
 
     void loadsNoAlbumUntilOneIsOpened();
-    void opensAnAlbumInTheOrderItsMediaWereAdded();
+    void opensAnAlbumInItsOwnOrder();
     void saysWhenAnAlbumHasNoMedia();
 
     void togglesTheSelectionOfAnItem();
@@ -130,7 +130,7 @@ private:
 };
 
 // Logged in from the last run: the kept token is checked at start. All images: two pages (1, 2 and 3). The album
-// vacation_2015 holds 5 and 4, in that order; the album gone has no images left.
+// vacation_2015 holds 5 and 4, in that order; the album trip 11, 12, 13 and 14; the album gone has no images left.
 void TestLibrary::init()
 {
     m_folder = std::make_unique<QTemporaryDir>();
@@ -733,8 +733,7 @@ void TestLibrary::loadsNoAlbumUntilOneIsOpened()
     QVERIFY(!album.canFetchMore({}));
 }
 
-// As opened on purpose: all of its images, the hidden filters not applied
-void TestLibrary::opensAnAlbumInTheOrderItsMediaWereAdded()
+void TestLibrary::opensAnAlbumInItsOwnOrder()
 {
     m_library.reset();
     Library album(m_connection.get(), Library::Content::Album);
@@ -754,7 +753,6 @@ void TestLibrary::opensAnAlbumInTheOrderItsMediaWereAdded()
     QVERIFY(fakes::queryValue(request, QStringLiteral("q")).isEmpty());
 }
 
-// The album "trip" has 11, 12, 13 and 14, in that order.
 // Opened on purpose, an album shows all its media, whichever tab it was opened from.
 void TestLibrary::albumContentIgnoresTheTab()
 {

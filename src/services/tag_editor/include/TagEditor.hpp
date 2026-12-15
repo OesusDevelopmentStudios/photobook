@@ -55,7 +55,7 @@ Q_SIGNALS:
     void saved(const server_client::Media& media);  // as the server answered: its tags are now the item's
 
 private:
-    // Applies the change if the server would allow the item's tags after it; otherwise says why.
+    // In place of the changes so far
     void applyChanges(const QStringList& additions, const QStringList& removals);
     QStringList tagsAfter(const QStringList& additions, const QStringList& removals) const;
     void updateRows() override;

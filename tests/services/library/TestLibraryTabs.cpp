@@ -69,7 +69,7 @@ private Q_SLOTS:
     void keepsTheCurrentTabCurrent();
     void goesToAMediaTabForASearch();
     void showsTheTabsAsAModel();
-    void editsTabsAsTheDialogDoes();
+    void editsTabsAsTheSettingsDo();
     void previewsAMoveAndSavesItOnTheDrop();
     void putsBackACancelledMove();
 
@@ -201,7 +201,7 @@ void TestLibraryTabs::refusesWhatBreaksTheRules()
 
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
     QCOMPARE(countChanged.size(), 0);
-    QVERIFY(!m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && !m_tabs->isRemovable(2));  // as the menu asks
+    QVERIFY(!m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && !m_tabs->isRemovable(2));  // as the settings ask
     QVERIFY(m_tabs->add(portraits));
     QVERIFY(m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && m_tabs->isRemovable(2));
     QVERIFY(!m_tabs->remove(1));  // the Albums tab, also beside two media tabs
@@ -298,8 +298,8 @@ void TestLibraryTabs::showsTheTabsAsAModel()
     QCOMPARE(m_tabs->roleNames().value(LibraryTabs::QueryRole), QByteArray("query"));
 }
 
-// What the tab dialog reads and writes, from QML: a new tab is a media tab, a tab keeps its kind
-void TestLibraryTabs::editsTabsAsTheDialogDoes()
+// What the settings read and write, from QML: a new tab is a media tab, a tab keeps its kind
+void TestLibraryTabs::editsTabsAsTheSettingsDo()
 {
     QVERIFY(m_tabs->tabAt(5).isEmpty());
     QCOMPARE(m_tabs->tabAt(1).value(QStringLiteral("kind")).value<Kind>(), Kind::Albums);

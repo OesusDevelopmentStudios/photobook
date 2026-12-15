@@ -3,7 +3,7 @@
 #
 # A module of both Flatpak manifests (the release app and Photobook Dev), and of tests/run_in_flatpak_sdk.sh.
 
-# Image metadata (the date a photo was taken). Not in the KDE runtime, so it is built here.
+# Image metadata (the date a photo was taken, its orientation). Not in the KDE runtime, so it is built here.
 name: exiv2
 buildsystem: cmake-ninja
 builddir: true
@@ -14,7 +14,7 @@ config-opts:
   - -DEXIV2_BUILD_SAMPLES=OFF
   - -DEXIV2_BUILD_UNIT_TESTS=OFF
   - -DEXIV2_BUILD_DOC=OFF
-  - -DEXIV2_ENABLE_XMP=OFF      # only EXIF is read
+  - -DEXIV2_ENABLE_XMP=OFF      # only EXIF is used
   - -DEXIV2_ENABLE_VIDEO=OFF
   - -DEXIV2_ENABLE_INIH=OFF     # only needed for a user config file with lens names
   - -DEXIV2_ENABLE_NLS=OFF

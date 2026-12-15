@@ -17,8 +17,8 @@
 namespace photobook::library
 {
 
-// One per album: tag with an item the user may see, also an item the server's hidden filters match (those of older
-// apps). Loads at login and on reload(), empties at logout. The sort is remembered; the filter is not.
+// One per album: tag with an item the user may see. Loads at login and on reload(), empties at logout. The sort is
+// remembered; the filter is not.
 class Albums : public QAbstractListModel
 {
     Q_OBJECT
@@ -54,7 +54,6 @@ public:
 
     Sort sort() const;
     void setSort(Sort sort);
-    // Also albums with an image the user's hidden filters match
     // Only albums whose name contains it, in any case; "_" and " " match each other.
     QString filterText() const;
     void setFilterText(const QString& text);

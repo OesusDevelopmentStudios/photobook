@@ -41,7 +41,7 @@ public:
     bool hasChanges() const override;  // any tags chosen or typed
 
 private:
-    // Takes the tags if the server would allow a file with them; otherwise says why.
+    // In place of the tags so far
     void applyChanges(const QStringList& tags);
     void updateRows() override;
 
