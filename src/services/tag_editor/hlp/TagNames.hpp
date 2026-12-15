@@ -10,6 +10,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 namespace photobook::tag_editor
 {
@@ -46,6 +47,10 @@ TagName tagFromServer(const QString& text);
 
 QList<TagName> tagNamesOf(const QStringList& texts);
 QStringList textsOf(const QList<TagName>& tags);
+
+// Of tags as the server writes them: those in the namespace, and those in others
+QList<TagName> tagsIn(const QString& namespaceName, const QStringList& texts);
+QStringList withoutNamespace(const QString& namespaceName, const QStringList& texts);
 
 // An item's tags after a change, worked out as the server does: removals first, then additions; in a
 // single-value namespace an added tag replaces the one there.

@@ -183,6 +183,20 @@ QStringList textsOf(const QList<TagName>& tags)
     return texts;
 }
 
+QList<TagName> tagsIn(const QString& namespaceName, const QStringList& texts)
+{
+    QList<TagName> tags = tagNamesOf(texts);
+    tags.removeIf([&](const TagName& tag) { return tag.namespaceName != namespaceName; });
+    return tags;
+}
+
+QStringList withoutNamespace(const QString& namespaceName, const QStringList& texts)
+{
+    QStringList others = texts;
+    others.removeIf([&](const QString& text) { return tagFromServer(text).namespaceName == namespaceName; });
+    return others;
+}
+
 QList<TagName> tagsAfterChange(const QList<TagName>& current,
                                const QList<TagName>& additions,
                                const QList<TagName>& removals,

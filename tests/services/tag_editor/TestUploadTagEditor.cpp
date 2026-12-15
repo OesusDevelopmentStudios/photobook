@@ -142,6 +142,7 @@ void TestUploadTagEditor::replacesTheValueOfAOneTagNamespace()
 void TestUploadTagEditor::setsNoValue()
 {
     m_editor->setSingleValue(QStringLiteral("category"), QStringLiteral("photo"));
+    QVERIFY(rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("changed")).toBool());
 
     QVERIFY(m_editor->setSingleValue(QStringLiteral("category"), QString()));
 

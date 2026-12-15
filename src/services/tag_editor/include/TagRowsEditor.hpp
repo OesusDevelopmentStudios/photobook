@@ -6,6 +6,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include <QAbstractListModel>
 #include <QHash>
@@ -20,6 +21,7 @@ namespace photobook::tag_editor
 
 class Namespaces;
 class NamespaceRows;
+struct TagName;
 
 // What an edit view's rows use, the same for one item and for many: a row per namespace, with its dropdown
 // or its tags and add field. The QML parts of a row work with any editor. Each editor lays out its own rows.
@@ -78,6 +80,9 @@ protected:
     NamespaceRows& rowsModel() const;
     void setBusy(bool busy);
     void setErrorMessage(const QString& message);  // empty: none
+
+    // The tag typed for a namespace; nothing if it is invalid or not allowed there, and errorMessage says why.
+    std::optional<TagName> checkedTag(const QString& namespaceName, const QString& typedName);
 
     bool hasTypedNames() const;  // anything but spaces
     // Adds what is typed in each field, with addTag(); stops at the first that is refused, which stays typed.

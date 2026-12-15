@@ -43,7 +43,6 @@ public:
 private:
     // Takes the tags if the server would allow a file with them; otherwise says why.
     void applyChanges(const QStringList& tags);
-    QStringList withoutNamespace(const QString& namespaceName) const;
     void updateRows() override;
 
     QStringList m_tags;  // as the server writes tags, e.g. "general:beach"

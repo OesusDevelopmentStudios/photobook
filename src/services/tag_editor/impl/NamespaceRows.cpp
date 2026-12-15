@@ -99,4 +99,37 @@ bool NamespaceRows::hasSameNamespaces(const QList<Row>& rows) const
     return true;
 }
 
+void NamespaceRows::Row::offer(const QString& name)
+{
+    if (!name.isEmpty() && !options.contains(name))
+    {
+        options.append(name);
+    }
+}
+
+NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namespaces)
+{
+    NamespaceRows::Row row;
+    row.namespaceName = info.name;
+    row.dropdown = info.hasDropdown();
+    row.fixedValues = info.allowedValues.has_value();
+    if (row.dropdown)
+    {
+        row.options = info.allowedValues.value_or(namespaces.knownValues(info.name));
+    }
+
+    return row;
+}
+
+QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count)
+{
+    return {
+        {QStringLiteral("tag"), tag.text()},
+        {QStringLiteral("name"), tag.name},
+        {QStringLiteral("owner"), tag.owner},
+        {QStringLiteral("change"), static_cast<int>(change)},  // a number, which QML compares with TagRowsEditor.Change
+        {QStringLiteral("count"), count},
+    };
+}
+
 }  // namespace photobook::tag_editor

@@ -7,8 +7,6 @@
 
 #include <algorithm>
 
-#include <QVariantMap>
-
 #include "ErrorMessages.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
@@ -60,20 +58,12 @@ bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedN
         return false;
     }
 
-    const std::expected<TagName, QString> tag = tagFromTypedName(namespaceName, typedName);
+    const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
     if (!tag.has_value())
     {
-        setErrorMessage(tag.error());
         return false;
     }
 
-    if (const std::optional<QString> problem = namespaces().notAllowedProblem(namespaceName, tag->name))
-    {
-        setErrorMessage(*problem);
-        return false;
-    }
-
-    bool added = true;
     if (m_tags.contains(tag->text()))
     {
         setErrorMessage({});  // chosen already
@@ -82,16 +72,11 @@ bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedN
     {
         // In a single-value namespace the newest tag wins, as on the server.
         const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-        applyChanges((singleValue ? withoutNamespace(namespaceName) : m_tags) + QStringList{tag->text()});
-        added = true;
+        applyChanges((singleValue ? withoutNamespace(namespaceName, m_tags) : m_tags) + QStringList{tag->text()});
     }
 
-    if (added)
-    {
-        forgetTypedName(namespaceName);
-    }
-
-    return added;
+    forgetTypedName(namespaceName);
+    return true;
 }
 
 bool UploadTagEditor::setSingleValue(const QString& namespaceName, const QString& typedName)
@@ -109,7 +94,7 @@ void UploadTagEditor::keepValue(const QString& namespaceName)
 {
     if (!isBusy())
     {
-        applyChanges(withoutNamespace(namespaceName));
+        applyChanges(withoutNamespace(namespaceName, m_tags));
     }
 }
 
@@ -145,54 +130,24 @@ void UploadTagEditor::applyChanges(const QStringList& tags)
     announceHasChanges();
 }
 
-QStringList UploadTagEditor::withoutNamespace(const QString& namespaceName) const
-{
-    QStringList others = m_tags;
-    others.removeIf([&](const QString& tag) { return tagFromServer(tag).namespaceName == namespaceName; });
-    return others;
-}
-
 void UploadTagEditor::updateRows()
 {
     QList<NamespaceRows::Row> rows;
     for (const Namespaces::Info& info : namespaces().editable())
     {
-        QList<TagName> inNamespace;
-        QVariantList tags;
-        for (const QString& text : m_tags)
+        QList<TagName> tags = tagsIn(info.name, m_tags);
+        std::ranges::sort(tags, {}, &TagName::nameWithOwner);
+        NamespaceRows::Row row = rowFor(info, namespaces());
+        for (const TagName& tag : tags)
         {
-            const TagName tag = tagFromServer(text);
-            if (tag.namespaceName == info.name)
-            {
-                inNamespace.append(tag);
-            }
+            row.tags.append(tagEntry(tag, Change::Added));
         }
 
-        std::ranges::sort(inNamespace, {}, &TagName::nameWithOwner);
-        for (const TagName& tag : inNamespace)
+        if (row.dropdown && !tags.isEmpty())
         {
-            tags.append(QVariantMap{
-                {QStringLiteral("tag"), tag.text()},
-                {QStringLiteral("name"), tag.name},
-                {QStringLiteral("owner"), tag.owner},
-                {QStringLiteral("change"), static_cast<int>(Change::Added)},
-            });
-        }
-
-        NamespaceRows::Row row;
-        row.namespaceName = info.name;
-        row.dropdown = info.hasDropdown();
-        row.fixedValues = info.allowedValues.has_value();
-        row.tags = tags;
-        if (row.dropdown)
-        {
-            row.value = inNamespace.isEmpty() ? QString() : inNamespace.first().nameWithOwner();
-            row.changed = !row.value.isEmpty();
-            row.options = info.allowedValues.value_or(namespaces().knownValues(info.name));
-            if (!row.value.isEmpty() && !row.options.contains(row.value))
-            {
-                row.options.append(row.value);  // a new value typed in
-            }
+            row.value = tags.first().nameWithOwner();
+            row.changed = true;
+            row.offer(row.value);
         }
 
         rows.append(row);

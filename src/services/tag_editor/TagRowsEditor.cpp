@@ -7,6 +7,7 @@
 
 #include <algorithm>
 
+#include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
 
@@ -88,6 +89,24 @@ void TagRowsEditor::setTypedName(const QString& namespaceName, const QString& te
 QString TagRowsEditor::typedName(const QString& namespaceName) const
 {
     return m_typedNames.value(namespaceName);
+}
+
+std::optional<TagName> TagRowsEditor::checkedTag(const QString& namespaceName, const QString& typedName)
+{
+    const std::expected<TagName, QString> tag = tagFromTypedName(namespaceName, typedName);
+    if (!tag.has_value())
+    {
+        setErrorMessage(tag.error());
+        return std::nullopt;
+    }
+
+    if (const std::optional<QString> problem = m_namespaces->notAllowedProblem(namespaceName, tag->name))
+    {
+        setErrorMessage(*problem);
+        return std::nullopt;
+    }
+
+    return *tag;
 }
 
 bool TagRowsEditor::hasTypedNames() const

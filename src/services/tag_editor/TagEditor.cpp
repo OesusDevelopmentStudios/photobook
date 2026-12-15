@@ -9,32 +9,11 @@
 
 #include <KLocalizedString>
 #include <QJsonArray>
-#include <QVariantMap>
 
 #include "ErrorMessages.hpp"
 #include "hlp/TagNames.hpp"
 #include "impl/NamespaceRows.hpp"
 #include "impl/Namespaces.hpp"
-
-namespace
-{
-
-using photobook::tag_editor::TagEditor;
-using photobook::tag_editor::tagFromServer;
-using photobook::tag_editor::TagName;
-
-QVariantMap tagEntry(const TagName& tag, TagEditor::Change change, int count = -1)
-{
-    return {
-        {QStringLiteral("tag"), tag.text()},
-        {QStringLiteral("name"), tag.name},
-        {QStringLiteral("owner"), tag.owner},
-        {QStringLiteral("change"), static_cast<int>(change)},  // a number, which QML compares with TagRowsEditor.Change
-        {QStringLiteral("count"), count},                      // media with the tag; -1 until known
-    };
-}
-
-}  // namespace
 
 namespace photobook::tag_editor
 {
@@ -98,16 +77,9 @@ bool TagEditor::addTag(const QString& namespaceName, const QString& typedName)
         return false;
     }
 
-    const std::expected<TagName, QString> tag = tagFromTypedName(namespaceName, typedName);
+    const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
     if (!tag.has_value())
     {
-        setErrorMessage(tag.error());
-        return false;
-    }
-
-    if (const std::optional<QString> problem = namespaces().notAllowedProblem(namespaceName, tag->name))
-    {
-        setErrorMessage(*problem);
         return false;
     }
 
@@ -126,15 +98,8 @@ bool TagEditor::addTag(const QString& namespaceName, const QString& typedName)
     else
     {
         // In a single-value namespace the newest addition wins, as on the server.
-        QStringList additions = m_additions;
-        if (singleValue)
-        {
-            additions.removeIf(
-                [&](const QString& other) { return tagFromServer(other).namespaceName == namespaceName; });
-        }
-
-        additions.append(text);
-        applyChanges(additions, m_removals);
+        const QStringList others = singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions;
+        applyChanges(others + QStringList{text}, m_removals);
         added = true;
     }
 
@@ -159,18 +124,8 @@ bool TagEditor::setSingleValue(const QString& namespaceName, const QString& type
     }
 
     // None: the item's tag in the namespace goes, and any added one.
-    QStringList additions = m_additions;
-    additions.removeIf([&](const QString& added) { return tagFromServer(added).namespaceName == namespaceName; });
-    QStringList removals = m_removals;
-    for (const QString& tag : m_media->tags)
-    {
-        if (tagFromServer(tag).namespaceName == namespaceName && !removals.contains(tag))
-        {
-            removals.append(tag);
-        }
-    }
-
-    applyChanges(additions, removals);
+    applyChanges(withoutNamespace(namespaceName, m_additions),
+                 withoutNamespace(namespaceName, m_removals) + textsOf(tagsIn(namespaceName, m_media->tags)));
     return true;
 }
 
@@ -181,12 +136,7 @@ void TagEditor::keepValue(const QString& namespaceName)
         return;
     }
 
-    const auto inNamespace = [&](const QString& tag) { return tagFromServer(tag).namespaceName == namespaceName; };
-    QStringList additions = m_additions;
-    additions.removeIf(inNamespace);
-    QStringList removals = m_removals;
-    removals.removeIf(inNamespace);
-    applyChanges(additions, removals);
+    applyChanges(withoutNamespace(namespaceName, m_additions), withoutNamespace(namespaceName, m_removals));
 }
 
 bool TagEditor::removeTag(const QString& tag)
@@ -224,14 +174,9 @@ bool TagEditor::restoreTag(const QString& tag)
     removals.removeAll(tag);
 
     // A tag replaced by an addition in a single-value namespace comes back when that addition goes.
-    QStringList additions = m_additions;
     const QString namespaceName = tagFromServer(tag).namespaceName;
-    if (namespaces().singleValueNames().contains(namespaceName))
-    {
-        additions.removeIf([&](const QString& added) { return tagFromServer(added).namespaceName == namespaceName; });
-    }
-
-    applyChanges(additions, removals);
+    const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
+    applyChanges(singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions, removals);
     return true;
 }
 
@@ -379,28 +324,16 @@ void TagEditor::updateRows()
         }
 
         std::ranges::sort(entries, {}, [](const auto& entry) { return entry.first.nameWithOwner(); });
-        QVariantList tags;
+        NamespaceRows::Row row = rowFor(info, namespaces());
         for (const auto& [tag, change] : entries)
         {
-            tags.append(tagEntry(tag, change, countOf(tag.text())));
+            row.tags.append(tagEntry(tag, change, countOf(tag.text())));
         }
 
-        NamespaceRows::Row row;
-        row.namespaceName = info.name;
-        row.dropdown = info.hasDropdown();
-        row.fixedValues = info.allowedValues.has_value();
-        row.tags = tags;
         if (row.dropdown)
         {
-            row.options = info.allowedValues.value_or(namespaces().knownValues(info.name));
-            for (const QString& name : {valueBefore, valueAfter})
-            {
-                if (!name.isEmpty() && !row.options.contains(name))
-                {
-                    row.options.append(name);
-                }
-            }
-
+            row.offer(valueBefore);
+            row.offer(valueAfter);
             row.value = valueAfter;
             row.changed = valueAfter != valueBefore;
         }
@@ -411,15 +344,7 @@ void TagEditor::updateRows()
     // Those only the server sets: shown as they are, last, without controls
     for (const Namespaces::Info& info : namespaces().serverSet())
     {
-        QList<TagName> tags;
-        for (const TagName& tag : tagNamesOf(m_media->tags))
-        {
-            if (tag.namespaceName == info.name)
-            {
-                tags.append(tag);
-            }
-        }
-
+        QList<TagName> tags = tagsIn(info.name, m_media->tags);
         if (tags.isEmpty())
         {
             continue;
@@ -467,15 +392,7 @@ void TagEditor::showImageTags()
     QList<NamespaceRows::Row> rows;
     for (const QString& namespaceName : order + serverOnly)
     {
-        QList<TagName> tags;
-        for (const TagName& tag : tagNamesOf(m_media->tags))
-        {
-            if (tag.namespaceName == namespaceName)
-            {
-                tags.append(tag);
-            }
-        }
-
+        QList<TagName> tags = tagsIn(namespaceName, m_media->tags);
         if (tags.isEmpty())
         {
             continue;

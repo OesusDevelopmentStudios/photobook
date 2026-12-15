@@ -55,7 +55,6 @@ private:
 
     // Applies the change if every selected item stays allowed with its tags after it; otherwise says why.
     void applyChanges(const QStringList& additions, const QStringList& removals);
-    QStringList withoutNamespace(const QStringList& tags, const QString& namespaceName) const;
     int countWith(const QString& tag) const;
     void updateRows() override;
     void dropChanges();

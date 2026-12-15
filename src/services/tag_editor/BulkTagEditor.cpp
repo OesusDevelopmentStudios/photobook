@@ -10,7 +10,6 @@
 
 #include <KLocalizedString>
 #include <QHash>
-#include <QVariantMap>
 
 #include "ErrorMessages.hpp"
 #include "hlp/TagNames.hpp"
@@ -22,16 +21,6 @@ namespace
 
 using photobook::tag_editor::TagName;
 using Change = photobook::tag_editor::TagRowsEditor::Change;
-
-QVariantMap tagEntry(const TagName& tag, Change change)
-{
-    return {
-        {QStringLiteral("tag"), tag.text()},
-        {QStringLiteral("name"), tag.name},
-        {QStringLiteral("owner"), tag.owner},
-        {QStringLiteral("change"), static_cast<int>(change)},
-    };
-}
 
 // How many of the media have each tag, by namespace. Counted in one pass: a selection may hold a thousand items.
 QHash<QString, QHash<QString, int>> tagCountsByNamespace(const QList<photobook::server_client::Media>& media)
@@ -83,16 +72,9 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
         return false;
     }
 
-    const std::expected<TagName, QString> tag = tagFromTypedName(namespaceName, typedName);
+    const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
     if (!tag.has_value())
     {
-        setErrorMessage(tag.error());
-        return false;
-    }
-
-    if (const std::optional<QString> problem = namespaces().notAllowedProblem(namespaceName, tag->name))
-    {
-        setErrorMessage(*problem);
         return false;
     }
 
@@ -111,7 +93,7 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
     {
         // In a single-value namespace the newest addition wins, as on the server.
         const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-        const QStringList others = singleValue ? withoutNamespace(m_additions, namespaceName) : m_additions;
+        const QStringList others = singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions;
         applyChanges(others + QStringList{text}, m_removals);
         added = true;
     }
@@ -134,7 +116,7 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
     // None for any item: every tag of the namespace goes.
     if (typedName.trimmed().isEmpty())
     {
-        QStringList removals = withoutNamespace(m_removals, namespaceName);
+        QStringList removals = withoutNamespace(namespaceName, m_removals);
         for (const server_client::Media& item : std::as_const(m_media))
         {
             for (const QString& tag : item.tags)
@@ -146,31 +128,24 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
             }
         }
 
-        applyChanges(withoutNamespace(m_additions, namespaceName), removals);
+        applyChanges(withoutNamespace(namespaceName, m_additions), removals);
         return true;
     }
 
-    const std::expected<TagName, QString> tag = tagFromTypedName(namespaceName, typedName);
+    const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
     if (!tag.has_value())
     {
-        setErrorMessage(tag.error());
-        return false;
-    }
-
-    if (const std::optional<QString> problem = namespaces().notAllowedProblem(namespaceName, tag->name))
-    {
-        setErrorMessage(*problem);
         return false;
     }
 
     // The same for every item; one that has it already keeps it.
-    QStringList additions = withoutNamespace(m_additions, namespaceName);
+    QStringList additions = withoutNamespace(namespaceName, m_additions);
     if (countWith(tag->text()) < mediaCount())
     {
         additions.append(tag->text());
     }
 
-    applyChanges(additions, withoutNamespace(m_removals, namespaceName));
+    applyChanges(additions, withoutNamespace(namespaceName, m_removals));
     return true;
 }
 
@@ -178,7 +153,7 @@ void BulkTagEditor::keepValue(const QString& namespaceName)
 {
     if (!isBusy())
     {
-        applyChanges(withoutNamespace(m_additions, namespaceName), withoutNamespace(m_removals, namespaceName));
+        applyChanges(withoutNamespace(namespaceName, m_additions), withoutNamespace(namespaceName, m_removals));
     }
 }
 
@@ -219,7 +194,7 @@ bool BulkTagEditor::restoreTag(const QString& tag)
     // A tag replaced by an addition in a single-value namespace stays when that addition goes.
     const QString namespaceName = tagFromServer(tag).namespaceName;
     const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    applyChanges(singleValue ? withoutNamespace(m_additions, namespaceName) : m_additions, removals);
+    applyChanges(singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions, removals);
     return true;
 }
 
@@ -321,13 +296,6 @@ void BulkTagEditor::applyChanges(const QStringList& additions, const QStringList
     announceHasChanges();
 }
 
-QStringList BulkTagEditor::withoutNamespace(const QStringList& tags, const QString& namespaceName) const
-{
-    QStringList others = tags;
-    others.removeIf([&](const QString& tag) { return tagFromServer(tag).namespaceName == namespaceName; });
-    return others;
-}
-
 int BulkTagEditor::countWith(const QString& tag) const
 {
     return static_cast<int>(
@@ -350,7 +318,7 @@ void BulkTagEditor::updateRows()
         // The tags all selected media share in the namespace, those to be removed, and those to be added, by
         // name. A tag only some have is not shown, unless its removal is pending, e.g. from an earlier selection.
         // In a single-value namespace an added tag replaces the others.
-        const bool addingHere = withoutNamespace(m_additions, info.name).size() < m_additions.size();
+        const bool addingHere = withoutNamespace(info.name, m_additions).size() < m_additions.size();
         const bool replacing = addingHere && singleValue.contains(info.name);
         std::map<QString, Change> changes;
         QStringList presentNames;  // of any selected item, for the dropdown
@@ -376,14 +344,15 @@ void BulkTagEditor::updateRows()
             }
         }
 
-        QVariantList tags;
+        NamespaceRows::Row row = rowFor(info, namespaces());
+        row.keepable = true;
         QString sharedValue;  // a single-value namespace's, if all have it and it stays
         bool anyPresent = false;
         bool allRemoved = true;
         for (const auto& [text, change] : changes)
         {
             const TagName tag = tagFromServer(text);
-            tags.append(tagEntry(tag, change));
+            row.tags.append(tagEntry(tag, change));
             if (change == Change::Kept)
             {
                 sharedValue = tag.nameWithOwner();
@@ -396,21 +365,11 @@ void BulkTagEditor::updateRows()
             }
         }
 
-        NamespaceRows::Row row;
-        row.namespaceName = info.name;
-        row.dropdown = info.hasDropdown();
-        row.fixedValues = info.allowedValues.has_value();
-        row.keepable = true;
-        row.tags = tags;
         if (row.dropdown)
         {
-            row.options = info.allowedValues.value_or(namespaces().knownValues(info.name));
             for (const QString& name : presentNames + QStringList{addedValue})
             {
-                if (!name.isEmpty() && !row.options.contains(name))
-                {
-                    row.options.append(name);
-                }
+                row.offer(name);
             }
 
             // A value for all, none for all, or kept as is: then the value all share, if they do

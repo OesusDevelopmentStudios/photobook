@@ -9,6 +9,11 @@
 #include <QList>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
+
+#include "TagRowsEditor.hpp"
+#include "hlp/TagNames.hpp"
+#include "impl/Namespaces.hpp"
 
 namespace photobook::tag_editor
 {
@@ -29,9 +34,11 @@ public:
         QStringList options;       // for a dropdown: the names to choose from
         QString value;             // for a dropdown: the name after the changes, or the shared one; empty: none
         bool changed = false;      // for a dropdown: the value differs from the item's, or is not kept as is
-        QVariantList tags;         // {"tag", "name", "change", "count"} of each tag
+        QVariantList tags;         // tagEntry() of each tag
         bool editable = true;      // false: the server alone sets its tags (meta), shown without controls
 
+        // One more of the dropdown's options, e.g. a new value typed in; not if it is one already, or empty
+        void offer(const QString& name);
         bool operator==(const Row&) const = default;
     };
 
@@ -62,5 +69,11 @@ private:
 
     QList<Row> m_rows;
 };
+
+// The namespace's row, without tags or a value yet; a dropdown offers the allowed values, or else those in use.
+NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namespaces);
+
+// A tag in a row, for QML: {"tag", "name", "owner", "change", "count"}, the count of media with it, -1 if not known
+QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count = -1);
 
 }  // namespace photobook::tag_editor
