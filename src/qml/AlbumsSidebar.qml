@@ -85,20 +85,10 @@ Rectangle {
             onToggled: sidebar.albums.sort = Albums.Sort.Size
         }
 
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            level: 4
-            text: KI18n.i18nc("@title:group", "Tile Size")
-        }
-
-        Controls.Slider {
+        TileSizeSlider {
             Layout.fillWidth: true
-            from: sidebar.libraryView.minimumTileSize
-            to: sidebar.libraryView.maximumTileSize
-            stepSize: 1
-            snapMode: Controls.Slider.SnapAlways
-            value: sidebar.libraryView.tileSize
-            onMoved: sidebar.tileSizeRequested(value)
+            libraryView: sidebar.libraryView
+            onSizeRequested: gridUnits => sidebar.tileSizeRequested(gridUnits)
         }
 
         Item {

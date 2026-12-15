@@ -58,10 +58,7 @@ Item {
             signalName: "mediaOpenRequested"
         }
 
-        property int tileSizeBefore
-
         function initTestCase() {
-            tileSizeBefore = TestServices.libraryView.tileSize;
             tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
             window = windowComponent.createObject(root);
             openRequests.target = page;
@@ -80,9 +77,6 @@ Item {
         }
 
         function cleanup() {
-            window.width = 900;
-            window.height = 600;
-            TestServices.libraryView.tileSize = tileSizeBefore;
             const menu = findChild(page, "tileMenu")?._desktopMenuItem;
             menu?.close();
             tryVerify(() => !findChild(page, "tileMenu")?._desktopMenuItem?.visible);
@@ -159,36 +153,6 @@ Item {
             verify(!grid.itemAtIndex(3).highlighted);
             verify(!TestServices.albumMedia.selecting);
             verify(page.highlightShown);
-        }
-
-        // The other tiles flow around it, as in the library's grid. The top row is the one mostly in view.
-        function test_ctrlWheelKeepsTheTopTileInPlace_data() {
-            return [
-                {tag: "row at the top", rowsScrolled: 1, topTile: 2},
-                {tag: "row mostly scrolled out", rowsScrolled: 0.75, topTile: 2},
-                {tag: "row mostly in view", rowsScrolled: 0.25, topTile: 0},
-            ];
-        }
-
-        function test_ctrlWheelKeepsTheTopTileInPlace(data) {
-            window.width = 300;
-            window.height = 300;
-            TestServices.libraryView.tileSize = TestServices.libraryView.minimumTileSize;
-            tryCompare(grid, "columns", 2);
-            grid.contentY = grid.originY + grid.cellHeight * data.rowsScrolled;
-
-            for (let notch = 0; notch < 10 && grid.columns === 2; ++notch) {
-                mouseWheel(grid, grid.width / 2, grid.height / 2, 0, 120, Qt.NoButton, Qt.ControlModifier);
-            }
-
-            compare(grid.columns, 1);
-            grid.forceLayout();  // else the tiles may still be where they were
-            compare(topTile(), data.topTile);
-            fuzzyCompare(grid.itemAtIndex(data.topTile).y - grid.contentY, 0, grid.topMargin);  // its row at the top
-        }
-
-        function topTile(): int {
-            return grid.indexAt(grid.cellWidth / 2, grid.contentY + grid.cellHeight / 2);
         }
 
         // Outside edit mode a drag moves nothing, and a click opens.

@@ -80,7 +80,7 @@ Kirigami.Page {
             return;
         }
 
-        TileGrids.resizeKeepingTopTile(grid, resize);
+        grid.resizeTiles(resize);
     }
 
     // The sidebar's toggle sits at the left, next to the sidebar it shows.
@@ -259,31 +259,13 @@ Kirigami.Page {
             Kirigami.Theme.inherit: false
             color: Kirigami.Theme.backgroundColor
 
-            GridView {
+            TileGrid {
                 id: grid
 
-                readonly property real tileWidth: page.libraryView.tileSize * Kirigami.Units.gridUnit
-                readonly property int columns: Math.max(1, Math.floor(width / tileWidth))
-                readonly property real thumbnailSize: tileWidth - Kirigami.Units.smallSpacing * 2  // the tile's padding
-                readonly property bool largeThumbnails:
-                    page.libraryView.needsLargeThumbnail(thumbnailSize * Screen.devicePixelRatio)
-
-                // Flickable margins at the top and bottom, not anchors, so the gap scrolls with the tiles.
+                libraryView: page.libraryView
                 anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.smallSpacing
-                anchors.rightMargin: Kirigami.Units.smallSpacing
-                topMargin: Kirigami.Units.smallSpacing
-                bottomMargin: Kirigami.Units.smallSpacing
                 model: page.loggedIn ? page.library : null
-                clip: true
-                cellWidth: width / columns
-                cellHeight: cellWidth
                 cacheBuffer: cellHeight * 2
-                reuseItems: true
-
-                Controls.ScrollBar.vertical: Controls.ScrollBar {
-                    id: scrollBar
-                }
 
                 function loadMoreIfNearTheEnd() {
                     if (contentY + height * 3 > contentHeight) {
@@ -294,15 +276,6 @@ Kirigami.Page {
                 onContentYChanged: loadMoreIfNearTheEnd()
                 onCountChanged: loadMoreIfNearTheEnd()  // a short page may not fill the window
                 onHeightChanged: loadMoreIfNearTheEnd()
-
-                // Accepts touchpads too: some mice report themselves as touchpads.
-                WheelHandler {
-                    target: null
-                    acceptedModifiers: Qt.ControlModifier
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onWheel: event => page.resizeTiles(
-                        () => page.libraryView.resizeTilesBySteps(event.angleDelta.y / 120))  // 120: one notch
-                }
 
                 delegate: LibraryTile {
                     width: grid.cellWidth
@@ -328,24 +301,6 @@ Kirigami.Page {
                         visible: running
                     }
                 }
-            }
-
-            // Each fade shows only while there is more to scroll to, so the first and last rows are never covered.
-            EdgeFade {
-                anchors.top: grid.top
-                anchors.left: grid.left
-                anchors.right: grid.right
-                anchors.rightMargin: scrollBar.width  // the scroll bar stays sharp
-                shown: !grid.atYBeginning
-            }
-
-            EdgeFade {
-                anchors.bottom: grid.bottom
-                anchors.left: grid.left
-                anchors.right: grid.right
-                anchors.rightMargin: scrollBar.width
-                shown: !grid.atYEnd
-                rotation: 180  // opaque at the bottom
             }
 
             Kirigami.InlineMessage {

@@ -236,26 +236,15 @@ Kirigami.Page {
         ]
     }
 
-    GridView {
+    TileGrid {
         id: grid
 
         objectName: "albumGrid"
-
-        readonly property real tileWidth: page.libraryView.tileSize * Kirigami.Units.gridUnit
-        readonly property int columns: Math.max(1, Math.floor(width / tileWidth))
-        readonly property real thumbnailSize: tileWidth - Kirigami.Units.smallSpacing * 2  // the tile's padding
-        readonly property bool largeThumbnails:
-            page.libraryView.needsLargeThumbnail(thumbnailSize * Screen.devicePixelRatio)
-
+        libraryView: page.libraryView
+        edgesFade: false  // the details bar is there
         anchors.fill: parent
-        anchors.leftMargin: Kirigami.Units.smallSpacing
-        anchors.rightMargin: Kirigami.Units.smallSpacing
-        topMargin: Kirigami.Units.smallSpacing
         bottomMargin: Kirigami.Units.smallSpacing + (detailsBar.visible ? detailsBar.height : 0)  // the last row above it
         model: page.album
-        clip: true
-        cellWidth: width / columns
-        cellHeight: cellWidth
         // Kept while dragged: a tile scrolled out of reach would end its drag.
         cacheBuffer: height * 4
         reuseItems: false
@@ -276,20 +265,10 @@ Kirigami.Page {
             }
         }
 
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
-
         onContentYChanged: {
             if (contentY + height * 3 > contentHeight) {
                 page.album.loadMore();
             }
-        }
-
-        WheelHandler {
-            target: null
-            acceptedModifiers: Qt.ControlModifier
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            onWheel: event => TileGrids.resizeKeepingTopTile(
-                grid, () => page.libraryView.resizeTilesBySteps(event.angleDelta.y / 120))  // 120: one notch
         }
 
         delegate: LibraryTile {

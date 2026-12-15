@@ -25,7 +25,7 @@ RowLayout {
     }
 
     function resizeTiles(resize) {
-        TileGrids.resizeKeepingTopTile(grid, resize);
+        grid.resizeTiles(resize);
     }
 
     spacing: 0
@@ -53,38 +53,14 @@ RowLayout {
         Kirigami.Theme.inherit: false
         color: Kirigami.Theme.backgroundColor
 
-        GridView {
+        TileGrid {
             id: grid
 
-            readonly property real tileWidth: view.libraryView.tileSize * Kirigami.Units.gridUnit
-            readonly property int columns: Math.max(1, Math.floor(width / tileWidth))
-            readonly property real thumbnailSize: tileWidth - Kirigami.Units.smallSpacing * 2
-            readonly property bool largeThumbnails:
-                view.libraryView.needsLargeThumbnail(thumbnailSize * Screen.devicePixelRatio)
-
             objectName: "albumGrid"
+            libraryView: view.libraryView
             anchors.fill: parent
-            anchors.leftMargin: Kirigami.Units.smallSpacing
-            anchors.rightMargin: Kirigami.Units.smallSpacing
-            topMargin: Kirigami.Units.smallSpacing
-            bottomMargin: Kirigami.Units.smallSpacing
             model: view.albums
-            clip: true
-            cellWidth: width / columns
-            cellHeight: cellWidth + Kirigami.Units.gridUnit * 2.5
-            reuseItems: true
-
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-                id: scrollBar
-            }
-
-            WheelHandler {
-                target: null
-                acceptedModifiers: Qt.ControlModifier
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => view.resizeTiles(
-                    () => view.libraryView.resizeTilesBySteps(event.angleDelta.y / 120))  // 120: one notch
-            }
+            cellHeight: cellWidth + Kirigami.Units.gridUnit * 2.5  // the name and count below
 
             delegate: AlbumTile {
                 width: grid.cellWidth
@@ -121,23 +97,6 @@ RowLayout {
                 text: KI18n.i18nc("@action:inmenu", "Album Overview")
                 onTriggered: view.albumOverviewRequested(albumMenu.name)
             }
-        }
-
-        EdgeFade {
-            anchors.top: grid.top
-            anchors.left: grid.left
-            anchors.right: grid.right
-            anchors.rightMargin: scrollBar.width
-            shown: !grid.atYBeginning
-        }
-
-        EdgeFade {
-            anchors.bottom: grid.bottom
-            anchors.left: grid.left
-            anchors.right: grid.right
-            anchors.rightMargin: scrollBar.width
-            shown: !grid.atYEnd
-            rotation: 180  // opaque at the bottom
         }
 
         Kirigami.InlineMessage {
