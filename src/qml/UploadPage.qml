@@ -103,12 +103,8 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 visible: page.uploader.hasOutcome
                 type: page.uploader.outcomeFailed > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive
-                text: page.uploader.outcomeFailed > 0
-                      ? KI18n.i18nc("@info %1 is how the files went", "%1. The files that failed are still listed: "
-                                    + "Start Upload tries them again.",
-                                    page.summaryText(page.uploader.outcomeUploaded, page.uploader.outcomeAlreadyThere,
-                                                     page.uploader.outcomeFailed))
-                      : page.summaryText(page.uploader.outcomeUploaded, page.uploader.outcomeAlreadyThere, 0)
+                text: page.summaryText(page.uploader.outcomeUploaded, page.uploader.outcomeAlreadyThere,
+                                       page.uploader.outcomeFailed)
                 actions: [
                     Kirigami.Action {
                         icon.name: "dialog-close"
@@ -306,8 +302,6 @@ Kirigami.Page {
                     visible: page.uploader.count === 0 && !page.uploader.findingFiles
                     icon.name: "cloud-upload"
                     text: KI18n.i18nc("@info:placeholder", "No files to upload yet")
-                    explanation: KI18n.i18nc("@info:placeholder",
-                                             "Add files, or a folder of photos and videos, or drop them here.")
                 }
             }
 
@@ -439,10 +433,6 @@ Kirigami.Page {
                         page.cancelling = true;
                         page.uploader.cancel();
                     }
-
-                    Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "Stop after the file being sent")
-                    Controls.ToolTip.visible: hovered
-                    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
             }
         }

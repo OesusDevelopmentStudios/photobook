@@ -171,9 +171,7 @@ RowLayout {
             icon.name: "folder-pictures"
             text: view.albums.totalCount > 0 ? KI18n.i18nc("@info:placeholder", "No album matches")
                                              : KI18n.i18nc("@info:placeholder", "No albums yet")
-            explanation: view.albums.totalCount > 0
-                         ? view.albums.filterText
-                         : KI18n.i18nc("@info:placeholder", "Add an album: tag to photos or videos to make one.")
+            explanation: view.albums.totalCount > 0 ? view.albums.filterText : ""
         }
     }
 }

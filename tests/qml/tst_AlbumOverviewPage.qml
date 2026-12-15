@@ -204,6 +204,27 @@ Item {
             verify(!TestServices.albumMedia.selecting);
         }
 
+        // Smaller, with a hand to grab them
+        function test_editModeShowsTilesCanBeMoved() {
+            const tile = grid.itemAtIndex(2);
+            compare(tile.inset, 0);
+            compare(tile.cursorShape, Qt.ArrowCursor);
+
+            editAction().trigger();
+
+            tryVerify(() => tile.inset > 0);
+            compare(tile.cursorShape, Qt.OpenHandCursor);
+            pressAndMove(4, cellCenter(5));
+            compare(tile.cursorShape, Qt.ClosedHandCursor);
+            release();
+            compare(tile.cursorShape, Qt.OpenHandCursor);
+
+            TestServices.albumMedia.stopSelecting();
+
+            tryCompare(tile, "inset", 0);
+            compare(tile.cursorShape, Qt.ArrowCursor);
+        }
+
         function test_theEditButtonSwitchesToSelecting() {
             verify(editAction().visible);
 
@@ -262,7 +283,8 @@ Item {
             verify(stackCorner.x > pointer.x && stackCorner.y > pointer.y);  // beside the pointer, not under it
             verify(stack.width < grid.cellWidth / 2);
             verify(!findChild(page, "dragCount").visible);
-            compare(findChild(page, "albumDetails").text, "Drop here to cancel");
+            compare(findChild(page, "albumDetails").text, "Cancel");
+            verify(findChild(page, "cancelMoveIcon").visible);
             compare(TestServices.albumMoves().length, moves);
 
             release();
@@ -274,6 +296,7 @@ Item {
             verifyPlaceholders([]);
             verify(!findChild(page, "dragStack").visible);
             compare(findChild(page, "albumDetails").text, "6 photos · 14 Jul 2025");
+            verify(!findChild(page, "cancelMoveIcon").visible);
         }
 
         // The others leave the grid while dragged; past the last tile is the end.

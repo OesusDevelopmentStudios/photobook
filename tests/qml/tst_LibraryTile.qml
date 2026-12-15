@@ -89,6 +89,37 @@ Item {
             verify(!videoBadge(tile).visible);
         }
 
+        // An empty circle while selecting, filled with a check once selected
+        function test_marksWhatCanBeSelectedAndWhatIs() {
+            const tile = createTemporaryObject(tileComponent, root);
+            const mark = findChild(tile, "selectionMark");
+            const check = findChild(tile, "selectionCheck");
+            verify(!mark.visible);
+
+            tile.selecting = true;
+
+            verify(mark.visible && !check.visible);
+            compare(mark.border.width, 2);
+
+            tile.selected = true;
+
+            verify(mark.visible && check.visible);
+            compare(mark.border.width, 0);
+        }
+
+        function test_anInsetMakesItSmallerOnEverySide() {
+            const tile = createTemporaryObject(tileComponent, root);
+            const thumbnail = findChild(tile, "thumbnailFrame");
+            const full = thumbnail.width;
+
+            tile.inset = 10;
+
+            tryCompare(thumbnail, "width", full - 20);
+            compare(thumbnail.x, tile.padding + 10);
+            compare(thumbnail.height, full - 20);
+            compare(findChild(tile, "tileFrame").width, tile.width - 20);
+        }
+
         function test_click_data() {
             return [
                 {tag: "opensOnAClick", modifiers: Qt.NoModifier, button: Qt.LeftButton, selecting: false, spy: opened,

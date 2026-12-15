@@ -34,7 +34,7 @@ Kirigami.Page {
     // While tiles are dragged: the dragged item stands in the grid as the place where they will land (see Library).
     readonly property bool moving: album.movingMediaId >= 0
     property point dragScenePosition
-    property bool overCancel: false  // over the details bar, which then says "Drop here to cancel"
+    property bool overCancel: false  // over the details bar, where a drop cancels
     property list<url> dragThumbnails
 
     title: album.albumName
@@ -301,6 +301,9 @@ Kirigami.Page {
             useLargeThumbnail: grid.largeThumbnails
             selecting: page.album.selecting
             reorderable: page.album.selecting && !page.album.changingAlbum
+            inset: page.album.selecting ? Kirigami.Units.largeSpacing : 0
+            // A hand to show it can be grabbed, closed while one is
+            cursorShape: page.moving ? Qt.ClosedHandCursor : page.album.selecting ? Qt.OpenHandCursor : Qt.ArrowCursor
             highlighted: page.highlightMediaId >= 0 && page.album.mediaIdAt(index) === page.highlightMediaId
             placeholder: page.moving && page.album.mediaIdAt(index) === page.album.movingMediaId
             onOpenRequested: row => page.mediaOpenRequested(row)
@@ -347,17 +350,33 @@ Kirigami.Page {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: detailsLabel.implicitHeight + Kirigami.Units.smallSpacing * 2
+        height: Math.max(detailsLabel.implicitHeight, cancelIcon.height) + Kirigami.Units.smallSpacing * 2
         visible: page.moving || (page.album.allLoaded && page.album.count > 0)
         color: page.overCancel ? Qt.alpha(Kirigami.Theme.highlightColor, 0.4) : Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
 
-        Controls.Label {
-            id: detailsLabel
-
-            objectName: "albumDetails"
+        Row {
             anchors.centerIn: parent
-            text: page.moving ? KI18n.i18nc("@info A drop on this bar puts the dragged items back", "Drop here to cancel")
-                              : page.details()
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                id: cancelIcon
+
+                objectName: "cancelMoveIcon"
+                anchors.verticalCenter: parent.verticalCenter
+                width: Kirigami.Units.iconSizes.small
+                height: width
+                visible: page.moving
+                source: "dialog-cancel"
+            }
+
+            Controls.Label {
+                id: detailsLabel
+
+                objectName: "albumDetails"
+                anchors.verticalCenter: parent.verticalCenter
+                text: page.moving ? KI18n.i18nc("@action A drop on this bar puts the dragged items back", "Cancel")
+                                  : page.details()
+            }
         }
     }
 

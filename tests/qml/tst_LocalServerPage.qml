@@ -48,6 +48,7 @@ Item {
             compare(pasted.text, page.installCommand);
             verify(page.installCommand.includes("/releases/latest/download/install.sh | sh"));
             verify(findChild(page, "copiedMessage").visible);
+            compare(findChild(page, "copiedMessage").text, "Copied");
         }
 
         function test_connectsToTheScriptsDefaultAddress() {

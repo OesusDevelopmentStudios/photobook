@@ -32,11 +32,21 @@ Item {
     property bool useLargeThumbnail: false  // the small one would look blurry
     // In the Album Overview: dragged, it moves within the album instead of scrolling the grid.
     property bool reorderable: false
+    // There, while the album is edited: a little smaller on every side, as something to pick up
+    property real inset: 0
     // While its item is dragged there: an empty, dashed place where the dragged items will land
     property bool placeholder: false
 
     // The grid counts on this being smallSpacing.
     readonly property real padding: Kirigami.Units.smallSpacing
+    property alias cursorShape: hover.cursorShape
+
+    Behavior on inset {
+        NumberAnimation {
+            duration: Kirigami.Units.shortDuration
+            easing.type: Easing.OutCubic
+        }
+    }
 
     signal openRequested(int row)
     signal selectionToggled(int row)
@@ -55,6 +65,7 @@ Item {
 
         enabled: tile.reorderable
         target: null
+        cursorShape: Qt.ClosedHandCursor
         acceptedButtons: Qt.LeftButton
         grabPermissions: PointerHandler.TakeOverForbidden  // or the grid would take it for scrolling
         onActiveChanged: active ? tile.reorderStarted(tile.index) : tile.reorderEnded()
@@ -95,6 +106,7 @@ Item {
     Rectangle {
         objectName: "tileFrame"
         anchors.fill: parent
+        anchors.margins: tile.inset
         visible: hover.hovered || tile.selected || tile.highlighted
         radius: Kirigami.Units.cornerRadius
         color: tile.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.5)
@@ -106,8 +118,9 @@ Item {
     Rectangle {
         id: frame
 
+        objectName: "thumbnailFrame"
         anchors.fill: parent
-        anchors.margins: tile.padding
+        anchors.margins: tile.padding + tile.inset
         color: Kirigami.Theme.alternateBackgroundColor
 
         // No clip needed: a cropped image stays inside its own bounds.
@@ -128,18 +141,34 @@ Item {
         color: Qt.alpha(Kirigami.Theme.highlightColor, 0.25)
     }
 
+    // While selecting, an empty circle on every tile: a click fills it. White, with a dark line around it: one of them
+    // stands out from any picture.
     Rectangle {
+        objectName: "selectionMark"
         anchors.top: frame.top
         anchors.left: frame.left
         anchors.margins: Kirigami.Units.smallSpacing
         width: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
         height: width
         radius: width / 2
-        visible: tile.selected
-        color: Kirigami.Theme.highlightColor
+        visible: tile.selecting || tile.selected
+        color: tile.selected ? Kirigami.Theme.highlightColor : Qt.rgba(0, 0, 0, 0.15)
+        border.width: tile.selected ? 0 : 2
+        border.color: "white"
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -1
+            visible: !tile.selected
+            radius: width / 2
+            color: "transparent"
+            border.color: Qt.rgba(0, 0, 0, 0.6)
+        }
 
         Kirigami.Icon {
+            objectName: "selectionCheck"
             anchors.centerIn: parent
+            visible: tile.selected
             width: Kirigami.Units.iconSizes.small
             height: width
             source: "checkmark"
@@ -186,6 +215,7 @@ Item {
 
     Loader {
         anchors.fill: parent
+        anchors.margins: tile.inset
         active: tile.placeholder
         z: 1  // over the thumbnail and the hover details
 

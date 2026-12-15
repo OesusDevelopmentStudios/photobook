@@ -43,14 +43,6 @@ ColumnLayout {
         }
     }
 
-    Controls.Label {
-        Layout.fillWidth: true
-        visible: panel.editor.mediaCount === 0
-        text: KI18n.i18nc("@info", "Click items to select them. Shift+click selects a range.")
-        wrapMode: Text.Wrap
-        color: Kirigami.Theme.disabledTextColor
-    }
-
     Controls.ScrollView {
         id: rowsScroll
 

@@ -241,13 +241,6 @@ Kirigami.Page {
                         title: KI18n.i18nc("@title:group", "Server Management")
 
                         // Shown to every account: the web admin asks for the admin's password itself.
-                        Controls.Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.Wrap
-                            text: KI18n.i18nc("@info", "Accounts, namespaces, tags and the server's settings are "
-                                              + "managed in its web admin. It needs the server's admin account.")
-                        }
-
                         Controls.Button {
                             icon.name: "globe"
                             text: KI18n.i18nc("@action:button", "Open the Web Admin")

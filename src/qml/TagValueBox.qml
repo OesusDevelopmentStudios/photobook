@@ -3,7 +3,6 @@
 
 import QtQuick
 import QtQuick.Controls as Controls
-import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
 // The ratings are fixed (an admin sets them on the server); only category takes a new value typed in.
@@ -58,8 +57,4 @@ Controls.ComboBox {
     onChangedChanged: showValue()
     onOptionsChanged: Qt.callLater(showValue)  // after the new model is in
     Component.onCompleted: showValue()
-
-    Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "Pick one, or type a new one and press Enter")
-    Controls.ToolTip.visible: editable && hovered
-    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 }

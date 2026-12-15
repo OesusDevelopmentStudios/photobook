@@ -142,7 +142,7 @@ Item {
             tryCompare(TestServices.uploader, "running", false);
             const outcome = findChild(page, "outcome");
             verify(outcome.visible);
-            verify(outcome.text.startsWith("2 failed."), outcome.text);
+            compare(outcome.text, "2 failed");
             verify(!findChild(page, "summary").visible, "the message tells it now");
             compare(findChild(page, "fileList").count, 2);
             verify(findChild(page, "startUpload").enabled, "to try them again");

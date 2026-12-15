@@ -80,7 +80,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: false
             type: Kirigami.MessageType.Positive
-            text: KI18n.i18nc("@info", "Copied. Paste it into a terminal with Ctrl+Shift+V.")
+            text: KI18n.i18nc("@info", "Copied")
         }
 
         Controls.Button {
@@ -90,8 +90,6 @@ Kirigami.ScrollablePage {
         }
 
         RowLayout {
-            Layout.fillWidth: true
-
             Controls.Label {
                 text: KI18n.i18nc("@label:textbox The port number the server listens on", "Port:")
             }
@@ -106,13 +104,6 @@ Kirigami.ScrollablePage {
                     bottom: 1
                     top: 65535
                 }
-            }
-
-            Controls.Label {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                color: Kirigami.Theme.disabledTextColor
-                text: KI18n.i18nc("@info", "The one you chose when installing; 8737 unless you changed it.")
             }
         }
 
