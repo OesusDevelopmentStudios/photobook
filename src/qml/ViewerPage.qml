@@ -90,19 +90,16 @@ Kirigami.Page {
         Layout.maximumWidth: implicitWidth
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.ToolButton {
+        IconButton {
             id: homeButton
 
             objectName: "homeButton"
             visible: page.showsHome && !page.immersive
-            display: Controls.AbstractButton.IconOnly
             icon.name: "go-home"
             text: KI18n.i18nc("@action:button", "Library")
             onClicked: page.libraryRequested()
 
             Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "Go to the library")
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
         Kirigami.Heading {

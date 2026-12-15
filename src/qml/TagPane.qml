@@ -68,17 +68,12 @@ Rectangle {
     Kirigami.Theme.inherit: false
     color: Kirigami.Theme.backgroundColor
 
-    component LineButton: Controls.ToolButton {
+    component LineButton: IconButton {
         implicitWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
         implicitHeight: implicitWidth
         padding: Kirigami.Units.smallSpacing / 2
         icon.width: Kirigami.Units.iconSizes.small
         icon.height: Kirigami.Units.iconSizes.small
-        display: Controls.AbstractButton.IconOnly
-
-        Controls.ToolTip.text: text
-        Controls.ToolTip.visible: hovered
-        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     }
 
     ColumnLayout {

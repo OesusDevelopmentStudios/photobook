@@ -87,14 +87,9 @@ Kirigami.Page {
     titleDelegate: RowLayout {
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.ToolButton {
+        IconButton {
             action: sidebarAction
-            display: Controls.AbstractButton.IconOnly
             visible: page.loggedIn
-
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
         Kirigami.Heading {

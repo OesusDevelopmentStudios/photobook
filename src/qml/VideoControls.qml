@@ -96,14 +96,10 @@ Rectangle {
         anchors.rightMargin: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.ToolButton {
+        IconButton {
             objectName: "playPauseButton"
             icon.name: controls.playing ? "media-playback-pause" : "media-playback-start"
             text: controls.playing ? KI18n.i18nc("@action:button", "Pause") : KI18n.i18nc("@action:button", "Play")
-            display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: controls.playPauseRequested()
         }
 
@@ -168,17 +164,13 @@ Rectangle {
             }
         }
 
-        Controls.ToolButton {
+        IconButton {
             objectName: "muteButton"
             readonly property bool silent: controls.videoPlayer.muted || controls.videoPlayer.volume === 0
 
             icon.name: silent ? "audio-volume-muted" : "audio-volume-high"
             text: controls.videoPlayer.muted ? KI18n.i18nc("@action:button", "Unmute")
                                              : KI18n.i18nc("@action:button", "Mute")
-            display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: controls.videoPlayer.muted = !controls.videoPlayer.muted
         }
 
@@ -197,15 +189,11 @@ Rectangle {
             }
         }
 
-        Controls.ToolButton {
+        IconButton {
             objectName: "fitButton"
 
             icon.name: "configure"
             text: KI18n.i18nc("@action:button How the video fits the view", "Framing")
-            display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: fitMenu.popup(this, 0, -fitMenu.implicitHeight)
 
             Controls.Menu {
@@ -236,17 +224,14 @@ Rectangle {
             }
         }
 
-        Controls.ToolButton {
+        IconButton {
             objectName: "fullScreenButton"
 
             visible: controls.fullScreenButtonShown
             icon.name: controls.fullScreen ? "view-restore" : "view-fullscreen"
             text: controls.fullScreen ? KI18n.i18nc("@action:button", "Exit Full Screen")
                                       : KI18n.i18nc("@action:button", "Full Screen")
-            display: Controls.AbstractButton.IconOnly
             Controls.ToolTip.text: KI18n.i18nc("@info:tooltip %1 is what the button does", "%1 (F11)", text)
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: controls.fullScreenRequested(!controls.fullScreen)
         }
     }

@@ -283,7 +283,7 @@ ColumnLayout {
                         }
 
                         // Only where a tab may go: not the Albums tab, nor the last media tab
-                        Controls.ToolButton {
+                        IconButton {
                             id: removeButton
 
                             objectName: "removeTab_" + element.index
@@ -291,17 +291,12 @@ ColumnLayout {
                             icon.name: "window-close"
                             icon.width: Kirigami.Units.iconSizes.small
                             icon.height: Kirigami.Units.iconSizes.small
-                            display: Controls.AbstractButton.IconOnly
                             text: KI18n.i18nc("@action:button %1 is a tab's name", "Remove %1", element.name)
                             onClicked: settings.askToRemove(element.index)
 
                             HoverHandler {
                                 cursorShape: Qt.ArrowCursor  // a button, not a handle
                             }
-
-                            Controls.ToolTip.text: text
-                            Controls.ToolTip.visible: hovered
-                            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         }
                     }
 
@@ -332,16 +327,11 @@ ColumnLayout {
                 }
             }
 
-            Controls.ToolButton {
+            IconButton {
                 objectName: "addTab"
                 icon.name: "list-add"
-                display: Controls.AbstractButton.IconOnly
                 text: KI18n.i18nc("@action:button", "Add a Tab")
                 onClicked: settings.addTab()
-
-                Controls.ToolTip.text: text
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
 

@@ -277,17 +277,12 @@ Kirigami.Page {
                                 text: page.stateText(fileRow.fileState)
                             }
 
-                            Controls.ToolButton {
+                            IconButton {
                                 objectName: "removeFile"
                                 icon.name: "list-remove"
                                 text: KI18n.i18nc("@action:button", "Remove from List")
-                                display: Controls.AbstractButton.IconOnly
                                 enabled: !page.uploader.running
                                 onClicked: page.uploader.removeFile(fileRow.index)
-
-                                Controls.ToolTip.text: text
-                                Controls.ToolTip.visible: hovered
-                                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                             }
                         }
                     }

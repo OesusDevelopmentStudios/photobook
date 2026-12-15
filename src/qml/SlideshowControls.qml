@@ -25,40 +25,25 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Kirigami.Units.smallSpacing
 
-        Controls.ToolButton {
+        IconButton {
             icon.name: "go-previous"
             text: KI18n.i18nc("@action:button Previous item", "Previous")
-            display: Controls.AbstractButton.IconOnly
             enabled: controls.navigator.canGoToPrevious
             onClicked: controls.navigator.goToPrevious()
-
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
-        Controls.ToolButton {
+        IconButton {
             icon.name: controls.slideshow.paused ? "media-playback-start" : "media-playback-pause"
             text: controls.slideshow.paused ? KI18n.i18nc("@action:button Slideshow", "Resume")
                                             : KI18n.i18nc("@action:button Slideshow", "Pause")
-            display: Controls.AbstractButton.IconOnly
             onClicked: controls.slideshow.paused ? controls.slideshow.resume() : controls.slideshow.pause()
-
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
-        Controls.ToolButton {
+        IconButton {
             icon.name: "go-next"
             text: KI18n.i18nc("@action:button Next item", "Next")
-            display: Controls.AbstractButton.IconOnly
             enabled: controls.navigator.canGoToNext
             onClicked: controls.navigator.goToNext()
-
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
         Controls.Label {

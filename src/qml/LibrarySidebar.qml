@@ -98,7 +98,7 @@ Rectangle {
                 }
 
                 // No taller than the radio button, so this row is spaced like the others
-                Controls.ToolButton {
+                IconButton {
                     Layout.preferredHeight: randomOrder.implicitHeight
                     Layout.preferredWidth: randomOrder.implicitHeight
                     padding: 0
@@ -106,13 +106,8 @@ Rectangle {
                     icon.height: Kirigami.Units.iconSizes.small
                     icon.name: "media-playlist-shuffle"
                     text: KI18n.i18nc("@action:button", "Shuffle Again")
-                    display: Controls.AbstractButton.IconOnly
                     enabled: sidebar.library.order === Library.Order.Random
                     onClicked: sidebar.library.order = Library.Order.Random  // chosen again: shuffled again
-
-                    Controls.ToolTip.text: text
-                    Controls.ToolTip.visible: hovered
-                    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
             }
 

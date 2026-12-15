@@ -57,17 +57,13 @@ Kirigami.Page {
             textFormat: Text.PlainText
         }
 
-        Controls.ToolButton {
+        IconButton {
             id: renameButton
 
             objectName: "renameAlbumButton"
             visible: page.album.selecting
             icon.name: "edit-rename"
             text: KI18n.i18nc("@action:button", "Rename Album…")
-            display: Controls.AbstractButton.IconOnly
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: page.renameRequested()
         }
     }

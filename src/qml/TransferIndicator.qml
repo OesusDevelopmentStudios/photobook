@@ -2,24 +2,18 @@
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 
 // A toolbar button with a ring that fills as an upload or a download goes on
-Controls.ToolButton {
+IconButton {
     id: indicator
 
     property real progress: 0  // 0 to 1
 
-    display: Controls.AbstractButton.IconOnly
     // Smaller than other toolbar icons, so the ring around it fits the button
     icon.width: Kirigami.Units.iconSizes.small
     icon.height: Kirigami.Units.iconSizes.small
-
-    Controls.ToolTip.text: text
-    Controls.ToolTip.visible: hovered
-    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 
     Shape {
         id: ring

@@ -97,20 +97,15 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
 
-            Controls.ToolButton {
+            IconButton {
                 objectName: "tagPaneToggle"
                 visible: footer.tagPaneLayout !== null && footer.tagEditor.canEdit
                 enabled: !footer.tagEditor.editing  // the tags are edited in the pane
                 icon.name: "tag"
                 text: KI18n.i18nc("@action:button", "Show Tags")
-                display: Controls.AbstractButton.IconOnly
                 checkable: true
                 checked: footer.tagPaneLayout?.open ?? false
                 onToggled: footer.tagPaneLayout.open = checked
-
-                Controls.ToolTip.text: text
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
             Controls.Label {
@@ -124,16 +119,11 @@ Rectangle {
                 text: footer.summary
             }
 
-            Controls.ToolButton {
+            IconButton {
                 icon.name: footer.expanded ? "arrow-down" : "arrow-up"
                 text: footer.expanded ? KI18n.i18nc("@action:button", "Hide Details")
                                       : KI18n.i18nc("@action:button", "Show Details")
-                display: Controls.AbstractButton.IconOnly
                 onClicked: footer.expanded = !footer.expanded
-
-                Controls.ToolTip.text: text
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
 

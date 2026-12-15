@@ -30,16 +30,11 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
 
-        Controls.ToolButton {
+        IconButton {
             icon.name: "edit-select-none"
             text: KI18n.i18nc("@action:button", "Clear Selection")
-            display: Controls.AbstractButton.IconOnly
             enabled: panel.editor.mediaCount > 0
             onClicked: panel.library.clearSelection()
-
-            Controls.ToolTip.text: text
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
     }
 
