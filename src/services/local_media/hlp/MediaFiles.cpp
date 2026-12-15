@@ -30,23 +30,17 @@ QSet<QString> readableImageMimeTypes()
     return mimeTypes;
 }
 
-bool isReadableImage(const QFileInfo& fileInfo, const QSet<QString>& readableMimeTypes)
+bool isMediaFile(const QFileInfo& fileInfo, const QSet<QString>& readableMimeTypes)
 {
     static const QMimeDatabase mimeDatabase;
     const QMimeType mimeType = mimeDatabase.mimeTypeForFile(fileInfo, QMimeDatabase::MatchExtension);
-    if (readableMimeTypes.contains(mimeType.name()))
+    if (readableMimeTypes.contains(mimeType.name()) || isVideoType(mimeType))
     {
         return true;
     }
 
     const QStringList aliases = mimeType.aliases();
     return std::ranges::any_of(aliases, [&](const QString& alias) { return readableMimeTypes.contains(alias); });
-}
-
-bool isVideo(const QFileInfo& fileInfo)
-{
-    static const QMimeDatabase mimeDatabase;
-    return isVideoType(mimeDatabase.mimeTypeForFile(fileInfo, QMimeDatabase::MatchExtension));
 }
 
 void sortNaturally(QStringList& filePaths)

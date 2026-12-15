@@ -3,17 +3,21 @@
 
 .pragma library
 
-// The open page isWanted(page) picks, given the properties; the pages above it close. Pushed from component if none
-// is open, so that it is never open twice.
-function showPage(pageStack, component, isWanted, properties) {
+// Back to the open page isWanted(page) picks: the pages above it close. Null if none is open.
+function returnToPage(pageStack, isWanted) {
     const pages = pageStack.items;
     for (let index = pages.length - 1; index >= 0; --index) {
         const page = pages[index];
         if (isWanted(page)) {
             pageStack.pop(page);
-            Object.assign(page, properties);
             return page;
         }
     }
-    return pageStack.push(component, properties);
+    return null;
+}
+
+// The same with the properties set; pushed from component if none is open, so that it is never open twice.
+function showPage(pageStack, component, isWanted, properties) {
+    const page = returnToPage(pageStack, isWanted);
+    return page ? Object.assign(page, properties) : pageStack.push(component, properties);
 }

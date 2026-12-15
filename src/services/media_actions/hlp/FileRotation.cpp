@@ -19,6 +19,8 @@
 #include <KLocalizedString>
 #include <exiv2/exiv2.hpp>
 
+#include "Exiv2Setup.hpp"
+
 namespace
 {
 
@@ -56,20 +58,9 @@ int orientationValue(const Orientation& orientation)
     return 1;
 }
 
-void initializeExiv2Once()
-{
-    static const bool initialized = [] {
-        Exiv2::XmpParser::initialize();
-        Exiv2::LogMsg::setLevel(Exiv2::LogMsg::mute);
-        return true;
-    }();
-
-    Q_UNUSED(initialized)
-}
-
 std::expected<void, QString> turnOrientationTag(const QString& filePath, int clockwiseDegrees)
 {
-    initializeExiv2Once();
+    photobook::local_media::initializeExiv2Once();
 
     try
     {

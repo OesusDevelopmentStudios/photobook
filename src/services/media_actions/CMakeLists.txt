@@ -26,6 +26,7 @@ target_link_libraries(photobook_media_actions
         photobook_local_media  # the Trash in the public header
         Qt6::Core
     PRIVATE
+        photobook_utils
         Qt6::Gui
         KF6::I18n
         KF6::KIOGui

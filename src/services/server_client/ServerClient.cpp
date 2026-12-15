@@ -135,6 +135,17 @@ QString mediaFilePath(int mediaId)
     return QStringLiteral("/media/%1/file").arg(mediaId);
 }
 
+QJsonArray idsJson(const QList<int>& ids)
+{
+    QJsonArray array;
+    for (const int id : ids)
+    {
+        array.append(id);
+    }
+
+    return array;
+}
+
 QJsonObject tagChangesJson(const TagChanges& changes)
 {
     return {
@@ -291,13 +302,7 @@ QFuture<Result<Media>> ServerClient::uploadMedia(const MediaUpload& upload)
 QFuture<Result<QList<Media>>> ServerClient::changeMediaTags(const QList<int>& mediaIds, const TagChanges& changes)
 {
     QJsonObject body = tagChangesJson(changes);
-    QJsonArray ids;
-    for (const int mediaId : mediaIds)
-    {
-        ids.append(mediaId);
-    }
-
-    body.insert(QStringLiteral("media_ids"), ids);
+    body.insert(QStringLiteral("media_ids"), idsJson(mediaIds));
     return send("POST", QStringLiteral("/media/bulk-tags"), body).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, mediaListFrom);
     });
@@ -313,13 +318,7 @@ QFuture<Result<QByteArray>> ServerClient::mediaFile(int mediaId)
 QFuture<Result<void>>
 ServerClient::moveInAlbum(const QString& album, const QList<int>& mediaIds, std::optional<int> beforeMediaId)
 {
-    QJsonArray ids;
-    for (const int mediaId : mediaIds)
-    {
-        ids.append(mediaId);
-    }
-
-    const QJsonObject body{{QStringLiteral("media_ids"), ids},
+    const QJsonObject body{{QStringLiteral("media_ids"), idsJson(mediaIds)},
                            {QStringLiteral("before_media_id"),
                             beforeMediaId.has_value() ? QJsonValue(*beforeMediaId) : QJsonValue(QJsonValue::Null)}};
     // The path is set decoded: QUrl encodes the name's spaces, "#" and "?".
@@ -338,13 +337,7 @@ QFuture<Result<QString>> ServerClient::renameAlbum(const QString& album, const Q
 
 QFuture<Result<int>> ServerClient::deleteMedia(const QList<int>& mediaIds)
 {
-    QJsonArray ids;
-    for (const int mediaId : mediaIds)
-    {
-        ids.append(mediaId);
-    }
-
-    const QJsonObject body{{QStringLiteral("media_ids"), ids}};
+    const QJsonObject body{{QStringLiteral("media_ids"), idsJson(mediaIds)}};
     return send("POST", QStringLiteral("/media/bulk-delete"), body).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, deletedCountFrom);
     });

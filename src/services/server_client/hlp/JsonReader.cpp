@@ -88,41 +88,15 @@ bool JsonReader::boolean(const QString& key)
 
 QDateTime JsonReader::dateTime(const QString& key)
 {
-    const QString text = field(key, QJsonValue::String).toString();
-    if (!isValid())
-    {
-        return {};
-    }
-
     // The server sends UTC with microseconds, e.g. 2026-11-15T19:22:03.724229Z
-    const QDateTime moment = QDateTime::fromString(text, Qt::ISODateWithMs);
-    if (!moment.isValid())
-    {
-        reject(key, QStringLiteral("not a date and time: %1").arg(text));
-        return {};
-    }
-
-    return moment.toUTC();
+    return timeAsSent(key).toUTC();
 }
 
 QDateTime JsonReader::wallClockTime(const QString& key)
 {
-    const QString text = field(key, QJsonValue::String).toString();
-    if (!isValid())
-    {
-        return {};
-    }
-
     // e.g. 2025-07-14T18:03:12: the time on the clock where the photo was taken. Qt reads it as local time
     // and it is shown unchanged, so it is never converted to another zone.
-    const QDateTime moment = QDateTime::fromString(text, Qt::ISODateWithMs);
-    if (!moment.isValid())
-    {
-        reject(key, QStringLiteral("not a date and time: %1").arg(text));
-        return {};
-    }
-
-    return moment;
+    return timeAsSent(key);
 }
 
 std::optional<QDateTime> JsonReader::optionalDateTime(const QString& key)
@@ -194,6 +168,23 @@ QString JsonReader::error() const
 bool JsonReader::isNull(const QString& key) const
 {
     return m_object.contains(key) && m_object.value(key).isNull();
+}
+
+QDateTime JsonReader::timeAsSent(const QString& key)
+{
+    const QString text = string(key);
+    if (!isValid())
+    {
+        return {};
+    }
+
+    const QDateTime time = QDateTime::fromString(text, Qt::ISODateWithMs);
+    if (!time.isValid())
+    {
+        reject(key, QStringLiteral("not a date and time: %1").arg(text));
+    }
+
+    return time;
 }
 
 QJsonValue JsonReader::field(const QString& key, QJsonValue::Type type)

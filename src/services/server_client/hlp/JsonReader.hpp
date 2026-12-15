@@ -41,6 +41,7 @@ public:
     QString error() const;  // e.g. "user.username: missing"
 
 private:
+    QDateTime timeAsSent(const QString& key);
     QJsonValue field(const QString& key, QJsonValue::Type type);
     bool isNull(const QString& key) const;  // present, and null
 

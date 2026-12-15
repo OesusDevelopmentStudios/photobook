@@ -65,14 +65,9 @@ Kirigami.ApplicationWindow {
     }
 
     function showLibraryNow() {
-        const pages = pageStack.items;
-        for (let index = pages.length - 1; index >= 0; --index) {
-            if (pages[index] instanceof LibraryPage) {
-                pageStack.pop(pages[index]);
-                return;
-            }
+        if (!PageStacks.returnToPage(pageStack, page => page instanceof LibraryPage)) {
+            pageStack.replace(libraryPage);
         }
-        pageStack.replace(libraryPage);
     }
 
     // The action once the editor's unsaved changes (tags or bulk tags) are saved or discarded

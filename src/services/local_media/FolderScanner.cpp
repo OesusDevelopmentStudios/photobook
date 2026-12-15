@@ -13,8 +13,7 @@
 namespace
 {
 
-using photobook::local_media::isReadableImage;
-using photobook::local_media::isVideo;
+using photobook::local_media::isMediaFile;
 
 // Without QDir::Hidden, hidden files and folders are left out; QDir::NoSymLinks leaves out links.
 void collectMedia(const QString& folderPath,
@@ -25,7 +24,7 @@ void collectMedia(const QString& folderPath,
     const QDir folder(folderPath);
     for (const QFileInfo& entry : folder.entryInfoList(QDir::Files | QDir::Readable | QDir::NoSymLinks))
     {
-        if (isReadableImage(entry, readableMimeTypes) || isVideo(entry))
+        if (isMediaFile(entry, readableMimeTypes))
         {
             paths.append(entry.absoluteFilePath());
         }

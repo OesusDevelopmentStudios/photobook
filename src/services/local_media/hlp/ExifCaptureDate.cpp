@@ -12,6 +12,8 @@
 
 #include <exiv2/exiv2.hpp>
 
+#include "Exiv2Setup.hpp"
+
 namespace
 {
 
@@ -44,17 +46,6 @@ QDateTime findCaptureDate(const Exiv2::ExifData& exifData)
     }
 
     return {};
-}
-
-void initializeExiv2Once()
-{
-    static const bool initialized = [] {
-        Exiv2::XmpParser::initialize();                // required before exiv2 is used from several threads
-        Exiv2::LogMsg::setLevel(Exiv2::LogMsg::mute);  // warnings about unusual metadata are of no use here
-        return true;
-    }();
-
-    Q_UNUSED(initialized)
 }
 
 }  // namespace

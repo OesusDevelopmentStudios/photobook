@@ -76,5 +76,20 @@ Item {
             compare(stack.depth, 2);
             verify(stack.currentItem === open);
         }
+
+        function test_returnsToAnOpenPageOnly() {
+            const isSettings = page => page.objectName === "settings";
+            const other = stack.push(plainPage);
+
+            verify(PageStacks.returnToPage(stack, isSettings) === null);
+            verify(stack.currentItem === other);
+
+            const open = stack.push(settingsPage);
+            stack.push(plainPage);
+
+            verify(PageStacks.returnToPage(stack, isSettings) === open);
+            verify(stack.currentItem === open);
+            compare(open.category, "account");
+        }
     }
 }

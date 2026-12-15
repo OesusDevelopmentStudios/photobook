@@ -39,6 +39,7 @@ private Q_SLOTS:
 
     void listsOnlyImages();
     void listsVideosWithTheImages();
+    void listsLinkedFiles();
     void recognizesUppercaseExtensions();
     void sortsNumbersNaturally();
     void ignoresCaseWhenSorting();
@@ -119,6 +120,16 @@ void TestFolderScanner::listsVideosWithTheImages()
                           QStringLiteral("f.mkv"),
                           QStringLiteral("g.avi"),
                           QStringLiteral("h.MP4")}));
+}
+
+// Unlike an upload's folder: the viewer opens what the folder shows
+void TestFolderScanner::listsLinkedFiles()
+{
+    createFiles({QStringLiteral("photo.jpg")});
+    QVERIFY(
+        QFile::link(m_folder->filePath(QStringLiteral("photo.jpg")), m_folder->filePath(QStringLiteral("link.jpg"))));
+
+    QCOMPARE(listedFileNames(), (QStringList{QStringLiteral("link.jpg"), QStringLiteral("photo.jpg")}));
 }
 
 void TestFolderScanner::recognizesUppercaseExtensions()

@@ -4,6 +4,7 @@
 # An image file's size, orientation and type, a video's size and recording time, a folder's photos and videos, and
 # the desktop's trash; photos and videos dropped from a web page.
 add_library(photobook_local_media STATIC
+    include/Exiv2Setup.hpp
     include/FolderScanner.hpp
     include/MediaLoader.hpp
     include/Trash.hpp
@@ -27,6 +28,7 @@ add_library(photobook_local_media STATIC
     hlp/MediaFiles.cpp
     hlp/VideoRecordingTime.hpp
     hlp/VideoRecordingTime.cpp
+    Exiv2Setup.cpp
     FolderScanner.cpp
     MediaLoader.cpp
     LocalMediaFactory.cpp

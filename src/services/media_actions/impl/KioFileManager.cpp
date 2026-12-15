@@ -8,21 +8,14 @@
 #include <KIO/OpenFileManagerWindowJob>
 #include <QUrl>
 
+#include "utils/JobResult.hpp"
+
 namespace photobook::media_actions
 {
 
 QFuture<std::expected<void, QString>> KioFileManager::showFile(const QString& filePath)
 {
-    KIO::OpenFileManagerWindowJob* job = KIO::highlightInFileManager({QUrl::fromLocalFile(filePath)});
-    // The job deletes itself after its result signal, so the error is read while it still exists.
-    return QtFuture::connect(job, &KJob::result).then([](KJob* finishedJob) -> std::expected<void, QString> {
-        if (finishedJob->error() != 0)
-        {
-            return std::unexpected(finishedJob->errorString());
-        }
-
-        return {};
-    });
+    return utils::resultOf(KIO::highlightInFileManager({QUrl::fromLocalFile(filePath)}));
 }
 
 }  // namespace photobook::media_actions

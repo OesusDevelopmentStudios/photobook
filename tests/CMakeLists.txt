@@ -25,6 +25,10 @@ ecm_add_tests(
     LINK_LIBRARIES photobook_utils Qt6::Test
 )
 
+ecm_add_test(utils/TestJobResult.cpp
+    LINK_LIBRARIES photobook_utils Qt6::Test KF6::CoreAddons
+)
+
 ecm_add_test(services/local_media/TestMediaLoader.cpp
     LINK_LIBRARIES photobook_local_media Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )

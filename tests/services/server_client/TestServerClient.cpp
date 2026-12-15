@@ -235,6 +235,9 @@ private Q_SLOTS:
     void reportsAnswersWithoutProblemDetails();
     void reportsAnswersThatAreNotJson();
     void namesTheFieldThatIsMissing();
+    void readsAMomentAsUtc();
+    void refusesATimeItCannotRead_data();
+    void refusesATimeItCannotRead();
 
     void searchesWithEveryParameter();
     void readsAPageOfMedia();
@@ -573,6 +576,39 @@ void TestServerClient::reportsAnswersThatAreNotJson()
 
     QVERIFY(!result.has_value());
     QCOMPARE(result.error().code, invalidResponseCode);
+}
+
+void TestServerClient::readsAMomentAsUtc()
+{
+    QJsonObject image = QJsonDocument::fromJson(beachImageJson()).object();
+    image.insert(QStringLiteral("imported_at"), QStringLiteral("2026-11-15T20:22:03+01:00"));
+    m_transport->nextResponse = answer(200, QJsonDocument(image).toJson());
+
+    const Result<Media> result = valueOf(m_client->media(5));
+
+    QVERIFY(result.has_value());
+    QCOMPARE(result->importedAt.toString(Qt::ISODate), QStringLiteral("2026-11-15T19:22:03Z"));
+}
+
+void TestServerClient::refusesATimeItCannotRead_data()
+{
+    QTest::addColumn<QString>("key");
+
+    QTest::newRow("clock time") << QStringLiteral("taken_at");
+    QTest::newRow("UTC") << QStringLiteral("imported_at");
+}
+
+void TestServerClient::refusesATimeItCannotRead()
+{
+    QFETCH(const QString, key);
+    QJsonObject image = QJsonDocument::fromJson(beachImageJson()).object();
+    image.insert(key, QStringLiteral("yesterday"));
+    m_transport->nextResponse = answer(200, QJsonDocument(image).toJson());
+
+    const Result<Media> result = valueOf(m_client->media(5));
+
+    QVERIFY(!result.has_value());
+    QCOMPARE(result.error().detail, key + QStringLiteral(": not a date and time: yesterday"));
 }
 
 void TestServerClient::namesTheFieldThatIsMissing()

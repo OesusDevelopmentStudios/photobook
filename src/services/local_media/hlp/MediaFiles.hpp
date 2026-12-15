@@ -16,10 +16,9 @@ namespace photobook::local_media
 // Image types Qt can read. Only image/* types: Qt can also read e.g. PDF pages, which are not images.
 QSet<QString> readableImageMimeTypes();
 
-// By extension only: reading the content of every file would be slow in large folders.
-bool isReadableImage(const QFileInfo& fileInfo, const QSet<QString>& readableMimeTypes);
-// A video the viewer plays, by extension as well
-bool isVideo(const QFileInfo& fileInfo);
+// A photo the viewer shows or a video it plays. By extension only: reading the content of every file would be slow in
+// large folders.
+bool isMediaFile(const QFileInfo& fileInfo, const QSet<QString>& readableMimeTypes);
 
 // Natural order, case ignored: "img2" before "img10"
 void sortNaturally(QStringList& filePaths);
