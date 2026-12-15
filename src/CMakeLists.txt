@@ -91,7 +91,7 @@ set(qmlFiles
     qml/TagChip.qml
     qml/TagNameField.qml
     qml/TagPane.qml
-    qml/TagRowContent.qml
+    qml/TagRow.qml
     qml/TagSuggestionContent.qml
     qml/TagValueBox.qml
     qml/TileGrid.qml

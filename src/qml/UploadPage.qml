@@ -308,46 +308,10 @@ Kirigami.Page {
             Repeater {
                 model: page.tagEditor.namespaceRows
 
-                delegate: RowLayout {
-                    id: namespaceRow
-
-                    required property string namespaceName
-                    required property bool dropdown
-                    required property bool fixedValues
-                    required property bool keepable
-                    required property var options
-                    required property string value
-                    required property bool changed
-                    required property var tags
-
+                delegate: TagRow {
                     Layout.fillWidth: true
-                    spacing: Kirigami.Units.largeSpacing
-
-                    Controls.Label {
-                        Layout.preferredWidth: Kirigami.Units.gridUnit * 7
-                        Layout.preferredHeight: Math.max(implicitHeight, rowContent.firstLineHeight)
-                        Layout.alignment: Qt.AlignTop
-                        horizontalAlignment: Text.AlignRight
-                        verticalAlignment: Text.AlignVCenter
-                        text: namespaceRow.namespaceName + ":"
-                        color: Kirigami.Theme.disabledTextColor
-                        elide: Text.ElideRight
-                    }
-
-                    TagRowContent {
-                        id: rowContent
-
-                        Layout.fillWidth: true
-                        editor: page.tagEditor
-                        namespaceName: namespaceRow.namespaceName
-                        dropdown: namespaceRow.dropdown
-                        fixedValues: namespaceRow.fixedValues
-                        keepable: namespaceRow.keepable
-                        options: namespaceRow.options
-                        value: namespaceRow.value
-                        changed: namespaceRow.changed
-                        tags: namespaceRow.tags
-                    }
+                    editor: page.tagEditor
+                    nameBeside: true
                 }
             }
 

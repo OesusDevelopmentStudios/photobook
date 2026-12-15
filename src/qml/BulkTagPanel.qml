@@ -52,39 +52,10 @@ ColumnLayout {
             Repeater {
                 model: panel.editor.namespaceRows
 
-                delegate: ColumnLayout {
-                    id: namespaceRow
-
-                    required property string namespaceName
-                    required property bool dropdown
-                    required property bool fixedValues
-                    required property bool keepable
-                    required property var options
-                    required property string value
-                    required property bool changed
-                    required property var tags
-
+                delegate: TagRow {
                     Layout.fillWidth: true
                     Layout.bottomMargin: Kirigami.Units.smallSpacing
-                    spacing: Kirigami.Units.smallSpacing
-
-                    Controls.Label {
-                        text: namespaceRow.namespaceName + ":"
-                        color: Kirigami.Theme.disabledTextColor
-                    }
-
-                    TagRowContent {
-                        Layout.fillWidth: true
-                        editor: panel.editor
-                        namespaceName: namespaceRow.namespaceName
-                        dropdown: namespaceRow.dropdown
-                        fixedValues: namespaceRow.fixedValues
-                        keepable: namespaceRow.keepable
-                        options: namespaceRow.options
-                        value: namespaceRow.value
-                        changed: namespaceRow.changed
-                        tags: namespaceRow.tags
-                    }
+                    editor: panel.editor
                 }
             }
         }
