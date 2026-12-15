@@ -125,6 +125,8 @@ private Q_SLOTS:
     void cancelDropsTheChanges();
     void tidiesTypedNames();
     void refusesAnInvalidName();
+    void announcesEachMessage();
+    void dropsTheSuggestionsOfAnAddedName();
     void addsAnOwnedTag();
     void keepsTheOwnerOfAOneTagValue();
     void dropsAnAddedTagWhenRemoved();
@@ -461,6 +463,33 @@ void TestTagEditor::refusesAnInvalidName()
     QVERIFY(!m_editor->hasChanges());
 }
 
+void TestTagEditor::announcesEachMessage()
+{
+    startEditingTheBeachPhoto();
+    QSignalSpy messages(m_editor.get(), &TagEditor::errorMessageChanged);
+
+    m_editor->addTag(QStringLiteral("general"), QStringLiteral("a|b"));
+    QCOMPARE(messages.size(), 1);
+    m_editor->addTag(QStringLiteral("general"), QStringLiteral("a|b"));
+    QCOMPARE(messages.size(), 1);  // the same one
+
+    m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset"));
+    QCOMPARE(messages.size(), 2);  // none any more
+    QVERIFY(m_editor->errorMessage().isEmpty());
+}
+
+// They were for what was typed, and its field is empty now.
+void TestTagEditor::dropsTheSuggestionsOfAnAddedName()
+{
+    startEditingTheBeachPhoto();
+    m_editor->setTypedName(QStringLiteral("category"), QStringLiteral("art"));
+    QTRY_VERIFY(m_editor->suggestions()->rowCount() > 0);
+
+    QVERIFY(m_editor->addTag(QStringLiteral("category"), QStringLiteral("artwork")));
+
+    QCOMPARE(m_editor->suggestions()->rowCount(), 0);
+}
+
 void TestTagEditor::addsAnOwnedTag()
 {
     startEditingTheBeachPhoto();
@@ -705,7 +734,7 @@ void TestTagEditor::keepsTheChangesWhenTheServerRefuses()
     m_editor->save();
 
     QTRY_COMPARE(m_editor->errorMessage(), QStringLiteral("Invalid tag. This tag cannot be given."));
-    QVERIFY(!m_editor->isSaving());
+    QVERIFY(!m_editor->isBusy());
     QVERIFY(m_editor->isEditing());
     QVERIFY(m_editor->hasChanges());
 }
@@ -723,7 +752,7 @@ void TestTagEditor::keepsTheChangesWhenTheItemIsGone()
     m_editor->save();
 
     QTRY_COMPARE(m_editor->errorMessage(), QStringLiteral("This item is no longer in the library."));
-    QVERIFY(!m_editor->isSaving());
+    QVERIFY(!m_editor->isBusy());
     QVERIFY(m_editor->isEditing());
     QVERIFY(m_editor->hasChanges());
     QVERIFY(saved.isEmpty());

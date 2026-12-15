@@ -7,10 +7,70 @@
 
 #include <algorithm>
 
+#include "impl/NamespaceRows.hpp"
+#include "impl/Namespaces.hpp"
+
 namespace photobook::tag_editor
 {
 
+TagRowsEditor::TagRowsEditor(connection::Connection* connection, QObject* parent)
+    : QObject(parent)
+    , m_suggestions(std::make_unique<TagSuggestions>(connection))
+    , m_namespaces(std::make_unique<Namespaces>(connection))
+    , m_rows(std::make_unique<NamespaceRows>())
+{
+    connect(m_namespaces.get(), &Namespaces::changed, this, [this]() { updateRows(); });
+}
+
 TagRowsEditor::~TagRowsEditor() = default;
+
+bool TagRowsEditor::isBusy() const
+{
+    return m_busy;
+}
+
+QAbstractListModel* TagRowsEditor::namespaceRows() const
+{
+    return m_rows.get();
+}
+
+QString TagRowsEditor::errorMessage() const
+{
+    return m_errorMessage;
+}
+
+TagSuggestions* TagRowsEditor::suggestions() const
+{
+    return m_suggestions.get();
+}
+
+Namespaces& TagRowsEditor::namespaces() const
+{
+    return *m_namespaces;
+}
+
+NamespaceRows& TagRowsEditor::rowsModel() const
+{
+    return *m_rows;
+}
+
+void TagRowsEditor::setBusy(bool busy)
+{
+    if (busy != m_busy)
+    {
+        m_busy = busy;
+        Q_EMIT busyChanged();
+    }
+}
+
+void TagRowsEditor::setErrorMessage(const QString& message)
+{
+    if (message != m_errorMessage)
+    {
+        m_errorMessage = message;
+        Q_EMIT errorMessageChanged();
+    }
+}
 
 void TagRowsEditor::setTypedName(const QString& namespaceName, const QString& text)
 {
@@ -20,12 +80,8 @@ void TagRowsEditor::setTypedName(const QString& namespaceName, const QString& te
     }
 
     m_typedNames.insert(namespaceName, text);
-    if (TagSuggestions* namespaceSuggestions = suggestions())
-    {
-        namespaceSuggestions->setNamespaceName(namespaceName);
-        namespaceSuggestions->setTypedText(text);
-    }
-
+    m_suggestions->setNamespaceName(namespaceName);
+    m_suggestions->setTypedText(text);
     announceHasChanges();
 }
 
@@ -57,7 +113,7 @@ void TagRowsEditor::forgetTypedName(const QString& namespaceName)
 {
     if (m_typedNames.remove(namespaceName) > 0)
     {
-        clearSuggestions();
+        m_suggestions->setTypedText({});
         Q_EMIT typedNamesChanged();
         announceHasChanges();
     }
@@ -71,15 +127,7 @@ void TagRowsEditor::clearTypedNames()
         Q_EMIT typedNamesChanged();
     }
 
-    clearSuggestions();
-}
-
-void TagRowsEditor::clearSuggestions()
-{
-    if (TagSuggestions* namespaceSuggestions = suggestions())
-    {
-        namespaceSuggestions->setTypedText({});
-    }
+    m_suggestions->setTypedText({});
 }
 
 void TagRowsEditor::announceHasChanges()

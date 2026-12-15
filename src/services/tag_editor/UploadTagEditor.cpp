@@ -18,32 +18,26 @@ namespace photobook::tag_editor
 {
 
 UploadTagEditor::UploadTagEditor(connection::Connection* connection, QObject* parent)
-    : TagRowsEditor(parent)
-    , m_suggestions(std::make_unique<TagSuggestions>(connection))
-    , m_namespaces(std::make_unique<Namespaces>(connection))
-    , m_rows(std::make_unique<NamespaceRows>())
+    : TagRowsEditor(connection, parent)
 {
-    connect(m_namespaces.get(), &Namespaces::changed, this, &UploadTagEditor::updateRows);
     updateRows();
 }
 
-UploadTagEditor::~UploadTagEditor() = default;
-
 void UploadTagEditor::load()
 {
-    m_namespaces->load();
+    namespaces().load();
 }
 
 void UploadTagEditor::clear()
 {
-    if (m_busy)
+    if (isBusy())
     {
         return;
     }
 
     m_tags.clear();
     clearTypedNames();
-    m_suggestions->setExcludedTags({});
+    suggestions()->setExcludedTags({});
     setErrorMessage({});
     updateRows();
     announceHasChanges();
@@ -59,18 +53,9 @@ std::optional<QStringList> UploadTagEditor::tagsToUpload()
     return m_tags;
 }
 
-void UploadTagEditor::setBusy(bool busy)
-{
-    if (busy != m_busy)
-    {
-        m_busy = busy;
-        Q_EMIT busyChanged();
-    }
-}
-
 bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedName)
 {
-    if (m_busy)
+    if (isBusy())
     {
         return false;
     }
@@ -82,7 +67,7 @@ bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedN
         return false;
     }
 
-    if (const std::optional<QString> problem = m_namespaces->notAllowedProblem(namespaceName, tag->name))
+    if (const std::optional<QString> problem = namespaces().notAllowedProblem(namespaceName, tag->name))
     {
         setErrorMessage(*problem);
         return false;
@@ -96,7 +81,7 @@ bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedN
     else
     {
         // In a single-value namespace the newest tag wins, as on the server.
-        const bool singleValue = m_namespaces->singleValueNames().contains(namespaceName);
+        const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
         applyChanges((singleValue ? withoutNamespace(namespaceName) : m_tags) + QStringList{tag->text()});
         added = true;
     }
@@ -114,7 +99,7 @@ bool UploadTagEditor::setSingleValue(const QString& namespaceName, const QString
     if (typedName.trimmed().isEmpty())
     {
         keepValue(namespaceName);
-        return !m_busy;
+        return !isBusy();
     }
 
     return addTag(namespaceName, typedName);
@@ -122,7 +107,7 @@ bool UploadTagEditor::setSingleValue(const QString& namespaceName, const QString
 
 void UploadTagEditor::keepValue(const QString& namespaceName)
 {
-    if (!m_busy)
+    if (!isBusy())
     {
         applyChanges(withoutNamespace(namespaceName));
     }
@@ -130,7 +115,7 @@ void UploadTagEditor::keepValue(const QString& namespaceName)
 
 bool UploadTagEditor::removeTag(const QString& tag)
 {
-    if (m_busy || !m_tags.contains(tag))
+    if (isBusy() || !m_tags.contains(tag))
     {
         return false;
     }
@@ -146,35 +131,15 @@ bool UploadTagEditor::restoreTag(const QString& /*tag*/)
     return false;
 }
 
-bool UploadTagEditor::isBusy() const
-{
-    return m_busy;
-}
-
 bool UploadTagEditor::hasChanges() const
 {
     return !m_tags.isEmpty() || hasTypedNames();
 }
 
-QAbstractListModel* UploadTagEditor::namespaceRows() const
-{
-    return m_rows.get();
-}
-
-QString UploadTagEditor::errorMessage() const
-{
-    return m_errorMessage;
-}
-
-TagSuggestions* UploadTagEditor::suggestions() const
-{
-    return m_suggestions.get();
-}
-
 void UploadTagEditor::applyChanges(const QStringList& tags)
 {
     m_tags = tags;
-    m_suggestions->setExcludedTags(tags);
+    suggestions()->setExcludedTags(tags);
     setErrorMessage({});
     updateRows();
     announceHasChanges();
@@ -190,7 +155,7 @@ QStringList UploadTagEditor::withoutNamespace(const QString& namespaceName) cons
 void UploadTagEditor::updateRows()
 {
     QList<NamespaceRows::Row> rows;
-    for (const Namespaces::Info& info : m_namespaces->editable())
+    for (const Namespaces::Info& info : namespaces().editable())
     {
         QList<TagName> inNamespace;
         QVariantList tags;
@@ -223,7 +188,7 @@ void UploadTagEditor::updateRows()
         {
             row.value = inNamespace.isEmpty() ? QString() : inNamespace.first().nameWithOwner();
             row.changed = !row.value.isEmpty();
-            row.options = info.allowedValues.value_or(m_namespaces->knownValues(info.name));
+            row.options = info.allowedValues.value_or(namespaces().knownValues(info.name));
             if (!row.value.isEmpty() && !row.options.contains(row.value))
             {
                 row.options.append(row.value);  // a new value typed in
@@ -233,16 +198,7 @@ void UploadTagEditor::updateRows()
         rows.append(row);
     }
 
-    m_rows->setRows(rows);
-}
-
-void UploadTagEditor::setErrorMessage(const QString& message)
-{
-    if (message != m_errorMessage)
-    {
-        m_errorMessage = message;
-        Q_EMIT errorMessageChanged();
-    }
+    rowsModel().setRows(rows);
 }
 
 }  // namespace photobook::tag_editor

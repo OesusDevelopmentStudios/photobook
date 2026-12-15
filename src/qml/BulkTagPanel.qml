@@ -118,7 +118,7 @@ ColumnLayout {
             Layout.fillWidth: true
             icon.name: "dialog-ok-apply"
             text: KI18n.i18ncp("@action:button", "Apply to %1 Item", "Apply to %1 Items", panel.editor.mediaCount)
-            enabled: panel.editor.hasChanges && !panel.editor.applying && !panel.tooMany
+            enabled: panel.editor.hasChanges && !panel.editor.busy && !panel.tooMany
                      && panel.editor.mediaCount > 0
             onClicked: panel.editor.apply()
         }
@@ -127,14 +127,14 @@ ColumnLayout {
             Layout.preferredHeight: Kirigami.Units.iconSizes.medium
             Layout.preferredWidth: Kirigami.Units.iconSizes.medium
             visible: running
-            running: panel.editor.applying
+            running: panel.editor.busy
         }
 
         Controls.Button {
             icon.name: "edit-clear"
             text: KI18n.i18nc("@action:button Drop the tag changes", "Clear")
             display: Controls.AbstractButton.IconOnly
-            enabled: panel.editor.hasChanges && !panel.editor.applying
+            enabled: panel.editor.hasChanges && !panel.editor.busy
             onClicked: panel.editor.clear()
 
             Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "Drop these changes")

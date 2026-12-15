@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <map>
-#include <memory>
 
 #include <KLocalizedString>
 #include <QHash>
@@ -61,22 +60,15 @@ namespace photobook::tag_editor
 {
 
 BulkTagEditor::BulkTagEditor(connection::Connection* connection, QObject* parent)
-    : TagRowsEditor(parent)
+    : TagRowsEditor(connection, parent)
     , m_connection(connection)
-    , m_suggestions(std::make_unique<TagSuggestions>(connection))
-    , m_namespaces(std::make_unique<Namespaces>(connection))
-    , m_rows(std::make_unique<NamespaceRows>())
-{
-    connect(m_namespaces.get(), &Namespaces::changed, this, &BulkTagEditor::updateRows);
-}
-
-BulkTagEditor::~BulkTagEditor() = default;
+{}
 
 void BulkTagEditor::setMedia(const QList<server_client::Media>& media)
 {
     if (m_media.isEmpty() && !media.isEmpty())
     {
-        m_namespaces->load();  // a new selection: the server's namespaces as they are now
+        namespaces().load();  // a new selection: the server's namespaces as they are now
     }
 
     m_media = media;
@@ -86,7 +78,7 @@ void BulkTagEditor::setMedia(const QList<server_client::Media>& media)
 
 bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedName)
 {
-    if (m_applying || m_media.isEmpty())
+    if (isBusy() || m_media.isEmpty())
     {
         return false;
     }
@@ -98,7 +90,7 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
         return false;
     }
 
-    if (const std::optional<QString> problem = m_namespaces->notAllowedProblem(namespaceName, tag->name))
+    if (const std::optional<QString> problem = namespaces().notAllowedProblem(namespaceName, tag->name))
     {
         setErrorMessage(*problem);
         return false;
@@ -118,7 +110,7 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
     else
     {
         // In a single-value namespace the newest addition wins, as on the server.
-        const bool singleValue = m_namespaces->singleValueNames().contains(namespaceName);
+        const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
         const QStringList others = singleValue ? withoutNamespace(m_additions, namespaceName) : m_additions;
         applyChanges(others + QStringList{text}, m_removals);
         added = true;
@@ -134,7 +126,7 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
 
 bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& typedName)
 {
-    if (m_applying || m_media.isEmpty())
+    if (isBusy() || m_media.isEmpty())
     {
         return false;
     }
@@ -165,7 +157,7 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
         return false;
     }
 
-    if (const std::optional<QString> problem = m_namespaces->notAllowedProblem(namespaceName, tag->name))
+    if (const std::optional<QString> problem = namespaces().notAllowedProblem(namespaceName, tag->name))
     {
         setErrorMessage(*problem);
         return false;
@@ -184,7 +176,7 @@ bool BulkTagEditor::setSingleValue(const QString& namespaceName, const QString& 
 
 void BulkTagEditor::keepValue(const QString& namespaceName)
 {
-    if (!m_applying)
+    if (!isBusy())
     {
         applyChanges(withoutNamespace(m_additions, namespaceName), withoutNamespace(m_removals, namespaceName));
     }
@@ -192,7 +184,7 @@ void BulkTagEditor::keepValue(const QString& namespaceName)
 
 bool BulkTagEditor::removeTag(const QString& tag)
 {
-    if (m_applying)
+    if (isBusy())
     {
         return false;
     }
@@ -216,7 +208,7 @@ bool BulkTagEditor::removeTag(const QString& tag)
 
 bool BulkTagEditor::restoreTag(const QString& tag)
 {
-    if (m_applying)
+    if (isBusy())
     {
         return false;
     }
@@ -226,14 +218,14 @@ bool BulkTagEditor::restoreTag(const QString& tag)
 
     // A tag replaced by an addition in a single-value namespace stays when that addition goes.
     const QString namespaceName = tagFromServer(tag).namespaceName;
-    const bool singleValue = m_namespaces->singleValueNames().contains(namespaceName);
+    const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
     applyChanges(singleValue ? withoutNamespace(m_additions, namespaceName) : m_additions, removals);
     return true;
 }
 
 void BulkTagEditor::apply()
 {
-    if (m_applying || m_media.isEmpty())
+    if (isBusy() || m_media.isEmpty())
     {
         return;
     }
@@ -267,10 +259,10 @@ void BulkTagEditor::apply()
     }
 
     setErrorMessage({});
-    setApplying(true);
+    setBusy(true);
     client->changeMediaTags(mediaIds, server_client::TagChanges{m_additions, m_removals})
         .then(this, [this](const server_client::Result<QList<server_client::Media>>& answer) {
-            setApplying(false);
+            setBusy(false);
             if (!answer.has_value())
             {
                 setErrorMessage(
@@ -299,7 +291,7 @@ void BulkTagEditor::apply()
 
 void BulkTagEditor::clear()
 {
-    if (!m_applying)
+    if (!isBusy())
     {
         dropChanges();
     }
@@ -313,31 +305,6 @@ int BulkTagEditor::mediaCount() const
 bool BulkTagEditor::hasChanges() const
 {
     return !m_additions.isEmpty() || !m_removals.isEmpty() || hasTypedNames();
-}
-
-bool BulkTagEditor::isApplying() const
-{
-    return m_applying;
-}
-
-bool BulkTagEditor::isBusy() const
-{
-    return m_applying;
-}
-
-QAbstractListModel* BulkTagEditor::namespaceRows() const
-{
-    return m_rows.get();
-}
-
-QString BulkTagEditor::errorMessage() const
-{
-    return m_errorMessage;
-}
-
-TagSuggestions* BulkTagEditor::suggestions() const
-{
-    return m_suggestions.get();
 }
 
 int BulkTagEditor::maximumMediaCountForQml() const
@@ -371,14 +338,14 @@ void BulkTagEditor::updateRows()
 {
     if (m_media.isEmpty())
     {
-        m_rows->setRows({});
+        rowsModel().setRows({});
         return;
     }
 
-    const QSet<QString> singleValue = m_namespaces->singleValueNames();
+    const QSet<QString> singleValue = namespaces().singleValueNames();
     const QHash<QString, QHash<QString, int>> tagCounts = tagCountsByNamespace(m_media);
     QList<NamespaceRows::Row> rows;
-    for (const Namespaces::Info& info : m_namespaces->editable())
+    for (const Namespaces::Info& info : namespaces().editable())
     {
         // The tags all selected media share in the namespace, those to be removed, and those to be added, by
         // name. A tag only some have is not shown, unless its removal is pending, e.g. from an earlier selection.
@@ -437,7 +404,7 @@ void BulkTagEditor::updateRows()
         row.tags = tags;
         if (row.dropdown)
         {
-            row.options = info.allowedValues.value_or(m_namespaces->knownValues(info.name));
+            row.options = info.allowedValues.value_or(namespaces().knownValues(info.name));
             for (const QString& name : presentNames + QStringList{addedValue})
             {
                 if (!name.isEmpty() && !row.options.contains(name))
@@ -454,7 +421,7 @@ void BulkTagEditor::updateRows()
         rows.append(row);
     }
 
-    m_rows->setRows(rows);
+    rowsModel().setRows(rows);
 }
 
 void BulkTagEditor::dropChanges()
@@ -465,25 +432,6 @@ void BulkTagEditor::dropChanges()
     setErrorMessage({});
     updateRows();
     announceHasChanges();
-}
-
-void BulkTagEditor::setApplying(bool applying)
-{
-    if (applying != m_applying)
-    {
-        m_applying = applying;
-        Q_EMIT applyingChanged();
-        Q_EMIT busyChanged();
-    }
-}
-
-void BulkTagEditor::setErrorMessage(const QString& message)
-{
-    if (message != m_errorMessage)
-    {
-        m_errorMessage = message;
-        Q_EMIT errorMessageChanged();
-    }
 }
 
 }  // namespace photobook::tag_editor

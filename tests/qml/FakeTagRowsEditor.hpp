@@ -21,7 +21,12 @@ class FakeTagRowsEditor : public tag_editor::TagRowsEditor
     Q_PROPERTY(QStringList calls MEMBER m_calls NOTIFY callsChanged)
 
 public:
-    using TagRowsEditor::TagRowsEditor;
+    // Made by QML, which gives no connection: set before the first one. Not logged in, so nothing is asked.
+    static inline connection::Connection* loggedOut = nullptr;
+
+    explicit FakeTagRowsEditor(QObject* parent = nullptr)
+        : TagRowsEditor(loggedOut, parent)
+    {}
 
     bool addTag(const QString& namespaceName, const QString& typedName) override
     {
@@ -52,35 +57,17 @@ public:
         return true;
     }
 
-    bool isBusy() const override
-    {
-        return false;
-    }
-
     bool hasChanges() const override
     {
         return false;
-    }
-
-    QAbstractListModel* namespaceRows() const override
-    {
-        return nullptr;
-    }
-
-    QString errorMessage() const override
-    {
-        return {};
-    }
-
-    tag_editor::TagSuggestions* suggestions() const override
-    {
-        return nullptr;
     }
 
 Q_SIGNALS:
     void callsChanged();
 
 private:
+    void updateRows() override {}
+
     void record(const QString& call)
     {
         m_calls.append(call);

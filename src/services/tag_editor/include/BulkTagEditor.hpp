@@ -5,24 +5,15 @@
 
 #pragma once
 
-#include <memory>
-
-#include <QAbstractListModel>
-#include <QHash>
 #include <QList>
-#include <QObject>
 #include <QStringList>
 
 #include "ApiTypes.hpp"
 #include "Connection.hpp"
 #include "TagRowsEditor.hpp"
-#include "TagSuggestions.hpp"
 
 namespace photobook::tag_editor
 {
-
-class Namespaces;
-class NamespaceRows;
 
 // The media selected in the library grid, laid out like the single-item editor; a tag only some of them have is not
 // shown. Category and rating start at "keep as is". Changes are sent together with apply(), as one change for all
@@ -33,13 +24,11 @@ class BulkTagEditor : public TagRowsEditor
 
     Q_PROPERTY(int mediaCount READ mediaCount NOTIFY mediaChanged)
     Q_PROPERTY(int maximumMediaCount READ maximumMediaCountForQml CONSTANT)
-    Q_PROPERTY(bool applying READ isApplying NOTIFY applyingChanged)
 
 public:
     static constexpr int maximumMediaCount = 1000;  // the most the server changes at once
 
     explicit BulkTagEditor(connection::Connection* connection, QObject* parent = nullptr);
-    ~BulkTagEditor() override;
 
     // The changes so far stay.
     void setMedia(const QList<server_client::Media>& media);
@@ -54,16 +43,10 @@ public:
     bool restoreTag(const QString& tag) override;
 
     int mediaCount() const;
-    bool isApplying() const;
-    bool isBusy() const override;
     bool hasChanges() const override;
-    QAbstractListModel* namespaceRows() const override;
-    QString errorMessage() const override;
-    TagSuggestions* suggestions() const override;
 
 Q_SIGNALS:
     void mediaChanged();
-    void applyingChanged();
     void applied();
     void mediaUpdated(const server_client::Media& media);  // one of them, as the server has it now
 
@@ -74,20 +57,13 @@ private:
     void applyChanges(const QStringList& additions, const QStringList& removals);
     QStringList withoutNamespace(const QStringList& tags, const QString& namespaceName) const;
     int countWith(const QString& tag) const;
-    void updateRows();
+    void updateRows() override;
     void dropChanges();
-    void setApplying(bool applying);
-    void setErrorMessage(const QString& message);
 
     connection::Connection* m_connection;
-    std::unique_ptr<TagSuggestions> m_suggestions;
-    std::unique_ptr<Namespaces> m_namespaces;
-    std::unique_ptr<NamespaceRows> m_rows;
     QList<server_client::Media> m_media;
-    bool m_applying = false;
     QStringList m_additions;  // as the server writes tags, e.g. "general:beach"
     QStringList m_removals;
-    QString m_errorMessage;
 };
 
 }  // namespace photobook::tag_editor

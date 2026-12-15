@@ -422,7 +422,7 @@ void TestBulkTagEditor::keepsTheChangesWhenTheServerRefuses()
     m_editor->apply();
 
     QTRY_VERIFY(!m_editor->errorMessage().isEmpty());
-    QVERIFY(!m_editor->isApplying());
+    QVERIFY(!m_editor->isBusy());
     QVERIFY(m_editor->hasChanges());
 }
 

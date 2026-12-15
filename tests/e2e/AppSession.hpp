@@ -290,7 +290,7 @@ public:
         if (change(*m_tagEditor))
         {
             m_tagEditor->save();
-            if (!QTest::qWaitFor([&saved, this]() { return saved.has_value() || !m_tagEditor->isSaving(); },
+            if (!QTest::qWaitFor([&saved, this]() { return saved.has_value() || !m_tagEditor->isBusy(); },
                                  answerTimeout))
             {
                 m_tagEditor->cancel();

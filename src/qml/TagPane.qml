@@ -348,14 +348,14 @@ Rectangle {
                 Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                 Layout.preferredWidth: Kirigami.Units.iconSizes.medium
                 visible: running
-                running: pane.tagEditor.saving
+                running: pane.tagEditor.busy
             }
 
             Controls.Button {
                 objectName: "saveTags"
                 Layout.fillWidth: true
                 visible: pane.editing
-                enabled: pane.tagEditor.hasChanges && !pane.tagEditor.saving
+                enabled: pane.tagEditor.hasChanges && !pane.tagEditor.busy
                 icon.name: "dialog-ok-apply"
                 text: KI18n.i18nc("@action:button Save the tag changes", "Save")
                 onClicked: pane.tagEditor.save()
@@ -365,7 +365,7 @@ Rectangle {
                 objectName: "cancelTags"
                 Layout.fillWidth: true
                 visible: pane.editing
-                enabled: !pane.tagEditor.saving
+                enabled: !pane.tagEditor.busy
                 icon.name: "dialog-cancel"
                 text: KI18n.i18nc("@action:button Drop the tag changes", "Cancel")
                 onClicked: pane.tagEditor.cancel()

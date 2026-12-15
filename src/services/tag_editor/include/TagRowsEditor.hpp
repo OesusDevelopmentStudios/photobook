@@ -5,18 +5,24 @@
 
 #pragma once
 
+#include <memory>
+
 #include <QAbstractListModel>
 #include <QHash>
 #include <QObject>
 #include <QString>
 
+#include "Connection.hpp"
 #include "TagSuggestions.hpp"
 
 namespace photobook::tag_editor
 {
 
+class Namespaces;
+class NamespaceRows;
+
 // What an edit view's rows use, the same for one item and for many: a row per namespace, with its dropdown
-// or its tags and add field. The QML parts of a row work with either editor.
+// or its tags and add field. The QML parts of a row work with any editor. Each editor lays out its own rows.
 class TagRowsEditor : public QObject
 {
     Q_OBJECT
@@ -36,7 +42,7 @@ public:
     };
     Q_ENUM(Change)
 
-    using QObject::QObject;
+    explicit TagRowsEditor(connection::Connection* connection, QObject* parent = nullptr);
     ~TagRowsEditor() override;
 
     // A name typed in a namespace's row, e.g. "Sample Artist" for author. False if refused; errorMessage says why.
@@ -53,11 +59,11 @@ public:
     Q_INVOKABLE void setTypedName(const QString& namespaceName, const QString& text);
     Q_INVOKABLE QString typedName(const QString& namespaceName) const;
 
-    virtual bool isBusy() const = 0;
     virtual bool hasChanges() const = 0;
-    virtual QAbstractListModel* namespaceRows() const = 0;
-    virtual QString errorMessage() const = 0;
-    virtual TagSuggestions* suggestions() const = 0;  // may be none, e.g. in tests
+    bool isBusy() const;
+    QAbstractListModel* namespaceRows() const;
+    QString errorMessage() const;
+    TagSuggestions* suggestions() const;
 
 Q_SIGNALS:
     void busyChanged();
@@ -66,6 +72,13 @@ Q_SIGNALS:
     void typedNamesChanged();
 
 protected:
+    virtual void updateRows() = 0;  // also called when the server's namespaces have arrived
+
+    Namespaces& namespaces() const;
+    NamespaceRows& rowsModel() const;
+    void setBusy(bool busy);
+    void setErrorMessage(const QString& message);  // empty: none
+
     bool hasTypedNames() const;  // anything but spaces
     // Adds what is typed in each field, with addTag(); stops at the first that is refused, which stays typed.
     bool addTypedNames();
@@ -75,8 +88,11 @@ protected:
     void announceHasChanges();
 
 private:
-    void clearSuggestions();
-
+    std::unique_ptr<TagSuggestions> m_suggestions;
+    std::unique_ptr<Namespaces> m_namespaces;
+    std::unique_ptr<NamespaceRows> m_rows;
+    QString m_errorMessage;
+    bool m_busy = false;
     QHash<QString, QString> m_typedNames;  // by namespace
     bool m_hadChanges = false;
 };
