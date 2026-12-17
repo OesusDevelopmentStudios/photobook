@@ -32,6 +32,7 @@ Filled in by packaging/CMakeLists.txt for the release or the development app.
     <p>Connected to a photobook-db server it becomes a library:</p>
     <ul>
       <li>Search your photos and videos by tags, dates, authors and albums</li>
+      <li>Keep the searches you use often as tabs</li>
       <li>Browse a thumbnail grid of your whole collection</li>
       <li>Upload and tag photos and videos, also by dropping them on the window</li>
       <li>Put albums in your own order</li>
