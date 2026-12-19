@@ -59,7 +59,8 @@ private:
     void applyChanges(const QStringList& additions, const QStringList& removals);
     QStringList tagsAfter(const QStringList& additions, const QStringList& removals) const;
     void updateRows() override;
-    void showImageTags();  // the rows while not editing
+    void showImageTags();                        // the rows while not editing
+    bool isAutomatic(const QString& tag) const;  // the server added it to the item
     void loadCounts(int mediaId);
     void endEditing();
 

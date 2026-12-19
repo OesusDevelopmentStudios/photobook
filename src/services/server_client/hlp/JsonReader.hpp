@@ -34,6 +34,7 @@ public:
     QString optionalString(const QString& key);                     // null: empty
     QStringList stringList(const QString& key);
     std::optional<QStringList> optionalStringList(const QString& key);  // null: nothing
+    QStringList stringListIfSent(const QString& key);                   // missing (an older server): empty
     QJsonObject object(const QString& key);
 
     void reject(const QString& key, const QString& reason);  // for checks the getters cannot make

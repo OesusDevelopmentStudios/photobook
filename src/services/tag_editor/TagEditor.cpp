@@ -318,7 +318,7 @@ void TagEditor::updateRows()
         NamespaceRows::Row row = rowFor(info, namespaces());
         for (const auto& [tag, change] : entries)
         {
-            row.tags.append(tagEntry(tag, change, countOf(tag.text())));
+            row.tags.append(tagEntry(tag, change, countOf(tag.text()), isAutomatic(tag.text())));
         }
 
         if (row.dropdown)
@@ -347,7 +347,7 @@ void TagEditor::updateRows()
         row.editable = false;
         for (const TagName& tag : tags)
         {
-            row.tags.append(tagEntry(tag, Change::Kept, countOf(tag.text())));
+            row.tags.append(tagEntry(tag, Change::Kept, countOf(tag.text()), isAutomatic(tag.text())));
         }
 
         rows.append(row);
@@ -394,13 +394,19 @@ void TagEditor::showImageTags()
         row.namespaceName = namespaceName;
         for (const TagName& tag : tags)
         {
-            row.tags.append(tagEntry(tag, Change::Kept, counts != nullptr ? counts->value(tag.text(), -1) : -1));
+            const int count = counts != nullptr ? counts->value(tag.text(), -1) : -1;
+            row.tags.append(tagEntry(tag, Change::Kept, count, isAutomatic(tag.text())));
         }
 
         rows.append(row);
     }
 
     rowsModel().setRows(rows);
+}
+
+bool TagEditor::isAutomatic(const QString& tag) const
+{
+    return m_media.has_value() && m_media->autoTags.contains(tag);
 }
 
 // Without an answer the tags are shown without counts.

@@ -302,6 +302,11 @@ int BulkTagEditor::countWith(const QString& tag) const
         std::ranges::count_if(m_media, [&](const server_client::Media& item) { return item.tags.contains(tag); }));
 }
 
+bool BulkTagEditor::isAutomaticOnAll(const QString& tag) const
+{
+    return std::ranges::all_of(m_media, [&](const server_client::Media& item) { return item.autoTags.contains(tag); });
+}
+
 void BulkTagEditor::updateRows()
 {
     if (m_media.isEmpty())
@@ -352,7 +357,7 @@ void BulkTagEditor::updateRows()
         for (const auto& [text, change] : changes)
         {
             const TagName tag = tagFromServer(text);
-            row.tags.append(tagEntry(tag, change));
+            row.tags.append(tagEntry(tag, change, -1, isAutomaticOnAll(text)));  // an added one is not on all yet
             if (change == Change::Kept)
             {
                 sharedValue = tag.nameWithOwner();

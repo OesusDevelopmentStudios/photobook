@@ -417,6 +417,17 @@ public:
         m_paneTagEditor->setMedia(photo);
     }
 
+    // Another photo, some of whose tags the server added
+    Q_INVOKABLE void showPhotoWithAutomaticTags(const QStringList& tags, const QStringList& autoTags)
+    {
+        server_client::Media photo;
+        photo.id = 7;
+        photo.originalFilename = QStringLiteral("beach.jpg");
+        photo.tags = tags;
+        photo.autoTags = autoTags;
+        m_paneTagEditor->setMedia(photo);
+    }
+
     static QStringList samplePhotoTags()
     {
         return {QStringLiteral("album:vacation_2015"),

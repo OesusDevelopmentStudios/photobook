@@ -106,6 +106,7 @@ struct Media
     TakenAtSource takenAtSource = TakenAtSource::ImportTime;
     QDateTime importedAt;  // UTC
     QStringList tags;      // sorted by namespace, then name, e.g. "category:photo"
+    QStringList autoTags;  // those of tags the server added itself; none from a server before 0.3.3
     int revision = 0;      // grows when the file changes, e.g. a saved rotation
     QUrl fileLink;         // as the server sends it, with the revision; ServerClient::fileUrl() resolves it
     QUrl thumbnailLink;    // likewise; ServerClient::thumbnailUrl() adds the size

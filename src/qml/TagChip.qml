@@ -9,12 +9,15 @@ import org.kde.ki18n
 Kirigami.Chip {
     id: chip
 
-    required property var modelData  // {"tag", "name", "owner", "change"}
+    required property var modelData  // {"tag", "name", "owner", "change", "automatic"}
     required property TagRowsEditor editor
     // Not "removed": a property of that name would hide the Chip's removed() signal, and ✕ would do nothing.
     readonly property bool isAdded: modelData.change === TagRowsEditor.Change.Added
     readonly property bool isRemoved: modelData.change === TagRowsEditor.Change.Removed
     readonly property string owner: modelData.owner
+    readonly property bool automatic: modelData.automatic === true  // on every item being edited
+    readonly property string ownerText: owner !== "" ? KI18n.i18nc("@info:tooltip %1 is a tag, %2 its owner",
+                                                                    "%1, owned by %2", modelData.name, owner) : ""
 
     function escaped(text: string): string {
         return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -26,9 +29,11 @@ Kirigami.Chip {
                        : escaped(modelData.name) + " <font color=\"" + Kirigami.Theme.disabledTextColor + "\">("
                          + escaped(owner) + ")</font>"
     labelItem.textFormat: Text.StyledText
-    Accessible.name: owner === "" ? modelData.name : KI18n.i18nc("@info:tooltip %1 is a tag, %2 its owner",
-                                                                  "%1, owned by %2", modelData.name, owner)
-    icon.name: isAdded ? "list-add" : ""
+    Accessible.name: owner === "" ? modelData.name : ownerText
+    Accessible.description: automatic ? KI18n.i18nc("@info:tooltip a tag the server added", "Automatic") : ""
+    // The chip has one icon, before the name: the mark of an automatic tag, dimmed as the owner
+    icon.name: isAdded ? "list-add" : automatic ? "tools-wizard" : ""
+    icon.color: automatic && !isAdded ? Kirigami.Theme.disabledTextColor : "transparent"
     font.strikeout: isRemoved
     opacity: isRemoved ? 0.6 : 1
     closable: !isRemoved
@@ -42,7 +47,7 @@ Kirigami.Chip {
     }
 
     Controls.ToolTip.text: isRemoved ? KI18n.i18nc("@info:tooltip", "Keep this tag")
-                                     : owner !== "" ? Accessible.name : ""
+                                     : [ownerText, Accessible.description].filter(text => text !== "").join("\n")
     Controls.ToolTip.visible: Controls.ToolTip.text !== "" && hovered
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 }

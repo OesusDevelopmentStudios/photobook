@@ -97,6 +97,7 @@ private Q_SLOTS:
     void showsOnlyTheTagsAllImagesShare();
     void showsTheValueAllImagesShare();
     void showsTheOwnersOfSharedTags();
+    void marksATagAutomaticOnEverySelectedItem();
     void keepsAPendingRemovalInView();
     void collectsChangesUntilApplied();
     void appliesToAllImagesInOneChange();
@@ -217,6 +218,27 @@ void TestBulkTagEditor::showsTheValueAllImagesShare()
     QCOMPARE(category.value(QStringLiteral("value")).toString(), QString());
     QCOMPARE(category.value(QStringLiteral("options")).toStringList(),
              QStringList({QStringLiteral("artwork"), QStringLiteral("photo")}));  // of any image
+}
+
+void TestBulkTagEditor::marksATagAutomaticOnEverySelectedItem()
+{
+    const QStringList tags{QStringLiteral("general:beach"), QStringLiteral("general:summer")};
+    Media first = imageWith(1, tags);
+    Media second = imageWith(2, tags);
+    first.autoTags = {QStringLiteral("general:beach"), QStringLiteral("general:summer")};
+    second.autoTags = {QStringLiteral("general:beach")};
+    const auto automatic = [this](const QString& tag) {
+        return entryOf(*m_editor, tag).value(QStringLiteral("automatic")).toBool();
+    };
+
+    selectImages({first, second});
+
+    QVERIFY(automatic(QStringLiteral("general:beach")));
+    QVERIFY(!automatic(QStringLiteral("general:summer")));  // a human's on one of them
+    QVERIFY(m_editor->removeTag(QStringLiteral("general:beach")));
+    QVERIFY(automatic(QStringLiteral("general:beach")));
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("boat")));
+    QVERIFY(!automatic(QStringLiteral("general:boat")));
 }
 
 void TestBulkTagEditor::showsTheOwnersOfSharedTags()

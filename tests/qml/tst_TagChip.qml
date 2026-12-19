@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
 import QtQuick
+import QtQuick.Controls as Controls
 import QtTest
+import org.kde.kirigami as Kirigami
 import io.github.oesusdevelopmentstudios.photobook
 import photobook.tests
 
@@ -93,6 +95,31 @@ Item {
             mouseClick(chip);
 
             compare(chip.editor.calls, ["restoreTag general:beach"]);
+        }
+
+        function test_marksAnAutomaticTag() {
+            const chip = chipWith({tag: "general:beach", name: "beach", owner: "", change: TagRowsEditor.Change.Kept,
+                                   automatic: true});
+
+            compare(chip.icon.name, "tools-wizard");
+            verify(Qt.colorEqual(chip.icon.color, chip.Kirigami.Theme.disabledTextColor));
+            mouseMove(chip, chip.width / 2, chip.height / 2);
+            tryVerify(() => chip.Controls.ToolTip.toolTip.visible);
+            compare(chip.Controls.ToolTip.text, "Automatic");
+        }
+
+        function test_namesTheOwnerAndTheMarkInTheToolTip() {
+            const chip = chipWith({tag: "general:hero@sample_studio", name: "hero", owner: "sample_studio",
+                                   change: TagRowsEditor.Change.Kept, automatic: true});
+
+            compare(chip.Controls.ToolTip.text, "hero, owned by sample_studio\nAutomatic");
+        }
+
+        function test_aTagOfAHumanOrBeingAddedHasNoMark() {
+            compare(chipFor(TagRowsEditor.Change.Kept).icon.name, "");
+            const added = chipWith({tag: "general:beach", name: "beach", owner: "", change: TagRowsEditor.Change.Added,
+                                    automatic: true});
+            compare(added.icon.name, "list-add");
         }
     }
 }

@@ -56,6 +56,7 @@ private:
     // In place of the changes so far
     void applyChanges(const QStringList& additions, const QStringList& removals);
     int countWith(const QString& tag) const;
+    bool isAutomaticOnAll(const QString& tag) const;  // the server added it to every selected item
     void updateRows() override;
     void dropChanges();
 

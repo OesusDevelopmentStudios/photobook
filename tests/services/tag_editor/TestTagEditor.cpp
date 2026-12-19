@@ -129,6 +129,7 @@ private Q_SLOTS:
     void announcesEachMessage();
     void dropsTheSuggestionsOfAnAddedName();
     void addsAnOwnedTag();
+    void marksTheAutomaticTags();
     void keepsTheOwnerOfAOneTagValue();
     void dropsAnAddedTagWhenRemoved();
 
@@ -506,6 +507,47 @@ void TestTagEditor::addsAnOwnedTag()
     QCOMPARE(entry.value(QStringLiteral("name")).toString(), QStringLiteral("hero"));
     QCOMPARE(entry.value(QStringLiteral("owner")).toString(), QStringLiteral("sample_studio"));
     QCOMPARE(entryOf(*m_editor, QStringLiteral("general:summer")).value(QStringLiteral("owner")).toString(), QString());
+}
+
+// Shown and while editing, also in the server's own namespaces; a tag being added is never automatic.
+void TestTagEditor::marksTheAutomaticTags()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/namespaces"),
+                     fakes::jsonResponse(200,
+                                         {{QStringLiteral("items"),
+                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
+                                                      namespaceJson(QStringLiteral("general"), false),
+                                                      namespaceJson(QStringLiteral("meta"), false),
+                                                      namespaceJson(QStringLiteral("copyright"), false)}}}));
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
+    server_client::Media photo = beachPhoto();
+    photo.tags.append({QStringLiteral("general:hero@sample_studio"), QStringLiteral("copyright:sample_studio")});
+    photo.autoTags = {QStringLiteral("general:summer"),
+                      QStringLiteral("general:hero@sample_studio"),
+                      QStringLiteral("copyright:sample_studio")};
+    const auto automatic = [this](const QString& tag) {
+        return entryOf(*m_editor, tag).value(QStringLiteral("automatic")).toBool();
+    };
+
+    m_editor->setMedia(photo);
+    QTRY_VERIFY(!entryOf(*m_editor, QStringLiteral("general:summer")).isEmpty());
+    QVERIFY(automatic(QStringLiteral("general:summer")));
+    QVERIFY(automatic(QStringLiteral("copyright:sample_studio")));
+    QVERIFY(!automatic(QStringLiteral("category:photo")));
+    QVERIFY(!automatic(QStringLiteral("meta:jpeg")));
+
+    m_editor->startEditing();
+    QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).isEmpty());
+    QVERIFY(automatic(QStringLiteral("general:summer")));
+    QVERIFY(automatic(QStringLiteral("copyright:sample_studio")));
+    QVERIFY(!automatic(QStringLiteral("category:photo")));
+
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("beach")));
+    QVERIFY(m_editor->removeTag(QStringLiteral("general:summer")));
+    QVERIFY(!automatic(QStringLiteral("general:beach")));
+    QVERIFY(automatic(QStringLiteral("general:summer")));  // struck out, still the tagger's
 }
 
 // A value with an owner stays that value, not the one of its name alone.

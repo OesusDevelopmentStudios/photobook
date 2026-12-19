@@ -121,7 +121,7 @@ NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namesp
     return row;
 }
 
-QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count)
+QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count, bool automatic)
 {
     return {
         {QStringLiteral("tag"), tag.text()},
@@ -129,6 +129,7 @@ QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count
         {QStringLiteral("owner"), tag.owner},
         {QStringLiteral("change"), static_cast<int>(change)},  // a number, which QML compares with TagRowsEditor.Change
         {QStringLiteral("count"), count},
+        {QStringLiteral("automatic"), automatic},
     };
 }
 

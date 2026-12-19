@@ -244,6 +244,9 @@ private Q_SLOTS:
     void hasNoCursorOnTheLastPage();
     void searchesAnAlbumInItsOrder();
     void readsOneItem();
+    void readsTheAutomaticTags_data();
+    void readsTheAutomaticTags();
+    void refusesAutomaticTagsThatAreNoList();
     void readsAVideo();
     void refusesAnUnknownKind();
     void uploadsAFileWithItsMetadata();
@@ -718,6 +721,50 @@ void TestServerClient::readsOneItem()
     QCOMPARE(image->originalFilename, QStringLiteral("beach.jpg"));
     QCOMPARE(image->mediaKind, MediaKind::Image);
     QCOMPARE(image->durationMs, 0);
+}
+
+// A server before 0.3.3 sends no auto_tags: then none are automatic.
+void TestServerClient::readsTheAutomaticTags_data()
+{
+    QTest::addColumn<QJsonValue>("autoTags");
+    QTest::addColumn<QStringList>("expected");
+
+    QTest::newRow("some") << QJsonValue(QJsonArray{QStringLiteral("general:summer")})
+                          << QStringList{QStringLiteral("general:summer")};
+    QTest::newRow("none") << QJsonValue(QJsonArray{}) << QStringList{};
+    QTest::newRow("an older server") << QJsonValue(QJsonValue::Undefined) << QStringList{};
+}
+
+void TestServerClient::readsTheAutomaticTags()
+{
+    QFETCH(QJsonValue, autoTags);
+    QFETCH(QStringList, expected);
+    QJsonObject image = QJsonDocument::fromJson(beachImageJson()).object();
+    if (!autoTags.isUndefined())
+    {
+        image.insert(QStringLiteral("auto_tags"), autoTags);
+    }
+
+    m_transport->nextResponse = answer(200, QJsonDocument(image).toJson(QJsonDocument::Compact));
+
+    const Result<Media> read = valueOf(m_client->media(5));
+
+    QVERIFY(read.has_value());
+    QCOMPARE(read->autoTags, expected);
+    QCOMPARE(read->tags, (QStringList{QStringLiteral("category:photo"), QStringLiteral("general:summer")}));
+}
+
+void TestServerClient::refusesAutomaticTagsThatAreNoList()
+{
+    QJsonObject image = QJsonDocument::fromJson(beachImageJson()).object();
+    image.insert(QStringLiteral("auto_tags"), QStringLiteral("general:summer"));
+    m_transport->nextResponse = answer(200, QJsonDocument(image).toJson(QJsonDocument::Compact));
+
+    const Result<Media> read = valueOf(m_client->media(5));
+
+    QVERIFY(!read.has_value());
+    QCOMPARE(read.error().code, invalidResponseCode);
+    QVERIFY2(read.error().detail.startsWith(QStringLiteral("auto_tags: ")), qPrintable(read.error().detail));
 }
 
 // As the server sends a video: its kind, its length and its own recording time, and its codecs

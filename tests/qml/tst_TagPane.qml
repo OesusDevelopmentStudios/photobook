@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
 import QtQuick
+import QtQuick.Controls as Controls
 import QtTest
 import org.kde.kirigami as Kirigami
 import io.github.oesusdevelopmentstudios.photobook
@@ -144,6 +145,37 @@ Item {
             verify(!Qt.colorEqual(owner.color, name.color));
             verify(owner.mapToItem(pane, 0, 0).x > name.mapToItem(pane, name.width, 0).x, "after the name");
             verify(!partOf(pane, "owner_character:villain").visible, "a tag without owner shows none");
+        }
+
+        function test_marksTheAutomaticTagsAfterTheOwner() {
+            TestServices.showPhotoWithAutomaticTags(
+                ["character:hero@sample_studio", "character:villain", "category:photo", "copyright:sample_studio"],
+                ["character:hero@sample_studio", "copyright:sample_studio"]);
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "automatic_character:hero@sample_studio")?.visible ?? false);
+            waitForRendering(pane);
+
+            const mark = partOf(pane, "automatic_character:hero@sample_studio");
+            const owner = partOf(pane, "owner_character:hero@sample_studio");
+            compare(mark.source, "tools-wizard");
+            compare(mark.color, owner.color);  // dimmed as the owner
+            verify(mark.mapToItem(pane, 0, 0).x > owner.mapToItem(pane, owner.width, 0).x, "after the owner");
+            verify(partOf(pane, "automatic_copyright:sample_studio").visible, "also in the copyright section");
+            verify(!partOf(pane, "automatic_character:villain").visible, "a human's tag has none");
+
+            mouseMove(mark, mark.width / 2, mark.height / 2);
+            tryVerify(() => mark.Controls.ToolTip.toolTip.visible);
+            compare(mark.Controls.ToolTip.text, "Automatic");
+        }
+
+        function test_marksAutomaticTagsWhileEditing() {
+            TestServices.showPhotoWithAutomaticTags(["general:summer", "general:beach_day", "category:photo"],
+                                                    ["general:summer"]);
+            editor.startEditing();
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "automatic_general:summer")?.visible ?? false);
+
+            verify(!partOf(pane, "automatic_general:beach_day").visible);
         }
 
         function test_shortCount_data() {

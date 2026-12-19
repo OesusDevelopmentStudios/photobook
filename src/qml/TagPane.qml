@@ -204,6 +204,7 @@ Rectangle {
                                             - (overviewButton.visible ? overviewButton.implicitWidth : 0)
                                             - (tagLine.isAdded ? Kirigami.Units.iconSizes.small : 0)
                                             - (owner.visible ? owner.implicitWidth + tagLine.spacing : 0)
+                                            - (automaticMark.visible ? automaticMark.width + tagLine.spacing : 0)
                                             - tagLine.spacing * 3)
                             text: tagLine.modelData.name.replace(/_/g, " ")
                             color: pane.tagColor(section.namespaceName)
@@ -236,6 +237,29 @@ Rectangle {
                             color: Kirigami.Theme.disabledTextColor
                             font.strikeout: tagLine.isRemoved
                             opacity: name.opacity
+                        }
+
+                        // The server added it: dimmed as the owner
+                        Kirigami.Icon {
+                            id: automaticMark
+
+                            objectName: "automatic_" + tagLine.modelData.tag
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Kirigami.Units.iconSizes.small
+                            height: Kirigami.Units.iconSizes.small
+                            visible: tagLine.modelData.automatic === true
+                            source: "tools-wizard"
+                            isMask: true
+                            color: Kirigami.Theme.disabledTextColor
+                            opacity: name.opacity
+
+                            HoverHandler {
+                                id: automaticHover
+                            }
+
+                            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip a tag the server added", "Automatic")
+                            Controls.ToolTip.visible: automaticHover.hovered
+                            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         }
 
                         Controls.Label {
