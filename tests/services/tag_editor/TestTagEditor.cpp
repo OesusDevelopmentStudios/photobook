@@ -130,6 +130,14 @@ private Q_SLOTS:
     void dropsTheSuggestionsOfAnAddedName();
     void addsAnOwnedTag();
     void marksTheAutomaticTags();
+    void keepsAnAutomaticTagUntilPressedAgain();
+    void keepsOnlyAutomaticTags();
+    void keepAndRemoveExcludeEachOther();
+    void typingAnAutomaticTagKeepsIt();
+    void savesTheKeptTagsWithTheAdditions();
+    void cancelDropsWhatWasKept();
+    void keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag();
+    void aValueReplacedIsNotKept();
     void keepsTheOwnerOfAOneTagValue();
     void dropsAnAddedTagWhenRemoved();
 
@@ -154,6 +162,7 @@ private Q_SLOTS:
 
 private:
     void startEditingTheBeachPhoto();
+    void startEditingWithAutomaticTags(const QStringList& tags, const QStringList& autoTags);
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -232,6 +241,16 @@ void TestTagEditor::startEditingTheBeachPhoto()
     m_editor->setMedia(beachPhoto());
     m_editor->startEditing();
     QVERIFY(m_editor->isEditing());
+    QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
+}
+
+void TestTagEditor::startEditingWithAutomaticTags(const QStringList& tags, const QStringList& autoTags)
+{
+    server_client::Media photo = beachPhoto();
+    photo.tags = tags;
+    photo.autoTags = autoTags;
+    m_editor->setMedia(photo);
+    m_editor->startEditing();
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
 }
 
@@ -548,6 +567,149 @@ void TestTagEditor::marksTheAutomaticTags()
     QVERIFY(m_editor->removeTag(QStringLiteral("general:summer")));
     QVERIFY(!automatic(QStringLiteral("general:beach")));
     QVERIFY(automatic(QStringLiteral("general:summer")));  // struck out, still the tagger's
+}
+
+namespace
+{
+
+bool isMarked(const TagEditor& editor, const QString& tag)
+{
+    return entryOf(editor, tag).value(QStringLiteral("automatic")).toBool();
+}
+
+bool isBeingKept(const TagEditor& editor, const QString& tag)
+{
+    return entryOf(editor, tag).value(QStringLiteral("keeping")).toBool();
+}
+
+const QString summer = QStringLiteral("general:summer");
+
+}  // namespace
+
+// The mark goes at once; nothing is sent before Save.
+void TestTagEditor::keepsAnAutomaticTagUntilPressedAgain()
+{
+    startEditingWithAutomaticTags(beachPhoto().tags, {summer});
+
+    QVERIFY(m_editor->setKept(summer, true));
+    QVERIFY(!isMarked(*m_editor, summer));
+    QVERIFY(isBeingKept(*m_editor, summer));
+    QVERIFY(m_editor->hasChanges());
+
+    QVERIFY(m_editor->setKept(summer, false));
+    QVERIFY(isMarked(*m_editor, summer));
+    QVERIFY(!isBeingKept(*m_editor, summer));
+    QVERIFY(!m_editor->hasChanges());
+    QVERIFY(m_server->requestsTo("POST", tagChangesUrl).isEmpty());
+}
+
+void TestTagEditor::keepsOnlyAutomaticTags()
+{
+    startEditingWithAutomaticTags(beachPhoto().tags, {summer});
+
+    QVERIFY(!m_editor->setKept(QStringLiteral("category:photo"), true));
+    QVERIFY(!m_editor->setKept(QStringLiteral("general:unknown"), true));
+    QVERIFY(!m_editor->hasChanges());
+}
+
+void TestTagEditor::keepAndRemoveExcludeEachOther()
+{
+    startEditingWithAutomaticTags(beachPhoto().tags, {summer});
+    QVERIFY(m_editor->setKept(summer, true));
+
+    QVERIFY(m_editor->removeTag(summer));
+    QCOMPARE(entryOf(*m_editor, summer).value(QStringLiteral("change")).toInt(), int(TagRowsEditor::Change::Removed));
+    QVERIFY(!isBeingKept(*m_editor, summer));
+
+    QVERIFY(m_editor->setKept(summer, true));  // back, and kept
+    QCOMPARE(entryOf(*m_editor, summer).value(QStringLiteral("change")).toInt(), int(TagRowsEditor::Change::Kept));
+    QVERIFY(isBeingKept(*m_editor, summer));
+}
+
+// Before, the app ignored it: "the item has it already"
+void TestTagEditor::typingAnAutomaticTagKeepsIt()
+{
+    startEditingWithAutomaticTags(beachPhoto().tags, {summer});
+    m_editor->setTypedName(QStringLiteral("general"), QStringLiteral("Summer"));
+
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("Summer")));
+
+    QVERIFY(isBeingKept(*m_editor, summer));
+    QVERIFY(m_editor->typedName(QStringLiteral("general")).isEmpty());
+}
+
+// The server makes an automatic tag the user adds again a kept one.
+void TestTagEditor::savesTheKeptTagsWithTheAdditions()
+{
+    startEditingWithAutomaticTags(beachPhoto().tags, {summer});
+    QVERIFY(m_editor->setKept(summer, true));
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset")));
+    QSignalSpy saved(m_editor.get(), &TagEditor::saved);
+
+    m_editor->save();
+
+    QTRY_COMPARE(saved.count(), 1);
+    const QJsonObject body = QJsonDocument::fromJson(m_server->requestsTo("POST", tagChangesUrl).first().body).object();
+    QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray({QStringLiteral("general:sunset"), summer}));
+    QCOMPARE(body.value(QStringLiteral("remove_tags")).toArray(), QJsonArray());
+    QVERIFY(!m_editor->hasChanges());
+}
+
+void TestTagEditor::cancelDropsWhatWasKept()
+{
+    startEditingWithAutomaticTags(beachPhoto().tags, {summer});
+    QVERIFY(m_editor->setKept(summer, true));
+
+    m_editor->cancel();
+    m_editor->startEditing();
+
+    QVERIFY(!m_editor->hasChanges());
+    QVERIFY(isMarked(*m_editor, summer));
+    QVERIFY(m_server->requestsTo("POST", tagChangesUrl).isEmpty());
+}
+
+// The server lists a copyright tag as automatic while every tag of its owner is.
+void TestTagEditor::keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/namespaces"),
+                     fakes::jsonResponse(200,
+                                         {{QStringLiteral("items"),
+                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
+                                                      namespaceJson(QStringLiteral("general"), false),
+                                                      namespaceJson(QStringLiteral("meta"), false),
+                                                      namespaceJson(QStringLiteral("copyright"), false)}}}));
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
+    const QString hero = QStringLiteral("general:hero@sample_studio");
+    const QString copyright = QStringLiteral("copyright:sample_studio");
+    server_client::Media photo = beachPhoto();
+    photo.tags.append({hero, copyright});
+    photo.autoTags = {hero, copyright};
+    m_editor->setMedia(photo);
+    m_editor->startEditing();
+    QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).isEmpty());
+    QVERIFY(isMarked(*m_editor, copyright));
+
+    QVERIFY(m_editor->setKept(hero, true));
+
+    QVERIFY(!isMarked(*m_editor, copyright));
+    QVERIFY(!m_editor->setKept(copyright, true));  // only through the tag it comes from
+}
+
+void TestTagEditor::aValueReplacedIsNotKept()
+{
+    const QString rating = QStringLiteral("rating:public");
+    startEditingWithAutomaticTags(beachPhoto().tags + QStringList{rating}, {rating});
+    QVERIFY(m_editor->setKept(rating, true));
+
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("rating"), QStringLiteral("private")));
+    QSignalSpy saved(m_editor.get(), &TagEditor::saved);
+    m_editor->save();
+
+    QTRY_COMPARE(saved.count(), 1);
+    const QJsonObject body = QJsonDocument::fromJson(m_server->requestsTo("POST", tagChangesUrl).first().body).object();
+    QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray{QStringLiteral("rating:private")});
 }
 
 // A value with an owner stays that value, not the one of its name alone.

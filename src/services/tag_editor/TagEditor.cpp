@@ -77,7 +77,11 @@ bool TagEditor::addTag(const QString& namespaceName, const QString& typedName)
     bool added = false;
     const QString text = tag->text();
     const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    if (m_removals.contains(text) || (singleValue && m_media->tags.contains(text)))
+    if (m_media->autoTags.contains(text))
+    {
+        added = setKept(text, true);  // typed again: the user's now
+    }
+    else if (m_removals.contains(text) || (singleValue && m_media->tags.contains(text)))
     {
         added = restoreTag(text);  // the item's own tag back
     }
@@ -171,6 +175,26 @@ bool TagEditor::restoreTag(const QString& tag)
     return true;
 }
 
+bool TagEditor::setKept(const QString& tag, bool kept)
+{
+    const Namespaces::Info* info = namespaces().find(tagFromServer(tag).namespaceName);
+    if (!m_editing || isBusy() || !m_media->autoTags.contains(tag) || info == nullptr || !info->userEditable)
+    {
+        return false;
+    }
+
+    QStringList removals = m_removals;
+    m_kept.removeAll(tag);
+    if (kept)
+    {
+        removals.removeAll(tag);
+        m_kept.append(tag);
+    }
+
+    applyChanges(m_additions, removals);
+    return true;
+}
+
 void TagEditor::save()
 {
     if (!m_editing || isBusy())
@@ -200,7 +224,7 @@ void TagEditor::save()
     setErrorMessage({});
     setBusy(true);
     const int mediaId = m_media->id;
-    client->changeMediaTags({mediaId}, server_client::TagChanges{m_additions, m_removals})
+    client->changeMediaTags({mediaId}, server_client::TagChanges{m_additions + m_kept, m_removals})
         .then(this, [this, mediaId](const server_client::Result<QList<server_client::Media>>& answer) {
             setBusy(false);
             if (!m_media.has_value() || m_media->id != mediaId)
@@ -251,14 +275,16 @@ bool TagEditor::isEditing() const
 
 bool TagEditor::hasChanges() const
 {
-    return !m_additions.isEmpty() || !m_removals.isEmpty() || hasTypedNames();
+    return !m_additions.isEmpty() || !m_removals.isEmpty() || !m_kept.isEmpty() || hasTypedNames();
 }
 
 void TagEditor::applyChanges(const QStringList& additions, const QStringList& removals)
 {
     m_additions = additions;
     m_removals = removals;
-    suggestions()->setExcludedTags(tagsAfter(additions, removals));
+    const QStringList after = tagsAfter(additions, removals);
+    m_kept.removeIf([&after](const QString& tag) { return !after.contains(tag); });  // removed, or a value replaced
+    suggestions()->setExcludedTags(after);
     setErrorMessage({});
     updateRows();
     announceHasChanges();
@@ -318,7 +344,8 @@ void TagEditor::updateRows()
         NamespaceRows::Row row = rowFor(info, namespaces());
         for (const auto& [tag, change] : entries)
         {
-            row.tags.append(tagEntry(tag, change, countOf(tag.text()), isAutomatic(tag.text())));
+            row.tags.append(
+                tagEntry(tag, change, countOf(tag.text()), isAutomatic(tag.text()), m_kept.contains(tag.text())));
         }
 
         if (row.dropdown)
@@ -406,7 +433,16 @@ void TagEditor::showImageTags()
 
 bool TagEditor::isAutomatic(const QString& tag) const
 {
-    return m_media.has_value() && m_media->autoTags.contains(tag);
+    if (!m_media.has_value() || !m_media->autoTags.contains(tag) || m_kept.contains(tag))
+    {
+        return false;
+    }
+
+    // A copyright tag is the tagger's while every tag of its owner is: keeping one of them takes its mark off too.
+    const TagName name = tagFromServer(tag);
+    return name.namespaceName != copyrightNamespace || std::ranges::none_of(m_kept, [&name](const QString& kept) {
+               return tagFromServer(kept).owner == name.name;
+           });
 }
 
 // Without an answer the tags are shown without counts.
@@ -444,6 +480,7 @@ void TagEditor::endEditing()
     m_editing = false;
     m_additions.clear();
     m_removals.clear();
+    m_kept.clear();
     clearTypedNames();
     suggestions()->setNamespaceName({});
     setErrorMessage({});

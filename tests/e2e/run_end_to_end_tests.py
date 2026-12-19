@@ -14,8 +14,9 @@ the admin API, then runs the tests and removes everything again.
 
 The server reads a machine ID of its own from a file in the temporary folder, so that a test can be the app on
 the server's computer without the real machine ID. The tests learn the server's address, the accounts'
-password, the library folder and that file from the environment variables PHOTOBOOK_E2E_*; without them they
-skip themselves.
+password, the library and data folders and that file from the environment variables PHOTOBOOK_E2E_*; without
+them they skip themselves. A test may change the server's database where the API cannot, e.g. to make a tag one
+the server added automatically, which the test server never does.
 """
 
 import argparse
@@ -126,6 +127,7 @@ def main() -> int:
                 "PHOTOBOOK_E2E_SERVER_URL": server_url,
                 "PHOTOBOOK_E2E_PASSWORD": password,
                 "PHOTOBOOK_E2E_LIBRARY_DIR": str(library_dir),
+                "PHOTOBOOK_E2E_DATA_DIR": str(work_dir / "data"),
                 "PHOTOBOOK_E2E_MACHINE_ID_FILE": str(machine_id_file),
             }
         )

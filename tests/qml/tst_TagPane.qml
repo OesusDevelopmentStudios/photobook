@@ -178,6 +178,50 @@ Item {
             verify(!partOf(pane, "automatic_general:beach_day").visible);
         }
 
+        function test_keepsAnAutomaticTagWithItsButtonUntilPressedAgain() {
+            TestServices.showPhotoWithAutomaticTags(["general:summer", "general:beach_day", "category:photo"],
+                                                    ["general:summer"]);
+            editor.startEditing();
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "keep_general:summer")?.visible ?? false);
+            waitForRendering(pane);
+            const keep = partOf(pane, "keep_general:summer");
+            verify(!partOf(pane, "keep_general:beach_day").visible, "a human's tag has none");
+            verify(keep.mapToItem(pane, 0, 0).x < partOf(pane, "remove_general:summer").mapToItem(pane, 0, 0).x,
+                   "beside Remove");
+            compare(keep.text, "Keep This Automatic Tag");
+
+            mouseClick(keep);
+            tryVerify(() => !partOf(pane, "automatic_general:summer").visible);
+            verify(editor.hasChanges);
+            const undo = partOf(pane, "keep_general:summer");
+            compare(undo.icon.name, "edit-undo");
+            compare(undo.text, "Leave This Tag Automatic");
+
+            mouseClick(undo);
+            tryVerify(() => partOf(pane, "automatic_general:summer").visible);
+            verify(!editor.hasChanges);
+        }
+
+        function test_aRemovedTagCannotBeKept() {
+            TestServices.showPhotoWithAutomaticTags(["general:summer", "category:photo"], ["general:summer"]);
+            editor.startEditing();
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "remove_general:summer")?.visible ?? false);
+
+            mouseClick(partOf(pane, "remove_general:summer"));
+
+            tryVerify(() => !partOf(pane, "keep_general:summer").visible);
+        }
+
+        function test_noKeepWhileNotEditing() {
+            TestServices.showPhotoWithAutomaticTags(["general:summer", "category:photo"], ["general:summer"]);
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "automatic_general:summer")?.visible ?? false);
+
+            verify(!partOf(pane, "keep_general:summer").visible);
+        }
+
         function test_shortCount_data() {
             return [
                 {tag: "two digits", count: 40, shown: "40"},

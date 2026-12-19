@@ -165,6 +165,12 @@ ecm_add_tests(
         KF6::I18n
 )
 
+# It makes tags automatic in the server's database, as the test server has no tagger.
+ecm_add_test(e2e/TestEndToEndAutomaticTags.cpp
+    LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_connection photobook_local_media
+        photobook_utils Qt6::Gui Qt6::Network Qt6::Sql Qt6::Test KF6::I18n
+)
+
 # The QML tests, tst_*.qml in qml/: one Qt Quick Test executable that uses the application's QML module,
 # offscreen. Qt's messages go to stderr, not to the system journal, so failures show in the test output.
 add_executable(TestQml qml/TestQml.cpp qml/FakeTagRowsEditor.hpp qml/TestServices.hpp)

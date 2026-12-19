@@ -181,7 +181,7 @@ Rectangle {
 
                         Layout.leftMargin: section.indent
                         // As tall as the line's content; the count's baseline anchor would make the row taller.
-                        Layout.preferredHeight: removeButton.visible || overviewButton.visible
+                        Layout.preferredHeight: removeButton.visible || overviewButton.visible || keepButton.visible
                                                 ? removeButton.implicitHeight : name.implicitHeight
                         spacing: Kirigami.Units.smallSpacing
 
@@ -201,6 +201,7 @@ Rectangle {
                             width: Math.min(implicitWidth,
                                             section.width - section.indent - count.implicitWidth
                                             - (removeButton.visible ? removeButton.implicitWidth : 0)
+                                            - (keepButton.visible ? keepButton.implicitWidth : 0)
                                             - (overviewButton.visible ? overviewButton.implicitWidth : 0)
                                             - (tagLine.isAdded ? Kirigami.Units.iconSizes.small : 0)
                                             - (owner.visible ? owner.implicitWidth + tagLine.spacing : 0)
@@ -283,6 +284,23 @@ Rectangle {
                             icon.name: "view-list-icons"
                             text: KI18n.i18nc("@action:button", "Album Overview")
                             onClicked: pane.albumOverviewRequested(tagLine.modelData.name)
+                        }
+
+                        // An automatic tag: kept, it becomes the user's when saved; pressed again, it stays automatic
+                        LineButton {
+                            id: keepButton
+
+                            readonly property bool keeping: tagLine.modelData.keeping === true
+
+                            objectName: "keep_" + tagLine.modelData.tag
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: section.withControls && !tagLine.isRemoved
+                                     && (tagLine.modelData.automatic === true || keeping)
+                            enabled: !pane.tagEditor.busy
+                            icon.name: keeping ? "edit-undo" : "checkmark"
+                            text: keeping ? KI18n.i18nc("@action:button", "Leave This Tag Automatic")
+                                          : KI18n.i18nc("@action:button", "Keep This Automatic Tag")
+                            onClicked: pane.tagEditor.setKept(tagLine.modelData.tag, !keeping)
                         }
 
                         LineButton {

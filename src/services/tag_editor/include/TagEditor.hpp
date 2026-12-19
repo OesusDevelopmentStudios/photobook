@@ -44,6 +44,10 @@ public:
     void keepValue(const QString& namespaceName) override;  // the item's own value again
     bool removeTag(const QString& tag) override;
     bool restoreTag(const QString& tag) override;
+    // An automatic tag of the item, kept or not: kept, its mark goes, and saving makes it the user's. A removed one
+    // comes back. False for a tag the server did not add, or one it sets itself (copyright: keep the tag it comes
+    // from).
+    Q_INVOKABLE bool setKept(const QString& tag, bool kept);
 
     bool canEdit() const;
     bool isEditing() const;
@@ -56,11 +60,11 @@ Q_SIGNALS:
 
 private:
     // In place of the changes so far
-    void applyChanges(const QStringList& additions, const QStringList& removals);
+    void applyChanges(const QStringList& additions, const QStringList& removals);  // kept tags that go stay no longer
     QStringList tagsAfter(const QStringList& additions, const QStringList& removals) const;
     void updateRows() override;
     void showImageTags();                        // the rows while not editing
-    bool isAutomatic(const QString& tag) const;  // the server added it to the item
+    bool isAutomatic(const QString& tag) const;  // the server added it to the item, and it is not being kept
     void loadCounts(int mediaId);
     void endEditing();
 
@@ -69,6 +73,7 @@ private:
     bool m_editing = false;
     QStringList m_additions;  // as the server writes tags, e.g. "general:beach"
     QStringList m_removals;
+    QStringList m_kept;  // automatic tags of the item the user keeps; sent with the additions
     QCache<int, QHash<QString, int>> m_counts{500};  // by media id: each tag's media count, e.g. stepping back
 };
 

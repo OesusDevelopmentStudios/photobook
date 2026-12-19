@@ -39,6 +39,7 @@ struct EndToEndServer
     QString password;  // of every account
     QString libraryDir;
     QString machineIdFile;  // the server's computer's machine ID: the app reading it is on that computer
+    QString dataDir;        // the server's database: for what the API cannot do, e.g. tags the server added itself
 
     // Nothing unless the script set the environment, e.g. in a plain ctest run
     static std::optional<EndToEndServer> fromEnvironment()
@@ -52,7 +53,8 @@ struct EndToEndServer
         return EndToEndServer{QUrl(url),
                               qEnvironmentVariable("PHOTOBOOK_E2E_PASSWORD"),
                               qEnvironmentVariable("PHOTOBOOK_E2E_LIBRARY_DIR"),
-                              qEnvironmentVariable("PHOTOBOOK_E2E_MACHINE_ID_FILE")};
+                              qEnvironmentVariable("PHOTOBOOK_E2E_MACHINE_ID_FILE"),
+                              qEnvironmentVariable("PHOTOBOOK_E2E_DATA_DIR")};
     }
 };
 
