@@ -88,9 +88,10 @@ Item {
             verify(chip.labelItem.text.endsWith(">(a&amp;b)</font>"));
         }
 
-        function test_keepsARemovedTagWhenClicked() {
+        function test_restoresARemovedTagWhenClicked() {
             const chip = chipFor(TagRowsEditor.Change.Removed);
             verify(!chip.indicator.visible, "no ✕ on a removed tag");
+            compare(chip.Controls.ToolTip.text, "Restore this tag");
 
             mouseClick(chip);
 

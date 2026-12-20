@@ -46,7 +46,7 @@ Kirigami.Chip {
         }
     }
 
-    Controls.ToolTip.text: isRemoved ? KI18n.i18nc("@info:tooltip", "Keep this tag")
+    Controls.ToolTip.text: isRemoved ? KI18n.i18nc("@info:tooltip", "Restore this tag")
                                      : [ownerText, Accessible.description].filter(text => text !== "").join("\n")
     Controls.ToolTip.visible: Controls.ToolTip.text !== "" && hovered
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay

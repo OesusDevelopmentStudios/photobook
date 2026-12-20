@@ -137,6 +137,7 @@ private Q_SLOTS:
     void savesTheKeptTagsWithTheAdditions();
     void cancelDropsWhatWasKept();
     void keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag();
+    void addingATagOfTheSameOwnerTakesTheMarkOffItsCopyrightTag();
     void aValueReplacedIsNotKept();
     void anAutomaticValueChosenAgainComesBackAutomatic();
     void choosingTheAutomaticValueItHasChangesNothing();
@@ -165,6 +166,7 @@ private Q_SLOTS:
 private:
     void startEditingTheBeachPhoto();
     void startEditingWithAutomaticTags(const QStringList& tags, const QStringList& autoTags);
+    void startEditingWithAnOwnedAutomaticTag();
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -671,7 +673,8 @@ void TestTagEditor::cancelDropsWhatWasKept()
 }
 
 // The server lists a copyright tag as automatic while every tag of its owner is.
-void TestTagEditor::keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag()
+// With general:hero@sample_studio and copyright:sample_studio, both automatic
+void TestTagEditor::startEditingWithAnOwnedAutomaticTag()
 {
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/namespaces"),
@@ -692,11 +695,29 @@ void TestTagEditor::keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag()
     m_editor->startEditing();
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).isEmpty());
     QVERIFY(isMarked(*m_editor, copyright));
+}
 
-    QVERIFY(m_editor->setKept(hero, true));
+void TestTagEditor::keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag()
+{
+    startEditingWithAnOwnedAutomaticTag();
+    const QString copyright = QStringLiteral("copyright:sample_studio");
+
+    QVERIFY(m_editor->setKept(QStringLiteral("general:hero@sample_studio"), true));
 
     QVERIFY(!isMarked(*m_editor, copyright));
     QVERIFY(!m_editor->setKept(copyright, true));  // only through the tag it comes from
+}
+
+// The server would no longer list it as automatic.
+void TestTagEditor::addingATagOfTheSameOwnerTakesTheMarkOffItsCopyrightTag()
+{
+    startEditingWithAnOwnedAutomaticTag();
+
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("villain@sample_studio")));
+    QVERIFY(!isMarked(*m_editor, QStringLiteral("copyright:sample_studio")));
+
+    QVERIFY(m_editor->removeTag(QStringLiteral("general:villain@sample_studio")));
+    QVERIFY(isMarked(*m_editor, QStringLiteral("copyright:sample_studio")));
 }
 
 void TestTagEditor::aValueReplacedIsNotKept()

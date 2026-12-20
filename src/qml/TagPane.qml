@@ -92,6 +92,8 @@ Rectangle {
             id: automaticHover
         }
 
+        Accessible.role: Accessible.Graphic
+        Accessible.name: Controls.ToolTip.text
         Controls.ToolTip.text: KI18n.i18nc("@info:tooltip a tag the server added", "Automatic")
         Controls.ToolTip.visible: automaticHover.hovered
         Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -344,7 +346,7 @@ Rectangle {
                             visible: section.withControls
                             enabled: !pane.tagEditor.busy
                             icon.name: tagLine.isRemoved ? "edit-undo" : "edit-delete-remove"
-                            text: tagLine.isRemoved ? KI18n.i18nc("@action:button", "Keep This Tag")
+                            text: tagLine.isRemoved ? KI18n.i18nc("@action:button", "Restore This Tag")
                                                     : KI18n.i18nc("@action:button", "Remove This Tag")
                             onClicked: tagLine.isRemoved ? pane.tagEditor.restoreTag(tagLine.modelData.tag)
                                                          : pane.tagEditor.removeTag(tagLine.modelData.tag)

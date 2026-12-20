@@ -439,11 +439,12 @@ bool TagEditor::isAutomatic(const QString& tag) const
         return false;
     }
 
-    // A copyright tag is the tagger's while every tag of its owner is: keeping one of them takes its mark off too.
+    // A copyright tag is the tagger's while every tag of its owner is: keeping one of them, or adding one, takes its
+    // mark off too.
     const TagName name = tagFromServer(tag);
-    return name.namespaceName != copyrightNamespace || std::ranges::none_of(m_kept, [&name](const QString& kept) {
-               return tagFromServer(kept).owner == name.name;
-           });
+    return name.namespaceName != copyrightNamespace ||
+           std::ranges::none_of(m_kept + m_additions,
+                                [&name](const QString& text) { return tagFromServer(text).owner == name.name; });
 }
 
 // Without an answer the tags are shown without counts.

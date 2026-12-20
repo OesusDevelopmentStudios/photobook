@@ -166,6 +166,7 @@ Item {
             mouseMove(mark, mark.width / 2, mark.height / 2);
             tryVerify(() => mark.Controls.ToolTip.toolTip.visible);
             compare(mark.Controls.ToolTip.text, "Automatic");
+            compare(mark.Accessible.name, "Automatic");  // not only a shape
         }
 
         function test_marksAutomaticTagsWhileEditing() {
@@ -344,7 +345,7 @@ Item {
             verify(!partOf(pane, "valueBox_general").visible);
         }
 
-        function test_strikesOutARemovedTagUntilKept() {
+        function test_strikesOutARemovedTagUntilRestored() {
             const pane = editingPane();
 
             mouseClick(partOf(pane, "remove_general:summer"));
@@ -352,7 +353,8 @@ Item {
             verify(partOf(pane, "tag_general:summer").font.strikeout);
             verify(editor.hasChanges);
 
-            mouseClick(partOf(pane, "remove_general:summer"));  // the button turns into "Keep This Tag"
+            compare(partOf(pane, "remove_general:summer").text, "Restore This Tag");
+            mouseClick(partOf(pane, "remove_general:summer"));
 
             verify(!partOf(pane, "tag_general:summer").font.strikeout);
             verify(!editor.hasChanges);
