@@ -77,13 +77,14 @@ bool TagEditor::addTag(const QString& namespaceName, const QString& typedName)
     bool added = false;
     const QString text = tag->text();
     const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    if (m_media->autoTags.contains(text))
+    if ((m_removals.contains(text) && !m_media->autoTags.contains(text)) ||
+        (singleValue && m_media->tags.contains(text)))
+    {
+        added = restoreTag(text);  // the item's own tag back; an automatic value chosen again stays automatic
+    }
+    else if (m_media->autoTags.contains(text))
     {
         added = setKept(text, true);  // typed again: the user's now
-    }
-    else if (m_removals.contains(text) || (singleValue && m_media->tags.contains(text)))
-    {
-        added = restoreTag(text);  // the item's own tag back
     }
     else if (m_media->tags.contains(text) || m_additions.contains(text))
     {

@@ -76,6 +76,42 @@ Rectangle {
         icon.height: Kirigami.Units.iconSizes.small
     }
 
+    // The server added it: dimmed as the owner
+    component AutomaticMark: Kirigami.Icon {
+        required property var entry  // tagEntry()
+
+        objectName: "automatic_" + (entry.tag ?? "")
+        width: Kirigami.Units.iconSizes.small
+        height: Kirigami.Units.iconSizes.small
+        visible: entry.automatic === true
+        source: "tools-wizard"
+        isMask: true
+        color: Kirigami.Theme.disabledTextColor
+
+        HoverHandler {
+            id: automaticHover
+        }
+
+        Controls.ToolTip.text: KI18n.i18nc("@info:tooltip a tag the server added", "Automatic")
+        Controls.ToolTip.visible: automaticHover.hovered
+        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+    }
+
+    // An automatic tag: kept, it becomes the user's when saved; pressed again, it stays automatic
+    component KeepButton: LineButton {
+        required property var entry  // tagEntry()
+        readonly property bool keeping: entry.keeping === true
+        readonly property bool wanted: entry.change !== TagRowsEditor.Change.Removed
+                                       && (entry.automatic === true || keeping)
+
+        objectName: "keep_" + (entry.tag ?? "")
+        enabled: !pane.tagEditor.busy
+        icon.name: keeping ? "edit-undo" : "checkmark"
+        text: keeping ? KI18n.i18nc("@action:button", "Leave This Tag Automatic")
+                      : KI18n.i18nc("@action:button", "Keep This Automatic Tag")
+        onClicked: pane.tagEditor.setKept(entry.tag, !keeping)
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.largeSpacing
@@ -154,18 +190,39 @@ Rectangle {
                     }
                 }
 
-                TagValueBox {
-                    objectName: "valueBox_" + section.namespaceName
+                // A dropdown's value the server added is marked and kept as a tag on a line of its own is.
+                RowLayout {
+                    id: valueLine
+
+                    // At most one of a dropdown's tags is not removed: its value
+                    readonly property var valueTag: section.dropdown ? section.tags.find(
+                                                        tag => tag.change !== TagRowsEditor.Change.Removed) ?? {} : {}
+
                     Layout.fillWidth: true
                     Layout.leftMargin: section.indent
                     visible: section.withControls && section.dropdown && !section.folded
-                    editor: pane.tagEditor
-                    namespaceName: section.namespaceName
-                    options: section.options
-                    value: section.value
-                    changed: section.changed
-                    fixedValues: section.fixedValues
-                    keepable: section.keepable
+                    spacing: Kirigami.Units.smallSpacing
+
+                    TagValueBox {
+                        objectName: "valueBox_" + section.namespaceName
+                        Layout.fillWidth: true
+                        editor: pane.tagEditor
+                        namespaceName: section.namespaceName
+                        options: section.options
+                        value: section.value
+                        changed: section.changed
+                        fixedValues: section.fixedValues
+                        keepable: section.keepable
+                    }
+
+                    AutomaticMark {
+                        entry: valueLine.valueTag
+                    }
+
+                    KeepButton {
+                        entry: valueLine.valueTag
+                        visible: wanted
+                    }
                 }
 
                 Repeater {
@@ -240,27 +297,12 @@ Rectangle {
                             opacity: name.opacity
                         }
 
-                        // The server added it: dimmed as the owner
-                        Kirigami.Icon {
+                        AutomaticMark {
                             id: automaticMark
 
-                            objectName: "automatic_" + tagLine.modelData.tag
+                            entry: tagLine.modelData
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Kirigami.Units.iconSizes.small
-                            height: Kirigami.Units.iconSizes.small
-                            visible: tagLine.modelData.automatic === true
-                            source: "tools-wizard"
-                            isMask: true
-                            color: Kirigami.Theme.disabledTextColor
                             opacity: name.opacity
-
-                            HoverHandler {
-                                id: automaticHover
-                            }
-
-                            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip a tag the server added", "Automatic")
-                            Controls.ToolTip.visible: automaticHover.hovered
-                            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
                         }
 
                         Controls.Label {
@@ -286,21 +328,12 @@ Rectangle {
                             onClicked: pane.albumOverviewRequested(tagLine.modelData.name)
                         }
 
-                        // An automatic tag: kept, it becomes the user's when saved; pressed again, it stays automatic
-                        LineButton {
+                        KeepButton {
                             id: keepButton
 
-                            readonly property bool keeping: tagLine.modelData.keeping === true
-
-                            objectName: "keep_" + tagLine.modelData.tag
+                            entry: tagLine.modelData
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: section.withControls && !tagLine.isRemoved
-                                     && (tagLine.modelData.automatic === true || keeping)
-                            enabled: !pane.tagEditor.busy
-                            icon.name: keeping ? "edit-undo" : "checkmark"
-                            text: keeping ? KI18n.i18nc("@action:button", "Leave This Tag Automatic")
-                                          : KI18n.i18nc("@action:button", "Keep This Automatic Tag")
-                            onClicked: pane.tagEditor.setKept(tagLine.modelData.tag, !keeping)
+                            visible: section.withControls && wanted
                         }
 
                         LineButton {

@@ -203,6 +203,43 @@ Item {
             verify(!editor.hasChanges);
         }
 
+        function test_keepsTheAutomaticValueOfADropdownAsATag() {
+            TestServices.showPhotoWithAutomaticTags(["general:summer", "category:photo", "rating:public"],
+                                                    ["rating:public"]);
+            editor.startEditing();
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "keep_rating:public")?.visible ?? false);
+            waitForRendering(pane);
+            verify(partOf(pane, "automatic_rating:public").visible);
+            const box = partOf(pane, "valueBox_rating");
+            verify(partOf(pane, "keep_rating:public").mapToItem(pane, 0, 0).x > box.mapToItem(pane, 0, 0).x,
+                   "beside the box");
+
+            mouseClick(partOf(pane, "keep_rating:public"));
+            tryVerify(() => !partOf(pane, "automatic_rating:public").visible);
+            verify(editor.hasChanges);
+            compare(partOf(pane, "keep_rating:public").text, "Leave This Tag Automatic");
+
+            mouseClick(partOf(pane, "keep_rating:public"));
+            tryVerify(() => partOf(pane, "automatic_rating:public").visible);
+            verify(!editor.hasChanges);
+        }
+
+        function test_anotherValueOfADropdownHasNoMarkOrKeep() {
+            TestServices.showPhotoWithAutomaticTags(["general:summer", "category:photo", "rating:public"],
+                                                    ["rating:public"]);
+            editor.startEditing();
+            const pane = createTemporaryObject(paneComponent, root);
+            tryVerify(() => partOf(pane, "keep_rating:public")?.visible ?? false);
+
+            verify(editor.setSingleValue("rating", "private"));
+
+            tryVerify(() => partOf(pane, "keep_rating:private") !== null);
+            verify(!partOf(pane, "keep_rating:private").visible);
+            verify(!partOf(pane, "automatic_rating:private").visible);
+            verify(!partOf(pane, "keep_category:photo").visible, "a human's value has none");
+        }
+
         function test_aRemovedTagCannotBeKept() {
             TestServices.showPhotoWithAutomaticTags(["general:summer", "category:photo"], ["general:summer"]);
             editor.startEditing();

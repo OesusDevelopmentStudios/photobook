@@ -138,6 +138,8 @@ private Q_SLOTS:
     void cancelDropsWhatWasKept();
     void keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag();
     void aValueReplacedIsNotKept();
+    void anAutomaticValueChosenAgainComesBackAutomatic();
+    void choosingTheAutomaticValueItHasChangesNothing();
     void keepsTheOwnerOfAOneTagValue();
     void dropsAnAddedTagWhenRemoved();
 
@@ -710,6 +712,39 @@ void TestTagEditor::aValueReplacedIsNotKept()
     QTRY_COMPARE(saved.count(), 1);
     const QJsonObject body = QJsonDocument::fromJson(m_server->requestsTo("POST", tagChangesUrl).first().body).object();
     QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray{QStringLiteral("rating:private")});
+}
+
+// An undo: only Keep makes it the user's
+void TestTagEditor::anAutomaticValueChosenAgainComesBackAutomatic()
+{
+    const QString rating = QStringLiteral("rating:public");
+    startEditingWithAutomaticTags(beachPhoto().tags + QStringList{rating}, {rating});
+
+    for (const QString& other : {QStringLiteral("private"), QString()})  // another value, and none
+    {
+        QVERIFY(m_editor->setSingleValue(QStringLiteral("rating"), other));
+        QVERIFY(m_editor->setSingleValue(QStringLiteral("rating"), QStringLiteral("public")));
+
+        QCOMPARE(rowOf(*m_editor, QStringLiteral("rating")).value(QStringLiteral("value")).toString(),
+                 QStringLiteral("public"));
+        QVERIFY(isMarked(*m_editor, rating));
+        QVERIFY(!m_editor->hasChanges());
+    }
+}
+
+// The dropdown sends the value chosen also when it is the one shown.
+void TestTagEditor::choosingTheAutomaticValueItHasChangesNothing()
+{
+    const QString rating = QStringLiteral("rating:public");
+    startEditingWithAutomaticTags(beachPhoto().tags + QStringList{rating}, {rating});
+
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("rating"), QStringLiteral("public")));
+    QVERIFY(isMarked(*m_editor, rating));
+    QVERIFY(!m_editor->hasChanges());
+
+    QVERIFY(m_editor->setKept(rating, true));  // and once kept, it stays kept
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("rating"), QStringLiteral("public")));
+    QVERIFY(isBeingKept(*m_editor, rating));
 }
 
 // A value with an owner stays that value, not the one of its name alone.
