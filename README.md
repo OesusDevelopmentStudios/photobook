@@ -18,6 +18,10 @@ Photobook is a photo and video viewer and library for KDE Plasma.
   Photobook and photobook-db go together by their 0.x line: Photobook 0.3 needs photobook-db 0.3. Tag owners and
   implications, described in [its tags guide](https://github.com/OesusDevelopmentStudios/photobook-db/blob/master/docs/tags.md),
   need photobook-db 0.3.2.
+- **With a server that tags by itself**, the
+  [auto-tagging edition](https://github.com/OesusDevelopmentStudios/photobook-db/blob/master/docs/auto-tagging.md) of
+  photobook-db 0.3.3, the tags it added are marked: keep them as your own, or remove them and it never adds them to
+  that photo or video again.
 
 ## Install
 

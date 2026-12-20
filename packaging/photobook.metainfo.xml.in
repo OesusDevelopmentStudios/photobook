@@ -37,6 +37,7 @@ Filled in by packaging/CMakeLists.txt for the release or the development app.
       <li>Upload and tag photos and videos, also by dropping them on the window</li>
       <li>Put albums in your own order</li>
       <li>Download and delete photos and videos</li>
+      <li>See which tags the server added by itself, and keep or remove them</li>
     </ul>
   </description>
 
