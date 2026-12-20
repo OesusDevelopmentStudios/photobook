@@ -32,6 +32,18 @@ inline QVariantMap entryOf(const tag_editor::TagRowsEditor& editor, const QStrin
     return {};
 }
 
+// The tag is shown with the automatic mark: the server added it
+inline bool isMarked(const tag_editor::TagRowsEditor& editor, const QString& tagText)
+{
+    return entryOf(editor, tagText).value(QStringLiteral("automatic")).toBool();
+}
+
+// An automatic tag the user keeps, until saved
+inline bool isBeingKept(const tag_editor::TagRowsEditor& editor, const QString& tagText)
+{
+    return entryOf(editor, tagText).value(QStringLiteral("keeping")).toBool();
+}
+
 // A namespace's row in an edit view, by role name, e.g. row["value"]; empty if it has none
 inline QVariantMap rowOf(const tag_editor::TagRowsEditor& editor, const QString& namespaceName)
 {

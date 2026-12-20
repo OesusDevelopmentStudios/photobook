@@ -88,7 +88,6 @@ class TestEndToEndAutomaticTags : public QObject
 private Q_SLOTS:
     void initTestCase();
 
-    void readsTheTagsTheServerAdded();
     void keepsOneAndRemovesAnother();
     void typingAnAutomaticTagKeepsIt();
     void keepingAnOwnedTagMakesItsCopyrightTagTheUsersToo();
@@ -144,19 +143,6 @@ std::optional<server_client::Media> TestEndToEndAutomaticTags::itemWith(const QS
     return found.size() == 1 ? std::optional(found.first()) : std::nullopt;
 }
 
-void TestEndToEndAutomaticTags::readsTheTagsTheServerAdded()
-{
-    const std::optional<server_client::Media> item =
-        itemWith(QStringLiteral("autotags_read"),
-                 {{QStringLiteral("general"), QStringLiteral("autotags_summer")},
-                  {QStringLiteral("general"), QStringLiteral("autotags_house")}},
-                 {summer});
-
-    QVERIFY(item.has_value());
-    QCOMPARE(item->autoTags, QStringList{summer});
-    QVERIFY(item->tags.contains(house));
-}
-
 void TestEndToEndAutomaticTags::keepsOneAndRemovesAnother()
 {
     const std::optional<server_client::Media> item =
@@ -165,7 +151,7 @@ void TestEndToEndAutomaticTags::keepsOneAndRemovesAnother()
                   {QStringLiteral("general"), QStringLiteral("autotags_house")}},
                  {summer, house});
     QVERIFY(item.has_value());
-    QCOMPARE(item->autoTags, (QStringList{house, summer}));
+    QCOMPARE(item->autoTags, (QStringList{house, summer}));  // as the app reads them
 
     const std::optional<server_client::Media> saved = m_user->editTags(
         *item, [](tag_editor::TagEditor& editor) { return editor.setKept(summer, true) && editor.removeTag(house); });

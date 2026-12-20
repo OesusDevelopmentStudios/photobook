@@ -30,6 +30,8 @@ namespace
 using connection::Connection;
 using fakes::entryOf;
 using fakes::FakeServer;
+using fakes::isBeingKept;
+using fakes::isMarked;
 using fakes::namespaceJson;
 using fakes::rowOf;
 using server_client::HttpRequest;
@@ -37,6 +39,7 @@ using server_client::HttpRequest;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString countsUrl = serverUrl + QStringLiteral("/api/v1/media/5/tag-counts");
 const QString tagChangesUrl = serverUrl + QStringLiteral("/api/v1/media/bulk-tags");
+const QString summer = QStringLiteral("general:summer");
 
 // A photo of the library, as the search gave it
 server_client::Media beachPhoto()
@@ -132,6 +135,7 @@ private Q_SLOTS:
     void marksTheAutomaticTags();
     void keepsAnAutomaticTagUntilPressedAgain();
     void keepsOnlyAutomaticTags();
+    void keepsNothingWhileNotEditingOrSaving();
     void keepAndRemoveExcludeEachOther();
     void typingAnAutomaticTagKeepsIt();
     void savesTheKeptTagsWithTheAdditions();
@@ -160,6 +164,7 @@ private Q_SLOTS:
     void keepsTheRowsWhileTagsChange();
 
     void keepsTheChangesWhenTheServerRefuses();
+    void keepsWhatWasKeptWhenTheServerRefuses();
     void keepsTheChangesWhenTheItemIsGone();
     void anotherImageEndsEditing();
 
@@ -167,6 +172,7 @@ private:
     void startEditingTheBeachPhoto();
     void startEditingWithAutomaticTags(const QStringList& tags, const QStringList& autoTags);
     void startEditingWithAnOwnedAutomaticTag();
+    void useServerWithCopyrightNamespace();
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -239,6 +245,21 @@ void TestTagEditor::init()
     m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
 }
 
+// A server whose namespaces are category, general, meta and copyright, listed in that order; a new editor for it
+void TestTagEditor::useServerWithCopyrightNamespace()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/namespaces"),
+                     fakes::jsonResponse(200,
+                                         {{QStringLiteral("items"),
+                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
+                                                      namespaceJson(QStringLiteral("general"), false),
+                                                      namespaceJson(QStringLiteral("meta"), false),
+                                                      namespaceJson(QStringLiteral("copyright"), false)}}}));
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
+}
+
 // The fake server answers at once, so the namespaces and known values are in when this returns.
 void TestTagEditor::startEditingTheBeachPhoto()
 {
@@ -302,16 +323,7 @@ void TestTagEditor::putsTheServersOwnNamespacesLast()
 // The order: users' namespaces, Copyright, Meta; the server lists copyright after meta.
 void TestTagEditor::showsTheOwnersBeforeTheFilesData()
 {
-    m_server->answer("GET",
-                     serverUrl + QStringLiteral("/api/v1/namespaces"),
-                     fakes::jsonResponse(200,
-                                         {{QStringLiteral("items"),
-                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
-                                                      namespaceJson(QStringLiteral("general"), false),
-                                                      namespaceJson(QStringLiteral("meta"), false),
-                                                      namespaceJson(QStringLiteral("copyright"), false)}}}));
-    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
-    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
+    useServerWithCopyrightNamespace();
     server_client::Media photo = beachPhoto();
     photo.tags.append({QStringLiteral("general:hero@sample_studio"), QStringLiteral("copyright:sample_studio")});
     const QStringList order{
@@ -535,60 +547,31 @@ void TestTagEditor::addsAnOwnedTag()
 // Shown and while editing, also in the server's own namespaces; a tag being added is never automatic.
 void TestTagEditor::marksTheAutomaticTags()
 {
-    m_server->answer("GET",
-                     serverUrl + QStringLiteral("/api/v1/namespaces"),
-                     fakes::jsonResponse(200,
-                                         {{QStringLiteral("items"),
-                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
-                                                      namespaceJson(QStringLiteral("general"), false),
-                                                      namespaceJson(QStringLiteral("meta"), false),
-                                                      namespaceJson(QStringLiteral("copyright"), false)}}}));
-    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
-    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
+    useServerWithCopyrightNamespace();
     server_client::Media photo = beachPhoto();
     photo.tags.append({QStringLiteral("general:hero@sample_studio"), QStringLiteral("copyright:sample_studio")});
     photo.autoTags = {QStringLiteral("general:summer"),
                       QStringLiteral("general:hero@sample_studio"),
                       QStringLiteral("copyright:sample_studio")};
-    const auto automatic = [this](const QString& tag) {
-        return entryOf(*m_editor, tag).value(QStringLiteral("automatic")).toBool();
-    };
 
     m_editor->setMedia(photo);
     QTRY_VERIFY(!entryOf(*m_editor, QStringLiteral("general:summer")).isEmpty());
-    QVERIFY(automatic(QStringLiteral("general:summer")));
-    QVERIFY(automatic(QStringLiteral("copyright:sample_studio")));
-    QVERIFY(!automatic(QStringLiteral("category:photo")));
-    QVERIFY(!automatic(QStringLiteral("meta:jpeg")));
+    QVERIFY(isMarked(*m_editor, QStringLiteral("general:summer")));
+    QVERIFY(isMarked(*m_editor, QStringLiteral("copyright:sample_studio")));
+    QVERIFY(!isMarked(*m_editor, QStringLiteral("category:photo")));
+    QVERIFY(!isMarked(*m_editor, QStringLiteral("meta:jpeg")));
 
     m_editor->startEditing();
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).isEmpty());
-    QVERIFY(automatic(QStringLiteral("general:summer")));
-    QVERIFY(automatic(QStringLiteral("copyright:sample_studio")));
-    QVERIFY(!automatic(QStringLiteral("category:photo")));
+    QVERIFY(isMarked(*m_editor, QStringLiteral("general:summer")));
+    QVERIFY(isMarked(*m_editor, QStringLiteral("copyright:sample_studio")));
+    QVERIFY(!isMarked(*m_editor, QStringLiteral("category:photo")));
 
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("beach")));
     QVERIFY(m_editor->removeTag(QStringLiteral("general:summer")));
-    QVERIFY(!automatic(QStringLiteral("general:beach")));
-    QVERIFY(automatic(QStringLiteral("general:summer")));  // struck out, still the tagger's
+    QVERIFY(!isMarked(*m_editor, QStringLiteral("general:beach")));
+    QVERIFY(isMarked(*m_editor, QStringLiteral("general:summer")));  // struck out, still the tagger's
 }
-
-namespace
-{
-
-bool isMarked(const TagEditor& editor, const QString& tag)
-{
-    return entryOf(editor, tag).value(QStringLiteral("automatic")).toBool();
-}
-
-bool isBeingKept(const TagEditor& editor, const QString& tag)
-{
-    return entryOf(editor, tag).value(QStringLiteral("keeping")).toBool();
-}
-
-const QString summer = QStringLiteral("general:summer");
-
-}  // namespace
 
 // The mark goes at once; nothing is sent before Save.
 void TestTagEditor::keepsAnAutomaticTagUntilPressedAgain()
@@ -614,6 +597,25 @@ void TestTagEditor::keepsOnlyAutomaticTags()
     QVERIFY(!m_editor->setKept(QStringLiteral("category:photo"), true));
     QVERIFY(!m_editor->setKept(QStringLiteral("general:unknown"), true));
     QVERIFY(!m_editor->hasChanges());
+}
+
+void TestTagEditor::keepsNothingWhileNotEditingOrSaving()
+{
+    server_client::Media photo = beachPhoto();
+    photo.autoTags = {summer};
+    m_editor->setMedia(photo);
+    QVERIFY(!m_editor->setKept(summer, true));
+
+    m_editor->startEditing();
+    QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset")));
+    m_server->holdAnswers = true;
+    m_editor->save();
+    QVERIFY(m_editor->isBusy());
+
+    QVERIFY(!m_editor->setKept(summer, true));
+    QVERIFY(isMarked(*m_editor, summer));
+    m_server->releaseAnswers();
 }
 
 void TestTagEditor::keepAndRemoveExcludeEachOther()
@@ -676,16 +678,7 @@ void TestTagEditor::cancelDropsWhatWasKept()
 // With general:hero@sample_studio and copyright:sample_studio, both automatic
 void TestTagEditor::startEditingWithAnOwnedAutomaticTag()
 {
-    m_server->answer("GET",
-                     serverUrl + QStringLiteral("/api/v1/namespaces"),
-                     fakes::jsonResponse(200,
-                                         {{QStringLiteral("items"),
-                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
-                                                      namespaceJson(QStringLiteral("general"), false),
-                                                      namespaceJson(QStringLiteral("meta"), false),
-                                                      namespaceJson(QStringLiteral("copyright"), false)}}}));
-    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
-    m_editor = std::make_unique<TagEditor>(m_connection.get(), m_namespaces.get());
+    useServerWithCopyrightNamespace();
     const QString hero = QStringLiteral("general:hero@sample_studio");
     const QString copyright = QStringLiteral("copyright:sample_studio");
     server_client::Media photo = beachPhoto();
@@ -1004,6 +997,27 @@ void TestTagEditor::keepsTheChangesWhenTheServerRefuses()
     QVERIFY(!m_editor->isBusy());
     QVERIFY(m_editor->isEditing());
     QVERIFY(m_editor->hasChanges());
+}
+
+// Saved again, once the server takes it, it is still sent.
+void TestTagEditor::keepsWhatWasKeptWhenTheServerRefuses()
+{
+    m_server->answerWith("POST", tagChangesUrl, [](const HttpRequest&) {
+        return fakes::jsonResponse(500, {{QStringLiteral("title"), QStringLiteral("Server error")}});
+    });
+    startEditingWithAutomaticTags(beachPhoto().tags, {summer});
+    QVERIFY(m_editor->setKept(summer, true));
+
+    m_editor->save();
+
+    QTRY_VERIFY(!m_editor->errorMessage().isEmpty());
+    QVERIFY(m_editor->isEditing());
+    QVERIFY(isBeingKept(*m_editor, summer));
+    QVERIFY(m_editor->hasChanges());
+    m_editor->save();
+    QTRY_COMPARE(m_server->requestsTo("POST", tagChangesUrl).size(), 2);
+    const QJsonObject body = QJsonDocument::fromJson(m_server->requestsTo("POST", tagChangesUrl).last().body).object();
+    QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray{summer});
 }
 
 // Deleted elsewhere between the change and the server's answer: the answer lists no item.

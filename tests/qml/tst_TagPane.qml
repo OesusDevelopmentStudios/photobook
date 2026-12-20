@@ -162,21 +162,12 @@ Item {
             verify(mark.mapToItem(pane, 0, 0).x > owner.mapToItem(pane, owner.width, 0).x, "after the owner");
             verify(partOf(pane, "automatic_copyright:sample_studio").visible, "also in the copyright section");
             verify(!partOf(pane, "automatic_character:villain").visible, "a human's tag has none");
+            verify(!partOf(pane, "keep_character:hero@sample_studio").visible, "no Keep while not editing");
 
             mouseMove(mark, mark.width / 2, mark.height / 2);
             tryVerify(() => mark.Controls.ToolTip.toolTip.visible);
             compare(mark.Controls.ToolTip.text, "Automatic");
             compare(mark.Accessible.name, "Automatic");  // not only a shape
-        }
-
-        function test_marksAutomaticTagsWhileEditing() {
-            TestServices.showPhotoWithAutomaticTags(["general:summer", "general:beach_day", "category:photo"],
-                                                    ["general:summer"]);
-            editor.startEditing();
-            const pane = createTemporaryObject(paneComponent, root);
-            tryVerify(() => partOf(pane, "automatic_general:summer")?.visible ?? false);
-
-            verify(!partOf(pane, "automatic_general:beach_day").visible);
         }
 
         function test_keepsAnAutomaticTagWithItsButtonUntilPressedAgain() {
@@ -187,6 +178,8 @@ Item {
             tryVerify(() => partOf(pane, "keep_general:summer")?.visible ?? false);
             waitForRendering(pane);
             const keep = partOf(pane, "keep_general:summer");
+            verify(partOf(pane, "automatic_general:summer").visible, "marked while editing");
+            verify(!partOf(pane, "automatic_general:beach_day").visible);
             verify(!partOf(pane, "keep_general:beach_day").visible, "a human's tag has none");
             verify(keep.mapToItem(pane, 0, 0).x < partOf(pane, "remove_general:summer").mapToItem(pane, 0, 0).x,
                    "beside Remove");
@@ -245,19 +238,11 @@ Item {
             TestServices.showPhotoWithAutomaticTags(["general:summer", "category:photo"], ["general:summer"]);
             editor.startEditing();
             const pane = createTemporaryObject(paneComponent, root);
-            tryVerify(() => partOf(pane, "remove_general:summer")?.visible ?? false);
+            tryVerify(() => partOf(pane, "keep_general:summer")?.visible ?? false);
 
             mouseClick(partOf(pane, "remove_general:summer"));
 
             tryVerify(() => !partOf(pane, "keep_general:summer").visible);
-        }
-
-        function test_noKeepWhileNotEditing() {
-            TestServices.showPhotoWithAutomaticTags(["general:summer", "category:photo"], ["general:summer"]);
-            const pane = createTemporaryObject(paneComponent, root);
-            tryVerify(() => partOf(pane, "automatic_general:summer")?.visible ?? false);
-
-            verify(!partOf(pane, "keep_general:summer").visible);
         }
 
         function test_shortCount_data() {

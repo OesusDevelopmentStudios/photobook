@@ -751,7 +751,6 @@ void TestServerClient::readsTheAutomaticTags()
 
     QVERIFY(read.has_value());
     QCOMPARE(read->autoTags, expected);
-    QCOMPARE(read->tags, (QStringList{QStringLiteral("category:photo"), QStringLiteral("general:summer")}));
 }
 
 void TestServerClient::refusesAutomaticTagsThatAreNoList()

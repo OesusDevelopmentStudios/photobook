@@ -227,18 +227,15 @@ void TestBulkTagEditor::marksATagAutomaticOnEverySelectedItem()
     Media second = imageWith(2, tags);
     first.autoTags = {QStringLiteral("general:beach"), QStringLiteral("general:summer")};
     second.autoTags = {QStringLiteral("general:beach")};
-    const auto automatic = [this](const QString& tag) {
-        return entryOf(*m_editor, tag).value(QStringLiteral("automatic")).toBool();
-    };
 
     selectImages({first, second});
 
-    QVERIFY(automatic(QStringLiteral("general:beach")));
-    QVERIFY(!automatic(QStringLiteral("general:summer")));  // a human's on one of them
+    QVERIFY(fakes::isMarked(*m_editor, QStringLiteral("general:beach")));
+    QVERIFY(!fakes::isMarked(*m_editor, QStringLiteral("general:summer")));  // a human's on one of them
     QVERIFY(m_editor->removeTag(QStringLiteral("general:beach")));
-    QVERIFY(automatic(QStringLiteral("general:beach")));
+    QVERIFY(fakes::isMarked(*m_editor, QStringLiteral("general:beach")));
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("boat")));
-    QVERIFY(!automatic(QStringLiteral("general:boat")));
+    QVERIFY(!fakes::isMarked(*m_editor, QStringLiteral("general:boat")));
 }
 
 void TestBulkTagEditor::showsTheOwnersOfSharedTags()
