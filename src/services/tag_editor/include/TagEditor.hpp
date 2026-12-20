@@ -44,9 +44,8 @@ public:
     void keepValue(const QString& namespaceName) override;  // the item's own value again
     bool removeTag(const QString& tag) override;
     bool restoreTag(const QString& tag) override;
-    // An automatic tag of the item, kept or not: kept, its mark goes, and saving makes it the user's. A removed one
-    // comes back. False for a tag the server did not add, or one it sets itself (copyright: keep the tag it comes
-    // from).
+    // Kept, an automatic tag of the item loses its mark and is the user's once saved; a removed one comes back. False
+    // for other tags, and for a copyright tag, which follows the tags of its owner.
     Q_INVOKABLE bool setKept(const QString& tag, bool kept);
 
     bool canEdit() const;
@@ -60,11 +59,11 @@ Q_SIGNALS:
 
 private:
     // In place of the changes so far
-    void applyChanges(const QStringList& additions, const QStringList& removals);  // kept tags that go stay no longer
+    void applyChanges(const QStringList& additions, const QStringList& removals);  // a kept tag they take off goes
     QStringList tagsAfter(const QStringList& additions, const QStringList& removals) const;
     void updateRows() override;
     void showImageTags();                        // the rows while not editing
-    bool isAutomatic(const QString& tag) const;  // the server added it to the item, and it is not being kept
+    bool isAutomatic(const QString& tag) const;  // with an item shown: the server added it, and it is not kept
     void loadCounts(int mediaId);
     void endEditing();
 

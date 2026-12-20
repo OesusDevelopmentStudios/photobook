@@ -434,7 +434,7 @@ void TagEditor::showImageTags()
 
 bool TagEditor::isAutomatic(const QString& tag) const
 {
-    if (!m_media.has_value() || !m_media->autoTags.contains(tag) || m_kept.contains(tag))
+    if (!m_media->autoTags.contains(tag) || m_kept.contains(tag))
     {
         return false;
     }

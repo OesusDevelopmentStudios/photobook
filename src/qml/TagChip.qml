@@ -29,7 +29,7 @@ Kirigami.Chip {
                        : escaped(modelData.name) + " <font color=\"" + Kirigami.Theme.disabledTextColor + "\">("
                          + escaped(owner) + ")</font>"
     labelItem.textFormat: Text.StyledText
-    Accessible.name: owner === "" ? modelData.name : ownerText
+    Accessible.name: ownerText || modelData.name
     Accessible.description: automatic ? KI18n.i18nc("@info:tooltip a tag the server added", "Automatic") : ""
     // The chip has one icon, before the name: the mark of an automatic tag, dimmed as the owner
     icon.name: isAdded ? "list-add" : automatic ? "tools-wizard" : ""

@@ -35,23 +35,17 @@ const QString studio = QStringLiteral("copyright:e2e_auto_studio");
 QString makeAutomatic(const EndToEndServer& server, int mediaId, const QStringList& tags)
 {
     const QString connectionName = QStringLiteral("e2e-server-database");
-    QString error;
-    {
+    const QString error = [&]() -> QString {
         QSqlDatabase database = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
         database.setDatabaseName(QDir(server.dataDir).filePath(QStringLiteral("photobook.sqlite3")));
         database.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=5000"));  // the server may be writing
         if (!database.open())
         {
-            error = database.lastError().text();
+            return database.lastError().text();
         }
 
         for (const QString& tag : tags)
         {
-            if (!error.isEmpty())
-            {
-                break;
-            }
-
             const QString namespaceName = tag.section(QLatin1Char(':'), 0, 0);
             const QString nameWithOwner = tag.section(QLatin1Char(':'), 1);
             QSqlQuery query(database);
@@ -67,13 +61,15 @@ QString makeAutomatic(const EndToEndServer& server, int mediaId, const QStringLi
             query.bindValue(QStringLiteral(":owner"), owner.isEmpty() ? QVariant() : QVariant(owner));
             if (!query.exec() || query.numRowsAffected() != 1)
             {
-                error = tag + QStringLiteral(": ") +
-                        (query.lastError().text().isEmpty() ? QStringLiteral("not found") : query.lastError().text());
+                return tag + QStringLiteral(": ") +
+                       (query.lastError().text().isEmpty() ? QStringLiteral("not found") : query.lastError().text());
             }
         }
-    }
 
-    QSqlDatabase::removeDatabase(connectionName);
+        return {};
+    }();
+
+    QSqlDatabase::removeDatabase(connectionName);  // once the database above is closed
     return error;
 }
 

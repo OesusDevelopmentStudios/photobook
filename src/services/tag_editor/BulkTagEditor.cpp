@@ -357,7 +357,7 @@ void BulkTagEditor::updateRows()
         for (const auto& [text, change] : changes)
         {
             const TagName tag = tagFromServer(text);
-            row.tags.append(tagEntry(tag, change, -1, isAutomaticOnAll(text)));  // an added one is not on all yet
+            row.tags.append(tagEntry(tag, change, -1, isAutomaticOnAll(text)));
             if (change == Change::Kept)
             {
                 sharedValue = tag.nameWithOwner();

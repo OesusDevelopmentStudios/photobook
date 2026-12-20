@@ -239,8 +239,9 @@ Rectangle {
                         readonly property bool isRemoved: modelData.change === TagRowsEditor.Change.Removed
 
                         Layout.leftMargin: section.indent
-                        // As tall as the line's content; the count's baseline anchor would make the row taller.
-                        Layout.preferredHeight: removeButton.visible || overviewButton.visible || keepButton.visible
+                        // As tall as the line's content; the count's baseline anchor would make the row taller. Keep
+                        // is shown only with Remove.
+                        Layout.preferredHeight: removeButton.visible || overviewButton.visible
                                                 ? removeButton.implicitHeight : name.implicitHeight
                         spacing: Kirigami.Units.smallSpacing
 
