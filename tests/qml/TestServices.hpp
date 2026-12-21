@@ -480,7 +480,7 @@ private:
             serverUrl + QStringLiteral("/api/v1/server/info"),
             fakes::jsonResponse(200,
                                 {{QStringLiteral("name"), QStringLiteral("photobook-db")},
-                                 {QStringLiteral("version"), QStringLiteral("0.3.0")},
+                                 {QStringLiteral("version"), QStringLiteral("0.4.0")},
                                  {QStringLiteral("api_version"), 1},
                                  {QStringLiteral("setup_required"), false},
                                  {QStringLiteral("video_support"), true},

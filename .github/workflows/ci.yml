@@ -8,7 +8,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, "dev*"]  # dev*: the next release, before it is merged
   pull_request:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: OesusDevelopmentStudios/photobook-db
-          ref: ed243423c1f105a07be2a6eb4a1e711005cbd79d  # photobook-db 0.3.3
+          ref: 6f37c546e539593a2cea0f556887991ba43fec62  # photobook-db 0.4.0.dev0
           path: photobook-db
 
       # flatpak-builder needs a session bus; the container has none, nor the machine-id to start one itself.
