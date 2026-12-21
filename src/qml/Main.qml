@@ -57,12 +57,14 @@ Kirigami.ApplicationWindow {
         afterChangesSettled(appManager.tagEditor, () => afterChangesSettled(appManager.albumEditor, showLibraryNow));
     }
 
-    // Pushed, so Back returns where it was opened from; the album's media load meanwhile.
+    // Pushed, so Back returns where it was opened from; one open already, e.g. below the viewer, shows it instead. The
+    // album's media load meanwhile.
     // highlightMediaId: an item to show highlighted in it, e.g. the viewer's; -1 for none
     function showAlbumOverview(albumName: string, highlightMediaId: int) {
         afterChangesSettled(appManager.albumEditor, () => {
             appManager.openAlbumOverview(albumName);
-            pageStack.push(albumOverviewPage, {highlightMediaId: highlightMediaId});
+            PageStacks.showPage(pageStack, albumOverviewPage, page => page instanceof AlbumOverviewPage,
+                                {highlightMediaId: highlightMediaId, highlightShown: false});
         });
     }
 
@@ -355,7 +357,7 @@ Kirigami.ApplicationWindow {
         AlbumOverviewPage {
             album: root.appManager.albumMedia
             albumEditor: root.appManager.albumEditor
-            tagPaneLayout: root.appManager.tagPaneLayout
+            tagPaneLayout: root.appManager.albumTagPaneLayout
             libraryView: root.appManager.libraryView
             connection: root.appManager.connection
             mediaActions: root.appManager.mediaActions
@@ -397,7 +399,7 @@ Kirigami.ApplicationWindow {
                 root.appManager.openLibraryMedia(row);
                 root.showViewer();
             }
-            onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first item is there
+            onAlbumViewerRequested: row => root.appManager.openAlbum(row)  // the viewer once its first item is there
             onAlbumOverviewRequested: tag => root.leaveLibrary(() => root.showAlbumOverview(tag, -1))
             onMediaCopyRequested: row => root.appManager.copyLibraryMedia(root.appManager.library, row)
             onMediaDownloadRequested: row => root.chooseDownloadFolder(

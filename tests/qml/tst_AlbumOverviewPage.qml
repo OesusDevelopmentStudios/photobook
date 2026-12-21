@@ -166,6 +166,31 @@ Item {
             verify(page.highlightShown);
         }
 
+        // Until anything is done: scrolling still leaves it, to look around.
+        function test_theHighlightGoesWithTheNextClickOrEdit() {
+            const highlight = () => {
+                page.highlightMediaId = 15;
+                tryVerify(() => grid.itemAtIndex(4).highlighted);
+            };
+            highlight();
+            mouseWheel(grid, 50, 50, 0, -120);
+            verify(grid.itemAtIndex(4).highlighted);
+
+            const clicks = [
+                () => mouseClick(grid.itemAtIndex(1)),  // another photo
+                () => mouseClick(grid, 50, grid.height - 60),  // beside them
+                () => mouseClick(part("heading_meta")),
+                () => editAction().trigger(),
+            ];
+            for (const click of clicks) {
+                highlight();
+                click();
+                compare(page.highlightMediaId, -1, "after click " + clicks.indexOf(click));
+                verify(!grid.itemAtIndex(4).highlighted);
+            }
+            mouseClick(part("heading_meta"));  // unfolded again
+        }
+
         // Outside edit mode a drag moves nothing, and a click opens.
         function test_onlyEditModeMovesAndSelects() {
             const moves = TestServices.albumMoves().length;
@@ -242,11 +267,10 @@ Item {
             compare(part("tag_rating:public").text, "public");
             verify(part("automatic_rating:public").visible);  // that of its media
             verify(part("tag_category:comic").visible && part("tag_meta:2015").visible);
-            verify(!part("overview_album:trip").visible);  // this is it
             verify(!part("editTags").visible);
         }
 
-        // In the bar at the bottom, as in the viewer's footer, and one setting with it
+        // In the bar at the bottom, as in the viewer's footer
         function test_theTagsButtonShowsAndHidesTheSidebar() {
             const sidebar = findChild(page, "albumSidebar");
             const button = findChild(page, "albumTagsToggle");

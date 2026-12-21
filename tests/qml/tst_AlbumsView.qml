@@ -35,7 +35,7 @@ Item {
             id: spyComponent
 
             SignalSpy {
-                signalName: "albumOpenRequested"
+                signalName: "albumViewerRequested"
             }
         }
 
@@ -72,34 +72,46 @@ Item {
             return findChild(view, "albumGrid").itemAtIndex(index);
         }
 
-        // A plain click still opens the viewer.
-        function test_altClickOpensTheAlbumOverview() {
+        function test_aClickOpensTheAlbum() {
             const view = shownView();
-            const opens = createTemporaryObject(spyComponent, root, {target: view});
+            const viewers = createTemporaryObject(spyComponent, root, {target: view});
             const overviews = createTemporaryObject(overviewSpyComponent, root, {target: view});
 
-            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.AltModifier);
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton);
 
             compare(overviews.count, 1);
             compare(overviews.signalArguments[0][0], "vacation_2015");  // its tag, not its name
-            compare(opens.count, 0);
+            compare(viewers.count, 0);
         }
 
-        function test_theAlbumsMenuOffersBoth() {
+        // Its first photo, as Open in Viewer does
+        function test_altClickOpensTheViewer() {
             const view = shownView();
-            const opens = createTemporaryObject(spyComponent, root, {target: view});
+            const viewers = createTemporaryObject(spyComponent, root, {target: view});
+            const overviews = createTemporaryObject(overviewSpyComponent, root, {target: view});
+
+            mouseClick(tileAt(view, 1), 10, 10, Qt.LeftButton, Qt.AltModifier);
+
+            compare(viewers.count, 1);
+            compare(viewers.signalArguments[0][0], 1);
+            compare(overviews.count, 0);
+        }
+
+        function test_theAlbumsMenuOffersTheViewer() {
+            const view = shownView();
+            const viewers = createTemporaryObject(spyComponent, root, {target: view});
             const overviews = createTemporaryObject(overviewSpyComponent, root, {target: view});
             mouseClick(tileAt(view, 1), 10, 10, Qt.RightButton);
             tryVerify(() => findChild(view, "albumMenu")._desktopMenuItem?.opened === true);
             const menu = findChild(view, "albumMenu")._desktopMenuItem;
             compare(menu.itemAt(0).text, "Open");
-            compare(menu.itemAt(1).text, "Album Overview");
+            compare(menu.itemAt(1).text, "Open in Viewer");
 
             mouseClick(menu.itemAt(1));
 
-            compare(overviews.count, 1);
-            compare(overviews.signalArguments[0][0], "garden");
-            compare(opens.count, 0);
+            compare(viewers.count, 1);
+            compare(viewers.signalArguments[0][0], 1);  // its row
+            compare(overviews.count, 0);
             tryVerify(() => !findChild(view, "albumMenu")._desktopMenuItem?.visible);
         }
 
@@ -154,16 +166,6 @@ Item {
             const placeholder = findChild(view, "noAlbums");
             tryCompare(placeholder, "visible", true);
             compare(placeholder.text, "No album matches");
-        }
-
-        function test_aClickAsksToOpenTheAlbum() {
-            const view = shownView();
-            const opened = createTemporaryObject(spyComponent, root, {target: view});
-
-            mouseClick(tileAt(view, 1));
-
-            compare(opened.count, 1);
-            compare(opened.signalArguments[0][0], 1);
         }
 
         function test_hidesTheSidebarWithTheLibrarys() {

@@ -22,8 +22,8 @@ Item {
     property real thumbnailSize: 0
     property bool useLargeThumbnail: false
 
-    signal openRequested(int row)
-    signal overviewRequested(string tag)  // Alt+click
+    signal openRequested(string tag)
+    signal viewerRequested(int row)  // Alt+click
     signal menuRequested(int row, string tag)
 
     HoverHandler {
@@ -33,12 +33,12 @@ Item {
     // Each handler takes only its modifiers.
     TapHandler {
         acceptedModifiers: Qt.NoModifier
-        onTapped: tile.openRequested(tile.index)
+        onTapped: tile.openRequested(tile.tag)
     }
 
     TapHandler {
         acceptedModifiers: Qt.AltModifier
-        onTapped: tile.overviewRequested(tile.tag)
+        onTapped: tile.viewerRequested(tile.index)
     }
 
     TapHandler {

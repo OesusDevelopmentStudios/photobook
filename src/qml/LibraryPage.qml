@@ -32,8 +32,8 @@ Kirigami.Page {
     signal mediaDownloadRequested(int row)  // with a selection, its videos
     signal mediaDeleteRequested(int row)  // with a selection, all of it; the window asks first
     signal mediaFolderRequested(int row)
-    signal albumOpenRequested(int row)
     signal albumOverviewRequested(string tag)
+    signal albumViewerRequested(int row)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
 
     readonly property int connectionState: connection.state
@@ -336,8 +336,8 @@ Kirigami.Page {
         visible: page.loggedIn && page.albumsTab
         albums: page.albums
         libraryView: page.libraryView
-        onAlbumOpenRequested: row => page.albumOpenRequested(row)
         onAlbumOverviewRequested: tag => page.albumOverviewRequested(tag)
+        onAlbumViewerRequested: row => page.albumViewerRequested(row)
     }
 
     Kirigami.LoadingPlaceholder {

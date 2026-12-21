@@ -698,7 +698,8 @@ private:
         m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
         m_accountUploadTagEditor =
             std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
-        m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get());
+        m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get(),
+                                                                      tag_editor::TagPaneLayout::Pane::Media);
         m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
             m_accountConnection.get(),
             m_accountSettings.get(),

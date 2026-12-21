@@ -55,8 +55,8 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->libraryTileSize(), std::nullopt);
     QCOMPARE(settings->libraryTabs(), std::nullopt);
     QCOMPARE(settings->currentLibraryTab(), std::nullopt);
-    QCOMPARE(settings->tagPaneOpen(), std::nullopt);
-    QCOMPARE(settings->foldedTagNamespaces(), std::nullopt);
+    QCOMPARE(settings->tagPaneOpen(Settings::TagPane::Media), std::nullopt);
+    QCOMPARE(settings->foldedTagNamespaces(Settings::TagPane::Media), std::nullopt);
     QCOMPARE(settings->albumSort(), std::nullopt);
     QCOMPARE(settings->videoVolume(), std::nullopt);
     QCOMPARE(settings->videoSpeed(), std::nullopt);
@@ -87,8 +87,8 @@ void TestSettings::keepsValuesAfterRestart()
             {{QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
              {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
         settings->setCurrentLibraryTab(1);
-        settings->setTagPaneOpen(false);
-        settings->setFoldedTagNamespaces({QStringLiteral("general"), QStringLiteral("meta")});
+        settings->setTagPaneOpen(Settings::TagPane::Media, false);
+        settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general"), QStringLiteral("meta")});
         settings->setAlbumSort(QStringLiteral("size"));
         settings->setVideoVolume(0.35);
         settings->setVideoSpeed(1.5);
@@ -117,8 +117,8 @@ void TestSettings::keepsValuesAfterRestart()
                  {QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
                  {QStringLiteral("Albums"), QStringLiteral("albums"), {}}}));
     QCOMPARE(settingsAfterRestart->currentLibraryTab(), 1);
-    QCOMPARE(settingsAfterRestart->tagPaneOpen(), false);
-    QCOMPARE(settingsAfterRestart->foldedTagNamespaces(),
+    QCOMPARE(settingsAfterRestart->tagPaneOpen(Settings::TagPane::Media), false);
+    QCOMPARE(settingsAfterRestart->foldedTagNamespaces(Settings::TagPane::Media),
              QStringList({QStringLiteral("general"), QStringLiteral("meta")}));
     QCOMPARE(settingsAfterRestart->albumSort(), QStringLiteral("size"));
     QCOMPARE(settingsAfterRestart->videoVolume(), 0.35);
@@ -152,8 +152,8 @@ void TestSettings::writesReadableConfigFile()
                                QStringLiteral("media"),
                                QStringLiteral("(character:*|author:sample_artist) -rating:private")}});
     settings->setCurrentLibraryTab(0);
-    settings->setTagPaneOpen(false);
-    settings->setFoldedTagNamespaces({QStringLiteral("general")});
+    settings->setTagPaneOpen(Settings::TagPane::Media, false);
+    settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general")});
     settings->setAlbumSort(QStringLiteral("name"));
     settings->setVideoVolume(0.5);
     settings->setVideoSpeed(2);

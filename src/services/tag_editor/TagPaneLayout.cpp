@@ -8,11 +8,12 @@
 namespace photobook::tag_editor
 {
 
-TagPaneLayout::TagPaneLayout(settings::Settings* settings, QObject* parent)
+TagPaneLayout::TagPaneLayout(settings::Settings* settings, Pane pane, QObject* parent)
     : QObject(parent)
     , m_settings(settings)
-    , m_open(settings->tagPaneOpen().value_or(true))
-    , m_foldedNamespaces(settings->foldedTagNamespaces().value_or(QStringList()))
+    , m_pane(pane)
+    , m_open(settings->tagPaneOpen(pane).value_or(true))
+    , m_foldedNamespaces(settings->foldedTagNamespaces(pane).value_or(QStringList()))
 {}
 
 bool TagPaneLayout::isOpen() const
@@ -25,7 +26,7 @@ void TagPaneLayout::setOpen(bool open)
     if (open != m_open)
     {
         m_open = open;
-        m_settings->setTagPaneOpen(open);
+        m_settings->setTagPaneOpen(m_pane, open);
         Q_EMIT openChanged();
     }
 }
@@ -56,7 +57,7 @@ void TagPaneLayout::setFolded(const QString& namespaceName, bool folded)
         m_foldedNamespaces.removeAll(namespaceName);
     }
 
-    m_settings->setFoldedTagNamespaces(m_foldedNamespaces);
+    m_settings->setFoldedTagNamespaces(m_pane, m_foldedNamespaces);
     Q_EMIT foldedNamespacesChanged();
 }
 

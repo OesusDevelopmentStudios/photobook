@@ -13,8 +13,8 @@
 namespace photobook::tag_editor
 {
 
-// The viewer's tag pane as the user left it, kept between runs: open or not, and which namespaces' sections are
-// folded to their heading. A folded namespace stays folded for every item, also while editing.
+// A tag pane as the user left it, the viewer's or the Album Overview's, kept between runs: open or not, and which
+// namespaces' sections are folded to their heading. A folded namespace stays folded for every item, also while editing.
 class TagPaneLayout : public QObject
 {
     Q_OBJECT
@@ -23,7 +23,9 @@ class TagPaneLayout : public QObject
     Q_PROPERTY(QStringList foldedNamespaces READ foldedNamespaces NOTIFY foldedNamespacesChanged)
 
 public:
-    explicit TagPaneLayout(settings::Settings* settings, QObject* parent = nullptr);
+    using Pane = settings::Settings::TagPane;
+
+    TagPaneLayout(settings::Settings* settings, Pane pane, QObject* parent = nullptr);
 
     bool isOpen() const;  // open at first
     void setOpen(bool open);
@@ -38,6 +40,7 @@ Q_SIGNALS:
 
 private:
     settings::Settings* m_settings;
+    Pane m_pane;
     bool m_open;
     QStringList m_foldedNamespaces;
 };

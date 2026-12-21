@@ -16,8 +16,8 @@ RowLayout {
     required property Albums albums
     required property LibraryView libraryView
 
-    signal albumOpenRequested(int row)
     signal albumOverviewRequested(string tag)
+    signal albumViewerRequested(int row)  // its first item in the viewer, stepping through the album
 
     function focusFilter() {
         libraryView.sidebarVisible = true;
@@ -67,8 +67,8 @@ RowLayout {
                 height: grid.cellHeight
                 thumbnailSize: grid.thumbnailSize
                 useLargeThumbnail: grid.largeThumbnails
-                onOpenRequested: row => view.albumOpenRequested(row)
-                onOverviewRequested: tag => view.albumOverviewRequested(tag)
+                onOpenRequested: tag => view.albumOverviewRequested(tag)
+                onViewerRequested: row => view.albumViewerRequested(row)
                 onMenuRequested: (row, tag) => {
                     albumMenu.row = row;
                     albumMenu.tag = tag;
@@ -77,7 +77,6 @@ RowLayout {
             }
         }
 
-        // Open as a click does; the overview as Alt+click does.
         Components.ConvergentContextMenu {
             id: albumMenu
 
@@ -89,13 +88,13 @@ RowLayout {
             Kirigami.Action {
                 icon.name: "document-open"
                 text: KI18n.i18nc("@action:inmenu", "Open")
-                onTriggered: view.albumOpenRequested(albumMenu.row)
+                onTriggered: view.albumOverviewRequested(albumMenu.tag)
             }
 
             Kirigami.Action {
-                icon.name: "view-list-icons"
-                text: KI18n.i18nc("@action:inmenu", "Album Overview")
-                onTriggered: view.albumOverviewRequested(albumMenu.tag)
+                icon.name: "view-preview"
+                text: KI18n.i18nc("@action:inmenu", "Open in Viewer")
+                onTriggered: view.albumViewerRequested(albumMenu.row)
             }
         }
 

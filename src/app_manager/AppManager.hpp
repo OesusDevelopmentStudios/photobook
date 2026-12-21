@@ -64,6 +64,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)  // of the Album Overview
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::TagPaneLayout* albumTagPaneLayout READ albumTagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
@@ -97,6 +98,7 @@ public:
     tag_editor::TagEditor* tagEditor() const;
     tag_editor::AlbumEditor* albumEditor() const;
     tag_editor::TagPaneLayout* tagPaneLayout() const;
+    tag_editor::TagPaneLayout* albumTagPaneLayout() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
     tag_editor::UploadTagEditor* uploadTagEditor() const;
     tag_editor::SearchSuggestions* searchSuggestions() const;
@@ -179,6 +181,7 @@ private:
     std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
     std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
+    std::unique_ptr<tag_editor::TagPaneLayout> m_albumTagPaneLayout;
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
     std::unique_ptr<uploader::Uploader> m_uploader;

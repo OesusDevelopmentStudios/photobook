@@ -113,7 +113,10 @@ AppManager::AppManager(QObject* parent)
           std::make_unique<tag_editor::Namespaces>(m_connection.get(), tag_editor::Namespaces::Kind::Albums))
     , m_albumEditor(
           std::make_unique<tag_editor::AlbumEditor>(m_connection.get(), m_albumNamespaces.get(), m_namespaces.get()))
-    , m_tagPaneLayout(std::make_unique<tag_editor::TagPaneLayout>(m_settings.get()))
+    , m_tagPaneLayout(
+          std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Media))
+    , m_albumTagPaneLayout(
+          std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Album))
     , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploader(std::make_unique<uploader::Uploader>(
@@ -361,6 +364,11 @@ tag_editor::AlbumEditor* AppManager::albumEditor() const
 tag_editor::TagPaneLayout* AppManager::tagPaneLayout() const
 {
     return m_tagPaneLayout.get();
+}
+
+tag_editor::TagPaneLayout* AppManager::albumTagPaneLayout() const
+{
+    return m_albumTagPaneLayout.get();
 }
 
 tag_editor::BulkTagEditor* AppManager::bulkTagEditor() const

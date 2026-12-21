@@ -64,10 +64,16 @@ public:
     std::optional<QString> oldLibraryTab() const;
     void removeOldLibraryTabSwitches();
 
-    std::optional<bool> tagPaneOpen() const;
-    void setTagPaneOpen(bool open);
-    std::optional<QStringList> foldedTagNamespaces() const;
-    void setFoldedTagNamespaces(const QStringList& namespaceNames);
+    // Each remembers on its own whether it is open and what is folded.
+    enum class TagPane
+    {
+        Media,  // the viewer's
+        Album,  // the Album Overview's
+    };
+    std::optional<bool> tagPaneOpen(TagPane pane) const;
+    void setTagPaneOpen(TagPane pane, bool open);
+    std::optional<QStringList> foldedTagNamespaces(TagPane pane) const;
+    void setFoldedTagNamespaces(TagPane pane, const QStringList& namespaceNames);
 
     // A word such as "name"
     std::optional<QString> albumSort() const;

@@ -37,7 +37,8 @@ Kirigami.Page {
         }
     }
 
-    // An item to highlight and scroll to once its page is in, e.g. the one the viewer showed; -1: none
+    // An item to highlight and scroll to once its page is in, e.g. the one the viewer showed, until anything is clicked
+    // or edited; -1: none
     property int highlightMediaId: -1
     property bool highlightShown: false
 
@@ -91,6 +92,7 @@ Kirigami.Page {
     }
 
     function startEditing() {
+        highlightMediaId = -1;
         album.startSelecting();
         albumEditor.startEditing();
     }
@@ -530,6 +532,16 @@ Kirigami.Page {
         visible: grid.count === 0 && !page.album.loading
         text: page.album.errorMessage.length > 0 ? page.album.errorMessage
                                                   : KI18n.i18nc("@info", "This album is empty.")
+    }
+
+    // On top, but only listening: the grid would keep a click beside the tiles from the page.
+    Item {
+        anchors.fill: parent
+
+        PointHandler {
+            acceptedButtons: Qt.AllButtons
+            onActiveChanged: page.highlightMediaId = -1
+        }
     }
 
     MediaTileMenu {

@@ -171,6 +171,12 @@ ecm_add_test(e2e/TestEndToEndAutomaticTags.cpp
         photobook_utils Qt6::Gui Qt6::Network Qt6::Sql Qt6::Test KF6::I18n
 )
 
+# The app's own window, offscreen like the QML tests
+ecm_add_test(e2e/TestEndToEndWindow.cpp
+    LINK_LIBRARIES photobook_ui photobook_uiplugin Qt6::QuickControls2 Qt6::Widgets Qt6::Test KF6::I18n KF6::I18nQml
+)
+set_tests_properties(TestEndToEndWindow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")
+
 # The QML tests, tst_*.qml in qml/: one Qt Quick Test executable that uses the application's QML module,
 # offscreen. Qt's messages go to stderr, not to the system journal, so failures show in the test output.
 add_executable(TestQml qml/TestQml.cpp qml/FakeTagRowsEditor.hpp qml/TestServices.hpp)

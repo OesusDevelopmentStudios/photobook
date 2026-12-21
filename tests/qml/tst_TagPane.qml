@@ -109,21 +109,18 @@ Item {
             return partOf(pane, name).mapToItem(pane, 0, 0).y;
         }
 
-        // Beside an album tag, while not editing: its overview
-        function test_offersTheAlbumOverviewBesideAnAlbumTag() {
+        // Not a search, as for the other tags
+        function test_aClickOnAnAlbumTagLeadsToTheAlbum() {
             const pane = shownPane();
             const overviews = createTemporaryObject(overviewSpyComponent, root, {target: pane});
-            const button = partOf(pane, "overview_album:vacation_2015");
-            verify(button.visible);
-            verify(!partOf(pane, "overview_general:summer")?.visible);
+            const searches = createTemporaryObject(searchSpyComponent, root, {target: pane});
 
-            mouseClick(button);
+            mouseClick(partOf(pane, "tag_album:vacation_2015"));
+            mouseClick(partOf(pane, "tag_general:summer"));
 
             compare(overviews.count, 1);
             compare(overviews.signalArguments[0][0], "vacation_2015");
-            mouseClick(findChild(pane, "editTags"));
-            verify(editor.editing);
-            tryVerify(() => !(partOf(pane, "overview_album:vacation_2015")?.visible ?? false));  // sections made anew
+            compare(searches.count, 1);
         }
 
         function test_showsASectionPerNamespaceWithMetaLast() {

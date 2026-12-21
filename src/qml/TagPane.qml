@@ -17,7 +17,7 @@ Rectangle {
 
     property Component editDetails: null  // above the tags while editing, e.g. an album's tag
     property bool withButtons: true  // Edit, Save and Cancel; else they are elsewhere on the page
-    property bool withLinks: true  // a tag leads to its search, an album also to its overview
+    property bool withLinks: true  // a click on a tag leads to its search, or to the album
 
     readonly property bool editing: tagEditor.editing
 
@@ -240,7 +240,7 @@ Rectangle {
 
                         Layout.leftMargin: section.indent
                         // As tall as the line's content; the count's baseline anchor would make the row taller.
-                        Layout.preferredHeight: removeButton.visible || keepButton.visible || overviewButton.visible
+                        Layout.preferredHeight: removeButton.visible || keepButton.visible
                                                 ? removeButton.implicitHeight : name.implicitHeight
                         spacing: Kirigami.Units.smallSpacing
 
@@ -261,7 +261,6 @@ Rectangle {
                                             section.width - section.indent - count.implicitWidth
                                             - (removeButton.visible ? removeButton.implicitWidth : 0)
                                             - (keepButton.visible ? keepButton.implicitWidth : 0)
-                                            - (overviewButton.visible ? overviewButton.implicitWidth : 0)
                                             - (tagLine.isAdded ? Kirigami.Units.iconSizes.small : 0)
                                             - (owner.visible ? owner.implicitWidth + tagLine.spacing : 0)
                                             - (automaticMark.visible ? automaticMark.width + tagLine.spacing : 0)
@@ -282,7 +281,13 @@ Rectangle {
 
                             TapHandler {
                                 enabled: !pane.editing && pane.withLinks
-                                onTapped: pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag))
+                                onTapped: {
+                                    if (section.namespaceName === "album") {
+                                        pane.albumOverviewRequested(tagLine.modelData.name);
+                                    } else {
+                                        pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag));
+                                    }
+                                }
                             }
                         }
 
@@ -316,18 +321,6 @@ Rectangle {
                             text: pane.shortCount(tagLine.modelData.count)
                             color: Kirigami.Theme.disabledTextColor
                             font: Kirigami.Theme.smallFont
-                        }
-
-                        // An album: its overview, where its order can change
-                        LineButton {
-                            id: overviewButton
-
-                            objectName: "overview_" + tagLine.modelData.tag
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: section.namespaceName === "album" && !pane.editing && pane.withLinks
-                            icon.name: "view-list-icons"
-                            text: KI18n.i18nc("@action:button", "Album Overview")
-                            onClicked: pane.albumOverviewRequested(tagLine.modelData.name)
                         }
 
                         KeepButton {

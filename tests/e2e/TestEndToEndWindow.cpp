@@ -1,0 +1,294 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
+ */
+
+#include <memory>
+#include <optional>
+#include <utility>
+
+#include <KLocalizedQmlContext>
+#include <KLocalizedString>
+#include <QApplication>
+#include <QQmlApplicationEngine>
+#include <QQmlEngineExtensionPlugin>
+#include <QQuickItem>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include "AppManager.hpp"
+#include "e2e/AppSession.hpp"
+#include "e2e/EndToEndServer.hpp"
+#include "utils/AppIdentity.hpp"
+
+Q_IMPORT_QML_PLUGIN(io_github_oesusdevelopmentstudios_photobookPlugin)
+
+namespace photobook::e2e
+{
+
+namespace
+{
+
+const QString albumTag = QStringLiteral("window_trip");
+const QString libraryPage = QStringLiteral("LibraryPage");
+const QString overviewPage = QStringLiteral("AlbumOverviewPage");
+const QString viewerPage = QStringLiteral("ViewerPage");
+
+QQuickItem* visibleItem(QQuickItem* parent, const QString& name)
+{
+    for (QQuickItem* item : parent->childItems())
+    {
+        if (!item->isVisible())
+        {
+            continue;
+        }
+
+        if (item->objectName() == name)
+        {
+            return item;
+        }
+
+        if (QQuickItem* found = visibleItem(item, name))
+        {
+            return found;
+        }
+    }
+
+    return nullptr;
+}
+
+}  // namespace
+
+// The app's own window with its AppManager, clicked through against the real server: how the pages lead to each other,
+// which no other test sees. An album of three photos, and a user who sees all of them.
+class TestEndToEndWindow : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase();
+    void cleanupTestCase();
+    void init();
+
+    void aClickOnAnAlbumOpensItsOverviewEachTime();
+    void altClickOnAnAlbumOpensItsFirstPhoto();
+    void anAlbumTagLeadsBackToTheOpenOverview();
+    void theTagPanesOfAPhotoAndAnAlbumAreApart();
+
+private:
+    QQuickItem* find(const QString& name) const;
+    QQuickItem* currentPage() const;
+    QString pageOnTop() const;
+    void click(QQuickItem* item, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+    QQuickItem* gridItem(const QString& gridName, int index) const;
+    void goBack();
+    void waitForPage(const QString& name);
+
+    std::optional<EndToEndServer> m_server;
+    std::unique_ptr<app_manager::AppManager> m_app;
+    std::unique_ptr<QQmlApplicationEngine> m_engine;
+    QQuickWindow* m_window = nullptr;
+};
+
+void TestEndToEndWindow::initTestCase()
+{
+    m_server = EndToEndServer::fromEnvironment();
+    if (!m_server.has_value())
+    {
+        QSKIP("No server: run tests/e2e/run_end_to_end_tests.py");
+    }
+
+    AppSession session;
+    QVERIFY(session.logIn(*m_server, userName));
+    for (const QString& stem : {QStringLiteral("w_first"), QStringLiteral("w_second"), QStringLiteral("w_third")})
+    {
+        const auto [state, message] =
+            session.upload(session.newSampleImage(stem), {{QStringLiteral("album"), albumTag}});
+        QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
+    }
+
+    m_app = std::make_unique<app_manager::AppManager>();
+    m_engine = std::make_unique<QQmlApplicationEngine>();
+    KLocalization::setupLocalizedContext(m_engine.get());
+    m_engine->setNetworkAccessManagerFactory(m_app->networkAccessFactory());
+    m_engine->setInitialProperties(
+        {{QStringLiteral("appManager"), QVariant::fromValue(m_app.get())}, {QStringLiteral("openedAtStart"), false}});
+    m_engine->loadFromModule(utils::qmlModuleUri, QStringLiteral("Main"));
+    QVERIFY(!m_engine->rootObjects().isEmpty());
+    m_window = qobject_cast<QQuickWindow*>(m_engine->rootObjects().first());
+    QVERIFY(m_window != nullptr);
+    QVERIFY(QTest::qWaitForWindowExposed(m_window));
+
+    connection::Connection& connection = *m_app->connection();
+    connection.checkServer(m_server->url.toString());
+    QTRY_COMPARE_WITH_TIMEOUT(connection.state(), connection::Connection::State::ServerFound, answerTimeout);
+    connection.logIn(userName, m_server->password);
+    QTRY_COMPARE_WITH_TIMEOUT(connection.state(), connection::Connection::State::LoggedIn, answerTimeout);
+}
+
+void TestEndToEndWindow::cleanupTestCase()
+{
+    delete m_window;  // before what it shows
+    m_engine.reset();
+    m_app.reset();
+}
+
+// The Albums tab on show
+void TestEndToEndWindow::init()
+{
+    QMetaObject::invokeMethod(m_window, "showLibraryNow");
+    m_app->libraryView()->tabs()->setCurrent(1);
+    waitForPage(libraryPage);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("albumGrid"), 0) != nullptr, answerTimeout);
+}
+
+QQuickItem* TestEndToEndWindow::find(const QString& name) const
+{
+    return visibleItem(currentPage(), name);
+}
+
+QQuickItem* TestEndToEndWindow::currentPage() const
+{
+    return m_window->property("pageStack").value<QObject*>()->property("currentItem").value<QQuickItem*>();
+}
+
+QString TestEndToEndWindow::pageOnTop() const
+{
+    return QString::fromLatin1(currentPage()->metaObject()->className()).section(u'_', 0, 0);
+}
+
+QQuickItem* TestEndToEndWindow::gridItem(const QString& gridName, int index) const
+{
+    QQuickItem* grid = find(gridName);
+    QQuickItem* item = nullptr;
+    if (grid != nullptr)
+    {
+        QMetaObject::invokeMethod(grid, "itemAtIndex", Q_RETURN_ARG(QQuickItem*, item), Q_ARG(int, index));
+    }
+
+    return item;
+}
+
+void TestEndToEndWindow::click(QQuickItem* item, Qt::KeyboardModifiers modifiers)
+{
+    QVERIFY(item != nullptr);
+    const QPointF centre = item->mapToScene({item->width() / 2, item->height() / 2});
+    QTest::mouseClick(m_window, Qt::LeftButton, modifiers, centre.toPoint());
+}
+
+// With the arrow at the left of the header, which is as high as the arrow is wide
+void TestEndToEndWindow::goBack()
+{
+    const int middleOfTheHeader = static_cast<int>(currentPage()->mapToScene({}).y() / 2);
+    QTest::mouseClick(m_window, Qt::LeftButton, Qt::NoModifier, {middleOfTheHeader, middleOfTheHeader});
+}
+
+// A page slides in: until it stands still, a click could miss.
+void TestEndToEndWindow::waitForPage(const QString& name)
+{
+    QTRY_COMPARE_WITH_TIMEOUT(pageOnTop(), name, answerTimeout);
+    QPointF place;
+    QTRY_VERIFY(place == std::exchange(place, currentPage()->mapToScene({})) && place.x() == 0);
+}
+
+void TestEndToEndWindow::aClickOnAnAlbumOpensItsOverviewEachTime()
+{
+    // Back keeps the page out of sight: opened again, it must show again.
+    for (int round = 0; round < 3; ++round)
+    {
+        click(gridItem(QStringLiteral("albumGrid"), 0));
+        waitForPage(overviewPage);
+        QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("albumGrid"), 2) != nullptr, answerTimeout);
+        QTRY_VERIFY(find(QStringLiteral("tag_album:") + albumTag) != nullptr);
+
+        goBack();
+        waitForPage(libraryPage);
+    }
+}
+
+void TestEndToEndWindow::altClickOnAnAlbumOpensItsFirstPhoto()
+{
+    // Also after its overview was open
+    click(gridItem(QStringLiteral("albumGrid"), 0));
+    waitForPage(overviewPage);
+    goBack();
+    waitForPage(libraryPage);
+
+    click(gridItem(QStringLiteral("albumGrid"), 0), Qt::AltModifier);
+
+    waitForPage(viewerPage);
+    QTRY_COMPARE(m_app->viewer()->fileName(), QStringLiteral("w_first.png"));
+    goBack();
+    waitForPage(libraryPage);
+}
+
+// Album, photo, album tag: back in the same overview, with the photo highlighted; then Back leads out of it.
+void TestEndToEndWindow::anAlbumTagLeadsBackToTheOpenOverview()
+{
+    click(gridItem(QStringLiteral("albumGrid"), 0));
+    waitForPage(overviewPage);
+    const QQuickItem* overview = currentPage();
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("albumGrid"), 1) != nullptr, answerTimeout);
+    click(gridItem(QStringLiteral("albumGrid"), 1));
+    waitForPage(viewerPage);
+    const QString tag = QStringLiteral("tag_album:") + albumTag;
+    QTRY_VERIFY_WITH_TIMEOUT(find(tag) != nullptr, answerTimeout);
+
+    click(find(tag));
+
+    waitForPage(overviewPage);
+    QCOMPARE(currentPage(), overview);
+    const auto highlighted = [this](int index) {
+        const QQuickItem* tile = gridItem(QStringLiteral("albumGrid"), index);
+        return tile != nullptr && tile->property("highlighted").toBool();
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(highlighted(1), answerTimeout);
+    QVERIFY(!highlighted(0));
+    goBack();
+    waitForPage(libraryPage);
+}
+
+void TestEndToEndWindow::theTagPanesOfAPhotoAndAnAlbumAreApart()
+{
+    click(gridItem(QStringLiteral("albumGrid"), 0));
+    waitForPage(overviewPage);
+    QTRY_VERIFY(find(QStringLiteral("albumTagsToggle")) != nullptr);
+    click(find(QStringLiteral("albumTagsToggle")));
+    QTRY_VERIFY(find(QStringLiteral("albumSidebar")) == nullptr);
+
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("albumGrid"), 0) != nullptr, answerTimeout);
+    click(gridItem(QStringLiteral("albumGrid"), 0));
+    waitForPage(viewerPage);
+    QTRY_VERIFY_WITH_TIMEOUT(find(QStringLiteral("tag_album:") + albumTag) != nullptr, answerTimeout);  // still open
+    goBack();
+    waitForPage(overviewPage);
+    QVERIFY(find(QStringLiteral("albumSidebar")) == nullptr);
+    click(find(QStringLiteral("albumTagsToggle")));
+    QTRY_VERIFY(find(QStringLiteral("albumSidebar")) != nullptr);
+}
+
+}  // namespace photobook::e2e
+
+// Nothing of the user's: its settings and caches are in a temporary folder, no session bus leads to the keyring, and it
+// does not look for updates.
+int main(int argc, char* argv[])
+{
+    const QTemporaryDir home;
+    for (const char* folder : {"XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"})
+    {
+        qputenv(folder, home.path().toUtf8());
+    }
+
+    qputenv("DBUS_SESSION_BUS_ADDRESS", QByteArray("unix:path=" + home.path().toUtf8() + "/no-bus"));
+    QApplication application(argc, argv);
+    photobook::utils::registerApplicationIdentity();
+    QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
+    photobook::settings::Settings().setUpdateCheckEnabled(false);
+
+    photobook::e2e::TestEndToEndWindow test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "TestEndToEndWindow.moc"

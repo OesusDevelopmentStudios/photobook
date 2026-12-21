@@ -30,6 +30,7 @@ constexpr const char* nameKey = "Name";
 constexpr const char* kindKey = "Kind";
 constexpr const char* queryKey = "Query";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
+const QString albumTagPaneGroupName = QStringLiteral("AlbumTagPane");
 constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
 const QString albumsGroupName = QStringLiteral("Albums");
@@ -53,6 +54,11 @@ constexpr const char* dismissedVersionKey = "DismissedVersion";
 constexpr const char* lastNoticeKey = "LastNotice";
 constexpr const char* serverDismissedVersionKey = "ServerDismissedVersion";
 constexpr const char* lastServerNoticeKey = "LastServerNotice";
+
+QString groupNameOf(photobook::settings::Settings::TagPane pane)
+{
+    return pane == photobook::settings::Settings::TagPane::Album ? albumTagPaneGroupName : tagPaneGroupName;
+}
 
 }  // namespace
 
@@ -195,24 +201,24 @@ void Settings::removeOldLibraryTabSwitches()
     m_config->sync();
 }
 
-std::optional<bool> Settings::tagPaneOpen() const
+std::optional<bool> Settings::tagPaneOpen(TagPane pane) const
 {
-    return read<bool>(tagPaneGroupName, openKey);
+    return read<bool>(groupNameOf(pane), openKey);
 }
 
-void Settings::setTagPaneOpen(bool open)
+void Settings::setTagPaneOpen(TagPane pane, bool open)
 {
-    write(tagPaneGroupName, openKey, open);
+    write(groupNameOf(pane), openKey, open);
 }
 
-std::optional<QStringList> Settings::foldedTagNamespaces() const
+std::optional<QStringList> Settings::foldedTagNamespaces(TagPane pane) const
 {
-    return read<QStringList>(tagPaneGroupName, foldedNamespacesKey);
+    return read<QStringList>(groupNameOf(pane), foldedNamespacesKey);
 }
 
-void Settings::setFoldedTagNamespaces(const QStringList& namespaceNames)
+void Settings::setFoldedTagNamespaces(TagPane pane, const QStringList& namespaceNames)
 {
-    write(tagPaneGroupName, foldedNamespacesKey, namespaceNames);
+    write(groupNameOf(pane), foldedNamespacesKey, namespaceNames);
 }
 
 std::optional<QString> Settings::albumSort() const
