@@ -177,17 +177,16 @@ AppManager::AppManager(QObject* parent)
                 }
             });
 
-    // The items' tags changed: the open album follows its new name, the other lists load again.
-    connect(
-        m_albums.get(), &library::Albums::albumRenamed, this, [this](const QString& oldName, const QString& newName) {
-            if (library::Albums::isSameAlbum(m_albumMedia->albumName(), oldName))
-            {
-                m_albumMedia->openAlbum(newName);
-            }
+    // The items' tags changed: the open album follows its new tag, the other lists load again.
+    connect(m_albums.get(), &library::Albums::albumRenamed, this, [this](const QString& oldTag, const QString& newTag) {
+        if (library::Albums::isSameAlbum(m_albumMedia->albumName(), oldTag))
+        {
+            m_albumMedia->openAlbum(newTag);
+        }
 
-            m_library->reload();
-            reloadMediaOnScreen();
-        });
+        m_library->reload();
+        reloadMediaOnScreen();
+    });
 
     // What is deleted from one list goes from the other too, and from the albums' counts and covers.
     for (const auto& [from, to] :
@@ -446,7 +445,7 @@ void AppManager::openAlbum(int row)
     }
 
     m_openingAlbum = true;
-    m_albumMedia->openAlbum(album->name);
+    m_albumMedia->openAlbum(album->tag);
 }
 
 void AppManager::openAlbumOverview(const QString& albumName)

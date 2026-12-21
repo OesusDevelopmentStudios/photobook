@@ -33,9 +33,9 @@ template <typename T> std::optional<T> answerOf(QFuture<T> future)
     return future.result();
 }
 
-bool hasAlbum(const QList<server_client::Album>& albums, const QString& name)
+bool hasAlbum(const QList<server_client::Album>& albums, const QString& tag)
 {
-    return std::ranges::any_of(albums, [&name](const server_client::Album& album) { return album.name == name; });
+    return std::ranges::any_of(albums, [&tag](const server_client::Album& album) { return album.tag == tag; });
 }
 
 }  // namespace

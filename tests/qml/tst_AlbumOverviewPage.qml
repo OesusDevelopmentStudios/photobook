@@ -226,6 +226,12 @@ Item {
             compare(details.text, "6 photos · 14 Jul 2025");  // all taken on that day
         }
 
+        function test_showsTheTagAsItsChipDoes() {
+            TestServices.openSampleAlbum("vacation_2015");
+
+            compare(page.title, "vacation 2015");
+        }
+
         function test_showsTheAlbumInItsOrder() {
             compare(page.title, "trip");
             compare(ids(), [11, 12, 13, 14, 15, 16]);

@@ -37,7 +37,7 @@ Kirigami.Page {
     property bool overCancel: false  // over the details bar, where a drop cancels
     property list<url> dragThumbnails
 
-    title: album.albumName
+    title: album.albumName.replace(/_/g, " ")  // the tag, as its chip shows it
     padding: 0
 
     // The name, as Kirigami shows a title, and in edit mode a button beside it to rename the album
@@ -217,7 +217,7 @@ Kirigami.Page {
         property int count: 0
 
         title: KI18n.i18ncp("@title:window %2 is an album's name", "Remove %1 File from “%2”?",
-                            "Remove %1 Files from “%2”?", count, page.album.albumName)
+                            "Remove %1 Files from “%2”?", count, page.title)
         subtitle: KI18n.i18ncp("@info", "It stays in the library.", "They stay in the library.", count)
         standardButtons: Kirigami.Dialog.Cancel
         customFooterActions: [

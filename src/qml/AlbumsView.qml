@@ -17,7 +17,7 @@ RowLayout {
     required property LibraryView libraryView
 
     signal albumOpenRequested(int row)
-    signal albumOverviewRequested(string name)
+    signal albumOverviewRequested(string tag)
 
     function focusFilter() {
         libraryView.sidebarVisible = true;
@@ -68,10 +68,10 @@ RowLayout {
                 thumbnailSize: grid.thumbnailSize
                 useLargeThumbnail: grid.largeThumbnails
                 onOpenRequested: row => view.albumOpenRequested(row)
-                onOverviewRequested: name => view.albumOverviewRequested(name)
-                onMenuRequested: (row, name) => {
+                onOverviewRequested: tag => view.albumOverviewRequested(tag)
+                onMenuRequested: (row, tag) => {
                     albumMenu.row = row;
-                    albumMenu.name = name;
+                    albumMenu.tag = tag;
                     albumMenu.popup();
                 }
             }
@@ -84,7 +84,7 @@ RowLayout {
             objectName: "albumMenu"
 
             property int row: -1
-            property string name
+            property string tag
 
             Kirigami.Action {
                 icon.name: "document-open"
@@ -95,7 +95,7 @@ RowLayout {
             Kirigami.Action {
                 icon.name: "view-list-icons"
                 text: KI18n.i18nc("@action:inmenu", "Album Overview")
-                onTriggered: view.albumOverviewRequested(albumMenu.name)
+                onTriggered: view.albumOverviewRequested(albumMenu.tag)
             }
         }
 

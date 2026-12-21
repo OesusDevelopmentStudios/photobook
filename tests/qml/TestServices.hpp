@@ -246,10 +246,10 @@ public:
         return m_albumMedia.get();
     }
 
-    Q_INVOKABLE void openSampleAlbum()
+    Q_INVOKABLE void openSampleAlbum(const QString& tag = QStringLiteral("trip"))
     {
         m_albumMedia->stopSelecting();
-        m_albumMedia->openAlbum(QStringLiteral("trip"));
+        m_albumMedia->openAlbum(tag);
     }
 
     // The album moves the server was asked for, as their bodies
@@ -543,9 +543,10 @@ private:
 
             return fakes::mediaPageJson({11}, QStringLiteral("more"), 12);
         });
-        const auto albumJson = [](const QString& name, int mediaCount, int coverId, const QString& lastChanged) {
+        const auto albumJson = [](const QString& tag, int mediaCount, int coverId, const QString& lastChanged) {
             return QJsonObject{
-                {QStringLiteral("name"), name},
+                {QStringLiteral("tag"), tag},
+                {QStringLiteral("name"), QString(tag).replace(QLatin1Char('_'), QLatin1Char(' '))},
                 {QStringLiteral("media_count"), mediaCount},
                 {QStringLiteral("cover"),
                  QJsonObject{
@@ -563,28 +564,26 @@ private:
                   QJsonArray{
                       albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
                       albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
-        // Written as the server writes names; garden is taken. The list stays as it is.
-        server->answerWith("POST",
-                           api + QStringLiteral("/albums/vacation_2015/rename"),
-                           [](const server_client::HttpRequest& request) {
-                               const QString name = QJsonDocument::fromJson(request.body)
-                                                        .object()
-                                                        .value(QStringLiteral("name"))
-                                                        .toString()
-                                                        .toLower()
-                                                        .replace(QLatin1Char(' '), QLatin1Char('_'));
-                               if (name == QLatin1String("garden"))
-                               {
-                                   return fakes::jsonResponse(
-                                       409,
-                                       {{QStringLiteral("type"), QStringLiteral("t")},
-                                        {QStringLiteral("title"), QStringLiteral("Album exists")},
-                                        {QStringLiteral("status"), 409},
-                                        {QStringLiteral("code"), QStringLiteral("album_exists")}});
-                               }
+        // Written as the server writes tags; garden is taken. The list stays as it is.
+        server->answerWith(
+            "PATCH", api + QStringLiteral("/albums/vacation_2015"), [](const server_client::HttpRequest& request) {
+                const QString tag = QJsonDocument::fromJson(request.body)
+                                        .object()
+                                        .value(QStringLiteral("tag"))
+                                        .toString()
+                                        .toLower()
+                                        .replace(QLatin1Char(' '), QLatin1Char('_'));
+                if (tag == QLatin1String("garden"))
+                {
+                    return fakes::jsonResponse(409,
+                                               {{QStringLiteral("type"), QStringLiteral("t")},
+                                                {QStringLiteral("title"), QStringLiteral("Album exists")},
+                                                {QStringLiteral("status"), 409},
+                                                {QStringLiteral("code"), QStringLiteral("album_exists")}});
+                }
 
-                               return fakes::jsonResponse(200, {{QStringLiteral("name"), name}});
-                           });
+                return fakes::jsonResponse(200, {{QStringLiteral("tag"), tag}});
+            });
         const auto tagCount = [](const char* tag, int mediaCount) {
             return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},
                                {QStringLiteral("media_count"), mediaCount}};

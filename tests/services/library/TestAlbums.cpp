@@ -34,12 +34,14 @@ using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
-const QString renameUrl = albumsUrl + QStringLiteral("/vacation_2015/rename");
+const QString vacationUrl = albumsUrl + QStringLiteral("/vacation_2015");
 
-QJsonObject albumJson(const QString& name, int mediaCount, int coverId, int coverRevision, const QString& lastChanged)
+// Named after its tag, as until somebody names it
+QJsonObject albumJson(const QString& tag, int mediaCount, int coverId, int coverRevision, const QString& lastChanged)
 {
     return {
-        {QStringLiteral("name"), name},
+        {QStringLiteral("tag"), tag},
+        {QStringLiteral("name"), QString(tag).replace(QLatin1Char('_'), QLatin1Char(' '))},
         {QStringLiteral("media_count"), mediaCount},
         {QStringLiteral("cover"),
          QJsonObject{{QStringLiteral("id"), coverId},
@@ -78,6 +80,7 @@ private Q_SLOTS:
     void givesTheGridWhatItShows();
     void sortsByNameAndSize();
     void filtersByName();
+    void showsAnAlbumsNameAndFindsItByItsTagToo();
     void remembersTheSort();
     void ignoresTheAnswerToAnOlderLoad();
     void keepsTheGridWhenNothingChanged();
@@ -202,6 +205,29 @@ void TestAlbums::filtersByName()
     QCOMPARE(m_albums->totalCount(), 3);  // "No album matches", not "No albums yet"
 }
 
+void TestAlbums::showsAnAlbumsNameAndFindsItByItsTagToo()
+{
+    QJsonObject florida =
+        albumJson(QStringLiteral("vacation_2015"), 84, 1234, 2, QStringLiteral("2026-11-20T18:03:11Z"));
+    florida.insert(QStringLiteral("name"), QStringLiteral("Sun_and Sea"));
+    m_server->answerWith("GET", albumsUrl, [florida](const HttpRequest&) {
+        return jsonResponse(200, {{QStringLiteral("items"), QJsonArray{florida}}});
+    });
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 1);
+
+    QCOMPARE(shownNames(), QStringList({QStringLiteral("Sun_and Sea")}));  // as it was typed
+    QCOMPARE(m_albums->data(m_albums->index(0), Albums::TagRole).toString(), QStringLiteral("vacation_2015"));
+    for (const QString& text : {QStringLiteral("sea"), QStringLiteral("cation 20")})
+    {
+        m_albums->setFilterText(text);
+        QCOMPARE(m_albums->count(), 1);
+    }
+
+    m_albums->setFilterText(QStringLiteral("garden"));
+    QCOMPARE(m_albums->count(), 0);
+}
+
 void TestAlbums::remembersTheSort()
 {
     m_albums->setSort(Albums::Sort::Size);
@@ -213,7 +239,7 @@ void TestAlbums::remembersTheSort()
     QCOMPARE(nextRun.sort(), Albums::Sort::Size);
     QVERIFY(nextRun.filterText().isEmpty());
     QTRY_COMPARE(nextRun.count(), 3);
-    QCOMPARE(nextRun.albumAt(0)->name, QStringLiteral("vacation_2015"));  // the largest
+    QCOMPARE(nextRun.albumAt(0)->tag, QStringLiteral("vacation_2015"));  // the largest
 }
 
 void TestAlbums::ignoresTheAnswerToAnOlderLoad()
@@ -290,13 +316,13 @@ void TestAlbums::renamesAnAlbumForEveryone()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
-    m_server->answer("POST", renameUrl, jsonResponse(200, {{QStringLiteral("name"), QStringLiteral("summer_trip")}}));
+    m_server->answer("PATCH", vacationUrl, jsonResponse(200, {{QStringLiteral("tag"), QStringLiteral("summer_trip")}}));
     QSignalSpy renamed(m_albums.get(), &Albums::albumRenamed);
     m_server->holdAnswers = true;
 
     m_albums->renameAlbum(QStringLiteral("vacation_2015"), QStringLiteral("Summer trip"));
 
-    QTRY_COMPARE(m_server->requestsTo("POST", renameUrl).size(), 1);
+    QTRY_COMPARE(m_server->requestsTo("PATCH", vacationUrl).size(), 1);
     QVERIFY(m_albums->isRenaming());
     m_server->holdAnswers = false;
     m_server->releaseAnswers();
@@ -311,8 +337,8 @@ void TestAlbums::saysWhenTheNewNameIsTaken()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
-    m_server->answer("POST",
-                     renameUrl,
+    m_server->answer("PATCH",
+                     vacationUrl,
                      jsonResponse(409,
                                   {{QStringLiteral("type"), QStringLiteral("t")},
                                    {QStringLiteral("title"), QStringLiteral("Album exists")},

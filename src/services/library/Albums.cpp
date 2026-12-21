@@ -52,12 +52,6 @@ QString wordOf(Albums::Sort sort)
     return recentlyChangedWord;
 }
 
-// "vacation_2015" is shown as "vacation 2015", as tag chips show names.
-QString shownName(const Album& album)
-{
-    return QString(album.name).replace(QLatin1Char('_'), QLatin1Char(' '));
-}
-
 // For the filter: a typed "_" or " " finds either
 QString comparable(const QString& text)
 {
@@ -84,7 +78,7 @@ bool comesBefore(const Album& first, const Album& second, Albums::Sort sort)
         break;
     }
 
-    return QString::localeAwareCompare(shownName(first), shownName(second)) < 0;
+    return QString::localeAwareCompare(first.name, second.name) < 0;
 }
 
 }  // namespace
@@ -198,7 +192,7 @@ std::optional<server_client::Album> Albums::albumAt(int row) const
     return m_shown.at(row);
 }
 
-void Albums::renameAlbum(const QString& albumName, const QString& newName)
+void Albums::renameAlbum(const QString& albumTag, const QString& newTag)
 {
     server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr || m_renaming)
@@ -207,22 +201,22 @@ void Albums::renameAlbum(const QString& albumName, const QString& newName)
     }
 
     setRenaming(true);
-    client->renameAlbum(albumName, newName)
-        .then(this, [this, albumName, newName](const server_client::Result<QString>& renamed) {
+    client->renameAlbum(albumTag, newTag)
+        .then(this, [this, albumTag, newTag](const server_client::Result<QString>& renamed) {
             if (!renamed.has_value())
             {
                 setRenaming(false);
                 Q_EMIT renameFailed(renamed.error().code == QLatin1String("album_exists")
                                         ? i18nc("@info %1 is an album's name",
                                                 "There is an album called “%1” already.",
-                                                newName.trimmed())
+                                                newTag.trimmed())
                                         : server_client::describeError(renamed.error()));
                 return;
             }
 
             reload();
             setRenaming(false);
-            Q_EMIT albumRenamed(albumName, *renamed);
+            Q_EMIT albumRenamed(albumTag, *renamed);
         });
 }
 
@@ -231,9 +225,9 @@ bool Albums::isRenaming() const
     return m_renaming;
 }
 
-bool Albums::isSameAlbum(const QString& albumName, const QString& otherName)
+bool Albums::isSameAlbum(const QString& albumTag, const QString& otherTag)
 {
-    return comparable(albumName) == comparable(otherName);
+    return comparable(albumTag) == comparable(otherTag);
 }
 
 int Albums::rowCount(const QModelIndex& parent) const
@@ -252,9 +246,11 @@ QVariant Albums::data(const QModelIndex& index, int role) const
     const server_client::ServerClient* client = m_connection->loggedInClient();
     switch (role)
     {
+    case TagRole:
+        return album.tag;
     case NameRole:
     case Qt::DisplayRole:
-        return shownName(album);
+        return album.name;
     case MediaCountRole:
         return album.mediaCount;
     case CoverUrlRole:
@@ -271,6 +267,7 @@ QVariant Albums::data(const QModelIndex& index, int role) const
 QHash<int, QByteArray> Albums::roleNames() const
 {
     return {
+        {TagRole, "tag"},
         {NameRole, "name"},
         {MediaCountRole, "mediaCount"},
         {CoverUrlRole, "coverUrl"},
@@ -296,7 +293,7 @@ void Albums::showAlbums()
     QList<Album> shown;
     for (const Album& album : m_albums)
     {
-        if (filter.isEmpty() || comparable(shownName(album)).contains(filter))
+        if (filter.isEmpty() || comparable(album.name).contains(filter) || comparable(album.tag).contains(filter))
         {
             shown.append(album);
         }

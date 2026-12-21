@@ -125,6 +125,7 @@ TagCount tagCountFrom(JsonReader& reader)
 Album albumFrom(JsonReader& reader)
 {
     Album album;
+    album.tag = reader.string(QStringLiteral("tag"));
     album.name = reader.string(QStringLiteral("name"));
     album.mediaCount = reader.integer(QStringLiteral("media_count"));
     JsonReader coverReader(reader.object(QStringLiteral("cover")));
@@ -248,11 +249,11 @@ Result<int> deletedCountFrom(const QJsonValue& json)
     return checked(reader, deleted);
 }
 
-Result<QString> albumNameFrom(const QJsonValue& json)
+Result<QString> albumTagFrom(const QJsonValue& json)
 {
     JsonReader reader(json.toObject());
-    const QString name = reader.string(QStringLiteral("name"));
-    return checked(reader, name);
+    const QString tag = reader.string(QStringLiteral("tag"));
+    return checked(reader, tag);
 }
 
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json)

@@ -81,7 +81,7 @@ Item {
             mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.AltModifier);
 
             compare(overviews.count, 1);
-            compare(overviews.signalArguments[0][0], tileAt(view, 0).name);
+            compare(overviews.signalArguments[0][0], "vacation_2015");  // its tag, not its name
             compare(opens.count, 0);
         }
 
@@ -98,7 +98,7 @@ Item {
             mouseClick(menu.itemAt(1));
 
             compare(overviews.count, 1);
-            compare(overviews.signalArguments[0][0], tileAt(view, 1).name);
+            compare(overviews.signalArguments[0][0], "garden");
             compare(opens.count, 0);
             tryVerify(() => !findChild(view, "albumMenu")._desktopMenuItem?.visible);
         }

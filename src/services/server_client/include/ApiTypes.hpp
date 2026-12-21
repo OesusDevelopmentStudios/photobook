@@ -131,7 +131,7 @@ enum class SortOrder
 struct MediaQuery
 {
     QString text;   // the search syntax, e.g. "category:photo -rating:private"; empty: all media
-    QString album;  // an album's name, without "album:": only its media; empty: any
+    QString album;  // an album's tag, without "album:": only its media; empty: any
     SortBy sortBy = SortBy::TakenAt;
     SortOrder order = SortOrder::Descending;  // ignored for random
     std::optional<qint64> seed;               // for random; without one the server picks it
@@ -193,7 +193,8 @@ enum class ThumbnailSize
 // The media with one album: tag
 struct Album
 {
-    QString name;             // of its album: tag, e.g. "vacation_2015"; for MediaQuery::album
+    QString tag;              // without "album:", e.g. "vacation_2015"; for MediaQuery::album
+    QString name;             // as people call it; albums may share one
     int mediaCount = 0;       // the photos and videos the user may see
     QUrl coverThumbnailLink;  // as Media::thumbnailLink, of the album's first item
     QDateTime lastChangedAt;  // UTC; when an item was last added to it

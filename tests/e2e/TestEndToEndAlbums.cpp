@@ -27,7 +27,7 @@ std::optional<server_client::Album> albumIn(const QList<server_client::Album>& a
 {
     for (const server_client::Album& album : albums)
     {
-        if (QStringLiteral("album:") + album.name == tag)
+        if (QStringLiteral("album:") + album.tag == tag)
         {
             return album;
         }

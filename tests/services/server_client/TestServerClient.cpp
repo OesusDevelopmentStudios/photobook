@@ -983,16 +983,16 @@ void TestServerClient::movesWithinAnAlbum()
 
 void TestServerClient::renamesAnAlbum()
 {
-    m_transport->nextResponse = answer(200, R"({"name":"summer_trip"})");
+    m_transport->nextResponse = answer(200, R"({"tag":"summer_trip","name":"summer trip"})");
 
     const Result<QString> renamed =
         valueOf(m_client->renameAlbum(QStringLiteral("trip #2"), QStringLiteral("Summer trip")));
 
     QCOMPARE(renamed.value(), QStringLiteral("summer_trip"));
     const HttpRequest request = m_transport->lastRequest();
-    QCOMPARE(request.method, QByteArray("POST"));
-    QCOMPARE(request.url.path(QUrl::FullyEncoded), QStringLiteral("/api/v1/albums/trip%20%232/rename"));
-    QCOMPARE(jsonBodyOf(request), QJsonObject({{QStringLiteral("name"), QStringLiteral("Summer trip")}}));
+    QCOMPARE(request.method, QByteArray("PATCH"));
+    QCOMPARE(request.url.path(QUrl::FullyEncoded), QStringLiteral("/api/v1/albums/trip%20%232"));
+    QCOMPARE(jsonBodyOf(request), QJsonObject({{QStringLiteral("tag"), QStringLiteral("Summer trip")}}));
 }
 
 void TestServerClient::reportsAnAlbumNameThatIsTaken()
@@ -1116,10 +1116,10 @@ void TestServerClient::countsTheMediaOfAnItemsTags()
 void TestServerClient::readsTheAlbums()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
-        {"name":"vacation_2015","media_count":84,"cover":{"id":1234,"thumbnail":"/api/v1/media/1234/thumbnail?rev=2"},
-         "last_changed_at":"2026-11-20T18:03:11Z"},
-        {"name":"garden","media_count":1,"cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},
-         "last_changed_at":"2026-11-02T08:00:00Z"}]})");
+        {"tag":"vacation_2015","name":"Florida!","media_count":84,
+         "cover":{"id":1234,"thumbnail":"/api/v1/media/1234/thumbnail?rev=2"},"last_changed_at":"2026-11-20T18:03:11Z"},
+        {"tag":"garden","name":"garden","media_count":1,
+         "cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums());
 
@@ -1128,7 +1128,8 @@ void TestServerClient::readsTheAlbums()
     QVERIFY(albums.has_value());
     QCOMPARE(albums->size(), 2);
     const Album vacation = albums->at(0);
-    QCOMPARE(vacation.name, QStringLiteral("vacation_2015"));
+    QCOMPARE(vacation.tag, QStringLiteral("vacation_2015"));
+    QCOMPARE(vacation.name, QStringLiteral("Florida!"));
     QCOMPARE(vacation.mediaCount, 84);
     QCOMPARE(vacation.coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/1234/thumbnail?rev=2")));
     QCOMPARE(vacation.lastChangedAt, QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
@@ -1197,7 +1198,7 @@ void TestServerClient::refusesAStoryboardWithoutFrames()
 void TestServerClient::namesTheFieldOfACoverThatIsMissing()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
-        {"name":"garden","media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
+        {"tag":"garden","name":"garden","media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums());
 

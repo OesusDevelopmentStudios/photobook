@@ -42,7 +42,8 @@ public:
 
     enum Role
     {
-        NameRole = Qt::UserRole + 1,  // as shown, e.g. "vacation 2015"
+        TagRole = Qt::UserRole + 1,  // without "album:", e.g. "vacation_2015"
+        NameRole,
         MediaCountRole,
         CoverUrlRole,  // the small thumbnail of the first image; loading it needs the login token
         LargeCoverUrlRole,
@@ -54,7 +55,7 @@ public:
 
     Sort sort() const;
     void setSort(Sort sort);
-    // Only albums whose name contains it, in any case; "_" and " " match each other.
+    // Only albums whose name or tag contains it, in any case; "_" and " " match each other.
     QString filterText() const;
     void setFilterText(const QString& text);
 
@@ -64,12 +65,13 @@ public:
     int totalCount() const;                                      // loaded, before the filter
     std::optional<server_client::Album> albumAt(int row) const;  // nothing for a row that is not there
 
-    // For everyone; albumName as stored or as shown ("vacation_2015" or "vacation 2015"). The list reloads, then
-    // albumRenamed() gives the new name as the server wrote it; renameFailed() says why not, e.g. a name that is taken.
-    Q_INVOKABLE void renameAlbum(const QString& albumName, const QString& newName);
+    // Gives it another tag, for everyone; albumTag as stored or as shown ("vacation_2015" or "vacation 2015"). The list
+    // reloads, then albumRenamed() gives the new tag as the server wrote it; renameFailed() says why not, e.g. a tag
+    // that is taken.
+    Q_INVOKABLE void renameAlbum(const QString& albumTag, const QString& newTag);
     bool isRenaming() const;
     // The same album: "_" and " " are the same, as is any case.
-    static bool isSameAlbum(const QString& albumName, const QString& otherName);
+    static bool isSameAlbum(const QString& albumTag, const QString& otherTag);
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
@@ -82,7 +84,7 @@ Q_SIGNALS:
     void errorMessageChanged();
     void countChanged();
     void renamingChanged();
-    void albumRenamed(const QString& oldName, const QString& newName);
+    void albumRenamed(const QString& oldTag, const QString& newTag);
     void renameFailed(const QString& message);
 
 private:

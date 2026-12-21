@@ -15,6 +15,7 @@ Item {
     required property int index
     required property url coverUrl
     required property url largeCoverUrl
+    required property string tag
     required property string name
     required property int mediaCount
 
@@ -22,8 +23,8 @@ Item {
     property bool useLargeThumbnail: false
 
     signal openRequested(int row)
-    signal overviewRequested(string name)  // Alt+click
-    signal menuRequested(int row, string name)
+    signal overviewRequested(string tag)  // Alt+click
+    signal menuRequested(int row, string tag)
 
     HoverHandler {
         id: hover
@@ -37,12 +38,12 @@ Item {
 
     TapHandler {
         acceptedModifiers: Qt.AltModifier
-        onTapped: tile.overviewRequested(tile.name)
+        onTapped: tile.overviewRequested(tile.tag)
     }
 
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: tile.menuRequested(tile.index, tile.name)
+        onTapped: tile.menuRequested(tile.index, tile.tag)
     }
 
     Rectangle {

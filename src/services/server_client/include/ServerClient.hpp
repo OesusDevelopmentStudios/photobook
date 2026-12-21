@@ -70,13 +70,13 @@ public:
     // admin can bring them back for 7 days.
     QFuture<Result<int>> deleteMedia(const QList<int>& mediaIds);
 
-    // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its name without
+    // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its tag without
     // "album:". Media the user cannot see keep their places.
     QFuture<Result<void>>
     moveInAlbum(const QString& album, const QList<int>& mediaIds, std::optional<int> beforeMediaId);
-    // For everyone, with the media the user cannot see. Gives the new name as the server wrote it ("Summer trip" →
-    // "summer_trip"); a name another album or tag has gives album_exists.
-    QFuture<Result<QString>> renameAlbum(const QString& album, const QString& newName);
+    // Another tag for everyone, with the media the user cannot see; a name nobody chose follows it. Gives the tag as
+    // the server wrote it ("Summer trip" → "summer_trip"); one another album has gives album_exists.
+    QFuture<Result<QString>> renameAlbum(const QString& album, const QString& newTag);
 
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
 

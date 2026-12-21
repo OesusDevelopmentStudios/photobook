@@ -33,7 +33,7 @@ Kirigami.Page {
     signal mediaDeleteRequested(int row)  // with a selection, all of it; the window asks first
     signal mediaFolderRequested(int row)
     signal albumOpenRequested(int row)
-    signal albumOverviewRequested(string name)
+    signal albumOverviewRequested(string tag)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
 
     readonly property int connectionState: connection.state
@@ -337,7 +337,7 @@ Kirigami.Page {
         albums: page.albums
         libraryView: page.libraryView
         onAlbumOpenRequested: row => page.albumOpenRequested(row)
-        onAlbumOverviewRequested: name => page.albumOverviewRequested(name)
+        onAlbumOverviewRequested: tag => page.albumOverviewRequested(tag)
     }
 
     Kirigami.LoadingPlaceholder {

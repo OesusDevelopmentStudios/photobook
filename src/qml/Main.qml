@@ -400,7 +400,7 @@ Kirigami.ApplicationWindow {
                 root.showViewer();
             }
             onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first item is there
-            onAlbumOverviewRequested: name => root.leaveLibrary(() => root.showAlbumOverview(name, -1))
+            onAlbumOverviewRequested: tag => root.leaveLibrary(() => root.showAlbumOverview(tag, -1))
             onMediaCopyRequested: row => root.appManager.copyLibraryMedia(root.appManager.library, row)
             onMediaDownloadRequested: row => root.chooseDownloadFolder(
                                           folder => root.appManager.downloadLibraryMedia(root.appManager.library, row,

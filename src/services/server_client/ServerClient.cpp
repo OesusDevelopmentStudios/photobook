@@ -326,11 +326,11 @@ ServerClient::moveInAlbum(const QString& album, const QList<int>& mediaIds, std:
     });
 }
 
-QFuture<Result<QString>> ServerClient::renameAlbum(const QString& album, const QString& newName)
+QFuture<Result<QString>> ServerClient::renameAlbum(const QString& album, const QString& newTag)
 {
-    const QJsonObject body{{QStringLiteral("name"), newName}};
-    return send("POST", QStringLiteral("/albums/%1/rename").arg(album), body).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, albumNameFrom);
+    const QJsonObject body{{QStringLiteral("tag"), newTag}};
+    return send("PATCH", QStringLiteral("/albums/%1").arg(album), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, albumTagFrom);
     });
 }
 
