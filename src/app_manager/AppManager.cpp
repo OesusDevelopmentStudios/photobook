@@ -14,6 +14,7 @@
 #include <QMetaObject>
 #include <QStandardPaths>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
@@ -108,6 +109,10 @@ AppManager::AppManager(QObject* parent)
     , m_libraryView(std::make_unique<library::LibraryView>(m_settings.get()))
     , m_namespaces(std::make_unique<tag_editor::Namespaces>(m_connection.get()))
     , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get(), m_namespaces.get()))
+    , m_albumNamespaces(
+          std::make_unique<tag_editor::Namespaces>(m_connection.get(), tag_editor::Namespaces::Kind::Albums))
+    , m_albumEditor(
+          std::make_unique<tag_editor::AlbumEditor>(m_connection.get(), m_albumNamespaces.get(), m_namespaces.get()))
     , m_tagPaneLayout(std::make_unique<tag_editor::TagPaneLayout>(m_settings.get()))
     , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get()))
@@ -164,7 +169,7 @@ AppManager::AppManager(QObject* parent)
     connect(m_albumMedia.get(), &library::Library::changingAlbumChanged, this, [this]() {
         if (!m_albumMedia->isChangingAlbum())
         {
-            m_albums->reload();
+            reloadAlbums();
         }
     });
     connect(m_albumMedia.get(),
@@ -177,16 +182,25 @@ AppManager::AppManager(QObject* parent)
                 }
             });
 
-    // The items' tags changed: the open album follows its new tag, the other lists load again.
-    connect(m_albums.get(), &library::Albums::albumRenamed, this, [this](const QString& oldTag, const QString& newTag) {
-        if (library::Albums::isSameAlbum(m_albumMedia->albumName(), oldTag))
-        {
-            m_albumMedia->openAlbum(newTag);
-        }
+    // With another tag, its items' tags changed: the open album follows it, the other lists load again.
+    connect(m_albumEditor.get(),
+            &tag_editor::AlbumEditor::saved,
+            this,
+            [this](const QString& oldTag, const server_client::Album& album) {
+                m_albums->reload();
+                if (album.tag == oldTag)
+                {
+                    return;
+                }
 
-        m_library->reload();
-        reloadMediaOnScreen();
-    });
+                if (m_albumMedia->albumName() == oldTag)
+                {
+                    m_albumMedia->openAlbum(album.tag);
+                }
+
+                m_library->reload();
+                reloadMediaOnScreen();
+            });
 
     // What is deleted from one list goes from the other too, and from the albums' counts and covers.
     for (const auto& [from, to] :
@@ -194,7 +208,7 @@ AppManager::AppManager(QObject* parent)
     {
         connect(from, &library::Library::mediaDeleted, this, [this, to](const QList<int>& mediaIds) {
             to->removeMedia(mediaIds);
-            m_albums->reload();
+            reloadAlbums();
         });
         connect(from, &library::Library::deleteFailed, this, &AppManager::deleteFailed);
     }
@@ -232,13 +246,14 @@ AppManager::AppManager(QObject* parent)
 
     connect(m_uploader.get(), &uploader::Uploader::finished, m_library.get(), &library::Library::reload);
     // Uploads go on in the background, also while the Albums tab is shown; it reloads itself when shown.
-    connect(m_uploader.get(), &uploader::Uploader::finished, m_albums.get(), &library::Albums::reload);
+    connect(m_uploader.get(), &uploader::Uploader::finished, this, &AppManager::reloadAlbums);
 
     connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& media) {
         m_library->replaceMedia(media);
         m_albumMedia->replaceMedia(media);
         m_libraryMediaOnScreen = media;  // a tag that forms the path may have moved its file
         m_viewer->updateDetails(detailsOf(media));
+        m_albumEditor->refresh();  // its rating may be the album's
     });
 
     // The rotation is saved into the file, so the view must stop turning it
@@ -336,6 +351,11 @@ library::LibraryView* AppManager::libraryView() const
 tag_editor::TagEditor* AppManager::tagEditor() const
 {
     return m_tagEditor.get();
+}
+
+tag_editor::AlbumEditor* AppManager::albumEditor() const
+{
+    return m_albumEditor.get();
 }
 
 tag_editor::TagPaneLayout* AppManager::tagPaneLayout() const
@@ -452,6 +472,13 @@ void AppManager::openAlbumOverview(const QString& albumName)
 {
     m_openingAlbum = false;
     m_albumMedia->openAlbum(albumName);
+    m_albumEditor->openAlbum(albumName);
+}
+
+void AppManager::reloadAlbums()
+{
+    m_albums->reload();
+    m_albumEditor->refresh();
 }
 
 void AppManager::openAlbumMedia(int row)

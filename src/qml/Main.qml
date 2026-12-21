@@ -54,14 +54,16 @@ Kirigami.ApplicationWindow {
     }
 
     function showLibrary() {
-        afterChangesSettled(appManager.tagEditor, showLibraryNow);
+        afterChangesSettled(appManager.tagEditor, () => afterChangesSettled(appManager.albumEditor, showLibraryNow));
     }
 
     // Pushed, so Back returns where it was opened from; the album's media load meanwhile.
     // highlightMediaId: an item to show highlighted in it, e.g. the viewer's; -1 for none
     function showAlbumOverview(albumName: string, highlightMediaId: int) {
-        appManager.openAlbumOverview(albumName);
-        pageStack.push(albumOverviewPage, {highlightMediaId: highlightMediaId});
+        afterChangesSettled(appManager.albumEditor, () => {
+            appManager.openAlbumOverview(albumName);
+            pageStack.push(albumOverviewPage, {highlightMediaId: highlightMediaId});
+        });
     }
 
     function showLibraryNow() {
@@ -194,7 +196,7 @@ Kirigami.ApplicationWindow {
 
     // Settling an editor closes again, so this comes back here for the next editor or a running upload.
     onClosing: close => {
-        const unsaved = [appManager.tagEditor, appManager.bulkTagEditor].find(
+        const unsaved = [appManager.tagEditor, appManager.bulkTagEditor, appManager.albumEditor].find(
             editor => editor.hasChanges);
         if (unsaved) {
             close.accepted = false;
@@ -253,12 +255,6 @@ Kirigami.ApplicationWindow {
         property var deletion: null
 
         onDeleteConfirmed: deletion()
-    }
-
-    RenameAlbumDialog {
-        id: renameAlbumDialog
-
-        albums: root.appManager.albums
     }
 
     // Deleting on the server: asked first, naming how many.
@@ -358,6 +354,8 @@ Kirigami.ApplicationWindow {
 
         AlbumOverviewPage {
             album: root.appManager.albumMedia
+            albumEditor: root.appManager.albumEditor
+            tagPaneLayout: root.appManager.tagPaneLayout
             libraryView: root.appManager.libraryView
             connection: root.appManager.connection
             mediaActions: root.appManager.mediaActions
@@ -372,7 +370,7 @@ Kirigami.ApplicationWindow {
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(root.appManager.albumMedia, row)
             onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.albumMedia.chosenCount(row),
                                                                 () => root.appManager.albumMedia.deleteChosenMedia(row))
-            onRenameRequested: renameAlbumDialog.openFor(root.appManager.albumMedia.albumName)
+            onLeaveRequested: root.afterChangesSettled(root.appManager.albumEditor, () => root.pageStack.pop())
             Component.onCompleted: root.addTransferStatus(this)
         }
     }

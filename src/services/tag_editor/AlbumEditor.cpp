@@ -34,9 +34,22 @@ AlbumEditor::AlbumEditor(connection::Connection* connection,
 
 void AlbumEditor::openAlbum(const QString& tag)
 {
-    const int loadNumber = ++m_loadNumber;
     setAlbum(std::nullopt);
     setErrorMessage({});
+    load(tag);
+}
+
+void AlbumEditor::refresh()
+{
+    if (m_album.has_value() && !isEditing())
+    {
+        load(m_album->tag);
+    }
+}
+
+void AlbumEditor::load(const QString& tag)
+{
+    const int loadNumber = ++m_loadNumber;
     server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
@@ -44,13 +57,19 @@ void AlbumEditor::openAlbum(const QString& tag)
     }
 
     client->album(tag).then(this, [this, loadNumber](const server_client::Result<server_client::Album>& answer) {
-        if (loadNumber != m_loadNumber)
+        if (loadNumber != m_loadNumber || isEditing())  // editing: begun while it was refreshed
         {
             return;
         }
 
         if (!answer.has_value())
         {
+            if (m_album.has_value() && answer.error().code != QLatin1String("not_found"))
+            {
+                return;  // refreshed in vain: as it was
+            }
+
+            setAlbum(std::nullopt);
             setErrorMessage(server_client::describeError(answer.error()));
             return;
         }

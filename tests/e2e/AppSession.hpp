@@ -232,23 +232,20 @@ public:
         return albums;
     }
 
-    // As the rename dialog does it: the name the server gave, or why it refused
-    std::expected<QString, QString> renameAlbum(const QString& albumName, const QString& newName)
+    // As the Album Overview's sidebar does it: the tag the server gave, or why it refused
+    std::expected<QString, QString> renameAlbum(const QString& albumTag, const QString& newTag)
     {
-        QSignalSpy renamed(m_albums.get(), &library::Albums::albumRenamed);
-        QSignalSpy failed(m_albums.get(), &library::Albums::renameFailed);
-        m_albums->renameAlbum(albumName, newName);
-        if (!QTest::qWaitFor([&renamed, &failed]() { return !renamed.isEmpty() || !failed.isEmpty(); }, answerTimeout))
+        tag_editor::AlbumEditor& editor = albumEditor(albumTag);
+        editor.startEditing();
+        editor.setNewTag(newTag);
+        editor.save();
+        if (!QTest::qWaitFor([&editor]() { return !editor.isBusy(); }, answerTimeout))
         {
             return std::unexpected(QStringLiteral("no answer"));
         }
 
-        if (!failed.isEmpty())
-        {
-            return std::unexpected(failed.first().first().toString());
-        }
-
-        return renamed.first().at(1).toString();
+        return editor.isEditing() ? std::expected<QString, QString>(std::unexpected(editor.errorMessage()))
+                                  : editor.albumTag();
     }
 
     // As a click on an album: its images, in the order the viewer steps through them

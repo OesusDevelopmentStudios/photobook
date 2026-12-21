@@ -18,7 +18,7 @@ Item {
 
         Kirigami.ApplicationWindow {
             visible: true
-            width: 900
+            width: 1150  // with the sidebar
             height: 600
             pageStack.initialPage: pageComponent  // made by the page stack, as the app's pages are
         }
@@ -30,6 +30,8 @@ Item {
 
         AlbumOverviewPage {
             album: TestServices.albumMedia
+            albumEditor: TestServices.albumEditor
+            tagPaneLayout: TestServices.tagPaneLayout
             libraryView: TestServices.libraryView
             connection: TestServices.deleterConnection
             mediaActions: TestServices.mediaActions
@@ -44,12 +46,12 @@ Item {
         readonly property AlbumOverviewPage page: window?.pageStack.currentItem as AlbumOverviewPage ?? null
         readonly property GridView grid: window ? findChild(window, "albumGrid") : null
 
-        Component {
-            id: renameSpyComponent
+        readonly property AlbumEditor editor: TestServices.albumEditor
 
-            SignalSpy {
-                signalName: "renameRequested"
-            }
+        SignalSpy {
+            id: leaveRequests
+
+            signalName: "leaveRequested"
         }
 
         SignalSpy {
@@ -62,6 +64,7 @@ Item {
             tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
             window = windowComponent.createObject(root);
             openRequests.target = page;
+            leaveRequests.target = page;
         }
 
         function cleanupTestCase() {
@@ -74,9 +77,13 @@ Item {
             tryCompare(TestServices.albumMedia, "count", 6);
             tryVerify(() => grid.itemAtIndex(5) !== null);
             openRequests.clear();
+            leaveRequests.clear();
+            tryVerify(() => editor.canEdit);
         }
 
         function cleanup() {
+            editor.cancel();
+            TestServices.libraryView.sidebarVisible = true;
             const menu = findChild(page, "tileMenu")?._desktopMenuItem;
             menu?.close();
             tryVerify(() => !findChild(page, "tileMenu")?._desktopMenuItem?.visible);
@@ -201,22 +208,113 @@ Item {
             verify(!editAction().visible);
         }
 
-        // Beside the name, only in edit mode; the window asks for the new name.
-        function test_editModeOffersRenameBesideTheName() {
-            const button = findChild(window, "renameAlbumButton");
-            const renames = createTemporaryObject(renameSpyComponent, root, {target: page});
-            verify(!button.visible);
-            verify(!page.actions.some(action => action.text.startsWith("Rename")));
+        function part(name: string): Item {
+            return findChild(findChild(page, "albumSidebar"), name);
+        }
 
-            editAction().trigger();
-            tryCompare(button, "visible", true);
-            compare(button.display, Controls.AbstractButton.IconOnly);
-            compare(button.Controls.ToolTip.text, "Rename Album…");
-            mouseClick(button);
+        function editAlbum() {
+            mouseClick(part("editTags"));
+            tryCompare(editor, "editing", true);
+            tryVerify(() => part("albumNameField").visible);
+        }
 
-            compare(renames.count, 1);
-            TestServices.albumMedia.stopSelecting();
-            tryCompare(button, "visible", false);
+        function type(field: Item, text: string) {
+            field.forceActiveFocus();
+            field.selectAll();
+            for (const key of text) {
+                keyClick(key);
+            }
+        }
+
+        function test_theSidebarShowsTheAlbum() {
+            compare(page.title, "Our Trip");
+            compare(part("albumName").text, "Our Trip");
+            compare(part("albumTag").text, "trip");
+            compare(part("albumRating").text, "public");
+            verify(part("albumRatingAutomatic").visible);  // that of its media
+            compare(part("editTags").text, "Edit Album");
+            tryVerify(() => part("tag_category:comic")?.visible ?? false);
+            verify(part("tag_meta:2015").visible);
+            verify(!part("albumNameField").visible);
+        }
+
+        // Beside the tiles, not over them; kept as on the library page, which has the same switch
+        function test_theSidebarCanBeHidden() {
+            const sidebar = findChild(page, "albumSidebar");
+            verify(sidebar.visible);
+            verify(grid.x >= sidebar.width);
+
+            TestServices.libraryView.sidebarVisible = false;
+
+            verify(!sidebar.visible);
+            compare(grid.x, 0);
+            editor.startEditing();  // while editing, it is there
+            verify(sidebar.visible);
+        }
+
+        function test_editsTheAlbum() {
+            const changes = TestServices.albumChanges().length;
+            editAlbum();
+            const rating = part("albumRatingBox");
+            tryCompare(rating, "count", 3);
+            compare(rating.currentText, "Automatic");
+            compare(part("albumNameField").text, "Our Trip");
+            compare(part("albumTagField").text, "trip");
+            verify(!part("saveTags").enabled);
+
+            type(part("albumNameField"), "our journey");
+            rating.currentIndex = 2;
+            rating.activated(2);
+            compare(editor.newRating, "private");
+            verify(part("saveTags").enabled);
+            mouseClick(part("saveTags"));
+
+            tryCompare(editor, "editing", false);
+            const sent = TestServices.albumChanges()[changes];
+            compare(sent.name, "our journey");
+            compare(sent.rating, "private");
+            verify(sent.tag === undefined);
+            compare(page.title, "our journey");
+            compare(part("albumRating").text, "private");
+            verify(!part("albumRatingAutomatic").visible);  // chosen
+        }
+
+        function test_enterSavesAndARefusedTagStaysTyped() {
+            editAlbum();
+            const field = part("albumTagField");
+            type(field, "garden");
+
+            keyClick(Qt.Key_Return);
+
+            tryCompare(editor, "errorMessage", "There is an album called “garden” already.");
+            verify(editor.editing);
+            compare(field.text, "garden");
+        }
+
+        function test_cancelPutsTheFieldsBack() {
+            editAlbum();
+            type(part("albumNameField"), "x");
+            mouseClick(part("cancelTags"));
+            tryCompare(editor, "editing", false);
+
+            editAlbum();
+
+            compare(part("albumNameField").text, "Our Trip");
+        }
+
+        // Back: the window asks first about unsaved changes.
+        function test_leavingWithUnsavedChangesAsks() {
+            const back = {accepted: false};
+            page.backRequested(back);
+            verify(!back.accepted);
+            compare(leaveRequests.count, 0);
+            editAlbum();
+            type(part("albumNameField"), "x");
+
+            page.backRequested(back);
+
+            verify(back.accepted);
+            compare(leaveRequests.count, 1);
         }
 
         function test_showsTheAlbumsDetails() {
@@ -227,13 +325,12 @@ Item {
         }
 
         function test_showsTheTagAsItsChipDoes() {
-            TestServices.openSampleAlbum("vacation_2015");
+            TestServices.openSampleAlbum("vacation_2015");  // not loaded yet
 
             compare(page.title, "vacation 2015");
         }
 
         function test_showsTheAlbumInItsOrder() {
-            compare(page.title, "trip");
             compare(ids(), [11, 12, 13, 14, 15, 16]);
         }
 
@@ -369,7 +466,7 @@ Item {
 
             const dialog = findChild(page, "removeDialog");
             tryCompare(dialog, "opened", true);
-            compare(dialog.title, "Remove 1 File from “trip”?");
+            compare(dialog.title, "Remove 1 File from “Our Trip”?");
             dialog.customFooterActions[0].trigger();
             tryCompare(TestServices.albumMedia, "count", 5);
             compare(ids(), [11, 13, 14, 15, 16]);

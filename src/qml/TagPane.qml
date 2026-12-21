@@ -12,8 +12,13 @@ import org.kde.ki18n
 Rectangle {
     id: pane
 
-    required property TagEditor tagEditor
+    required property ItemTagsEditor tagEditor
     required property TagPaneLayout layout
+
+    // Above the tags, e.g. an album's name
+    property Component details: null
+    property string editText: KI18n.i18nc("@action:button", "Edit Tags")
+    property bool searchable: true  // a click on a tag searches for it
 
     readonly property bool editing: tagEditor.editing
 
@@ -76,27 +81,11 @@ Rectangle {
         icon.height: Kirigami.Units.iconSizes.small
     }
 
-    // The server added it: dimmed as the owner
-    component AutomaticMark: Kirigami.Icon {
+    component TagMark: AutomaticMark {
         required property var entry  // tagEntry()
 
         objectName: "automatic_" + (entry.tag ?? "")
-        width: Kirigami.Units.iconSizes.small
-        height: Kirigami.Units.iconSizes.small
         visible: entry.automatic === true
-        source: "tools-wizard"
-        isMask: true
-        color: Kirigami.Theme.disabledTextColor
-
-        HoverHandler {
-            id: automaticHover
-        }
-
-        Accessible.role: Accessible.Graphic
-        Accessible.name: Controls.ToolTip.text
-        Controls.ToolTip.text: KI18n.i18nc("@info:tooltip a tag the server added", "Automatic")
-        Controls.ToolTip.visible: automaticHover.hovered
-        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     }
 
     // An automatic tag: kept, it becomes the user's when saved; pressed again, it stays automatic
@@ -119,6 +108,14 @@ Rectangle {
         anchors.margins: Kirigami.Units.largeSpacing
         anchors.rightMargin: Kirigami.Units.smallSpacing  // room for the scroll bar
         spacing: Kirigami.Units.smallSpacing
+
+        Loader {
+            Layout.fillWidth: true
+            Layout.rightMargin: Kirigami.Units.smallSpacing
+            visible: active
+            active: pane.details !== null
+            sourceComponent: pane.details
+        }
 
         ListView {
             id: sections
@@ -219,7 +216,7 @@ Rectangle {
                         keepable: section.keepable
                     }
 
-                    AutomaticMark {
+                    TagMark {
                         entry: valueLine.valueTag
                     }
 
@@ -278,12 +275,12 @@ Rectangle {
                             HoverHandler {
                                 id: nameHover
 
-                                enabled: !pane.editing
+                                enabled: !pane.editing && pane.searchable
                                 cursorShape: Qt.PointingHandCursor
                             }
 
                             TapHandler {
-                                enabled: !pane.editing
+                                enabled: !pane.editing && pane.searchable
                                 onTapped: pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag))
                             }
                         }
@@ -301,7 +298,7 @@ Rectangle {
                             opacity: name.opacity
                         }
 
-                        AutomaticMark {
+                        TagMark {
                             id: automaticMark
 
                             entry: tagLine.modelData
@@ -414,7 +411,7 @@ Rectangle {
                 visible: !pane.editing
                 enabled: pane.tagEditor.canEdit
                 icon.name: "document-edit"
-                text: KI18n.i18nc("@action:button", "Edit Tags")
+                text: pane.editText
                 onClicked: pane.tagEditor.startEditing()
             }
 

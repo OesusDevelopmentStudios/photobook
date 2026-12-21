@@ -49,6 +49,26 @@ Item {
             tryCompare(this, "actionsRun", 1);
         }
 
+        function test_asksAboutAnAlbum() {
+            dialog.settle(editor, () => ++actionsRun);
+            compare(dialog.subtitle, "Save the changes to this item's tags?");
+            dialog.reject();
+            const album = TestServices.albumEditor;
+            tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
+            TestServices.openSampleAlbum();
+            tryVerify(() => album.canEdit);
+            album.startEditing();
+            album.newName = "Another";
+
+            dialog.settle(album, () => ++actionsRun);
+
+            compare(dialog.subtitle, "Save the changes to this album?");
+            tryCompare(dialog, "opened", true);
+            dialog.discarded();
+            compare(actionsRun, 1);
+            verify(!album.hasChanges);
+        }
+
         // Refused again with the same message, so nothing changes that would say so: the action is forgotten anyway.
         function test_aRefusedSaveForgetsTheAction() {
             editor.setTypedName("general", "a,b");

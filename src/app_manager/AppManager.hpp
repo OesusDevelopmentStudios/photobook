@@ -12,6 +12,7 @@
 #include <QUrl>
 #include <QtQmlIntegration/qqmlintegration.h>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "ApiTypes.hpp"
 #include "BulkTagEditor.hpp"
@@ -61,6 +62,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::library::Library* albumMedia READ albumMedia CONSTANT)
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)  // of the Album Overview
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
@@ -93,6 +95,7 @@ public:
     library::Library* albumMedia() const;
     library::LibraryView* libraryView() const;
     tag_editor::TagEditor* tagEditor() const;
+    tag_editor::AlbumEditor* albumEditor() const;
     tag_editor::TagPaneLayout* tagPaneLayout() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
     tag_editor::UploadTagEditor* uploadTagEditor() const;
@@ -119,7 +122,7 @@ public:
     Q_INVOKABLE void openLibraryMedia(int row);
     // Shows the album's first item once it has arrived (albumOpened()); next and previous follow the album's order.
     Q_INVOKABLE void openAlbum(int row);
-    // Its media in albumMedia, for the Album Overview; the viewer is not opened.
+    // Its media in albumMedia, itself in albumEditor, for the Album Overview; the viewer is not opened.
     Q_INVOKABLE void openAlbumOverview(const QString& albumName);
     // The viewer, at that row of albumMedia, stepping through the album
     Q_INVOKABLE void openAlbumMedia(int row);
@@ -154,6 +157,7 @@ private:
     // Its tags again, e.g. after an album it is in was renamed
     void reloadMediaOnScreen();
     void albumLoadSettled();
+    void reloadAlbums();  // the list, and the one in the Album Overview
     void openFolderOf(const server_client::Media& media);
 
     // Each service after those it uses: created after them, destroyed before them
@@ -172,6 +176,8 @@ private:
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::Namespaces> m_namespaces;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
+    std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
+    std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;

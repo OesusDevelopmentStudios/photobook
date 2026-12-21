@@ -16,6 +16,8 @@ Kirigami.Page {
     id: page
 
     required property Library album
+    required property AlbumEditor albumEditor
+    required property TagPaneLayout tagPaneLayout
     required property LibraryView libraryView
     required property Connection connection
     required property MediaActions mediaActions
@@ -25,7 +27,14 @@ Kirigami.Page {
     signal mediaDownloadRequested(int row)  // with a selection, its videos
     signal mediaFolderRequested(int row)
     signal mediaDeleteRequested(int row)  // the window asks first
-    signal renameRequested()  // the window asks for the name
+    signal leaveRequested()  // the window asks first about unsaved changes to the album
+
+    onBackRequested: event => {
+        if (albumEditor.hasChanges) {
+            event.accepted = true;  // the page stays until they are saved or dropped
+            leaveRequested();
+        }
+    }
 
     // An item to highlight and scroll to once its page is in, e.g. the one the viewer showed; -1: none
     property int highlightMediaId: -1
@@ -37,15 +46,21 @@ Kirigami.Page {
     property bool overCancel: false  // over the details bar, where a drop cancels
     property list<url> dragThumbnails
 
-    title: album.albumName.replace(/_/g, " ")  // the tag, as its chip shows it
+    title: albumEditor.albumName || album.albumName.replace(/_/g, " ")  // until it is loaded, the tag as its chip shows it
     padding: 0
 
-    // The name, as Kirigami shows a title, and in edit mode a button beside it to rename the album
+    // The sidebar's toggle sits at the left, next to the sidebar it shows, as on the library page.
     titleDelegate: RowLayout {
         Layout.fillWidth: true
-        Layout.minimumWidth: renameButton.visible ? renameButton.implicitWidth : 0
+        Layout.minimumWidth: sidebarButton.implicitWidth
         Layout.maximumWidth: implicitWidth
         spacing: Kirigami.Units.smallSpacing
+
+        IconButton {
+            id: sidebarButton
+
+            action: sidebarAction
+        }
 
         Kirigami.Heading {
             Layout.fillWidth: true
@@ -56,16 +71,18 @@ Kirigami.Page {
             elide: Text.ElideRight
             textFormat: Text.PlainText
         }
+    }
 
-        IconButton {
-            id: renameButton
+    Kirigami.Action {
+        id: sidebarAction
 
-            objectName: "renameAlbumButton"
-            visible: page.album.selecting
-            icon.name: "edit-rename"
-            text: KI18n.i18nc("@action:button", "Rename Album…")
-            onClicked: page.renameRequested()
-        }
+        icon.name: "sidebar-show-symbolic"
+        text: KI18n.i18nc("@action:intoolbar", "Show Sidebar")
+        shortcut: "F9"
+        checkable: true
+        checked: page.libraryView.sidebarVisible
+        enabled: page.isCurrentPage
+        onToggled: page.libraryView.sidebarVisible = checked
     }
 
     Component.onDestruction: album.stopSelecting()  // the viewer browses the same list
@@ -232,6 +249,33 @@ Kirigami.Page {
         ]
     }
 
+    TagPane {
+        id: sidebar
+
+        objectName: "albumSidebar"
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: Kirigami.Units.gridUnit * 14
+        visible: page.libraryView.sidebarVisible || page.albumEditor.editing
+        tagEditor: page.albumEditor
+        layout: page.tagPaneLayout
+        details: AlbumDetails {
+            editor: page.albumEditor
+        }
+        editText: KI18n.i18nc("@action:button", "Edit Album")
+        searchable: false
+    }
+
+    Kirigami.Separator {
+        id: sidebarSeparator
+
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: sidebar.right
+        visible: sidebar.visible
+    }
+
     TileGrid {
         id: grid
 
@@ -239,6 +283,7 @@ Kirigami.Page {
         libraryView: page.libraryView
         edgesFade: false  // the details bar is there
         anchors.fill: parent
+        anchors.leftMargin: sidebar.visible ? sidebar.width + sidebarSeparator.width : 0
         bottomMargin: Kirigami.Units.smallSpacing + (detailsBar.visible ? detailsBar.height : 0)  // the last row above it
         model: page.album
         // Kept while dragged: a tile scrolled out of reach would end its drag.
@@ -322,7 +367,7 @@ Kirigami.Page {
     Rectangle {
         id: detailsBar
 
-        anchors.left: parent.left
+        anchors.left: grid.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Math.max(detailsLabel.implicitHeight, cancelIcon.height) + Kirigami.Units.smallSpacing * 2
@@ -426,8 +471,8 @@ Kirigami.Page {
     }
 
     Kirigami.PlaceholderMessage {
-        anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        anchors.centerIn: grid
+        width: grid.width - Kirigami.Units.gridUnit * 4
         visible: grid.count === 0 && !page.album.loading
         text: page.album.errorMessage.length > 0 ? page.album.errorMessage
                                                   : KI18n.i18nc("@info", "This album is empty.")

@@ -70,6 +70,8 @@ private Q_SLOTS:
     void changesNothingWhileNotEditing();
     void anotherAlbumEndsEditing();
     void anAlbumLeftWhileSavingIsStillSaved();
+    void refreshesUnlessEditing();
+    void aRefreshInVainLeavesItAsItWas();
     void isEmptyOnceLoggedOut();
 
 private:
@@ -342,6 +344,50 @@ void TestAlbumEditor::anAlbumLeftWhileSavingIsStillSaved()
     QTRY_COMPARE(saved.size(), 1);
     QVERIFY(m_editor->albumTag().isEmpty());
     QVERIFY(!m_editor->isBusy());
+}
+
+// e.g. after a photo was taken out, with it the album's rating
+void TestAlbumEditor::refreshesUnlessEditing()
+{
+    m_editor->refresh();  // none open
+    openTheTrip();
+    QJsonObject stricter = tripJson();
+    stricter[QStringLiteral("rating")] = QStringLiteral("private");
+    m_server->answer("GET", tripUrl, fakes::jsonResponse(200, stricter));
+
+    m_editor->startEditing();
+    m_editor->refresh();
+    QCOMPARE(m_server->requestsTo("GET", tripUrl).size(), 1);
+    m_editor->cancel();
+
+    m_server->holdAnswers = true;
+    m_editor->refresh();
+    m_editor->startEditing();  // begun before the answer
+    m_editor->setNewName(QStringLiteral("Another"));
+    m_server->holdAnswers = false;
+    m_server->releaseAnswers();
+    QTest::qWait(50);
+    QVERIFY(m_editor->isEditing());
+    QCOMPARE(m_editor->newName(), QStringLiteral("Another"));
+    m_editor->cancel();
+
+    m_editor->refresh();
+    QTRY_COMPARE(m_editor->rating(), QStringLiteral("private"));
+}
+
+void TestAlbumEditor::aRefreshInVainLeavesItAsItWas()
+{
+    openTheTrip();
+    m_server->answer("GET", tripUrl, fakes::problem(500, "internal"));
+    m_editor->refresh();
+    QTRY_COMPARE(m_server->requestsTo("GET", tripUrl).size(), 2);
+    QTest::qWait(50);
+    QCOMPARE(m_editor->albumName(), QStringLiteral("Our Trip"));
+    QVERIFY(m_editor->errorMessage().isEmpty());
+
+    m_server->answer("GET", tripUrl, fakes::problem(404, "not_found"));  // gone
+    m_editor->refresh();
+    QTRY_VERIFY(!m_editor->canEdit());
 }
 
 void TestAlbumEditor::isEmptyOnceLoggedOut()

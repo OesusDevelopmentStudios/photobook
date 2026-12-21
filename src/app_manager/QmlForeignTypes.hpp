@@ -8,10 +8,12 @@
 #include <QObject>
 #include <QtQmlIntegration/qqmlintegration.h>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
+#include "ItemTagsEditor.hpp"
 #include "Library.hpp"
 #include "LibraryTabs.hpp"
 #include "LibraryView.hpp"
@@ -190,6 +192,22 @@ struct ForeignTagRowsEditor
     QML_FOREIGN(photobook::tag_editor::TagRowsEditor)
     QML_NAMED_ELEMENT(TagRowsEditor)
     QML_UNCREATABLE("A base of the tag editors")
+};
+
+struct ForeignItemTagsEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::ItemTagsEditor)
+    QML_NAMED_ELEMENT(ItemTagsEditor)
+    QML_UNCREATABLE("A base of the tag editors")
+};
+
+struct ForeignAlbumEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::AlbumEditor)
+    QML_NAMED_ELEMENT(AlbumEditor)
+    QML_UNCREATABLE("Provided by AppManager")
 };
 
 struct ForeignAlbums

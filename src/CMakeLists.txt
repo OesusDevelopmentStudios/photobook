@@ -57,7 +57,9 @@ set(qmlFiles
     qml/AlbumOverviewPage.qml
     qml/AlbumsSidebar.qml
     qml/AlbumsView.qml
+    qml/AlbumDetails.qml
     qml/AlbumTile.qml
+    qml/AutomaticMark.qml
     qml/BulkTagPanel.qml
     qml/ConnectPage.qml
     qml/DeleteDialog.qml
@@ -79,7 +81,6 @@ set(qmlFiles
     qml/MediaDetailsZone.qml
     qml/MediaTileMenu.qml
     qml/PageStacks.js
-    qml/RenameAlbumDialog.qml
     qml/SearchBar.qml
     qml/SearchHelpSheet.qml
     qml/ServerUpdateBanner.qml

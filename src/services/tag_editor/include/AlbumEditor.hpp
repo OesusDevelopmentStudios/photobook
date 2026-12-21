@@ -42,6 +42,8 @@ public:
 
     // Loads it; the one before goes at once, with unsaved changes. errorMessage says why it did not work.
     void openAlbum(const QString& tag);
+    // The same album again, e.g. after its media changed, which may change its rating and year. Not while editing.
+    void refresh();
     void save() override;
 
     QString albumTag() const;
@@ -63,6 +65,7 @@ Q_SIGNALS:
     void saved(const QString& oldTag, const server_client::Album& album);
 
 private:
+    void load(const QString& tag);
     void setAlbum(const std::optional<server_client::Album>& album);
     void changesDropped() override;
     void setNewDetail(QString& detail, const QString& value);
