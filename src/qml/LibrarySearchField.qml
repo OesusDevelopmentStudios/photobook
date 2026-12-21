@@ -113,6 +113,7 @@ FocusScope {
         anchors.top: parent.top
         focus: true
         placeholderText: KI18n.i18nc("@info:placeholder", "Search tags…")
+        takesEscape: field.suggesting
         onTextEdited: {
             field.followTyping();
             if (bar.text.length === 0 && field.searchedText.length > 0) {

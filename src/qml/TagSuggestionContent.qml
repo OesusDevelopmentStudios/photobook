@@ -19,7 +19,8 @@ RowLayout {
     Controls.Label {
         objectName: "suggestionName"
         Layout.fillWidth: true
-        Layout.maximumWidth: implicitWidth  // a long name gives way, the owner stays beside it
+        // A long name gives way, the owner stays beside it. Rounded up: a layout rounds down, which would cut the name.
+        Layout.maximumWidth: Math.ceil(implicitWidth)
         text: content.owner === "" ? content.text : content.text.slice(0, -(content.owner.length + 1))
         elide: Text.ElideRight
     }

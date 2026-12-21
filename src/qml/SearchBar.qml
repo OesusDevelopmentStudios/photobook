@@ -23,6 +23,7 @@ FocusScope {
     // The bottom of the cursor's line, as shown: for a popup under the line being typed
     readonly property real cursorLineBottom: area.cursorRectangle.y + area.cursorRectangle.height
                                              - (scrollView.contentItem as Flickable).contentY
+    property bool takesEscape: false  // Escape comes to keyPressed(), before any shortcut of the page
     property bool settingText: false  // the text is changed here, not typed
     // TextArea also reports a text change when only the cursor moves
     property string lastText: ""
@@ -100,6 +101,7 @@ FocusScope {
                 }
             }
 
+            Keys.onShortcutOverride: event => event.accepted = bar.takesEscape && event.key === Qt.Key_Escape
             Keys.onPressed: event => {
                 bar.keyPressed(event);
                 if (event.accepted) {

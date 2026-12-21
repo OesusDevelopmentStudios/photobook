@@ -368,7 +368,7 @@ Rectangle {
                     editor: pane.tagEditor
                     namespaceName: section.namespaceName
 
-                    Keys.onEscapePressed: event => {
+                    onEscapePressed: event => {
                         section.adding = false;
                         event.accepted = true;  // not the viewer's Escape
                     }

@@ -52,6 +52,17 @@ Item {
             }
         }
 
+        Component {
+            id: shortcutComponent
+
+            Shortcut {
+                property int count: 0
+
+                sequence: "Escape"
+                onActivated: ++count
+            }
+        }
+
         function initTestCase() {
             tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
         }
@@ -396,6 +407,30 @@ Item {
             mouseClick(suggestions.itemAtIndex(0));
 
             tryVerify(() => partOf(pane, "tag_general:sample_hero") !== null);
+        }
+
+        function test_escapeClosesTheSuggestionsThenTheField() {
+            const pane = editingPane();
+            const pageEscape = createTemporaryObject(shortcutComponent, root);
+            mouseClick(partOf(pane, "add_general"));
+            const field = partOf(pane, "addField_general");
+            type("s");
+            tryVerify(() => field.offersSuggestions);
+
+            keyClick(Qt.Key_Escape);
+
+            verify(!field.offersSuggestions);
+            verify(field.visible && field.activeFocus);
+            compare(field.text, "s");
+            compare(pageEscape.count, 0);
+            pageEscape.enabled = false;  // as the viewer's outside full screen
+
+            type("a");
+            tryVerify(() => field.offersSuggestions, 5000, "typing on brings them back");
+            keyClick(Qt.Key_Escape);
+            keyClick(Qt.Key_Escape);
+
+            verify(!field.visible);
         }
 
         // After '@' the owners, completing the name: shown "hero (sample_studio)", added as hero@sample_studio
