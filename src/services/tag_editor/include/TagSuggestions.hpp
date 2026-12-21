@@ -19,9 +19,9 @@ namespace photobook::tag_editor
 {
 
 // Tags that start with what the user is typing, most used first, for the list under a tag field. The server
-// is asked once typing pauses, not at every key, and never suggests the user's restricted tags. After a name and
-// '@' the suggestions are the owners starting with what follows, each completing the name: "hero@st" offers
-// hero@sample_studio; those have no count, as the tag itself may be new.
+// is asked once typing pauses, not at every key, and never suggests the user's restricted tags. After a name and '@',
+// "hero@st": for adding, the name with each owner starting so, which may be a new tag and has no count; for a search,
+// the tags there are.
 class TagSuggestions : public QAbstractListModel
 {
     Q_OBJECT
@@ -38,10 +38,18 @@ public:
         MediaCountRole,              // -1: not known
     };
 
+    enum class Purpose
+    {
+        Adding,     // to an item
+        Searching,  // only tags that find something
+    };
+
     static constexpr int maximumCount = 10;
     static constexpr std::chrono::milliseconds typingPause{250};
 
-    explicit TagSuggestions(connection::Connection* connection, QObject* parent = nullptr);
+    explicit TagSuggestions(connection::Connection* connection,
+                            Purpose purpose = Purpose::Adding,
+                            QObject* parent = nullptr);
 
     void setTypedText(const QString& text);  // empty: no suggestions, at once
 
@@ -69,6 +77,7 @@ private:
     void setSuggestions(const QList<server_client::TagCount>& suggestions);
 
     connection::Connection* m_connection;
+    Purpose m_purpose;
     QTimer m_typingPause;
     QString m_typedText;
     QString m_namespaceName;

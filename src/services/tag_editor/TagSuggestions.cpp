@@ -18,9 +18,10 @@ constexpr int askedCount = 20;
 namespace photobook::tag_editor
 {
 
-TagSuggestions::TagSuggestions(connection::Connection* connection, QObject* parent)
+TagSuggestions::TagSuggestions(connection::Connection* connection, Purpose purpose, QObject* parent)
     : QAbstractListModel(parent)
     , m_connection(connection)
+    , m_purpose(purpose)
 {
     m_typingPause.setSingleShot(true);
     m_typingPause.setInterval(typingPause);
@@ -135,7 +136,7 @@ void TagSuggestions::askServer()
     }
 
     const qsizetype separator = m_typedText.indexOf(ownerSeparator);
-    if (separator >= 0)
+    if (separator >= 0 && m_purpose == Purpose::Adding)
     {
         askForOwners(client, separator);
         return;
@@ -186,7 +187,8 @@ void TagSuggestions::setSuggestions(const QList<server_client::TagCount>& sugges
     QList<server_client::TagCount> shown;
     for (const server_client::TagCount& suggestion : suggestions)
     {
-        if (shown.size() < maximumCount && !m_excludedTags.contains(suggestion.tag))
+        const bool useless = m_purpose == Purpose::Searching && suggestion.mediaCount == 0;
+        if (shown.size() < maximumCount && !useless && !m_excludedTags.contains(suggestion.tag))
         {
             shown.append(suggestion);
         }

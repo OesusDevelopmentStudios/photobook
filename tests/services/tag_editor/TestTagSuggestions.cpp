@@ -46,8 +46,8 @@ QString namespaceOf(const HttpRequest& request)
 }
 
 // The server's answer: tags that start with the prefix, most used first. "su" and "sum" find different
-// tags, so a test can tell the answers apart; "many" finds more than are shown; "hero" a tag and an owned one.
-// In copyright: the owners.
+// tags, so a test can tell the answers apart; "many" finds more than are shown; "hero" a tag and an owned one, and
+// "hero@" the latter; "old" one in use and one no item has. In copyright: the owners.
 server_client::HttpResponse tagsStartingWith(const QString& prefix, const QString& namespaceName = {})
 {
     QStringList names;
@@ -65,6 +65,20 @@ server_client::HttpResponse tagsStartingWith(const QString& prefix, const QStrin
     else if (prefix == QLatin1String("hero"))
     {
         names = {QStringLiteral("general:hero@sample_studio"), QStringLiteral("general:hero")};
+    }
+    else if (prefix.startsWith(QLatin1String("hero@")) && QStringLiteral("hero@sample_studio").startsWith(prefix))
+    {
+        names = {QStringLiteral("general:hero@sample_studio")};
+    }
+    else if (prefix == QLatin1String("old"))
+    {
+        return fakes::jsonResponse(
+            200,
+            {{QStringLiteral("items"),
+              QJsonArray{QJsonObject{{QStringLiteral("tag"), QStringLiteral("general:old_house")},
+                                     {QStringLiteral("media_count"), 5}},
+                         QJsonObject{{QStringLiteral("tag"), QStringLiteral("general:old_barn")},
+                                     {QStringLiteral("media_count"), 0}}}}});
     }
     else if (prefix == QLatin1String("su"))
     {
@@ -122,7 +136,8 @@ private Q_SLOTS:
     void searchSuggestsNoDates();
     void searchPutsAChosenTagInPlace();
     void searchSuggestsNothingAfterAChoice();
-    void searchCompletesAnOwner();
+    void searchCompletesOnlyTagsThereAre();
+    void searchLeavesOutTagsNothingHas();
 
 private:
     QStringList shownTags() const;
@@ -462,21 +477,36 @@ void TestTagSuggestions::searchSuggestsNothingAfterAChoice()
     QCOMPARE(namespaceOf(tagRequestsFor(QStringLiteral("su")).last()), QStringLiteral("season"));
 }
 
-void TestTagSuggestions::searchCompletesAnOwner()
+// studio_b is an owner, but not of a hero.
+void TestTagSuggestions::searchCompletesOnlyTagsThereAre()
 {
     const auto search = createSearchSuggestions();
     QSignalSpy completed(search.get(), &SearchSuggestions::completed);
 
-    search->setTypedSearch(QStringLiteral("category:photo hero@st"), 22);
-    QTRY_COMPARE(search->suggestions()->count(), 2);
+    search->setTypedSearch(QStringLiteral("category:photo hero@"), 20);
+    QTRY_COMPARE(search->suggestions()->count(), 1);
+    QCOMPARE(search->suggestions()->tagAt(0), QStringLiteral("general:hero@sample_studio"));
     search->choose(0);
+    QCOMPARE(completed.at(0).at(0).toString(), QStringLiteral("category:photo hero@sample_studio "));
+
     search->setTypedSearch(QStringLiteral("general:hero@sa"), 15);
     QTRY_COMPARE(search->suggestions()->count(), 1);
-    search->choose(0);
+    search->setTypedSearch(QStringLiteral("general:hero@st"), 15);
+    QTRY_COMPARE(search->suggestions()->count(), 0);
+    QCOMPARE(tagRequestsFor(QStringLiteral("hero@st")).size(), 1);
+}
 
-    QCOMPARE(completed.size(), 2);
-    QCOMPARE(completed.at(0).at(0).toString(), QStringLiteral("category:photo hero@studio_b "));
-    QCOMPARE(completed.at(1).at(0).toString(), QStringLiteral("general:hero@sample_studio "));
+// They are still offered for adding.
+void TestTagSuggestions::searchLeavesOutTagsNothingHas()
+{
+    const auto search = createSearchSuggestions();
+
+    search->setTypedSearch(QStringLiteral("old"), 3);
+    m_suggestions->setTypedText(QStringLiteral("old"));
+
+    QTRY_COMPARE(search->suggestions()->count(), 1);
+    QCOMPARE(search->suggestions()->tagAt(0), QStringLiteral("general:old_house"));
+    QTRY_COMPARE(shownTags(), QStringList({QStringLiteral("general:old_house"), QStringLiteral("general:old_barn")}));
 }
 
 }  // namespace photobook::tag_editor
