@@ -50,7 +50,7 @@ public:
     // Revoking the current token logs this app out
     QFuture<Result<void>> revokeDevice(int tokenId);
 
-    // The total comes with the first page only. Searches and albums ignore the hidden filters, which older apps use.
+    // The total comes with the first page only.
     QFuture<Result<MediaPage>> searchMedia(const MediaQuery& query);
 
     QFuture<Result<Media>> media(int mediaId);
@@ -113,9 +113,6 @@ public:
     QFuture<Result<QList<Album>>> albums();
 
     QFuture<Result<QList<Namespace>>> namespaces();
-
-    // An older app's hidden filters, to carry over into a tab
-    QFuture<Result<Preferences>> preferences();
 
 private:
     QFuture<HttpResponse> send(const QByteArray& method,

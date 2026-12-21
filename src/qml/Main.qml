@@ -528,14 +528,6 @@ Kirigami.ApplicationWindow {
             root.showPassiveNotification(message, "long");
         }
 
-        function onHiddenFiltersCarriedOver(tabName: string) {
-            root.showPassiveNotification(
-                KI18n.i18nc("@info %1 is a tab's name", "Your hidden filters are now part of the “%1” tab's filter.",
-                            tabName), "long", KI18n.i18nc("@action:button", "Show"),
-                () => PageStacks.showPage(root.pageStack, settingsPage, page => page instanceof SettingsPage,
-                                          {category: "library"}));
-        }
-
         // The viewer's last item was deleted or moved to the trash: back to where it was opened from
         function onNothingLeftToShow() {
             const viewer = root.pageStack.currentItem as ViewerPage;

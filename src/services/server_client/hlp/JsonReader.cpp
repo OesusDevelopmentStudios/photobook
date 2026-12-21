@@ -141,16 +141,6 @@ std::optional<QStringList> JsonReader::optionalStringList(const QString& key)
     return stringList(key);
 }
 
-QStringList JsonReader::stringListIfSent(const QString& key)
-{
-    if (!m_object.contains(key))
-    {
-        return {};
-    }
-
-    return stringList(key);
-}
-
 QJsonObject JsonReader::object(const QString& key)
 {
     return field(key, QJsonValue::Object).toObject();

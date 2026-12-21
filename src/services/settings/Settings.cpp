@@ -29,7 +29,6 @@ constexpr const char* countKey = "Count";
 constexpr const char* nameKey = "Name";
 constexpr const char* kindKey = "Kind";
 constexpr const char* queryKey = "Query";
-constexpr const char* hiddenFiltersCarriedOverKey = "HiddenFiltersCarriedOver";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
 constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
@@ -169,17 +168,6 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
     }
 
     m_config->sync();
-}
-
-// [LibraryTabs] HiddenFiltersCarriedOver=true; the tabs' own keys leave it be
-bool Settings::hiddenFiltersCarriedOver() const
-{
-    return read<bool>(libraryTabsGroupName, hiddenFiltersCarriedOverKey).value_or(false);
-}
-
-void Settings::setHiddenFiltersCarriedOver()
-{
-    write(libraryTabsGroupName, hiddenFiltersCarriedOverKey, true);
 }
 
 std::optional<int> Settings::currentLibraryTab() const

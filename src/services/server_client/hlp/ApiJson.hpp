@@ -30,6 +30,5 @@ Result<QList<Media>> mediaListFrom(const QJsonValue& json);  // {"items": [...]}
 Result<QList<TagCount>> tagCountsFrom(const QJsonValue& json);
 Result<QList<Album>> albumsFrom(const QJsonValue& json);
 Result<QList<Namespace>> namespacesFrom(const QJsonValue& json);
-Result<Preferences> preferencesFrom(const QJsonValue& json);
 
 }  // namespace photobook::server_client

@@ -17,7 +17,6 @@
 #include "Albums.hpp"
 #include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
-#include "HiddenFilterCarryOver.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
@@ -114,8 +113,6 @@ AppManager::AppManager(QObject* parent)
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploader(std::make_unique<uploader::Uploader>(
           m_connection.get(), m_uploadTagEditor.get(), local_media::createTrash(), m_webMediaFetcher.get()))
-    , m_hiddenFilterCarryOver(
-          std::make_unique<library::HiddenFilterCarryOver>(m_connection.get(), m_libraryView->tabs(), m_settings.get()))
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get(), m_namespaces.get()))
     , m_tabQueryCheck(std::make_unique<library::TabQueryCheck>(m_connection.get()))
     , m_tabQuerySuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get(), m_namespaces.get()))
@@ -237,11 +234,6 @@ AppManager::AppManager(QObject* parent)
     connect(m_uploader.get(), &uploader::Uploader::finished, m_library.get(), &library::Library::reload);
     // Uploads go on in the background, also while the Albums tab is shown; it reloads itself when shown.
     connect(m_uploader.get(), &uploader::Uploader::finished, m_albums.get(), &library::Albums::reload);
-
-    connect(m_hiddenFilterCarryOver.get(),
-            &library::HiddenFilterCarryOver::carriedOver,
-            this,
-            &AppManager::hiddenFiltersCarriedOver);
 
     connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& media) {
         m_library->replaceMedia(media);

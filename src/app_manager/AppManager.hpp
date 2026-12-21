@@ -17,7 +17,6 @@
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
-#include "HiddenFilterCarryOver.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "MediaActions.hpp"
@@ -149,8 +148,6 @@ Q_SIGNALS:
     void albumNotOpened(const QString& message);
     void nothingLeftToShow();  // the viewer's item was deleted or trashed, and there is no other to show
     void deleteFailed(const QString& message);
-    // Once: the server's hidden filters were made part of this tab's filter
-    void hiddenFiltersCarriedOver(const QString& tabName);
 
 private:
     void showLibraryMedia(int row);
@@ -179,7 +176,6 @@ private:
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
     std::unique_ptr<uploader::Uploader> m_uploader;
-    std::unique_ptr<library::HiddenFilterCarryOver> m_hiddenFilterCarryOver;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::TabQueryCheck> m_tabQueryCheck;
     std::unique_ptr<tag_editor::SearchSuggestions> m_tabQuerySuggestions;

@@ -166,7 +166,6 @@ void TestLibrary::init()
             return jsonResponse(200,
                                 {{QStringLiteral("items"), QJsonArray{videoJson(9, 222400), imageJson(8)}},
                                  {QStringLiteral("next_cursor"), QJsonValue(QJsonValue::Null)},
-                                 {QStringLiteral("effective_query"), QStringLiteral("waves")},
                                  {QStringLiteral("total"), 2}});
         }
 
@@ -200,7 +199,6 @@ void TestLibrary::loadsTheFirstPageOnceLoggedIn()
     QCOMPARE(fakes::queryValue(request, QStringLiteral("limit")), QStringLiteral("100"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("taken_at"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("order")), QStringLiteral("desc"));
-    QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));  // tabs instead
     QVERIFY(m_library->canFetchMore({}));
     QVERIFY(m_library->hasMoreToLoad());
 }
@@ -248,7 +246,6 @@ void TestLibrary::searchesInsideTheTab()
     QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")),
                  QStringLiteral("summer (character:*|hero@sample_studio) -rating:private"));
     QCOMPARE(m_library->searchText(), QStringLiteral("summer"));  // the field shows the user's own text
-    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("include_hidden")), QStringLiteral("true"));
 }
 
 void TestLibrary::reloadsOnlyForOtherRules()
@@ -749,7 +746,6 @@ void TestLibrary::opensAnAlbumInItsOwnOrder()
     const HttpRequest request = searches().first();
     QCOMPARE(fakes::queryValue(request, QStringLiteral("album")), QStringLiteral("vacation_2015"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("album"));
-    QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
     QVERIFY(fakes::queryValue(request, QStringLiteral("q")).isEmpty());
 }
 

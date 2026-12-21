@@ -109,7 +109,7 @@ QByteArray beachImageJson()
         "storage_path":"photo/sample_artist/2025/beach_aaaaaaaa.jpg","mime_type":"image/jpeg","width":4000,
         "height":3000,"file_size":5000000000,"taken_at":"2025-07-14T18:03:12","taken_at_source":"exif",
         "imported_at":"2026-11-15T19:22:03.724229Z","updated_at":"2026-11-15T19:22:04Z",
-        "tags":["category:photo","general:summer"],"revision":0,"links":{"self":"/api/v1/media/5",
+        "tags":["category:photo","general:summer"],"auto_tags":[],"revision":0,"links":{"self":"/api/v1/media/5",
         "file":"/api/v1/media/5/file","thumbnail":"/api/v1/media/5/thumbnail"},"media_kind":"image"})";
 }
 
@@ -277,7 +277,6 @@ private Q_SLOTS:
     void refusesAStoryboardWithoutFrames();
     void namesTheFieldOfACoverThatIsMissing();
     void readsTheNamespaces();
-    void readsThePreferences();
     void namesTheItemThatIsWrong();
 
     void realTransportReadsAnAnswer();
@@ -628,7 +627,7 @@ void TestServerClient::namesTheFieldThatIsMissing()
 
 void TestServerClient::searchesWithEveryParameter()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"total":0})");
     MediaQuery query;
     query.text = QStringLiteral("category:photo c++ q&a?#1");  // + & ? # are all allowed in tag names
     query.album = QStringLiteral("c++_trip");
@@ -650,13 +649,12 @@ void TestServerClient::searchesWithEveryParameter()
     QCOMPARE(serverSideValue(url, "seed"), QStringLiteral("7"));
     QCOMPARE(serverSideValue(url, "limit"), QStringLiteral("50"));
     QCOMPARE(serverSideValue(url, "cursor"), QStringLiteral("eyJ0IjoiMjAyNSJ9+x"));
-    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
 }
 
 void TestServerClient::readsAPageOfMedia()
 {
     m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + R"(],
-        "next_cursor":"eyJ0IjoiMjAyNSJ9","effective_query":"category:photo -rating:private","total":11230})");
+        "next_cursor":"eyJ0IjoiMjAyNSJ9","total":11230})");
 
     const Result<MediaPage> page = valueOf(m_client->searchMedia(MediaQuery()));
 
@@ -682,7 +680,6 @@ void TestServerClient::readsAPageOfMedia()
     QCOMPARE(beach.thumbnailLink, QUrl(QStringLiteral("/api/v1/media/5/thumbnail")));
 }
 
-// Also without effective_query, which servers from 0.4.0 on leave out
 void TestServerClient::hasNoCursorOnTheLastPage()
 {
     m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"total":null})");
@@ -698,7 +695,7 @@ void TestServerClient::hasNoCursorOnTheLastPage()
 
 void TestServerClient::searchesAnAlbumInItsOrder()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"total":0})");
     MediaQuery query;
     query.album = QStringLiteral("vacation_2015");
     query.sortBy = SortBy::Album;
@@ -723,7 +720,6 @@ void TestServerClient::readsOneItem()
     QCOMPARE(image->durationMs, 0);
 }
 
-// A server before 0.3.3 sends no auto_tags: then none are automatic.
 void TestServerClient::readsTheAutomaticTags_data()
 {
     QTest::addColumn<QJsonValue>("autoTags");
@@ -732,7 +728,6 @@ void TestServerClient::readsTheAutomaticTags_data()
     QTest::newRow("some") << QJsonValue(QJsonArray{QStringLiteral("general:summer")})
                           << QStringList{QStringLiteral("general:summer")};
     QTest::newRow("none") << QJsonValue(QJsonArray{}) << QStringList{};
-    QTest::newRow("an older server") << QJsonValue(QJsonValue::Undefined) << QStringList{};
 }
 
 void TestServerClient::readsTheAutomaticTags()
@@ -740,11 +735,7 @@ void TestServerClient::readsTheAutomaticTags()
     QFETCH(QJsonValue, autoTags);
     QFETCH(QStringList, expected);
     QJsonObject image = QJsonDocument::fromJson(beachImageJson()).object();
-    if (!autoTags.isUndefined())
-    {
-        image.insert(QStringLiteral("auto_tags"), autoTags);
-    }
-
+    image.insert(QStringLiteral("auto_tags"), autoTags);
     m_transport->nextResponse = answer(200, QJsonDocument(image).toJson(QJsonDocument::Compact));
 
     const Result<Media> read = valueOf(m_client->media(5));
@@ -1134,7 +1125,6 @@ void TestServerClient::readsTheAlbums()
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(url.path(), QStringLiteral("/api/v1/albums"));
-    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
     QVERIFY(albums.has_value());
     QCOMPARE(albums->size(), 2);
     const Album vacation = albums->at(0);
@@ -1240,16 +1230,6 @@ void TestServerClient::readsTheNamespaces()
     QCOMPARE(namespaces->at(1).allowedValues, QStringList({QStringLiteral("public"), QStringLiteral("private")}));
     QVERIFY(!namespaces->at(2).singleValue);
     QVERIFY(category.userEditable && !namespaces->at(3).userEditable);  // the server sets meta tags
-}
-
-// Read once, to carry an older app's hidden filters over into a tab
-void TestServerClient::readsThePreferences()
-{
-    m_transport->nextResponse = answer(200, R"({"hidden_filters":["rating:private"]})");
-    const Result<Preferences> stored = valueOf(m_client->preferences());
-    QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
-    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/preferences"));
-    QCOMPARE(stored->hiddenFilters, QStringList({QStringLiteral("rating:private")}));
 }
 
 void TestServerClient::namesTheItemThatIsWrong()

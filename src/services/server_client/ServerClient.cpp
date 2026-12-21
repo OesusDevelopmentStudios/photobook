@@ -249,7 +249,6 @@ QFuture<Result<MediaPage>> ServerClient::searchMedia(const MediaQuery& query)
         parameters.addQueryItem(QStringLiteral("cursor"), queryValue(query.cursor));
     }
 
-    parameters.addQueryItem(QStringLiteral("include_hidden"), QStringLiteral("true"));
     return send("GET", QStringLiteral("/media"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, mediaPageFrom);
     });
@@ -464,9 +463,7 @@ QFuture<Result<Storyboard>> ServerClient::storyboard(int mediaId)
 
 QFuture<Result<QList<Album>>> ServerClient::albums()
 {
-    QUrlQuery parameters;
-    parameters.addQueryItem(QStringLiteral("include_hidden"), QStringLiteral("true"));
-    return send("GET", QStringLiteral("/albums"), std::nullopt, parameters).then([](const HttpResponse& response) {
+    return send("GET", QStringLiteral("/albums")).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, albumsFrom);
     });
 }
@@ -475,13 +472,6 @@ QFuture<Result<QList<Namespace>>> ServerClient::namespaces()
 {
     return send("GET", QStringLiteral("/namespaces")).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, namespacesFrom);
-    });
-}
-
-QFuture<Result<Preferences>> ServerClient::preferences()
-{
-    return send("GET", QStringLiteral("/preferences")).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, preferencesFrom);
     });
 }
 

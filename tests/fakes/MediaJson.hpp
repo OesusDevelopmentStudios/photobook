@@ -50,6 +50,7 @@ inline QJsonObject imageJson(int mediaId)
         {QStringLiteral("imported_at"), moment},
         {QStringLiteral("updated_at"), moment},
         {QStringLiteral("tags"), QJsonArray()},
+        {QStringLiteral("auto_tags"), QJsonArray()},
         {QStringLiteral("revision"), 0},
         {QStringLiteral("links"), mediaLinksJson(mediaId)},
         {QStringLiteral("media_kind"), QStringLiteral("image")},
@@ -103,7 +104,6 @@ mediaPageJson(const QList<int>& mediaIds, const QString& nextCursor, std::option
                             {QStringLiteral("items"), items},
                             {QStringLiteral("next_cursor"),
                              nextCursor.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(nextCursor)},
-                            {QStringLiteral("effective_query"), QStringLiteral("-rating:private")},
                             {QStringLiteral("total"), total.has_value() ? QJsonValue(*total) : QJsonValue()},
                         });
 }

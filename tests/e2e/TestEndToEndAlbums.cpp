@@ -22,7 +22,6 @@ using FileState = uploader::Uploader::FileState;
 
 const QString albumName = QStringLiteral("e2e_trip");
 const QString albumTag = QStringLiteral("album:") + albumName;
-const QString hiddenTag = QStringLiteral("general:e2e_misty");
 
 std::optional<server_client::Album> albumIn(const QList<server_client::Album>& albums, const QString& tag)
 {
@@ -40,8 +39,7 @@ std::optional<server_client::Album> albumIn(const QList<server_client::Album>& a
 }  // namespace
 
 // Three images put into an album one by one, in an order that is neither their names' nor their dates': forest,
-// lake, harbour. The lake is misty, which an older app may hide. The filters belong to the user, whom the other
-// end-to-end tests share, so each test leaves none behind.
+// lake, harbour.
 class TestEndToEndAlbums : public QObject
 {
     Q_OBJECT
@@ -49,11 +47,9 @@ class TestEndToEndAlbums : public QObject
 private Q_SLOTS:
     void initTestCase();
     void init();
-    void cleanup();
 
     void opensAnAlbumInTheOrderItsMediaWereAdded();
     void listsTheAlbumWithItsFirstImageAsCover();
-    void listsAndOpensAnAlbumAnOlderAppHides();
     void reordersTheAlbumForEveryone();
     void renamesTheAlbumForEveryone();
 
@@ -73,20 +69,10 @@ void TestEndToEndAlbums::initTestCase()
 
     AppSession session;
     QVERIFY(session.logIn(*m_server, userName));
-    const QList<QPair<QString, QStringList>> images{
-        {QStringLiteral("a_harbour"), {QStringLiteral("e2e_album_sample")}},
-        {QStringLiteral("b_forest"), {QStringLiteral("e2e_album_sample")}},
-        {QStringLiteral("c_lake"), {QStringLiteral("e2e_album_sample"), QStringLiteral("e2e_misty")}},
-    };
-    for (const auto& [stem, generalTags] : images)
+    for (const QString& stem : {QStringLiteral("a_harbour"), QStringLiteral("b_forest"), QStringLiteral("c_lake")})
     {
-        QList<AppSession::TypedTag> tags;
-        for (const QString& tag : generalTags)
-        {
-            tags.append({QStringLiteral("general"), tag});
-        }
-
-        const auto [state, message] = session.upload(session.newSampleImage(stem), tags);
+        const auto [state, message] = session.upload(session.newSampleImage(stem),
+                                                     {{QStringLiteral("general"), QStringLiteral("e2e_album_sample")}});
         QVERIFY2(state == FileState::Uploaded, qPrintable(message));
     }
 
@@ -109,12 +95,6 @@ void TestEndToEndAlbums::init()
     QVERIFY2(m_session->logIn(*m_server, userName), qPrintable(m_session->connection().errorMessage()));
 }
 
-void TestEndToEndAlbums::cleanup()
-{
-    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {});
-    QVERIFY2(error.isEmpty(), qPrintable(error));
-}
-
 void TestEndToEndAlbums::opensAnAlbumInTheOrderItsMediaWereAdded()
 {
     QCOMPARE(
@@ -132,16 +112,6 @@ void TestEndToEndAlbums::listsTheAlbumWithItsFirstImageAsCover()
     const QList<server_client::Media> images = m_session->openAlbum(albumName);
     QVERIFY(!images.isEmpty());
     QCOMPARE(album->coverThumbnailLink.path(), images.first().thumbnailLink.path());  // the forest, added first
-}
-
-// The server's hidden filters belong to older apps: this one lists such an album and opens it in full.
-void TestEndToEndAlbums::listsAndOpensAnAlbumAnOlderAppHides()
-{
-    const QString error = m_session->saveHiddenFiltersAsAnOlderApp(*m_server, {hiddenTag});
-    QVERIFY2(error.isEmpty(), qPrintable(error));
-
-    QVERIFY(albumIn(m_session->albums(), albumTag).has_value());
-    QCOMPARE(m_session->openAlbum(albumName).size(), 3);
 }
 
 // Moved, read back by another session, and moved back for the other tests

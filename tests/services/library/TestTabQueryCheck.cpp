@@ -89,7 +89,7 @@ void TestTabQueryCheck::init()
     m_check = std::make_unique<TabQueryCheck>(m_connection.get());
 }
 
-// As the library would search inside the tab: everything, also what the server's hidden filters hide
+// As the library would search inside the tab
 void TestTabQueryCheck::countsWhatAQueryFinds()
 {
     QSignalSpy accepted(m_check.get(), &TabQueryCheck::accepted);
@@ -108,7 +108,6 @@ void TestTabQueryCheck::countsWhatAQueryFinds()
     const HttpRequest request = m_server->requestsTo("GET", mediaUrl).last();
     QCOMPARE(fakes::queryValue(request, QStringLiteral("q")), QStringLiteral("character:* -rating:private"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("limit")), QStringLiteral("1"));
-    QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
 }
 
 void TestTabQueryCheck::saysWhyTheServerRefusesIt()

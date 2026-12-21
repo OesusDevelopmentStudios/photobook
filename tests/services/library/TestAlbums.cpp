@@ -49,11 +49,6 @@ QJsonObject albumJson(const QString& name, int mediaCount, int coverId, int cove
     };
 }
 
-bool includesHidden(const HttpRequest& request)
-{
-    return fakes::queryValue(request, QStringLiteral("include_hidden")) == QLatin1String("true");
-}
-
 // Three albums, or four, as after one more was made. The server sends them most recently changed first.
 server_client::HttpResponse albumsAnswer(bool withPrivateTrip = false)
 {
@@ -140,7 +135,6 @@ void TestAlbums::loadsOnceLoggedIn()
 
     QTRY_COMPARE(m_albums->count(), 3);
     QVERIFY(!m_albums->isLoading());
-    QVERIFY(includesHidden(m_server->requestsTo("GET", albumsUrl).last()));  // the tabs replace hidden filters
     QCOMPARE(m_albums->sort(), Albums::Sort::RecentlyChanged);
     QCOMPARE(
         shownNames(),
