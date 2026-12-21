@@ -30,6 +30,7 @@ namespace
 using connection::Connection;
 using fakes::entryOf;
 using fakes::FakeServer;
+using fakes::isMarked;
 using fakes::namespaceJson;
 using fakes::rowOf;
 using server_client::HttpRequest;
@@ -70,12 +71,14 @@ private Q_SLOTS:
     void changesNothingWhileNotEditing();
     void anotherAlbumEndsEditing();
     void anAlbumLeftWhileSavingIsStillSaved();
-    void refreshesUnlessEditing();
+    void refreshesOnceEditingEnds();
     void aRefreshInVainLeavesItAsItWas();
     void isEmptyOnceLoggedOut();
 
 private:
     void openTheTrip();
+    void chooseRating(const QString& rating);
+    QVariantMap ratingRow() const;
     QJsonObject sentBody() const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -129,7 +132,18 @@ void TestAlbumEditor::openTheTrip()
     m_editor->openAlbum(QStringLiteral("trip_2015"));
     QTRY_VERIFY(m_editor->canEdit());
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("category")).isEmpty());
-    QTRY_COMPARE(m_editor->ratings(), QStringList({QStringLiteral("public"), QStringLiteral("private")}));
+}
+
+QVariantMap TestAlbumEditor::ratingRow() const
+{
+    return rowOf(*m_editor, QStringLiteral("rating"));
+}
+
+// Once the server has said which there are
+void TestAlbumEditor::chooseRating(const QString& rating)
+{
+    QTRY_VERIFY(ratingRow().value(QStringLiteral("options")).toStringList().contains(rating));
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("rating"), rating));
 }
 
 QJsonObject TestAlbumEditor::sentBody() const
@@ -149,6 +163,11 @@ void TestAlbumEditor::showsTheAlbum()
     QCOMPARE(m_editor->rating(), QStringLiteral("public"));
     QVERIFY(!m_editor->ratingIsChosen());
     QVERIFY(!m_editor->isEditing() && !m_editor->hasChanges());
+    // As on a photo, before the album's tags; the rating is that of its media
+    QCOMPARE(entryOf(*m_editor, QStringLiteral("album:trip_2015")).value(QStringLiteral("name")).toString(),
+             QStringLiteral("trip_2015"));
+    QVERIFY(!isMarked(*m_editor, QStringLiteral("album:trip_2015")));
+    QVERIFY(isMarked(*m_editor, QStringLiteral("rating:public")));
     for (const QString& tag :
          {QStringLiteral("category:comic"), QStringLiteral("general:sunny"), QStringLiteral("meta:2015")})
     {
@@ -193,7 +212,10 @@ void TestAlbumEditor::sendsOnlyWhatChanged()
     m_editor->startEditing();
     QCOMPARE(m_editor->newName(), QStringLiteral("Our Trip"));
     QCOMPARE(m_editor->newTag(), QStringLiteral("trip_2015"));
-    QVERIFY(m_editor->newRating().isEmpty());  // none chosen
+    QTRY_COMPARE(ratingRow().value(QStringLiteral("options")).toStringList(),
+                 QStringList({QStringLiteral("public"), QStringLiteral("private")}));
+    QVERIFY(ratingRow().value(QStringLiteral("value")).toString().isEmpty());  // none chosen
+    QCOMPARE(ratingRow().value(QStringLiteral("noneText")).toString(), QStringLiteral("Automatic"));
 
     m_editor->setNewName(QStringLiteral(" Our Journey "));
     QVERIFY(m_editor->hasChanges());
@@ -233,10 +255,12 @@ void TestAlbumEditor::takesAChosenRatingOff()
     m_server->answer("GET", tripUrl, fakes::jsonResponse(200, trip));
     openTheTrip();
     m_editor->startEditing();
-    QCOMPARE(m_editor->newRating(), QStringLiteral("private"));
+    QTRY_COMPARE(ratingRow().value(QStringLiteral("value")).toString(), QStringLiteral("private"));
     QVERIFY(!m_editor->hasChanges());
 
-    m_editor->setNewRating({});
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("rating"), {}));
+    QVERIFY(ratingRow().value(QStringLiteral("value")).toString().isEmpty());
+    QVERIFY(ratingRow().value(QStringLiteral("changed")).toBool());
     m_editor->save();
 
     QTRY_VERIFY(!sentBody().isEmpty());
@@ -255,7 +279,7 @@ void TestAlbumEditor::showsTheAlbumAsSaved()
     QSignalSpy saved(m_editor.get(), &AlbumEditor::saved);
     m_editor->startEditing();
     m_editor->setNewTag(QStringLiteral("Our Journey"));
-    m_editor->setNewRating(QStringLiteral("private"));
+    chooseRating(QStringLiteral("private"));
 
     m_editor->save();
 
@@ -266,6 +290,8 @@ void TestAlbumEditor::showsTheAlbumAsSaved()
     QCOMPARE(m_editor->albumTag(), QStringLiteral("our_journey"));
     QCOMPARE(m_editor->rating(), QStringLiteral("private"));
     QVERIFY(m_editor->ratingIsChosen());
+    QVERIFY(!entryOf(*m_editor, QStringLiteral("rating:private")).isEmpty());
+    QVERIFY(!isMarked(*m_editor, QStringLiteral("rating:private")));
     QVERIFY(!m_editor->isEditing() && !m_editor->hasChanges() && !m_editor->isBusy());
 }
 
@@ -290,7 +316,8 @@ void TestAlbumEditor::cancelDropsTheChanges()
     m_editor->startEditing();
     m_editor->setNewName(QStringLiteral("Another"));
     m_editor->setNewTag(QStringLiteral("another"));
-    m_editor->setNewRating(QStringLiteral("private"));
+    chooseRating(QStringLiteral("private"));
+    QVERIFY(!m_editor->setSingleValue(QStringLiteral("rating"), QStringLiteral("nonsense")));
 
     m_editor->cancel();
 
@@ -298,7 +325,7 @@ void TestAlbumEditor::cancelDropsTheChanges()
     m_editor->startEditing();
     QCOMPARE(m_editor->newName(), QStringLiteral("Our Trip"));
     QCOMPARE(m_editor->newTag(), QStringLiteral("trip_2015"));
-    QVERIFY(m_editor->newRating().isEmpty());
+    QVERIFY(ratingRow().value(QStringLiteral("value")).toString().isEmpty());
 }
 
 void TestAlbumEditor::changesNothingWhileNotEditing()
@@ -347,7 +374,7 @@ void TestAlbumEditor::anAlbumLeftWhileSavingIsStillSaved()
 }
 
 // e.g. after a photo was taken out, with it the album's rating
-void TestAlbumEditor::refreshesUnlessEditing()
+void TestAlbumEditor::refreshesOnceEditingEnds()
 {
     m_editor->refresh();  // none open
     openTheTrip();
@@ -359,6 +386,7 @@ void TestAlbumEditor::refreshesUnlessEditing()
     m_editor->refresh();
     QCOMPARE(m_server->requestsTo("GET", tripUrl).size(), 1);
     m_editor->cancel();
+    QTRY_COMPARE(m_editor->rating(), QStringLiteral("private"));
 
     m_server->holdAnswers = true;
     m_editor->refresh();
@@ -369,10 +397,6 @@ void TestAlbumEditor::refreshesUnlessEditing()
     QTest::qWait(50);
     QVERIFY(m_editor->isEditing());
     QCOMPARE(m_editor->newName(), QStringLiteral("Another"));
-    m_editor->cancel();
-
-    m_editor->refresh();
-    QTRY_COMPARE(m_editor->rating(), QStringLiteral("private"));
 }
 
 void TestAlbumEditor::aRefreshInVainLeavesItAsItWas()

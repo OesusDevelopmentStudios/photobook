@@ -213,7 +213,7 @@ void ItemTagsEditor::updateRows()
     }
 
     const QStringList after = tagsAfter(m_additions, m_removals);
-    QList<NamespaceRows::Row> rows;
+    QList<NamespaceRows::Row> rows = firstRows();
     for (const Namespaces::Info& info : namespaces().editable())
     {
         QList<QPair<TagName, Change>> entries;
@@ -308,7 +308,7 @@ void ItemTagsEditor::showItemTags()
         }
     }
 
-    QList<NamespaceRows::Row> rows;
+    QList<NamespaceRows::Row> rows = firstRows();
     for (const QString& namespaceName : order + serverOnly)
     {
         QList<TagName> tags = tagsIn(namespaceName, *m_tags);
@@ -386,6 +386,11 @@ server_client::ServerClient* ItemTagsEditor::startSaving()
 bool ItemTagsEditor::setKept(const QString& /*tag*/, bool /*kept*/)
 {
     return false;
+}
+
+QList<NamespaceRow> ItemTagsEditor::firstRows() const
+{
+    return {};
 }
 
 int ItemTagsEditor::countOf(const QString& /*tag*/) const

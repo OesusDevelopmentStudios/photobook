@@ -10,6 +10,7 @@
 #include "ErrorMessages.hpp"
 #include "Namespaces.hpp"
 #include "hlp/TagNames.hpp"
+#include "impl/NamespaceRows.hpp"
 
 namespace photobook::tag_editor
 {
@@ -22,7 +23,13 @@ AlbumEditor::AlbumEditor(connection::Connection* connection,
     , m_connection(connection)
     , m_mediaNamespaces(mediaNamespaces)
 {
-    connect(m_mediaNamespaces, &Namespaces::changed, this, &AlbumEditor::ratingsChanged);
+    connect(m_mediaNamespaces, &Namespaces::changed, this, [this]() { updateRows(); });
+    connect(this, &AlbumEditor::editingChanged, this, [this]() {
+        if (!isEditing() && m_outdated)
+        {
+            refresh();
+        }
+    });
     connect(m_connection, &connection::Connection::stateChanged, this, [this]() {
         if (m_connection->state() != connection::Connection::State::LoggedIn)
         {
@@ -41,7 +48,8 @@ void AlbumEditor::openAlbum(const QString& tag)
 
 void AlbumEditor::refresh()
 {
-    if (m_album.has_value() && !isEditing())
+    m_outdated = isEditing();
+    if (m_album.has_value() && !m_outdated)
     {
         load(m_album->tag);
     }
@@ -146,11 +154,6 @@ QString AlbumEditor::newName() const
     return m_newName;
 }
 
-QString AlbumEditor::newRating() const
-{
-    return m_newRating;
-}
-
 void AlbumEditor::setNewTag(const QString& tag)
 {
     setNewDetail(m_newTag, tag);
@@ -161,9 +164,50 @@ void AlbumEditor::setNewName(const QString& name)
     setNewDetail(m_newName, name);
 }
 
-void AlbumEditor::setNewRating(const QString& rating)
+bool AlbumEditor::setSingleValue(const QString& namespaceName, const QString& typedName)
 {
-    setNewDetail(m_newRating, rating);
+    if (namespaceName != ratingNamespace)
+    {
+        return ItemTagsEditor::setSingleValue(namespaceName, typedName);
+    }
+
+    if (!isEditing() || isBusy() || !(typedName.isEmpty() || ratings().contains(typedName)))
+    {
+        return false;
+    }
+
+    setNewDetail(m_newRating, typedName);
+    updateRows();
+    return true;
+}
+
+QList<NamespaceRow> AlbumEditor::firstRows() const
+{
+    QList<NamespaceRow> rows;
+    if (!isEditing())
+    {
+        rows.append({.namespaceName = albumNamespace,
+                     .tags = {tagEntry({albumNamespace, albumTag(), {}}, Change::Kept)},
+                     .editable = false});
+        if (!rating().isEmpty())
+        {
+            const bool automatic = !ratingIsChosen();
+            rows.append({.namespaceName = ratingNamespace,
+                         .tags = {tagEntry({ratingNamespace, rating(), {}}, Change::Kept, -1, automatic)},
+                         .editable = false});
+        }
+
+        return rows;
+    }
+
+    rows.append({.namespaceName = ratingNamespace,
+                 .dropdown = true,
+                 .fixedValues = true,
+                 .options = ratings(),
+                 .value = m_newRating,
+                 .noneText = i18nc("@item:inlistbox the rating of the album's strictest photo or video", "Automatic"),
+                 .changed = m_newRating != (ratingIsChosen() ? rating() : QString())});
+    return rows;
 }
 
 QStringList AlbumEditor::ratings() const

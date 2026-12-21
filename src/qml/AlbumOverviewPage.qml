@@ -9,8 +9,9 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// One album's media in its own order. Only in edit mode (the list selecting) a click selects and dragging changes the
-// order for everyone; otherwise a click opens the viewer, so nothing moves by accident. While dragging, the grid makes
+// One album's media in its own order, and the album itself in the sidebar. Only in edit mode a click selects and
+// dragging changes the order for everyone, at once; otherwise a click opens the viewer, so nothing moves by accident.
+// The album's name, tag, rating and tags are edited in the same mode, and saved together. While dragging, the grid makes
 // room where the items will land; a drop on the details bar, or Escape, puts them back.
 Kirigami.Page {
     id: page
@@ -85,15 +86,43 @@ Kirigami.Page {
         onToggled: page.libraryView.sidebarVisible = checked
     }
 
-    Component.onDestruction: album.stopSelecting()  // the viewer browses the same list
+    // The viewer browses the same list.
+    Component.onDestruction: {
+        album.stopSelecting();
+        albumEditor.cancel();
+    }
+
+    function startEditing() {
+        album.startSelecting();
+        albumEditor.startEditing();
+    }
+
+    // Saves the album if it was changed; a refused change keeps the mode.
+    function finishEditing() {
+        if (albumEditor.editing) {
+            albumEditor.save();
+        } else {
+            album.stopSelecting();
+        }
+    }
+
+    Connections {
+        target: page.albumEditor
+
+        function onEditingChanged() {
+            if (!page.albumEditor.editing) {
+                page.album.stopSelecting();
+            }
+        }
+    }
 
     actions: [
         Kirigami.Action {
             icon.name: "document-edit"
-            text: KI18n.i18nc("@action:intoolbar Rearrange and select the album's items", "Edit")
+            text: KI18n.i18nc("@action:intoolbar an album: its details, and its items' order", "Edit")
             displayHint: Kirigami.DisplayHint.KeepVisible
             visible: !page.album.selecting
-            onTriggered: page.album.startSelecting()
+            onTriggered: page.startEditing()
         },
         Kirigami.Action {
             icon.name: "list-remove"
@@ -104,9 +133,20 @@ Kirigami.Page {
         },
         Kirigami.Action {
             icon.name: "dialog-ok-apply"
-            text: KI18n.i18nc("@action:intoolbar Stop selecting", "Done")
+            text: page.albumEditor.hasChanges ? KI18n.i18nc("@action:intoolbar Save the changes to the album", "Save")
+                                              : KI18n.i18nc("@action:intoolbar Stop editing", "Done")
+            displayHint: Kirigami.DisplayHint.KeepVisible
             visible: page.album.selecting
-            onTriggered: page.album.stopSelecting()
+            enabled: !page.albumEditor.busy
+            onTriggered: page.finishEditing()
+        },
+        Kirigami.Action {
+            icon.name: "dialog-cancel"
+            text: KI18n.i18nc("@action:intoolbar Drop the changes to the album", "Cancel")
+            displayHint: Kirigami.DisplayHint.KeepVisible
+            visible: page.album.selecting && page.albumEditor.hasChanges
+            enabled: !page.albumEditor.busy
+            onTriggered: page.albumEditor.cancel()
         }
     ]
 
@@ -260,11 +300,11 @@ Kirigami.Page {
         visible: page.libraryView.sidebarVisible || page.albumEditor.editing
         tagEditor: page.albumEditor
         layout: page.tagPaneLayout
-        details: AlbumDetails {
+        editDetails: AlbumDetails {
             editor: page.albumEditor
         }
-        editText: KI18n.i18nc("@action:button", "Edit Album")
-        searchable: false
+        withButtons: false
+        withLinks: false
     }
 
     Kirigami.Separator {

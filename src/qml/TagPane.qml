@@ -15,10 +15,9 @@ Rectangle {
     required property ItemTagsEditor tagEditor
     required property TagPaneLayout layout
 
-    // Above the tags, e.g. an album's name
-    property Component details: null
-    property string editText: KI18n.i18nc("@action:button", "Edit Tags")
-    property bool searchable: true  // a click on a tag searches for it
+    property Component editDetails: null  // above the tags while editing, e.g. an album's name
+    property bool withButtons: true  // Edit, Save and Cancel; else they are elsewhere on the page
+    property bool withLinks: true  // a tag leads to its search, an album also to its overview
 
     readonly property bool editing: tagEditor.editing
 
@@ -113,8 +112,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.rightMargin: Kirigami.Units.smallSpacing
             visible: active
-            active: pane.details !== null
-            sourceComponent: pane.details
+            active: pane.editing && pane.editDetails !== null
+            sourceComponent: pane.editDetails
         }
 
         ListView {
@@ -139,6 +138,7 @@ Rectangle {
                 required property bool fixedValues
                 required property bool mandatory
                 required property bool keepable
+                required property string noneText
                 required property var options
                 required property string value
                 required property bool changed
@@ -208,6 +208,7 @@ Rectangle {
                         Layout.fillWidth: true
                         editor: pane.tagEditor
                         namespaceName: section.namespaceName
+                        noneText: section.noneText
                         options: section.options
                         value: section.value
                         changed: section.changed
@@ -275,12 +276,12 @@ Rectangle {
                             HoverHandler {
                                 id: nameHover
 
-                                enabled: !pane.editing && pane.searchable
+                                enabled: !pane.editing && pane.withLinks
                                 cursorShape: Qt.PointingHandCursor
                             }
 
                             TapHandler {
-                                enabled: !pane.editing && pane.searchable
+                                enabled: !pane.editing && pane.withLinks
                                 onTapped: pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag))
                             }
                         }
@@ -323,7 +324,7 @@ Rectangle {
 
                             objectName: "overview_" + tagLine.modelData.tag
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: section.namespaceName === "album" && !pane.editing
+                            visible: section.namespaceName === "album" && !pane.editing && pane.withLinks
                             icon.name: "view-list-icons"
                             text: KI18n.i18nc("@action:button", "Album Overview")
                             onClicked: pane.albumOverviewRequested(tagLine.modelData.name)
@@ -403,6 +404,7 @@ Rectangle {
         // At the end of the pane, also when its sections scroll
         RowLayout {
             Layout.fillWidth: true
+            visible: pane.withButtons
             spacing: Kirigami.Units.smallSpacing
 
             Controls.Button {
@@ -411,7 +413,7 @@ Rectangle {
                 visible: !pane.editing
                 enabled: pane.tagEditor.canEdit
                 icon.name: "document-edit"
-                text: pane.editText
+                text: KI18n.i18nc("@action:button", "Edit Tags")
                 onClicked: pane.tagEditor.startEditing()
             }
 

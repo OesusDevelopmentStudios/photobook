@@ -15,6 +15,8 @@
 namespace photobook::tag_editor
 {
 
+struct NamespaceRow;
+
 // The tags of one item, for a tag pane. Shown: a row per namespace the item has tags in, in the server's order with
 // meta last. Editing: a row per namespace users tag with. Changes are sent together with save(); one the server would
 // refuse is refused at once, and the server checks again when saving.
@@ -64,6 +66,7 @@ protected:
     void updateRows() override;
 
     // What an item may have besides its tags
+    virtual QList<NamespaceRow> firstRows() const;             // shown like namespaces, before them
     virtual int countOf(const QString& tag) const;             // of items with it; -1: not known
     virtual bool isAutomaticOnItem(const QString& tag) const;  // the server added it
     virtual bool isAutomatic(const QString& tag) const;        // and shows as such, after the changes

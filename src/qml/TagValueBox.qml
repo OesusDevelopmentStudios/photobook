@@ -20,7 +20,8 @@ Controls.ComboBox {
 
     readonly property string keepText: KI18n.i18nc("@item:inlistbox Leave the tag of each item as it is",
                                                    "Keep as is")
-    readonly property string noValue: "–"
+    property string noneText
+    readonly property string noValue: noneText || "–"
     readonly property var fixedEntries: (keepable ? [keepText] : []).concat(mandatory ? [] : [noValue])
 
     // The editor's value, also after it refused a choice

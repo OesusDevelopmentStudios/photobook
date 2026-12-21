@@ -18,6 +18,26 @@
 namespace photobook::tag_editor
 {
 
+// One namespace, for a tag pane or an edit view
+struct NamespaceRow
+{
+    QString namespaceName;
+    bool dropdown = false;     // a built-in one-tag namespace: one tag, or none unless mandatory, chosen from `options`
+    bool fixedValues = false;  // only `options` may be chosen, e.g. the ratings
+    bool mandatory = false;    // the dropdown offers no "none", as every item has a value: the ratings
+    bool keepable = false;     // the dropdown offers "keep as is" first, for many items at once
+    QStringList options = {};  // for a dropdown: the names to choose from
+    QString value = {};        // for a dropdown: the name after the changes, or the shared one; empty: none
+    QString noneText = {};     // for a dropdown: what it calls "no value", if not "–"
+    bool changed = false;      // for a dropdown: the value differs from the item's, or is not kept as is
+    QVariantList tags = {};    // tagEntry() of each tag
+    bool editable = true;      // false: the server alone sets its tags (meta), shown without controls
+
+    // One more of the dropdown's options, e.g. a new value typed in; not if it is one already, or empty
+    void offer(const QString& name);
+    bool operator==(const NamespaceRow&) const = default;
+};
+
 // The namespaces while an item's tags are edited, one row each, for the edit view. The rows stay while their
 // content changes, so a field the user is typing in keeps its focus.
 class NamespaceRows : public QAbstractListModel
@@ -25,24 +45,7 @@ class NamespaceRows : public QAbstractListModel
     Q_OBJECT
 
 public:
-    struct Row
-    {
-        QString namespaceName;
-        bool dropdown =
-            false;  // a built-in one-tag namespace: one tag, or none unless mandatory, chosen from `options`
-        bool fixedValues = false;  // only `options` may be chosen, e.g. the ratings
-        bool mandatory = false;    // the dropdown offers no "none", as every item has a value: the ratings
-        bool keepable = false;     // the dropdown offers "keep as is" first, for many items at once
-        QStringList options;       // for a dropdown: the names to choose from
-        QString value;             // for a dropdown: the name after the changes, or the shared one; empty: none
-        bool changed = false;      // for a dropdown: the value differs from the item's, or is not kept as is
-        QVariantList tags;         // tagEntry() of each tag
-        bool editable = true;      // false: the server alone sets its tags (meta), shown without controls
-
-        // One more of the dropdown's options, e.g. a new value typed in; not if it is one already, or empty
-        void offer(const QString& name);
-        bool operator==(const Row&) const = default;
-    };
+    using Row = NamespaceRow;
 
     enum Role
     {
@@ -51,6 +54,7 @@ public:
         FixedValuesRole,
         MandatoryRole,
         KeepableRole,
+        NoneTextRole,
         OptionsRole,
         ValueRole,
         ChangedRole,

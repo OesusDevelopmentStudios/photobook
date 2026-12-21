@@ -160,8 +160,6 @@ void TestEndToEndAlbums::editsTheAlbumForEveryone()
     tag_editor::AlbumEditor& editor = m_session->albumEditor(albumName);
     QVERIFY2(editor.canEdit(), qPrintable(editor.errorMessage()));
     QCOMPARE(editor.rating(), QStringLiteral("public"));
-    QVERIFY(
-        QTest::qWaitFor([&editor]() { return editor.ratings().contains(QStringLiteral("private")); }, answerTimeout));
     const auto saved = [&editor]() {
         editor.save();
         return QTest::qWaitFor([&editor]() { return !editor.isBusy(); }, answerTimeout) && !editor.isEditing();
@@ -169,7 +167,9 @@ void TestEndToEndAlbums::editsTheAlbumForEveryone()
 
     editor.startEditing();
     editor.setNewName(QStringLiteral("Our Trip!"));
-    editor.setNewRating(QStringLiteral("private"));
+    QVERIFY(QTest::qWaitFor(
+        [&editor]() { return editor.setSingleValue(QStringLiteral("rating"), QStringLiteral("private")); },
+        answerTimeout));  // once the ratings are in
     QVERIFY(editor.setSingleValue(QStringLiteral("category"), QStringLiteral("portfolio")));
     QVERIFY(editor.addTag(QStringLiteral("general"), QStringLiteral("Sunny Days")));
     QVERIFY2(saved(), qPrintable(editor.errorMessage()));
@@ -185,7 +185,7 @@ void TestEndToEndAlbums::editsTheAlbumForEveryone()
     QVERIFY(album->tags.contains(QStringLiteral("general:sunny_days")));
 
     editor.startEditing();
-    editor.setNewRating({});
+    QVERIFY(editor.setSingleValue(QStringLiteral("rating"), {}));
     editor.setNewTag(QStringLiteral("a/b"));
     QVERIFY(!saved());
     QVERIFY(!editor.errorMessage().isEmpty());

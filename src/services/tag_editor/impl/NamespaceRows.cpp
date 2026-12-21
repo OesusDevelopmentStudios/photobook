@@ -53,6 +53,8 @@ QVariant NamespaceRows::data(const QModelIndex& index, int role) const
         return row.mandatory;
     case KeepableRole:
         return row.keepable;
+    case NoneTextRole:
+        return row.noneText;
     case OptionsRole:
         return row.options;
     case ValueRole:
@@ -76,6 +78,7 @@ QHash<int, QByteArray> NamespaceRows::roleNames() const
         {FixedValuesRole, "fixedValues"},
         {MandatoryRole, "mandatory"},
         {KeepableRole, "keepable"},
+        {NoneTextRole, "noneText"},
         {OptionsRole, "options"},
         {ValueRole, "value"},
         {ChangedRole, "changed"},
@@ -102,7 +105,7 @@ bool NamespaceRows::hasSameNamespaces(const QList<Row>& rows) const
     return true;
 }
 
-void NamespaceRows::Row::offer(const QString& name)
+void NamespaceRow::offer(const QString& name)
 {
     if (!name.isEmpty() && !options.contains(name))
     {

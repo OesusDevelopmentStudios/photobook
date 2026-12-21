@@ -99,8 +99,12 @@ Item {
             return found;
         }
 
+        function action(text: string): Kirigami.Action {
+            return page.actions.find(action => action.text === text);
+        }
+
         function editAction(): Kirigami.Action {
-            return page.actions.find(action => action.text === "Edit");
+            return action("Edit");
         }
 
         // The middle of a grid cell, in the grid; the tiles move while dragged, the cells stay.
@@ -213,9 +217,9 @@ Item {
         }
 
         function editAlbum() {
-            mouseClick(part("editTags"));
+            editAction().trigger();
             tryCompare(editor, "editing", true);
-            tryVerify(() => part("albumNameField").visible);
+            tryVerify(() => part("albumNameField")?.visible ?? false);
         }
 
         function type(field: Item, text: string) {
@@ -228,14 +232,14 @@ Item {
 
         function test_theSidebarShowsTheAlbum() {
             compare(page.title, "Our Trip");
-            compare(part("albumName").text, "Our Trip");
-            compare(part("albumTag").text, "trip");
-            compare(part("albumRating").text, "public");
-            verify(part("albumRatingAutomatic").visible);  // that of its media
-            compare(part("editTags").text, "Edit Album");
-            tryVerify(() => part("tag_category:comic")?.visible ?? false);
-            verify(part("tag_meta:2015").visible);
-            verify(!part("albumNameField").visible);
+            tryVerify(() => part("tag_album:trip")?.visible ?? false);
+            compare(part("heading_album").text, "Album");
+            compare(part("tag_rating:public").text, "public");
+            verify(part("automatic_rating:public").visible);  // that of its media
+            verify(part("tag_category:comic").visible && part("tag_meta:2015").visible);
+            verify(part("albumNameField") === null);  // the title has the name
+            verify(!part("overview_album:trip").visible);  // this is it
+            verify(!part("editTags").visible);
         }
 
         // Beside the tiles, not over them; kept as on the library page, which has the same switch
@@ -255,28 +259,40 @@ Item {
         function test_editsTheAlbum() {
             const changes = TestServices.albumChanges().length;
             editAlbum();
-            const rating = part("albumRatingBox");
+            verify(TestServices.albumMedia.selecting);  // one mode for the album and its photos
+            const rating = part("valueBox_rating");
             tryCompare(rating, "count", 3);
             compare(rating.currentText, "Automatic");
             compare(part("albumNameField").text, "Our Trip");
             compare(part("albumTagField").text, "trip");
-            verify(!part("saveTags").enabled);
+            verify(action("Done").visible && !action("Cancel").visible);
 
             type(part("albumNameField"), "our journey");
             rating.currentIndex = 2;
             rating.activated(2);
-            compare(editor.newRating, "private");
-            verify(part("saveTags").enabled);
-            mouseClick(part("saveTags"));
+            compare(rating.currentText, "private");
+            action("Save").trigger();
 
             tryCompare(editor, "editing", false);
+            verify(!TestServices.albumMedia.selecting);
             const sent = TestServices.albumChanges()[changes];
             compare(sent.name, "our journey");
             compare(sent.rating, "private");
             verify(sent.tag === undefined);
             compare(page.title, "our journey");
-            compare(part("albumRating").text, "private");
-            verify(!part("albumRatingAutomatic").visible);  // chosen
+            tryVerify(() => part("tag_rating:private")?.visible ?? false);
+            verify(!part("automatic_rating:private").visible);  // chosen
+        }
+
+        // E.g. after photos were only moved: nothing of the album to save
+        function test_doneEndsEditing() {
+            const changes = TestServices.albumChanges().length;
+            editAlbum();
+
+            action("Done").trigger();
+
+            verify(!editor.editing && !TestServices.albumMedia.selecting);
+            compare(TestServices.albumChanges().length, changes);
         }
 
         function test_enterSavesAndARefusedTagStaysTyped() {
@@ -287,15 +303,15 @@ Item {
             keyClick(Qt.Key_Return);
 
             tryCompare(editor, "errorMessage", "There is an album called “garden” already.");
-            verify(editor.editing);
+            verify(editor.editing && TestServices.albumMedia.selecting);
             compare(field.text, "garden");
         }
 
         function test_cancelPutsTheFieldsBack() {
             editAlbum();
             type(part("albumNameField"), "x");
-            mouseClick(part("cancelTags"));
-            tryCompare(editor, "editing", false);
+            action("Cancel").trigger();
+            verify(!editor.editing && !TestServices.albumMedia.selecting);
 
             editAlbum();
 
