@@ -98,6 +98,7 @@ private Q_SLOTS:
     void showsTheValueAllImagesShare();
     void showsTheOwnersOfSharedTags();
     void marksATagAutomaticOnEverySelectedItem();
+    void aCopyrightTagGoesWhereNoTagOfItsOwnerHoldsIt();
     void keepsAPendingRemovalInView();
     void collectsChangesUntilApplied();
     void appliesToAllImagesInOneChange();
@@ -149,6 +150,7 @@ void TestBulkTagEditor::init()
                                                        QJsonArray{QStringLiteral("public"), QStringLiteral("private")}),
                                          namespaceJson(QStringLiteral("general"), false),
                                          namespaceJson(QStringLiteral("weather"), true),
+                                         namespaceJson(QStringLiteral("copyright"), false),
                                          namespaceJson(QStringLiteral("meta"), false)}}}));
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/tags"),
@@ -236,6 +238,39 @@ void TestBulkTagEditor::marksATagAutomaticOnEverySelectedItem()
     QVERIFY(fakes::isMarked(*m_editor, QStringLiteral("general:beach")));
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("boat")));
     QVERIFY(!fakes::isMarked(*m_editor, QStringLiteral("general:boat")));
+}
+
+// Held on every item, it cannot go; on one of them only, it goes from the other.
+void TestBulkTagEditor::aCopyrightTagGoesWhereNoTagOfItsOwnerHoldsIt()
+{
+    const QString hero = QStringLiteral("general:hero@sample_studio");
+    const QString copyright = QStringLiteral("copyright:sample_studio");
+    const auto isRemovable = [this, copyright]() {
+        return entryOf(*m_editor, copyright).value(QStringLiteral("removable")).toBool();
+    };
+    selectImages({imageWith(1, {hero, copyright}), imageWith(2, {hero, copyright})});
+    QVERIFY(!isRemovable());
+    QVERIFY(!m_editor->removeTag(copyright));
+    QVERIFY(!m_editor->hasChanges());
+
+    QVERIFY(m_editor->removeTag(hero));
+    QVERIFY(isRemovable());
+    m_editor->clear();
+
+    m_editor->setMedia({imageWith(1, {hero, copyright}), imageWith(2, {copyright})});
+    QVERIFY(isRemovable());
+    QVERIFY(m_editor->removeTag(copyright));
+    QCOMPARE(tagsShown(*m_editor).value(copyright), TagEditor::Change::Removed);
+
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("villain@sample_studio")));  // on both
+    QCOMPARE(tagsShown(*m_editor).value(copyright), TagEditor::Change::Kept);
+    QVERIFY(!isRemovable());
+
+    // Still pending for a selection where not every item has it
+    m_editor->clear();
+    QVERIFY(m_editor->removeTag(copyright));
+    m_editor->setMedia({imageWith(1, {hero, copyright}), imageWith(3, {})});
+    QCOMPARE(tagsShown(*m_editor).value(copyright), TagEditor::Change::Removed);
 }
 
 void TestBulkTagEditor::showsTheOwnersOfSharedTags()

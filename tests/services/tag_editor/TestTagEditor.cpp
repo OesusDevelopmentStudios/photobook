@@ -142,6 +142,8 @@ private Q_SLOTS:
     void cancelDropsWhatWasKept();
     void keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag();
     void addingATagOfTheSameOwnerTakesTheMarkOffItsCopyrightTag();
+    void aCopyrightTagCannotGoBeforeItsOwnersTags();
+    void aCopyrightTagWithoutOwnedTagsCanGo();
     void aValueReplacedIsNotKept();
     void anAutomaticValueChosenAgainComesBackAutomatic();
     void choosingTheAutomaticValueItHasChangesNothing();
@@ -334,7 +336,7 @@ void TestTagEditor::showsTheOwnersBeforeTheFilesData()
     m_editor->startEditing();
 
     QTRY_COMPARE(namespacesShown(*m_editor), order);
-    QVERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).value(QStringLiteral("editable")).toBool());
+    QVERIFY(rowOf(*m_editor, QStringLiteral("copyright")).value(QStringLiteral("editable")).toBool());
 }
 
 // e.g. one added on the server since the list was read: still shown, before meta
@@ -698,7 +700,8 @@ void TestTagEditor::keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag()
     QVERIFY(m_editor->setKept(QStringLiteral("general:hero@sample_studio"), true));
 
     QVERIFY(!isMarked(*m_editor, copyright));
-    QVERIFY(!m_editor->setKept(copyright, true));  // only through the tag it comes from
+    QVERIFY(m_editor->setKept(copyright, true));  // on its own too: then it stays when the owner's tag goes
+    QVERIFY(fakes::isBeingKept(*m_editor, copyright));
 }
 
 // The server would no longer list it as automatic.
@@ -711,6 +714,48 @@ void TestTagEditor::addingATagOfTheSameOwnerTakesTheMarkOffItsCopyrightTag()
 
     QVERIFY(m_editor->removeTag(QStringLiteral("general:villain@sample_studio")));
     QVERIFY(isMarked(*m_editor, QStringLiteral("copyright:sample_studio")));
+}
+
+// The server would put it back.
+void TestTagEditor::aCopyrightTagCannotGoBeforeItsOwnersTags()
+{
+    startEditingWithAnOwnedAutomaticTag();
+    const QString hero = QStringLiteral("general:hero@sample_studio");
+    const QString copyright = QStringLiteral("copyright:sample_studio");
+    const auto isRemovable = [this](const QString& tag) {
+        return entryOf(*m_editor, tag).value(QStringLiteral("removable")).toBool();
+    };
+    QVERIFY(isRemovable(hero));
+    QVERIFY(!isRemovable(copyright));
+    QVERIFY(!m_editor->removeTag(copyright));
+    QVERIFY(!m_editor->hasChanges());
+
+    QVERIFY(m_editor->removeTag(hero));
+    QVERIFY(isRemovable(copyright));
+    QVERIFY(m_editor->removeTag(copyright));
+    QCOMPARE(changesShown(*m_editor).value(copyright), TagEditor::Change::Removed);
+
+    // With one of the owner's tags back, it stays whatever was marked before.
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("villain@sample_studio")));
+    QCOMPARE(changesShown(*m_editor).value(copyright), TagEditor::Change::Kept);
+    QVERIFY(!isRemovable(copyright));
+}
+
+void TestTagEditor::aCopyrightTagWithoutOwnedTagsCanGo()
+{
+    useServerWithCopyrightNamespace();
+    const QString copyright = QStringLiteral("copyright:sample_studio");
+    server_client::Media photo = beachPhoto();
+    photo.tags.append({copyright, QStringLiteral("general:hero@another_studio")});
+    m_editor->setMedia(photo);
+    m_editor->startEditing();
+    QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).isEmpty());
+
+    QVERIFY(m_editor->addTag(QStringLiteral("copyright"), QStringLiteral("Third Studio")));
+    QVERIFY(m_editor->removeTag(copyright));
+
+    QCOMPARE(changesShown(*m_editor).value(copyright), TagEditor::Change::Removed);
+    QCOMPARE(changesShown(*m_editor).value(QStringLiteral("copyright:third_studio")), TagEditor::Change::Added);
 }
 
 void TestTagEditor::aValueReplacedIsNotKept()

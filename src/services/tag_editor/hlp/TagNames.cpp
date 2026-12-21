@@ -5,6 +5,7 @@
 
 #include "hlp/TagNames.hpp"
 
+#include <algorithm>
 #include <optional>
 
 #include <KLocalizedString>
@@ -195,6 +196,12 @@ QStringList withoutNamespace(const QString& namespaceName, const QStringList& te
     QStringList others = texts;
     others.removeIf([&](const QString& text) { return tagFromServer(text).namespaceName == namespaceName; });
     return others;
+}
+
+bool isHeldByOwner(const TagName& tag, const QList<TagName>& tags)
+{
+    return tag.namespaceName == copyrightNamespace &&
+           std::ranges::any_of(tags, [&tag](const TagName& other) { return other.owner == tag.name; });
 }
 
 QList<TagName> tagsAfterChange(const QList<TagName>& current,

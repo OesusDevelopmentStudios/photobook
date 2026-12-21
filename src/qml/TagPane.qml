@@ -241,9 +241,8 @@ Rectangle {
                         readonly property bool isRemoved: modelData.change === TagRowsEditor.Change.Removed
 
                         Layout.leftMargin: section.indent
-                        // As tall as the line's content; the count's baseline anchor would make the row taller. Keep
-                        // is shown only with Remove.
-                        Layout.preferredHeight: removeButton.visible || overviewButton.visible
+                        // As tall as the line's content; the count's baseline anchor would make the row taller.
+                        Layout.preferredHeight: removeButton.visible || keepButton.visible || overviewButton.visible
                                                 ? removeButton.implicitHeight : name.implicitHeight
                         spacing: Kirigami.Units.smallSpacing
 
@@ -346,7 +345,7 @@ Rectangle {
 
                             objectName: "remove_" + tagLine.modelData.tag
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: section.withControls
+                            visible: section.withControls && tagLine.modelData.removable !== false
                             enabled: !pane.tagEditor.busy
                             icon.name: tagLine.isRemoved ? "edit-undo" : "edit-delete-remove"
                             text: tagLine.isRemoved ? KI18n.i18nc("@action:button", "Restore This Tag")

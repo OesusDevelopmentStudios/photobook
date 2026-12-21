@@ -172,7 +172,7 @@ bool BulkTagEditor::removeTag(const QString& tag)
         return true;
     }
 
-    if (countWith(tag) > 0 && !m_removals.contains(tag))
+    if (countWith(tag) > 0 && !m_removals.contains(tag) && !isHeldOnAll(tag))
     {
         applyChanges(m_additions, m_removals + QStringList{tag});
         return true;
@@ -302,6 +302,22 @@ int BulkTagEditor::countWith(const QString& tag) const
         std::ranges::count_if(m_media, [&](const server_client::Media& item) { return item.tags.contains(tag); }));
 }
 
+bool BulkTagEditor::isHeldOnAll(const QString& tag) const
+{
+    const TagName name = tagFromServer(tag);
+    if (name.namespaceName != copyrightNamespace)
+    {
+        return false;
+    }
+
+    const QList<TagName> additions = tagNamesOf(m_additions);
+    const QList<TagName> removals = tagNamesOf(m_removals);
+    const QSet<QString> singleValue = namespaces().singleValueNames();
+    return std::ranges::all_of(m_media, [&](const server_client::Media& item) {
+        return isHeldByOwner(name, tagsAfterChange(tagNamesOf(item.tags), additions, removals, singleValue));
+    });
+}
+
 bool BulkTagEditor::isAutomaticOnAll(const QString& tag) const
 {
     return std::ranges::all_of(m_media, [&](const server_client::Media& item) { return item.autoTags.contains(tag); });
@@ -333,7 +349,8 @@ void BulkTagEditor::updateRows()
             if (count == mediaCount() || m_removals.contains(text))
             {
                 const bool replaced = replacing && !m_additions.contains(text);
-                changes[text] = m_removals.contains(text) || replaced ? Change::Removed : Change::Kept;
+                const bool goes = (m_removals.contains(text) || replaced) && !isHeldOnAll(text);
+                changes[text] = goes ? Change::Removed : Change::Kept;
             }
         }
 
@@ -357,7 +374,8 @@ void BulkTagEditor::updateRows()
         for (const auto& [text, change] : changes)
         {
             const TagName tag = tagFromServer(text);
-            row.tags.append(tagEntry(tag, change, -1, isAutomaticOnAll(text)));
+            const bool removable = change == Change::Added || !isHeldOnAll(text);
+            row.tags.append(tagEntry(tag, change, -1, isAutomaticOnAll(text), false, removable));
             if (change == Change::Kept)
             {
                 sharedValue = tag.nameWithOwner();

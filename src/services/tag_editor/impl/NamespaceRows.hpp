@@ -76,10 +76,14 @@ private:
 // The namespace's row, without tags or a value yet; a dropdown offers the allowed values, or else those in use.
 NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namespaces);
 
-// A tag in a row, for QML: {"tag", "name", "owner", "change", "count", "automatic", "keeping"}; count: of media with
-// it, -1 if not known; automatic: the server added it to the item, or to every item being edited; keeping: an automatic
-// tag the user keeps, until saved
-QVariantMap tagEntry(
-    const TagName& tag, TagRowsEditor::Change change, int count = -1, bool automatic = false, bool keeping = false);
+// A tag in a row, for QML: {"tag", "name", "owner", "change", "count", "automatic", "keeping", "removable"}; count: of
+// media with it, -1 if not known; automatic: the server added it to the item, or to every item being edited; keeping:
+// an automatic tag the user keeps, until saved; removable: false for one the server would put back
+QVariantMap tagEntry(const TagName& tag,
+                     TagRowsEditor::Change change,
+                     int count = -1,
+                     bool automatic = false,
+                     bool keeping = false,
+                     bool removable = true);
 
 }  // namespace photobook::tag_editor

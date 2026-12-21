@@ -510,6 +510,20 @@ Item {
             compare(searches.signalArguments[1][0], "author:sample_artist");
         }
 
+        // The server would put it back while a tag of its owner is there.
+        function test_offersToRemoveACopyrightTagOnlyWithoutItsOwnersTags() {
+            TestServices.showPhotoWith(["general:hero@sample_studio", "copyright:sample_studio",
+                                        "copyright:another_studio"]);
+            const pane = createTemporaryObject(paneComponent, root);
+            editor.startEditing();
+            tryVerify(() => partOf(pane, "remove_copyright:another_studio")?.visible ?? false);
+            verify(!partOf(pane, "remove_copyright:sample_studio").visible);
+
+            editor.removeTag("general:hero@sample_studio");
+
+            tryVerify(() => partOf(pane, "remove_copyright:sample_studio")?.visible ?? false);
+        }
+
         // The owners after the users' namespaces, before the file's own data
         function test_showsTheCopyrightSectionBeforeMeta() {
             TestServices.showPhotoWith(["general:hero@sample_studio", "copyright:sample_studio", "meta:jpeg"]);

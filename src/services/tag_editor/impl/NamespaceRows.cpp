@@ -125,7 +125,8 @@ NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namesp
     return row;
 }
 
-QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count, bool automatic, bool keeping)
+QVariantMap
+tagEntry(const TagName& tag, TagRowsEditor::Change change, int count, bool automatic, bool keeping, bool removable)
 {
     return {
         {QStringLiteral("tag"), tag.text()},
@@ -135,6 +136,7 @@ QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count
         {QStringLiteral("count"), count},
         {QStringLiteral("automatic"), automatic},
         {QStringLiteral("keeping"), keeping},
+        {QStringLiteral("removable"), removable},
     };
 }
 

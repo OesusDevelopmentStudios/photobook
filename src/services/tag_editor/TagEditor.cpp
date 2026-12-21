@@ -150,7 +150,7 @@ bool TagEditor::removeTag(const QString& tag)
         return true;
     }
 
-    if (m_media->tags.contains(tag) && !m_removals.contains(tag))
+    if (m_media->tags.contains(tag) && !m_removals.contains(tag) && !isHeld(tag))
     {
         applyChanges(m_additions, m_removals + QStringList{tag});
         return true;
@@ -297,6 +297,11 @@ QStringList TagEditor::tagsAfter(const QStringList& additions, const QStringList
         tagNamesOf(m_media->tags), tagNamesOf(additions), tagNamesOf(removals), namespaces().singleValueNames()));
 }
 
+bool TagEditor::isHeld(const QString& tag) const
+{
+    return isHeldByOwner(tagFromServer(tag), tagNamesOf(tagsAfter(m_additions, m_removals)));
+}
+
 void TagEditor::updateRows()
 {
     if (!m_media.has_value())
@@ -329,7 +334,8 @@ void TagEditor::updateRows()
             }
 
             const bool own = m_media->tags.contains(text);
-            entries.append({tag, own ? (after.contains(text) ? Change::Kept : Change::Removed) : Change::Added});
+            const bool stays = after.contains(text) || isHeld(text);
+            entries.append({tag, own ? (stays ? Change::Kept : Change::Removed) : Change::Added});
             if (own)
             {
                 valueBefore = tag.nameWithOwner();
@@ -345,8 +351,9 @@ void TagEditor::updateRows()
         NamespaceRows::Row row = rowFor(info, namespaces());
         for (const auto& [tag, change] : entries)
         {
-            row.tags.append(
-                tagEntry(tag, change, countOf(tag.text()), isAutomatic(tag.text()), m_kept.contains(tag.text())));
+            const QString text = tag.text();
+            const bool removable = change == Change::Added || !isHeld(text);
+            row.tags.append(tagEntry(tag, change, countOf(text), isAutomatic(text), m_kept.contains(text), removable));
         }
 
         if (row.dropdown)

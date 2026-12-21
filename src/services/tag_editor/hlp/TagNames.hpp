@@ -18,10 +18,9 @@ namespace photobook::tag_editor
 // The namespace of a tag written without one: "summer" is "general:summer"
 inline const QString generalNamespace = QStringLiteral("general");
 
-// The server sets their tags: meta from the files, copyright from the other tags' owners.
-inline const QString metaNamespace = QStringLiteral("meta");
-inline const QString ratingNamespace = QStringLiteral("rating");  // every item has one of its tags
-inline const QString copyrightNamespace = QStringLiteral("copyright");
+inline const QString metaNamespace = QStringLiteral("meta");            // set by the server, from the files
+inline const QString ratingNamespace = QStringLiteral("rating");        // every item has one of its tags
+inline const QString copyrightNamespace = QStringLiteral("copyright");  // its tags are the owners of other tags
 
 // Between a tag's name and its owner's: "hero@sample_studio"
 inline const QChar ownerSeparator = QLatin1Char('@');
@@ -52,6 +51,9 @@ QStringList textsOf(const QList<TagName>& tags);
 // Of tags as the server writes them: those in the namespace, and those in others
 QList<TagName> tagsIn(const QString& namespaceName, const QStringList& texts);
 QStringList withoutNamespace(const QString& namespaceName, const QStringList& texts);
+
+// A copyright tag stays on an item with one of these tags of its owner: the server puts it there.
+bool isHeldByOwner(const TagName& tag, const QList<TagName>& tags);
 
 // An item's tags after a change, worked out as the server does: removals first, then additions; in a
 // single-value namespace an added tag replaces the one there.

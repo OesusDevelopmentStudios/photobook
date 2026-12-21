@@ -45,6 +45,7 @@ private Q_SLOTS:
     void suggestsTheServersOwners();
     void refusesAnOwnerWhereNoneIsAllowed();
     void changesTheOwnerOfOneImagesTag();
+    void aCopyrightTagSetByHandOutlivesItsOwnersTags();
     void aRestrictionWithoutOwnerHidesEveryOwnersTag();
 
 private:
@@ -154,6 +155,42 @@ void TestEndToEndOwners::changesTheOwnerOfOneImagesTag()
     QVERIFY(!saved->tags.contains(QStringLiteral("character:owned_hero")));
     QCOMPARE(sortedFileNamesOf(m_user->search(QStringLiteral("copyright:e2e_studio_b"))),
              QStringList({QStringLiteral("owners_hero.png"), QStringLiteral("owners_hero_b.png")}));
+}
+
+// Set by hand it stays; without that it goes with the owner's last tag. The app offers its removal just when the server
+// would not put it back.
+void TestEndToEndOwners::aCopyrightTagSetByHandOutlivesItsOwnersTags()
+{
+    const QString kid = QStringLiteral("general:owners_kid@e2e_studio_c");
+    const QString copyright = QStringLiteral("copyright:e2e_studio_c");
+    const auto [state, message] =
+        m_user->upload(m_user->newSampleImage(QStringLiteral("owners_kid_c")),
+                       {{QStringLiteral("general"), QStringLiteral("owners_kid@e2e_studio_c")}});
+    QVERIFY2(state == FileState::Uploaded, qPrintable(message));
+    const auto kidImage = [this, kid]() { return m_user->search(kid).value(0); };
+
+    std::optional<server_client::Media> saved = m_user->editTags(kidImage(), [&](tag_editor::TagEditor& editor) {
+        return !editor.removeTag(copyright) && editor.addTag(QStringLiteral("general"), QStringLiteral("by_owner"));
+    });
+    QVERIFY2(saved.has_value(), qPrintable(m_user->tagEditorError()));
+    QVERIFY(saved->tags.contains(copyright));
+
+    // Off with the owned tag, and on again by hand
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) { return editor.removeTag(kid); });
+    QVERIFY(saved.has_value());
+    QVERIFY(!saved->tags.contains(copyright));
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) {
+        return editor.addTag(QStringLiteral("copyright"), QStringLiteral("E2E Studio C")) &&
+               editor.addTag(QStringLiteral("general"), QStringLiteral("owners_kid@e2e_studio_c"));
+    });
+    QVERIFY(saved.has_value());
+
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) { return editor.removeTag(kid); });
+    QVERIFY(saved.has_value());
+    QVERIFY(saved->tags.contains(copyright));
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) { return editor.removeTag(copyright); });
+    QVERIFY(saved.has_value());
+    QVERIFY(!saved->tags.contains(copyright));
 }
 
 // Written without an owner, a restriction blocks every owner's tag of the name: the user sees less, never more.

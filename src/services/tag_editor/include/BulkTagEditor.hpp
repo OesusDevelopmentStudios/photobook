@@ -56,6 +56,7 @@ private:
     // In place of the changes so far
     void applyChanges(const QStringList& additions, const QStringList& removals);
     int countWith(const QString& tag) const;
+    bool isHeldOnAll(const QString& tag) const;       // after the changes, on every selected item: isHeldByOwner()
     bool isAutomaticOnAll(const QString& tag) const;  // the server added it to every selected item
     void updateRows() override;
     void dropChanges();
