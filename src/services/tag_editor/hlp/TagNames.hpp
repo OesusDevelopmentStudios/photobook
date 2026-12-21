@@ -20,6 +20,7 @@ inline const QString generalNamespace = QStringLiteral("general");
 
 // The server sets their tags: meta from the files, copyright from the other tags' owners.
 inline const QString metaNamespace = QStringLiteral("meta");
+inline const QString ratingNamespace = QStringLiteral("rating");  // every item has one of its tags
 inline const QString copyrightNamespace = QStringLiteral("copyright");
 
 // Between a tag's name and its owner's: "hero@sample_studio"

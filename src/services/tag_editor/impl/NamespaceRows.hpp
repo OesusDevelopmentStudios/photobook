@@ -28,8 +28,10 @@ public:
     struct Row
     {
         QString namespaceName;
-        bool dropdown = false;     // a built-in one-tag namespace: one tag or none, chosen from `options`
+        bool dropdown =
+            false;  // a built-in one-tag namespace: one tag, or none unless mandatory, chosen from `options`
         bool fixedValues = false;  // only `options` may be chosen, e.g. the ratings
+        bool mandatory = false;    // the dropdown offers no "none", as every item has a value: the ratings
         bool keepable = false;     // the dropdown offers "keep as is" first, for many items at once
         QStringList options;       // for a dropdown: the names to choose from
         QString value;             // for a dropdown: the name after the changes, or the shared one; empty: none
@@ -47,6 +49,7 @@ public:
         NamespaceRole = Qt::UserRole + 1,
         DropdownRole,
         FixedValuesRole,
+        MandatoryRole,
         KeepableRole,
         OptionsRole,
         ValueRole,

@@ -38,11 +38,11 @@ from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 ADMIN = "admin"
-# The accounts the tests log in with, as in tests/e2e/EndToEndServer.hpp: restricted tags, may delete
+# The accounts the tests log in with, as in tests/e2e/EndToEndServer.hpp: highest rating, restricted tags, may delete
 USERS = {
-    "sample_user": ([], True),
-    "restrictedUser": (["rating:private"], False),
-    "ownerRestrictedUser": (["character:owned_villain"], False),  # every owner's, as written without one
+    "sample_user": (None, [], True),
+    "restrictedUser": ("public", [], False),
+    "ownerRestrictedUser": (None, ["character:owned_villain"], False),  # every owner's, as written without one
 }
 SERVER_START_TIMEOUT = 60  # seconds; the first start creates the database
 
@@ -118,8 +118,10 @@ def main() -> int:
         password = secrets.token_urlsafe(16)
         create_admin(server_url, server.setup_code(timeout=5), password)
         admin_token = log_in(server_url, ADMIN, password)
-        for username, (restricted_tags, may_delete_media) in USERS.items():
-            create_user(server_url, admin_token, username, password, restricted_tags, may_delete_media)
+        for username, (max_rating, restricted_tags, may_delete_media) in USERS.items():
+            create_user(
+                server_url, admin_token, username, password, max_rating, restricted_tags, may_delete_media
+            )
 
         test_environment = dict(os.environ)
         test_environment.update(
@@ -232,13 +234,20 @@ def log_in(server_url: str, username: str, password: str) -> str:
 
 
 def create_user(
-    server_url: str, token: str, username: str, password: str, restricted_tags: list[str], may_delete_media: bool
+    server_url: str,
+    token: str,
+    username: str,
+    password: str,
+    max_rating: str | None,
+    restricted_tags: list[str],
+    may_delete_media: bool,
 ) -> None:
     send_json(
         server_url, "POST", "/api/v1/admin/users",
         {
             "username": username,
             "password": password,
+            "max_rating": max_rating,
             "restricted_tags": restricted_tags,
             "may_delete_media": may_delete_media,
         },

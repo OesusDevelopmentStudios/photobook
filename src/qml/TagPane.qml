@@ -140,6 +140,7 @@ Rectangle {
                 required property bool editable
                 required property bool dropdown
                 required property bool fixedValues
+                required property bool mandatory
                 required property bool keepable
                 required property var options
                 required property string value
@@ -214,6 +215,7 @@ Rectangle {
                         value: section.value
                         changed: section.changed
                         fixedValues: section.fixedValues
+                        mandatory: section.mandatory
                         keepable: section.keepable
                     }
 

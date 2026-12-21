@@ -28,6 +28,7 @@ Item {
                 value: ""
                 changed: false
                 fixedValues: false
+                mandatory: false
                 keepable: false
             }
         }
@@ -74,6 +75,25 @@ Item {
 
             compare(valueBox.currentText, "artwork");
             compare(valueBox.font.bold, false);  // not a change
+        }
+
+        // The ratings: every item has one, so there is no "–"
+        function test_offersNoNoneWhereAValueIsMandatory() {
+            const ratings = {namespaceName: "rating", options: ["public", "private"], fixedValues: true, mandatory: true};
+            const one = box(Object.assign({value: "private"}, ratings));
+            compare(one.model, ["public", "private"]);
+            compare(one.currentText, "private");
+
+            one.activated(0);
+
+            compare(one.editor.calls, ["setSingleValue rating public"]);
+
+            const many = box(Object.assign({value: "", keepable: true}, ratings));
+            compare(many.model, [many.keepText, "public", "private"]);
+            compare(many.currentIndex, 0);
+
+            const upload = box(Object.assign({value: ""}, ratings));
+            compare(upload.currentText, "public");  // as the server rates it without one
         }
 
         // The ratings: only the server's values, nothing typed

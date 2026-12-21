@@ -27,6 +27,7 @@ Item {
                 namespaceName: "general"
                 dropdown: false
                 fixedValues: false
+                mandatory: false
                 keepable: false
                 options: []
                 value: ""

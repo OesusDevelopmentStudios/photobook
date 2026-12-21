@@ -49,6 +49,8 @@ QVariant NamespaceRows::data(const QModelIndex& index, int role) const
         return row.dropdown;
     case FixedValuesRole:
         return row.fixedValues;
+    case MandatoryRole:
+        return row.mandatory;
     case KeepableRole:
         return row.keepable;
     case OptionsRole:
@@ -72,6 +74,7 @@ QHash<int, QByteArray> NamespaceRows::roleNames() const
         {NamespaceRole, "namespaceName"},
         {DropdownRole, "dropdown"},
         {FixedValuesRole, "fixedValues"},
+        {MandatoryRole, "mandatory"},
         {KeepableRole, "keepable"},
         {OptionsRole, "options"},
         {ValueRole, "value"},
@@ -113,6 +116,7 @@ NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namesp
     row.namespaceName = info.name;
     row.dropdown = info.hasDropdown();
     row.fixedValues = info.allowedValues.has_value();
+    row.mandatory = info.name == ratingNamespace;
     if (row.dropdown)
     {
         row.options = info.allowedValues.value_or(namespaces.knownValues(info.name));

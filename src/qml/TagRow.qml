@@ -20,6 +20,7 @@ GridLayout {
     required property string namespaceName
     required property bool dropdown
     required property bool fixedValues
+    required property bool mandatory
     required property bool keepable
     required property var options
     required property string value
@@ -62,6 +63,7 @@ GridLayout {
             value: row.value
             changed: row.changed
             fixedValues: row.fixedValues
+            mandatory: row.mandatory
             keepable: row.keepable
         }
 

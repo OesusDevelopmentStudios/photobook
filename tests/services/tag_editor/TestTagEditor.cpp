@@ -898,6 +898,8 @@ void TestTagEditor::givesACustomNamespaceNoDropdown()
 
     QVERIFY(!rowOf(*m_editor, QStringLiteral("weather")).value(QStringLiteral("dropdown")).toBool());
     QVERIFY(rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("dropdown")).toBool());
+    QVERIFY(!rowOf(*m_editor, QStringLiteral("category")).value(QStringLiteral("mandatory")).toBool());
+    QVERIFY(rowOf(*m_editor, QStringLiteral("rating")).value(QStringLiteral("mandatory")).toBool());
     m_editor->addTag(QStringLiteral("weather"), QStringLiteral("rain"));
     m_editor->addTag(QStringLiteral("weather"), QStringLiteral("sun"));
 

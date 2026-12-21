@@ -15,19 +15,21 @@ Controls.ComboBox {
     required property string value
     required property bool changed
     required property bool fixedValues
+    required property bool mandatory  // no "none": every item has a value
     required property bool keepable
 
     readonly property string keepText: KI18n.i18nc("@item:inlistbox Leave the tag of each item as it is",
                                                    "Keep as is")
     readonly property string noValue: "–"
-    readonly property var fixedEntries: keepable ? [keepText, noValue] : [noValue]
+    readonly property var fixedEntries: (keepable ? [keepText] : []).concat(mandatory ? [] : [noValue])
 
     // The editor's value, also after it refused a choice
     function showValue() {
         if (keepable && !changed && value.length === 0) {
             currentIndex = 0;
         } else if (value.length === 0) {
-            currentIndex = fixedEntries.length - 1;
+            // None; for a rating not chosen yet, the first one, which the server gives then
+            currentIndex = mandatory ? fixedEntries.length : fixedEntries.length - 1;
         } else {
             currentIndex = fixedEntries.length + options.indexOf(value);
         }
