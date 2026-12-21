@@ -18,6 +18,27 @@ namespace
 // The tags offered in a dropdown without a fixed list: the most used ones
 constexpr int knownValueCount = 50;
 
+QList<photobook::tag_editor::Namespaces::Info> builtinInfos(photobook::tag_editor::Namespaces::Kind kind)
+{
+    if (kind == photobook::tag_editor::Namespaces::Kind::Albums)
+    {
+        return {
+            {QStringLiteral("category"), true, true, std::nullopt},
+            {QStringLiteral("general"), false, true, std::nullopt},
+            {QStringLiteral("copyright"), false, true, std::nullopt},
+        };
+    }
+
+    return {
+        {QStringLiteral("category"), true, true, std::nullopt},
+        {QStringLiteral("author"), false, true, std::nullopt},
+        {QStringLiteral("character"), false, true, std::nullopt},
+        {QStringLiteral("rating"), true, true, std::nullopt},
+        {QStringLiteral("album"), false, true, std::nullopt},
+        {QStringLiteral("general"), false, true, std::nullopt},
+    };
+}
+
 }  // namespace
 
 namespace photobook::tag_editor
@@ -28,17 +49,11 @@ bool Namespaces::Info::hasDropdown() const
     return singleValue && builtin;
 }
 
-Namespaces::Namespaces(connection::Connection* connection, QObject* parent)
+Namespaces::Namespaces(connection::Connection* connection, Kind kind, QObject* parent)
     : QObject(parent)
     , m_connection(connection)
-    , m_infos{
-          {QStringLiteral("category"), true, true, std::nullopt},
-          {QStringLiteral("author"), false, true, std::nullopt},
-          {QStringLiteral("character"), false, true, std::nullopt},
-          {QStringLiteral("rating"), true, true, std::nullopt},
-          {QStringLiteral("album"), false, true, std::nullopt},
-          {QStringLiteral("general"), false, true, std::nullopt},
-      }
+    , m_kind(kind)
+    , m_infos(builtinInfos(kind))
 {
     connect(m_connection, &connection::Connection::stateChanged, this, &Namespaces::loadAtLogin);
     loadAtLogin();
@@ -53,22 +68,23 @@ void Namespaces::load()
     }
 
     const int loadNumber = ++m_loadNumber;  // an answer to an earlier load is dropped
-    client->namespaces().then(
-        this, [this, loadNumber](const server_client::Result<QList<server_client::Namespace>>& answer) {
-            if (!answer.has_value() || loadNumber != m_loadNumber)
-            {
-                return;  // those known so far stay
-            }
+    QFuture<server_client::Result<QList<server_client::Namespace>>> asked =
+        m_kind == Kind::Albums ? client->albumNamespaces() : client->namespaces();
+    asked.then(this, [this, loadNumber](const server_client::Result<QList<server_client::Namespace>>& answer) {
+        if (!answer.has_value() || loadNumber != m_loadNumber)
+        {
+            return;  // those known so far stay
+        }
 
-            m_infos.clear();
-            for (const server_client::Namespace& info : *answer)
-            {
-                m_infos.append({info.name, info.singleValue, info.isBuiltin, info.allowedValues, info.userEditable});
-            }
+        m_infos.clear();
+        for (const server_client::Namespace& info : *answer)
+        {
+            m_infos.append({info.name, info.singleValue, info.isBuiltin, info.allowedValues, info.userEditable});
+        }
 
-            loadKnownValues();
-            Q_EMIT changed();
-        });
+        loadKnownValues();
+        Q_EMIT changed();
+    });
 }
 
 const QList<Namespaces::Info>& Namespaces::all() const

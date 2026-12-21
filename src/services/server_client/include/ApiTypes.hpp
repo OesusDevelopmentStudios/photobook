@@ -193,19 +193,31 @@ enum class ThumbnailSize
 // The media with one album: tag
 struct Album
 {
-    QString tag;              // without "album:", e.g. "vacation_2015"; for MediaQuery::album
-    QString name;             // as people call it; albums may share one
-    int mediaCount = 0;       // the photos and videos the user may see
-    QUrl coverThumbnailLink;  // as Media::thumbnailLink, of the album's first item
-    QDateTime lastChangedAt;  // UTC; when an item was last added to it
+    QString tag;                  // without "album:", e.g. "vacation_2015"; for MediaQuery::album
+    QString name;                 // as people call it; albums may share one
+    int mediaCount = 0;           // the photos and videos the user may see
+    QString rating;               // who may see it; empty: an album without media, open to all
+    bool ratingIsChosen = false;  // false: that of its strictest item
+    QStringList tags;             // its own, of the album namespaces, e.g. "category:comic"
+    QUrl coverThumbnailLink;      // as Media::thumbnailLink, of the album's first item; empty: an album without media
+    QDateTime lastChangedAt;      // UTC; when an item was last added to it
 
     bool operator==(const Album&) const = default;
+};
+
+// What is not given stays.
+struct AlbumChanges
+{
+    std::optional<QString> tag = {};  // its media get this one instead
+    std::optional<QString> name = {};
+    std::optional<QString> rating = {};  // empty: that of its strictest item
+    TagChanges tags = {};
 };
 
 struct TagCount
 {
     QString tag;         // e.g. "author:sample_artist"
-    int mediaCount = 0;  // all photos and videos with it, also ones the user cannot see
+    int mediaCount = 0;  // all photos and videos with it, also ones the user cannot see; an album tag's albums
 };
 
 struct Namespace

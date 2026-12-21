@@ -130,6 +130,8 @@ private Q_SLOTS:
     void leavesOutAnOwnedTagTheItemHas();
     void givesTheOwnerOfASuggestedTag();
 
+    void suggestsTheAlbumsOwnTags();
+
     void searchAsksForTheTagUnderTheCursor();
     void searchAsksEveryNamespaceWithoutAPrefix();
     void searchKnowsTheServersOwnNamespaces();
@@ -377,6 +379,23 @@ void TestTagSuggestions::givesTheOwnerOfASuggestedTag()
              QStringLiteral("sample_studio"));
     QVERIFY(m_suggestions->data(m_suggestions->index(1), TagSuggestions::OwnerRole).toString().isEmpty());
     QCOMPARE(m_suggestions->data(m_suggestions->index(0), TagSuggestions::MediaCountRole).toInt(), 100);
+}
+
+// They have no owners, so '@' is part of a name.
+void TestTagSuggestions::suggestsTheAlbumsOwnTags()
+{
+    m_server->answerWith("GET", serverUrl + QStringLiteral("/api/v1/album-tags"), [](const HttpRequest& request) {
+        const QJsonObject item{{QStringLiteral("tag"), prefixOf(request)}, {QStringLiteral("album_count"), 0}};
+        return fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{item}}});
+    });
+    TagSuggestions suggestions(m_connection.get(), TagSuggestions::Purpose::AddingToAlbum);
+    suggestions.setNamespaceName(QStringLiteral("series"));
+
+    suggestions.setTypedText(QStringLiteral("a@b"));
+
+    QTRY_COMPARE(suggestions.count(), 1);
+    QCOMPARE(suggestions.tagAt(0), QStringLiteral("series:a@b"));
+    QVERIFY(m_server->requestsTo("GET", tagsUrl).isEmpty());
 }
 
 // The prefix of the term holds for the "p": ratings only

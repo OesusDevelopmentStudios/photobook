@@ -201,8 +201,8 @@ void Albums::renameAlbum(const QString& albumTag, const QString& newTag)
     }
 
     setRenaming(true);
-    client->renameAlbum(albumTag, newTag)
-        .then(this, [this, albumTag, newTag](const server_client::Result<QString>& renamed) {
+    client->changeAlbum(albumTag, {.tag = newTag})
+        .then(this, [this, albumTag, newTag](const server_client::Result<Album>& renamed) {
             if (!renamed.has_value())
             {
                 setRenaming(false);
@@ -216,7 +216,7 @@ void Albums::renameAlbum(const QString& albumTag, const QString& newTag)
 
             reload();
             setRenaming(false);
-            Q_EMIT albumRenamed(albumTag, *renamed);
+            Q_EMIT albumRenamed(albumTag, renamed->tag);
         });
 }
 

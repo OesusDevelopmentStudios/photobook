@@ -43,6 +43,7 @@ private Q_SLOTS:
     void searchesEveryOwnerOrOne();
     void refusesAWildcardWithAnOwner();
     void suggestsTheServersOwners();
+    void suggestsForASearchOnlyTheOwnedTagsThereAre();
     void refusesAnOwnerWhereNoneIsAllowed();
     void changesTheOwnerOfOneImagesTag();
     void aCopyrightTagSetByHandOutlivesItsOwnersTags();
@@ -124,6 +125,18 @@ void TestEndToEndOwners::suggestsTheServersOwners()
              QStringList({QStringLiteral("character:owned_hero@e2e_studio_a"),
                           QStringLiteral("character:owned_hero@e2e_studio_b")}));
     suggestions.setTypedText(QString());
+}
+
+// studio_b owns a hero, but no villain.
+void TestEndToEndOwners::suggestsForASearchOnlyTheOwnedTagsThereAre()
+{
+    tag_editor::TagSuggestions suggestions(&m_user->connection(), tag_editor::TagSuggestions::Purpose::Searching);
+
+    suggestions.setTypedText(QStringLiteral("owned_villain@"));
+
+    QVERIFY(QTest::qWaitFor([&suggestions]() { return suggestions.count() > 0; }, answerTimeout));
+    QCOMPARE(suggestions.count(), 1);
+    QCOMPARE(suggestions.tagAt(0), QStringLiteral("character:owned_villain@e2e_studio_a"));
 }
 
 // The app leaves it to the server, which says why

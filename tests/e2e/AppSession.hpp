@@ -23,6 +23,7 @@
 #include <QTest>
 #include <QUrl>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "ApiTypes.hpp"
 #include "Library.hpp"
@@ -102,6 +103,10 @@ public:
         , m_albums(std::make_unique<library::Albums>(&*m_connection, m_connection.settings()))
         , m_albumImages(std::make_unique<library::Library>(&*m_connection, library::Library::Content::Album))
         , m_tagEditor(std::make_unique<tag_editor::TagEditor>(&*m_connection, m_namespaces.get()))
+        , m_albumNamespaces(
+              std::make_unique<tag_editor::Namespaces>(&*m_connection, tag_editor::Namespaces::Kind::Albums))
+        , m_albumEditor(
+              std::make_unique<tag_editor::AlbumEditor>(&*m_connection, m_albumNamespaces.get(), m_namespaces.get()))
     {}
 
     bool logIn(const EndToEndServer& server, const QString& username)
@@ -264,6 +269,15 @@ public:
         return images;
     }
 
+    // The editor with the album in it, as the Album Overview has it; editing nothing yet
+    tag_editor::AlbumEditor& albumEditor(const QString& albumTag)
+    {
+        m_albumEditor->openAlbum(albumTag);
+        (void)QTest::qWaitFor([this]() { return m_albumEditor->canEdit() || !m_albumEditor->errorMessage().isEmpty(); },
+                              answerTimeout);
+        return *m_albumEditor;
+    }
+
     QString albumError() const
     {
         return m_albumImages->errorMessage();
@@ -310,6 +324,8 @@ private:
     std::unique_ptr<library::Albums> m_albums;
     std::unique_ptr<library::Library> m_albumImages;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
+    std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
+    std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
 };
 
 }  // namespace photobook::e2e

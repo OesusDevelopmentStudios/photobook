@@ -3,7 +3,9 @@
 
 # hlp/ holds the rules a change is checked against before it is sent.
 add_library(photobook_tag_editor STATIC
+    include/AlbumEditor.hpp
     include/BulkTagEditor.hpp
+    include/ItemTagsEditor.hpp
     include/Namespaces.hpp
     include/SearchSuggestions.hpp
     include/TagEditor.hpp
@@ -17,7 +19,9 @@ add_library(photobook_tag_editor STATIC
     hlp/SearchOperand.cpp
     impl/NamespaceRows.hpp
     impl/NamespaceRows.cpp
+    AlbumEditor.cpp
     BulkTagEditor.cpp
+    ItemTagsEditor.cpp
     Namespaces.cpp
     SearchSuggestions.cpp
     TagEditor.cpp

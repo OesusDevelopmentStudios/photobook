@@ -89,6 +89,25 @@ namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedVa
     };
 }
 
+// An album as the server gives it: named after its tag, as until somebody names it, and rated public by its media
+inline QJsonObject
+albumJson(const QString& tag, int mediaCount, int coverId, const QString& lastChanged, int coverRevision = 0)
+{
+    return {
+        {QStringLiteral("tag"), tag},
+        {QStringLiteral("name"), QString(tag).replace(QLatin1Char('_'), QLatin1Char(' '))},
+        {QStringLiteral("rating"), QStringLiteral("public")},
+        {QStringLiteral("rating_is_chosen"), false},
+        {QStringLiteral("tags"), QJsonArray()},
+        {QStringLiteral("media_count"), mediaCount},
+        {QStringLiteral("cover"),
+         QJsonObject{
+             {QStringLiteral("id"), coverId},
+             {QStringLiteral("thumbnail"), mediaLinksJson(coverId, coverRevision).value(QStringLiteral("thumbnail"))}}},
+        {QStringLiteral("last_changed_at"), lastChanged},
+    };
+}
+
 // A page of a search; an empty cursor: the last page. The server sends the total on the first page only.
 inline server_client::HttpResponse
 mediaPageJson(const QList<int>& mediaIds, const QString& nextCursor, std::optional<int> total = std::nullopt)

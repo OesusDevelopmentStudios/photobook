@@ -8,18 +8,16 @@
 #include <algorithm>
 
 #include <KLocalizedString>
-#include <QJsonArray>
 
 #include "ErrorMessages.hpp"
 #include "Namespaces.hpp"
 #include "hlp/TagNames.hpp"
-#include "impl/NamespaceRows.hpp"
 
 namespace photobook::tag_editor
 {
 
 TagEditor::TagEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
-    : TagRowsEditor(connection, namespaces, parent)
+    : ItemTagsEditor(connection, namespaces, TagSuggestions::Purpose::Adding, parent)
     , m_connection(connection)
 {
     // Counts belong to one server.
@@ -34,198 +32,43 @@ TagEditor::TagEditor(connection::Connection* connection, Namespaces* namespaces,
 void TagEditor::setMedia(const std::optional<server_client::Media>& media)
 {
     m_media = media;
-    if (m_editing)
-    {
-        endEditing();
-    }
-
-    Q_EMIT imageChanged();
-    updateRows();
+    setItemTags(m_media.has_value() ? std::optional(m_media->tags) : std::nullopt);
     if (m_media.has_value() && !m_counts.contains(m_media->id))
     {
         loadCounts(m_media->id);
     }
 }
 
-void TagEditor::startEditing()
-{
-    if (!canEdit() || m_editing)
-    {
-        return;
-    }
-
-    m_editing = true;
-    namespaces().load();  // custom ones, and the allowed values; the built-in ones are known until then
-    suggestions()->setExcludedTags(m_media->tags);
-    Q_EMIT editingChanged();
-    updateRows();
-}
-
-bool TagEditor::addTag(const QString& namespaceName, const QString& typedName)
-{
-    if (!m_editing || isBusy())
-    {
-        return false;
-    }
-
-    const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
-    if (!tag.has_value())
-    {
-        return false;
-    }
-
-    bool added = false;
-    const QString text = tag->text();
-    const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    if ((m_removals.contains(text) && !m_media->autoTags.contains(text)) ||
-        (singleValue && m_media->tags.contains(text)))
-    {
-        added = restoreTag(text);  // the item's own tag back; an automatic value chosen again stays automatic
-    }
-    else if (m_media->autoTags.contains(text))
-    {
-        added = setKept(text, true);  // typed again: the user's now
-    }
-    else if (m_media->tags.contains(text) || m_additions.contains(text))
-    {
-        setErrorMessage({});
-        added = true;  // the item has it already
-    }
-    else
-    {
-        // In a single-value namespace the newest addition wins, as on the server.
-        const QStringList others = singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions;
-        applyChanges(others + QStringList{text}, m_removals);
-        added = true;
-    }
-
-    if (added)
-    {
-        forgetTypedName(namespaceName);
-    }
-
-    return added;
-}
-
-bool TagEditor::setSingleValue(const QString& namespaceName, const QString& typedName)
-{
-    if (!m_editing || isBusy())
-    {
-        return false;
-    }
-
-    if (!typedName.trimmed().isEmpty())
-    {
-        return addTag(namespaceName, typedName);
-    }
-
-    // None: the item's tag in the namespace goes, and any added one.
-    applyChanges(withoutNamespace(namespaceName, m_additions),
-                 withoutNamespace(namespaceName, m_removals) + textsOf(tagsIn(namespaceName, m_media->tags)));
-    return true;
-}
-
-void TagEditor::keepValue(const QString& namespaceName)
-{
-    if (!m_editing || isBusy())
-    {
-        return;
-    }
-
-    applyChanges(withoutNamespace(namespaceName, m_additions), withoutNamespace(namespaceName, m_removals));
-}
-
-bool TagEditor::removeTag(const QString& tag)
-{
-    if (!m_editing || isBusy())
-    {
-        return false;
-    }
-
-    if (m_additions.contains(tag))
-    {
-        QStringList additions = m_additions;
-        additions.removeAll(tag);
-        applyChanges(additions, m_removals);
-        return true;
-    }
-
-    if (m_media->tags.contains(tag) && !m_removals.contains(tag) && !isHeld(tag))
-    {
-        applyChanges(m_additions, m_removals + QStringList{tag});
-        return true;
-    }
-
-    return false;
-}
-
-bool TagEditor::restoreTag(const QString& tag)
-{
-    if (!m_editing || isBusy() || !m_media->tags.contains(tag))
-    {
-        return false;
-    }
-
-    QStringList removals = m_removals;
-    removals.removeAll(tag);
-
-    // A tag replaced by an addition in a single-value namespace comes back when that addition goes.
-    const QString namespaceName = tagFromServer(tag).namespaceName;
-    const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    applyChanges(singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions, removals);
-    return true;
-}
-
 bool TagEditor::setKept(const QString& tag, bool kept)
 {
     const Namespaces::Info* info = namespaces().find(tagFromServer(tag).namespaceName);
-    if (!m_editing || isBusy() || !m_media->autoTags.contains(tag) || info == nullptr || !info->userEditable)
+    if (!isEditing() || isBusy() || !m_media->autoTags.contains(tag) || info == nullptr || !info->userEditable)
     {
         return false;
     }
 
-    QStringList removals = m_removals;
+    QStringList stillRemoved = removals();
     m_kept.removeAll(tag);
     if (kept)
     {
-        removals.removeAll(tag);
+        stillRemoved.removeAll(tag);
         m_kept.append(tag);
     }
 
-    applyChanges(m_additions, removals);
+    applyChanges(additions(), stillRemoved);
     return true;
 }
 
 void TagEditor::save()
 {
-    if (!m_editing || isBusy())
-    {
-        return;
-    }
-
-    // Typed, not added yet: added now, as the user expects it saved. Refused: nothing is saved.
-    if (!addTypedNames())
-    {
-        return;
-    }
-
-    if (!hasChanges())
-    {
-        endEditing();
-        return;
-    }
-
-    server_client::ServerClient* client = m_connection->loggedInClient();
+    server_client::ServerClient* client = startSaving();
     if (client == nullptr)
     {
-        setErrorMessage(i18nc("@info", "Not connected to the server."));
         return;
     }
 
-    setErrorMessage({});
-    setBusy(true);
     const int mediaId = m_media->id;
-    client->changeMediaTags({mediaId}, server_client::TagChanges{m_additions + m_kept, m_removals})
+    client->changeMediaTags({mediaId}, server_client::TagChanges{additions() + m_kept, removals()})
         .then(this, [this, mediaId](const server_client::Result<QList<server_client::Media>>& answer) {
             setBusy(false);
             if (!m_media.has_value() || m_media->id != mediaId)
@@ -250,193 +93,41 @@ void TagEditor::save()
 
             m_media = *changed;
             m_counts.remove(mediaId);  // its tags changed, so the counts did
-            endEditing();
+            setItemTags(m_media->tags);
             loadCounts(mediaId);
             Q_EMIT saved(*changed);
         });
 }
 
-void TagEditor::cancel()
-{
-    if (m_editing && !isBusy())
-    {
-        endEditing();
-    }
-}
-
-bool TagEditor::canEdit() const
-{
-    return m_media.has_value();
-}
-
-bool TagEditor::isEditing() const
-{
-    return m_editing;
-}
-
 bool TagEditor::hasChanges() const
 {
-    return !m_additions.isEmpty() || !m_removals.isEmpty() || !m_kept.isEmpty() || hasTypedNames();
+    return ItemTagsEditor::hasChanges() || !m_kept.isEmpty();
 }
 
-void TagEditor::applyChanges(const QStringList& additions, const QStringList& removals)
+int TagEditor::countOf(const QString& tag) const
 {
-    m_additions = additions;
-    m_removals = removals;
-    const QStringList after = tagsAfter(additions, removals);
-    m_kept.removeIf([&after](const QString& tag) { return !after.contains(tag); });  // removed, or a value replaced
-    suggestions()->setExcludedTags(after);
-    setErrorMessage({});
-    updateRows();
-    announceHasChanges();
-}
-
-QStringList TagEditor::tagsAfter(const QStringList& additions, const QStringList& removals) const
-{
-    return textsOf(tagsAfterChange(
-        tagNamesOf(m_media->tags), tagNamesOf(additions), tagNamesOf(removals), namespaces().singleValueNames()));
-}
-
-bool TagEditor::isHeld(const QString& tag) const
-{
-    return isHeldByOwner(tagFromServer(tag), tagNamesOf(tagsAfter(m_additions, m_removals)));
-}
-
-void TagEditor::updateRows()
-{
-    if (!m_media.has_value())
-    {
-        rowsModel().setRows({});
-        return;
-    }
-
-    if (!m_editing)
-    {
-        showImageTags();
-        return;
-    }
-
-    const QStringList after = tagsAfter(m_additions, m_removals);
     const QHash<QString, int>* counts = m_counts.object(m_media->id);
-    const auto countOf = [counts](const QString& text) { return counts != nullptr ? counts->value(text, -1) : -1; };
-    QList<NamespaceRows::Row> rows;
-    for (const Namespaces::Info& info : namespaces().editable())
-    {
-        QList<QPair<TagName, Change>> entries;
-        QString valueBefore;
-        QString valueAfter;
-        for (const QString& text : m_media->tags + m_additions)
-        {
-            const TagName tag = tagFromServer(text);
-            if (tag.namespaceName != info.name)
-            {
-                continue;
-            }
-
-            const bool own = m_media->tags.contains(text);
-            const bool stays = after.contains(text) || isHeld(text);
-            entries.append({tag, own ? (stays ? Change::Kept : Change::Removed) : Change::Added});
-            if (own)
-            {
-                valueBefore = tag.nameWithOwner();
-            }
-
-            if (after.contains(text))
-            {
-                valueAfter = tag.nameWithOwner();
-            }
-        }
-
-        std::ranges::sort(entries, {}, [](const auto& entry) { return entry.first.nameWithOwner(); });
-        NamespaceRows::Row row = rowFor(info, namespaces());
-        for (const auto& [tag, change] : entries)
-        {
-            const QString text = tag.text();
-            const bool removable = change == Change::Added || !isHeld(text);
-            row.tags.append(tagEntry(tag, change, countOf(text), isAutomatic(text), m_kept.contains(text), removable));
-        }
-
-        if (row.dropdown)
-        {
-            row.offer(valueBefore);
-            row.offer(valueAfter);
-            row.value = valueAfter;
-            row.changed = valueAfter != valueBefore;
-        }
-
-        rows.append(row);
-    }
-
-    // Those only the server sets: shown as they are, last, without controls
-    for (const Namespaces::Info& info : namespaces().serverSet())
-    {
-        QList<TagName> tags = tagsIn(info.name, m_media->tags);
-        if (tags.isEmpty())
-        {
-            continue;
-        }
-
-        std::ranges::sort(tags, {}, &TagName::name);
-        NamespaceRows::Row row;
-        row.namespaceName = info.name;
-        row.editable = false;
-        for (const TagName& tag : tags)
-        {
-            row.tags.append(tagEntry(tag, Change::Kept, countOf(tag.text()), isAutomatic(tag.text())));
-        }
-
-        rows.append(row);
-    }
-
-    rowsModel().setRows(rows);
+    return counts != nullptr ? counts->value(tag, -1) : -1;
 }
 
-void TagEditor::showImageTags()
+bool TagEditor::isAutomaticOnItem(const QString& tag) const
 {
-    // The server's order; a namespace it has not listed yet goes before those only the server sets.
-    QStringList order;
-    for (const Namespaces::Info& info : namespaces().editable())
-    {
-        order.append(info.name);
-    }
+    return m_media->autoTags.contains(tag);
+}
 
-    QStringList serverOnly;
-    for (const Namespaces::Info& info : namespaces().serverSet())
-    {
-        serverOnly.append(info.name);
-    }
+bool TagEditor::isBeingKept(const QString& tag) const
+{
+    return m_kept.contains(tag);
+}
 
-    for (const TagName& tag : tagNamesOf(m_media->tags))
-    {
-        if (!order.contains(tag.namespaceName) && !serverOnly.contains(tag.namespaceName))
-        {
-            order.append(tag.namespaceName);
-        }
-    }
+void TagEditor::changesMade(const QStringList& tagsAfter)
+{
+    m_kept.removeIf([&tagsAfter](const QString& tag) { return !tagsAfter.contains(tag); });  // removed, or replaced
+}
 
-    const QHash<QString, int>* counts = m_counts.object(m_media->id);
-    QList<NamespaceRows::Row> rows;
-    for (const QString& namespaceName : order + serverOnly)
-    {
-        QList<TagName> tags = tagsIn(namespaceName, m_media->tags);
-        if (tags.isEmpty())
-        {
-            continue;
-        }
-
-        std::ranges::sort(tags, {}, &TagName::name);
-        NamespaceRows::Row row;
-        row.namespaceName = namespaceName;
-        for (const TagName& tag : tags)
-        {
-            const int count = counts != nullptr ? counts->value(tag.text(), -1) : -1;
-            row.tags.append(tagEntry(tag, Change::Kept, count, isAutomatic(tag.text())));
-        }
-
-        rows.append(row);
-    }
-
-    rowsModel().setRows(rows);
+void TagEditor::changesDropped()
+{
+    m_kept.clear();
 }
 
 bool TagEditor::isAutomatic(const QString& tag) const
@@ -450,7 +141,7 @@ bool TagEditor::isAutomatic(const QString& tag) const
     // mark off too.
     const TagName name = tagFromServer(tag);
     return name.namespaceName != copyrightNamespace ||
-           std::ranges::none_of(m_kept + m_additions,
+           std::ranges::none_of(m_kept + additions(),
                                 [&name](const QString& text) { return tagFromServer(text).owner == name.name; });
 }
 
@@ -477,25 +168,11 @@ void TagEditor::loadCounts(int mediaId)
             }
 
             m_counts.insert(mediaId, counts);  // the cache owns it now
-            if (m_media.has_value() && m_media->id == mediaId && !m_editing)
+            if (m_media.has_value() && m_media->id == mediaId && !isEditing())
             {
-                showImageTags();
+                updateRows();
             }
         });
-}
-
-void TagEditor::endEditing()
-{
-    m_editing = false;
-    m_additions.clear();
-    m_removals.clear();
-    m_kept.clear();
-    clearTypedNames();
-    suggestions()->setNamespaceName({});
-    setErrorMessage({});
-    Q_EMIT editingChanged();
-    updateRows();
-    announceHasChanges();
 }
 
 }  // namespace photobook::tag_editor

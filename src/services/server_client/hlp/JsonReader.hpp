@@ -35,6 +35,7 @@ public:
     QStringList stringList(const QString& key);
     std::optional<QStringList> optionalStringList(const QString& key);  // null: nothing
     QJsonObject object(const QString& key);
+    bool isNull(const QString& key) const;  // present, and null
 
     void reject(const QString& key, const QString& reason);  // for checks the getters cannot make
     bool isValid() const;
@@ -43,7 +44,6 @@ public:
 private:
     QDateTime timeAsSent(const QString& key);
     QJsonValue field(const QString& key, QJsonValue::Type type);
-    bool isNull(const QString& key) const;  // present, and null
 
     QJsonObject m_object;
     QString m_context;

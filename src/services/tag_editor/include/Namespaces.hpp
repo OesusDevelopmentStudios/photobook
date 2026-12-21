@@ -18,8 +18,9 @@
 namespace photobook::tag_editor
 {
 
-// The server's namespaces as editing tags needs them: which hold one tag, which have a dropdown and what it
-// offers. One list for all who need it, read at each login. The built-in ones are known before it has arrived.
+// The server's namespaces, of the media's tags or of the albums' own, as editing tags needs them: which hold one tag,
+// which have a dropdown and what it offers. One list for all who need it, read at each login. The built-in ones are
+// known before it has arrived.
 class Namespaces : public QObject
 {
     Q_OBJECT
@@ -36,7 +37,13 @@ public:
         bool hasDropdown() const;  // the built-in one-tag namespaces; custom ones have an add field
     };
 
-    explicit Namespaces(connection::Connection* connection, QObject* parent = nullptr);
+    enum class Kind
+    {
+        Media,
+        Albums,
+    };
+
+    explicit Namespaces(connection::Connection* connection, Kind kind = Kind::Media, QObject* parent = nullptr);
 
     // Reads the server's list again, and the values in use of dropdowns without a fixed list (category's). What
     // is known stays until the answers arrive.
@@ -61,6 +68,7 @@ private:
     void loadKnownValues();
 
     connection::Connection* m_connection;
+    Kind m_kind;
     QList<Info> m_infos;
     QHash<QString, QStringList> m_knownValues;
     int m_loadNumber = 0;

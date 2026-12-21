@@ -28,6 +28,7 @@ namespace
 {
 
 using connection::Connection;
+using fakes::albumJson;
 using fakes::FakeServer;
 using fakes::jsonResponse;
 using server_client::HttpRequest;
@@ -36,33 +37,18 @@ const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
 const QString vacationUrl = albumsUrl + QStringLiteral("/vacation_2015");
 
-// Named after its tag, as until somebody names it
-QJsonObject albumJson(const QString& tag, int mediaCount, int coverId, int coverRevision, const QString& lastChanged)
-{
-    return {
-        {QStringLiteral("tag"), tag},
-        {QStringLiteral("name"), QString(tag).replace(QLatin1Char('_'), QLatin1Char(' '))},
-        {QStringLiteral("media_count"), mediaCount},
-        {QStringLiteral("cover"),
-         QJsonObject{{QStringLiteral("id"), coverId},
-                     {QStringLiteral("thumbnail"),
-                      fakes::mediaLinksJson(coverId, coverRevision).value(QStringLiteral("thumbnail"))}}},
-        {QStringLiteral("last_changed_at"), lastChanged},
-    };
-}
-
 // Three albums, or four, as after one more was made. The server sends them most recently changed first.
 server_client::HttpResponse albumsAnswer(bool withPrivateTrip = false)
 {
     QJsonArray items;
     if (withPrivateTrip)
     {
-        items.append(albumJson(QStringLiteral("private_trip"), 5, 30, 0, QStringLiteral("2026-11-23T08:00:00Z")));
+        items.append(albumJson(QStringLiteral("private_trip"), 5, 30, QStringLiteral("2026-11-23T08:00:00Z")));
     }
 
-    items.append(albumJson(QStringLiteral("garden"), 3, 7, 0, QStringLiteral("2026-11-22T10:00:00Z")));
-    items.append(albumJson(QStringLiteral("vacation_2015"), 84, 1234, 2, QStringLiteral("2026-11-20T18:03:11Z")));
-    items.append(albumJson(QStringLiteral("birthday_party"), 12, 9, 0, QStringLiteral("2026-11-01T12:00:00Z")));
+    items.append(albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-22T10:00:00Z")));
+    items.append(albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-20T18:03:11Z"), 2));
+    items.append(albumJson(QStringLiteral("birthday_party"), 12, 9, QStringLiteral("2026-11-01T12:00:00Z")));
     return jsonResponse(200, {{QStringLiteral("items"), items}});
 }
 
@@ -208,7 +194,7 @@ void TestAlbums::filtersByName()
 void TestAlbums::showsAnAlbumsNameAndFindsItByItsTagToo()
 {
     QJsonObject florida =
-        albumJson(QStringLiteral("vacation_2015"), 84, 1234, 2, QStringLiteral("2026-11-20T18:03:11Z"));
+        albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-20T18:03:11Z"), 2);
     florida.insert(QStringLiteral("name"), QStringLiteral("Sun_and Sea"));
     m_server->answerWith("GET", albumsUrl, [florida](const HttpRequest&) {
         return jsonResponse(200, {{QStringLiteral("items"), QJsonArray{florida}}});
@@ -316,7 +302,10 @@ void TestAlbums::renamesAnAlbumForEveryone()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
-    m_server->answer("PATCH", vacationUrl, jsonResponse(200, {{QStringLiteral("tag"), QStringLiteral("summer_trip")}}));
+    m_server->answer(
+        "PATCH",
+        vacationUrl,
+        jsonResponse(200, albumJson(QStringLiteral("summer_trip"), 84, 1234, QStringLiteral("2026-11-20T18:03:11Z"))));
     QSignalSpy renamed(m_albums.get(), &Albums::albumRenamed);
     m_server->holdAnswers = true;
 

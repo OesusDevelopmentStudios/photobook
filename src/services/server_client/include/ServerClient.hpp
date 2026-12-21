@@ -74,9 +74,10 @@ public:
     // "album:". Media the user cannot see keep their places.
     QFuture<Result<void>>
     moveInAlbum(const QString& album, const QList<int>& mediaIds, std::optional<int> beforeMediaId);
-    // Another tag for everyone, with the media the user cannot see; a name nobody chose follows it. Gives the tag as
-    // the server wrote it ("Summer trip" → "summer_trip"); one another album has gives album_exists.
-    QFuture<Result<QString>> renameAlbum(const QString& album, const QString& newTag);
+    // For everyone, all or nothing. A new tag takes the media along that the user cannot see; a name nobody chose
+    // follows it. Gives the album as it is then, with the tag as the server wrote it ("Summer trip" → "summer_trip");
+    // one another album has gives album_exists.
+    QFuture<Result<Album>> changeAlbum(const QString& album, const AlbumChanges& changes);
 
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
 
@@ -111,8 +112,14 @@ public:
 
     // Most recently changed first
     QFuture<Result<QList<Album>>> albums();
+    QFuture<Result<Album>> album(const QString& tag);  // also one without media
 
     QFuture<Result<QList<Namespace>>> namespaces();
+
+    // Those of the albums themselves, apart from the media's: with the tags of a namespace that start with the prefix,
+    // most used first
+    QFuture<Result<QList<Namespace>>> albumNamespaces();
+    QFuture<Result<QList<TagCount>>> albumTags(const QString& prefix, const QString& namespaceName, int limit = 20);
 
 private:
     QFuture<HttpResponse> send(const QByteArray& method,

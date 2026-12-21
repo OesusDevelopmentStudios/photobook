@@ -143,13 +143,15 @@ void TagSuggestions::askServer()
     }
 
     const int askNumber = m_askNumber;
-    client->tags(m_typedText, m_namespaceName, askedCount)
-        .then(this, [this, askNumber](const server_client::Result<QList<server_client::TagCount>>& answer) {
-            if (askNumber == m_askNumber)
-            {
-                setSuggestions(answer.value_or(QList<server_client::TagCount>()));
-            }
-        });
+    QFuture<server_client::Result<QList<server_client::TagCount>>> asked =
+        m_purpose == Purpose::AddingToAlbum ? client->albumTags(m_typedText, m_namespaceName, askedCount)
+                                            : client->tags(m_typedText, m_namespaceName, askedCount);
+    asked.then(this, [this, askNumber](const server_client::Result<QList<server_client::TagCount>>& answer) {
+        if (askNumber == m_askNumber)
+        {
+            setSuggestions(answer.value_or(QList<server_client::TagCount>()));
+        }
+    });
 }
 
 void TagSuggestions::askForOwners(server_client::ServerClient* client, qsizetype separator)

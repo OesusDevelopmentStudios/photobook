@@ -63,6 +63,7 @@ private Q_SLOTS:
     void keepsTheKnownValuesWithoutAnAnswer();
     void dropsAnAnswerToAnEarlierReading();
     void forgetsThePreviousUsersValues();
+    void readsTheAlbumsOwnNamespaces();
 
 private:
     void answerNamespaces(const QJsonArray& items);
@@ -252,6 +253,29 @@ void TestNamespaces::forgetsThePreviousUsersValues()
     QTRY_COMPARE(m_connection->state(), Connection::State::LoggedIn);
 
     QVERIFY(m_namespaces->knownValues(QStringLiteral("category")).isEmpty());
+}
+
+// Apart from the media's; the built-in ones are known before the answer.
+void TestNamespaces::readsTheAlbumsOwnNamespaces()
+{
+    m_server->answer(
+        "GET",
+        serverUrl + QStringLiteral("/api/v1/album-namespaces"),
+        fakes::jsonResponse(
+            200,
+            {{QStringLiteral("items"),
+              QJsonArray{namespaceJson(QStringLiteral("category"), true, QJsonArray{QStringLiteral("comic")}),
+                         namespaceJson(QStringLiteral("series"), false),
+                         namespaceJson(QStringLiteral("meta"), false)}}}));
+    const Namespaces albums(m_connection.get(), Namespaces::Kind::Albums);
+    QCOMPARE(albums.names(),
+             QSet<QString>({QStringLiteral("category"), QStringLiteral("general"), QStringLiteral("copyright")}));
+
+    fakes::logIn(*m_connection);
+
+    QTRY_VERIFY(albums.find(QStringLiteral("series")) != nullptr);
+    QCOMPARE(albums.find(QStringLiteral("category"))->allowedValues, QStringList{QStringLiteral("comic")});
+    QCOMPARE(albums.editable().size(), 2);  // not meta
 }
 
 }  // namespace photobook::tag_editor

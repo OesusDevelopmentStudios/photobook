@@ -52,6 +52,7 @@ private Q_SLOTS:
     void listsTheAlbumWithItsFirstImageAsCover();
     void reordersTheAlbumForEveryone();
     void renamesTheAlbumForEveryone();
+    void editsTheAlbumForEveryone();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -151,6 +152,47 @@ void TestEndToEndAlbums::renamesTheAlbumForEveryone()
     QVERIFY(other.openAlbum(albumName).isEmpty());
     QVERIFY(albumIn(other.albums(), QStringLiteral("album:e2e_holiday")).has_value());
     QCOMPARE(m_session->renameAlbum(*renamed, albumName).value_or({}), albumName);
+}
+
+// Its name, rating and tags; put back for the other tests. The album's photos keep theirs.
+void TestEndToEndAlbums::editsTheAlbumForEveryone()
+{
+    tag_editor::AlbumEditor& editor = m_session->albumEditor(albumName);
+    QVERIFY2(editor.canEdit(), qPrintable(editor.errorMessage()));
+    QCOMPARE(editor.rating(), QStringLiteral("public"));
+    QVERIFY(
+        QTest::qWaitFor([&editor]() { return editor.ratings().contains(QStringLiteral("private")); }, answerTimeout));
+    const auto saved = [&editor]() {
+        editor.save();
+        return QTest::qWaitFor([&editor]() { return !editor.isBusy(); }, answerTimeout) && !editor.isEditing();
+    };
+
+    editor.startEditing();
+    editor.setNewName(QStringLiteral("Our Trip!"));
+    editor.setNewRating(QStringLiteral("private"));
+    QVERIFY(editor.setSingleValue(QStringLiteral("category"), QStringLiteral("portfolio")));
+    QVERIFY(editor.addTag(QStringLiteral("general"), QStringLiteral("Sunny Days")));
+    QVERIFY2(saved(), qPrintable(editor.errorMessage()));
+
+    AppSession other;
+    QVERIFY(other.logIn(*m_server, userName));
+    const std::optional<server_client::Album> album = albumIn(other.albums(), albumTag);
+    QVERIFY(album.has_value());
+    QCOMPARE(album->name, QStringLiteral("Our Trip!"));
+    QCOMPARE(album->rating, QStringLiteral("private"));
+    QVERIFY(album->ratingIsChosen);
+    QVERIFY(album->tags.contains(QStringLiteral("category:portfolio")));
+    QVERIFY(album->tags.contains(QStringLiteral("general:sunny_days")));
+
+    editor.startEditing();
+    editor.setNewRating({});
+    editor.setNewTag(QStringLiteral("a/b"));
+    QVERIFY(!saved());
+    QVERIFY(!editor.errorMessage().isEmpty());
+    editor.setNewTag(albumName);
+    editor.setNewName(QStringLiteral("e2e trip"));
+    QVERIFY2(saved(), qPrintable(editor.errorMessage()));
+    QVERIFY(!editor.ratingIsChosen());
 }
 
 }  // namespace photobook::e2e

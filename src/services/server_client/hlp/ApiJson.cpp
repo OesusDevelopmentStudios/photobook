@@ -122,17 +122,31 @@ TagCount tagCountFrom(JsonReader& reader)
     return tagCount;
 }
 
+TagCount albumTagCountFrom(JsonReader& reader)
+{
+    TagCount tagCount;
+    tagCount.tag = reader.string(QStringLiteral("tag"));
+    tagCount.mediaCount = reader.integer(QStringLiteral("album_count"));
+    return tagCount;
+}
+
 Album albumFrom(JsonReader& reader)
 {
     Album album;
     album.tag = reader.string(QStringLiteral("tag"));
     album.name = reader.string(QStringLiteral("name"));
     album.mediaCount = reader.integer(QStringLiteral("media_count"));
-    JsonReader coverReader(reader.object(QStringLiteral("cover")));
-    album.coverThumbnailLink = QUrl(coverReader.string(QStringLiteral("thumbnail")));
-    if (!coverReader.isValid())
+    album.rating = reader.optionalString(QStringLiteral("rating"));
+    album.ratingIsChosen = reader.boolean(QStringLiteral("rating_is_chosen"));
+    album.tags = reader.stringList(QStringLiteral("tags"));
+    if (!reader.isNull(QStringLiteral("cover")))
     {
-        reader.reject(QStringLiteral("cover"), coverReader.error());
+        JsonReader coverReader(reader.object(QStringLiteral("cover")));
+        album.coverThumbnailLink = QUrl(coverReader.string(QStringLiteral("thumbnail")));
+        if (!coverReader.isValid())
+        {
+            reader.reject(QStringLiteral("cover"), coverReader.error());
+        }
     }
 
     album.lastChangedAt = reader.dateTime(QStringLiteral("last_changed_at"));
@@ -249,13 +263,6 @@ Result<int> deletedCountFrom(const QJsonValue& json)
     return checked(reader, deleted);
 }
 
-Result<QString> albumTagFrom(const QJsonValue& json)
-{
-    JsonReader reader(json.toObject());
-    const QString tag = reader.string(QStringLiteral("tag"));
-    return checked(reader, tag);
-}
-
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json)
 {
     return itemsFrom(json, deviceTokenFrom);
@@ -326,6 +333,18 @@ Result<QList<Media>> mediaListFrom(const QJsonValue& json)
 Result<QList<TagCount>> tagCountsFrom(const QJsonValue& json)
 {
     return itemsFrom(json, tagCountFrom);
+}
+
+Result<QList<TagCount>> albumTagCountsFrom(const QJsonValue& json)
+{
+    return itemsFrom(json, albumTagCountFrom);
+}
+
+Result<Album> albumDetailsFrom(const QJsonValue& json)
+{
+    JsonReader reader(json.toObject());
+    const Album album = albumFrom(reader);
+    return checked(reader, album);
 }
 
 Result<QList<Album>> albumsFrom(const QJsonValue& json)

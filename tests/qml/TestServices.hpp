@@ -543,18 +543,6 @@ private:
 
             return fakes::mediaPageJson({11}, QStringLiteral("more"), 12);
         });
-        const auto albumJson = [](const QString& tag, int mediaCount, int coverId, const QString& lastChanged) {
-            return QJsonObject{
-                {QStringLiteral("tag"), tag},
-                {QStringLiteral("name"), QString(tag).replace(QLatin1Char('_'), QLatin1Char(' '))},
-                {QStringLiteral("media_count"), mediaCount},
-                {QStringLiteral("cover"),
-                 QJsonObject{
-                     {QStringLiteral("id"), coverId},
-                     {QStringLiteral("thumbnail"), fakes::mediaLinksJson(coverId).value(QStringLiteral("thumbnail"))}}},
-                {QStringLiteral("last_changed_at"), lastChanged},
-            };
-        };
         server->answer(
             "GET",
             api + QStringLiteral("/albums"),
@@ -562,8 +550,9 @@ private:
                 200,
                 {{QStringLiteral("items"),
                   QJsonArray{
-                      albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
-                      albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
+                      fakes::albumJson(
+                          QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
+                      fakes::albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
         // Written as the server writes tags; garden is taken. The list stays as it is.
         server->answerWith(
             "PATCH", api + QStringLiteral("/albums/vacation_2015"), [](const server_client::HttpRequest& request) {
@@ -582,7 +571,8 @@ private:
                                                 {QStringLiteral("code"), QStringLiteral("album_exists")}});
                 }
 
-                return fakes::jsonResponse(200, {{QStringLiteral("tag"), tag}});
+                return fakes::jsonResponse(200,
+                                           fakes::albumJson(tag, 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")));
             });
         const auto tagCount = [](const char* tag, int mediaCount) {
             return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},

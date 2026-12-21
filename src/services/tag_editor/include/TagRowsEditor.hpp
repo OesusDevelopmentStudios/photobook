@@ -44,7 +44,10 @@ public:
     };
     Q_ENUM(Change)
 
-    TagRowsEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent = nullptr);
+    TagRowsEditor(connection::Connection* connection,
+                  Namespaces* namespaces,
+                  QObject* parent = nullptr,
+                  TagSuggestions::Purpose purpose = TagSuggestions::Purpose::Adding);
     ~TagRowsEditor() override;
 
     // A name typed in a namespace's row, e.g. "Sample Artist" for author. False if refused; errorMessage says why.

@@ -21,13 +21,14 @@ Result<StreamUrl> streamUrlFrom(const QJsonValue& json);    // url as the server
 Result<Storyboard> storyboardFrom(const QJsonValue& json);  // sprite as the server sends it, relative
 Result<Login> loginFrom(const QJsonValue& json);
 Result<int> deletedCountFrom(const QJsonValue& json);
-Result<QString> albumTagFrom(const QJsonValue& json);  // of one album
 Result<UserSummary> currentUserFrom(const QJsonValue& json);
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json);
 Result<Media> mediaFrom(const QJsonValue& json);
 Result<MediaPage> mediaPageFrom(const QJsonValue& json);
 Result<QList<Media>> mediaListFrom(const QJsonValue& json);  // {"items": [...]}
 Result<QList<TagCount>> tagCountsFrom(const QJsonValue& json);
+Result<QList<TagCount>> albumTagCountsFrom(const QJsonValue& json);
+Result<Album> albumDetailsFrom(const QJsonValue& json);  // of one album
 Result<QList<Album>> albumsFrom(const QJsonValue& json);
 Result<QList<Namespace>> namespacesFrom(const QJsonValue& json);
 

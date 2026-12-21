@@ -14,9 +14,12 @@
 namespace photobook::tag_editor
 {
 
-TagRowsEditor::TagRowsEditor(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
+TagRowsEditor::TagRowsEditor(connection::Connection* connection,
+                             Namespaces* namespaces,
+                             QObject* parent,
+                             TagSuggestions::Purpose purpose)
     : QObject(parent)
-    , m_suggestions(std::make_unique<TagSuggestions>(connection))
+    , m_suggestions(std::make_unique<TagSuggestions>(connection, purpose))
     , m_namespaces(namespaces)
     , m_rows(std::make_unique<NamespaceRows>())
 {
