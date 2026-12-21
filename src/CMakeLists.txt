@@ -57,7 +57,7 @@ set(qmlFiles
     qml/AlbumOverviewPage.qml
     qml/AlbumsSidebar.qml
     qml/AlbumsView.qml
-    qml/AlbumDetails.qml
+    qml/AlbumTagField.qml
     qml/AlbumTile.qml
     qml/AutomaticMark.qml
     qml/BulkTagPanel.qml

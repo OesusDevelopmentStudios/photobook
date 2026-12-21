@@ -15,7 +15,7 @@ Rectangle {
     required property ItemTagsEditor tagEditor
     required property TagPaneLayout layout
 
-    property Component editDetails: null  // above the tags while editing, e.g. an album's name
+    property Component editDetails: null  // above the tags while editing, e.g. an album's tag
     property bool withButtons: true  // Edit, Save and Cancel; else they are elsewhere on the page
     property bool withLinks: true  // a tag leads to its search, an album also to its overview
 

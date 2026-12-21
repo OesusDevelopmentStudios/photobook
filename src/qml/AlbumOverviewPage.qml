@@ -50,40 +50,38 @@ Kirigami.Page {
     title: albumEditor.albumName || album.albumName.replace(/_/g, " ")  // until it is loaded, the tag as its chip shows it
     padding: 0
 
-    // The sidebar's toggle sits at the left, next to the sidebar it shows, as on the library page.
+    // While editing, the name is changed where it stands.
     titleDelegate: RowLayout {
         Layout.fillWidth: true
-        Layout.minimumWidth: sidebarButton.implicitWidth
-        Layout.maximumWidth: implicitWidth
-        spacing: Kirigami.Units.smallSpacing
-
-        IconButton {
-            id: sidebarButton
-
-            action: sidebarAction
-        }
+        Layout.minimumWidth: nameField.visible ? Kirigami.Units.gridUnit * 8 : 0
+        Layout.maximumWidth: nameField.visible ? Kirigami.Units.gridUnit * 30 : implicitWidth
 
         Kirigami.Heading {
+            id: heading
+
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.maximumWidth: Math.ceil(implicitWidth)
+            visible: !nameField.visible
             text: page.title
             maximumLineCount: 1
             elide: Text.ElideRight
             textFormat: Text.PlainText
         }
-    }
 
-    Kirigami.Action {
-        id: sidebarAction
+        Controls.TextField {
+            id: nameField
 
-        icon.name: "sidebar-show-symbolic"
-        text: KI18n.i18nc("@action:intoolbar", "Show Sidebar")
-        shortcut: "F9"
-        checkable: true
-        checked: page.libraryView.sidebarVisible
-        enabled: page.isCurrentPage
-        onToggled: page.libraryView.sidebarVisible = checked
+            objectName: "albumNameField"
+            Layout.fillWidth: true
+            visible: page.albumEditor.editing
+            enabled: !page.albumEditor.busy
+            font: heading.font
+            text: page.albumEditor.newName
+            Accessible.name: KI18n.i18nc("@label:textbox of an album", "Name")
+            onTextEdited: page.albumEditor.newName = text
+            onAccepted: page.albumEditor.save()
+        }
     }
 
     // The viewer browses the same list.
@@ -297,10 +295,10 @@ Kirigami.Page {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         width: Kirigami.Units.gridUnit * 14
-        visible: page.libraryView.sidebarVisible || page.albumEditor.editing
+        visible: page.albumEditor.editing || (page.tagPaneLayout.open && page.albumEditor.canEdit)
         tagEditor: page.albumEditor
         layout: page.tagPaneLayout
-        editDetails: AlbumDetails {
+        editDetails: AlbumTagField {
             editor: page.albumEditor
         }
         withButtons: false
@@ -324,7 +322,7 @@ Kirigami.Page {
         edgesFade: false  // the details bar is there
         anchors.fill: parent
         anchors.leftMargin: sidebar.visible ? sidebar.width + sidebarSeparator.width : 0
-        bottomMargin: Kirigami.Units.smallSpacing + (detailsBar.visible ? detailsBar.height : 0)  // the last row above it
+        bottomMargin: Kirigami.Units.smallSpacing + detailsBar.height  // the last row above it
         model: page.album
         // Kept while dragged: a tile scrolled out of reach would end its drag.
         cacheBuffer: height * 4
@@ -403,20 +401,36 @@ Kirigami.Page {
         }
     }
 
-    // Over the grid, see-through, so the tiles scroll on beneath it
+    // Over the grid, see-through, so the tiles scroll on beneath it; the tags' button as in the viewer's footer
     Rectangle {
         id: detailsBar
 
         anchors.left: grid.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: Math.max(detailsLabel.implicitHeight, cancelIcon.height) + Kirigami.Units.smallSpacing * 2
-        visible: page.moving || (page.album.allLoaded && page.album.count > 0)
+        height: tagsButton.implicitHeight + Kirigami.Units.smallSpacing * 2
         color: page.overCancel ? Qt.alpha(Kirigami.Theme.highlightColor, 0.4) : Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
+
+        IconButton {
+            id: tagsButton
+
+            objectName: "albumTagsToggle"
+            anchors.left: parent.left
+            anchors.leftMargin: Kirigami.Units.largeSpacing
+            anchors.verticalCenter: parent.verticalCenter
+            visible: page.albumEditor.canEdit && !page.moving
+            enabled: !page.albumEditor.editing  // the tags are edited in the sidebar
+            icon.name: "tag"
+            text: KI18n.i18nc("@action:button", "Show Tags")
+            checkable: true
+            checked: page.tagPaneLayout.open
+            onToggled: page.tagPaneLayout.open = checked
+        }
 
         Row {
             anchors.centerIn: parent
             spacing: Kirigami.Units.smallSpacing
+            visible: page.moving || (page.album.allLoaded && page.album.count > 0)
 
             Kirigami.Icon {
                 id: cancelIcon

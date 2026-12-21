@@ -83,7 +83,7 @@ Item {
 
         function cleanup() {
             editor.cancel();
-            TestServices.libraryView.sidebarVisible = true;
+            TestServices.tagPaneLayout.open = true;
             const menu = findChild(page, "tileMenu")?._desktopMenuItem;
             menu?.close();
             tryVerify(() => !findChild(page, "tileMenu")?._desktopMenuItem?.visible);
@@ -216,10 +216,15 @@ Item {
             return findChild(findChild(page, "albumSidebar"), name);
         }
 
+        // In the title's place
+        function nameField(): Item {
+            return findChild(window, "albumNameField");
+        }
+
         function editAlbum() {
             editAction().trigger();
             tryCompare(editor, "editing", true);
-            tryVerify(() => part("albumNameField")?.visible ?? false);
+            tryVerify(() => nameField().visible);
         }
 
         function type(field: Item, text: string) {
@@ -237,23 +242,25 @@ Item {
             compare(part("tag_rating:public").text, "public");
             verify(part("automatic_rating:public").visible);  // that of its media
             verify(part("tag_category:comic").visible && part("tag_meta:2015").visible);
-            verify(part("albumNameField") === null);  // the title has the name
             verify(!part("overview_album:trip").visible);  // this is it
             verify(!part("editTags").visible);
         }
 
-        // Beside the tiles, not over them; kept as on the library page, which has the same switch
-        function test_theSidebarCanBeHidden() {
+        // In the bar at the bottom, as in the viewer's footer, and one setting with it
+        function test_theTagsButtonShowsAndHidesTheSidebar() {
             const sidebar = findChild(page, "albumSidebar");
-            verify(sidebar.visible);
-            verify(grid.x >= sidebar.width);
+            const button = findChild(page, "albumTagsToggle");
+            verify(sidebar.visible && button.checked);
+            verify(grid.x >= sidebar.width);  // beside the tiles, not over them
 
-            TestServices.libraryView.sidebarVisible = false;
+            mouseClick(button);
 
+            verify(!TestServices.tagPaneLayout.open);
             verify(!sidebar.visible);
             compare(grid.x, 0);
-            editor.startEditing();  // while editing, it is there
-            verify(sidebar.visible);
+            editAlbum();
+            verify(sidebar.visible);  // the tags are edited there
+            verify(!button.enabled);
         }
 
         function test_editsTheAlbum() {
@@ -263,11 +270,11 @@ Item {
             const rating = part("valueBox_rating");
             tryCompare(rating, "count", 3);
             compare(rating.currentText, "Automatic");
-            compare(part("albumNameField").text, "Our Trip");
+            compare(nameField().text, "Our Trip");
             compare(part("albumTagField").text, "trip");
             verify(action("Done").visible && !action("Cancel").visible);
 
-            type(part("albumNameField"), "our journey");
+            type(nameField(), "our journey");
             rating.currentIndex = 2;
             rating.activated(2);
             compare(rating.currentText, "private");
@@ -309,13 +316,13 @@ Item {
 
         function test_cancelPutsTheFieldsBack() {
             editAlbum();
-            type(part("albumNameField"), "x");
+            type(nameField(), "x");
             action("Cancel").trigger();
             verify(!editor.editing && !TestServices.albumMedia.selecting);
 
             editAlbum();
 
-            compare(part("albumNameField").text, "Our Trip");
+            compare(nameField().text, "Our Trip");
         }
 
         // Back: the window asks first about unsaved changes.
@@ -325,7 +332,7 @@ Item {
             verify(!back.accepted);
             compare(leaveRequests.count, 0);
             editAlbum();
-            type(part("albumNameField"), "x");
+            type(nameField(), "x");
 
             page.backRequested(back);
 
