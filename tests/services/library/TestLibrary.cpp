@@ -95,6 +95,8 @@ private Q_SLOTS:
     void keepsEverythingWhenTheServerRefuses();
     void deletesOneThingAtATime();
     void removesWhatWasDeletedElsewhere();
+    void removesNeighbouringRowsTogether();
+    void removesSeparateRowsFromTheLastOn();
     void movesAnItemWithinAnAlbum();
     void movesTheSelectionInItsOrderToTheEnd();
     void putsTheSelectionAroundTheDraggedItem();
@@ -587,6 +589,40 @@ void TestLibrary::removesWhatWasDeletedElsewhere()
     QCOMPARE(m_library->count(), 1);
     QCOMPARE(m_library->mediaAt(0)->id, 2);
     QCOMPARE(m_server->requests.size(), requests);
+}
+
+// One by one, a large selection in a long list would freeze the app for seconds.
+void TestLibrary::removesNeighbouringRowsTogether()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->loadMore();
+    QTRY_COMPARE(m_library->count(), 3);
+    QSignalSpy removed(m_library.get(), &Library::rowsRemoved);
+
+    m_library->removeMedia({2, 1});
+
+    QCOMPARE(m_library->count(), 1);
+    QCOMPARE(m_library->mediaAt(0)->id, 3);
+    QCOMPARE(removed.size(), 1);
+    QCOMPARE(removed.first().at(1).toInt(), 0);
+    QCOMPARE(removed.first().at(2).toInt(), 1);
+}
+
+void TestLibrary::removesSeparateRowsFromTheLastOn()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->loadMore();
+    QTRY_COMPARE(m_library->count(), 3);
+    QSignalSpy removed(m_library.get(), &Library::rowsRemoved);
+
+    m_library->removeMedia({1, 3});
+
+    QCOMPARE(m_library->count(), 1);
+    QCOMPARE(m_library->mediaAt(0)->id, 2);
+    QCOMPARE(removed.size(), 2);
+    QCOMPARE(removed.first().at(1).toInt(), 2);
 }
 
 // Ctrl+Shift+click

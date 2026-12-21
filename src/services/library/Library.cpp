@@ -355,11 +355,19 @@ void Library::removeMedia(const QList<int>& mediaIds)
         m_totalCount = std::max(0, m_totalCount - static_cast<int>(rows.size()));
     }
 
-    for (auto row = rows.crbegin(); row != rows.crend(); ++row)
+    // Neighbours together: each removal moves the rest of the list.
+    for (qsizetype end = rows.size(); end > 0;)
     {
-        beginRemoveRows({}, *row, *row);
-        m_media.removeAt(*row);
+        qsizetype begin = end - 1;
+        while (begin > 0 && rows.at(begin - 1) == rows.at(begin) - 1)
+        {
+            --begin;
+        }
+
+        beginRemoveRows({}, rows.at(begin), rows.at(end - 1));
+        m_media.remove(rows.at(begin), end - begin);
         endRemoveRows();
+        end = begin;
     }
 
     Q_EMIT countChanged();
