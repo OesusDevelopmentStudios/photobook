@@ -67,6 +67,13 @@ void TestEndToEndDelete::initTestCase()
     {
         QSKIP("No server: run tests/e2e/run_end_to_end_tests.py");
     }
+
+    // The uploads go into it: only an album that exists can be typed in.
+    AppSession session;
+    QVERIFY(session.logIn(*m_server, userName));
+    const std::optional<server_client::Result<server_client::Album>> made =
+        answerOf(session.connection().loggedInClient()->createAlbum({.tag = albumName}));
+    QVERIFY(made.has_value() && made->has_value());
 }
 
 std::optional<server_client::Media>

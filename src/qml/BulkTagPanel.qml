@@ -18,6 +18,8 @@ ColumnLayout {
 
     readonly property bool tooMany: editor.mediaCount > editor.maximumMediaCount
 
+    signal newAlbumRequested(string typedName)  // from the album field, for editor
+
     spacing: Kirigami.Units.smallSpacing
 
     RowLayout {
@@ -56,6 +58,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.bottomMargin: Kirigami.Units.smallSpacing
                     editor: panel.editor
+                    offersNewAlbum: true
+                    onNewAlbumRequested: typedName => panel.newAlbumRequested(typedName)
                 }
             }
         }

@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <functional>
 #include <optional>
 
 #include <QStringList>
@@ -28,8 +29,12 @@ public:
     Q_INVOKABLE void load();
     Q_INVOKABLE void clear();
 
-    // The tags to send, with what is typed and not added yet; nothing if one of those is refused.
+    // The tags to send, with what is typed and not added yet; nothing if one of those is refused, or is an album the
+    // server is asked about.
     std::optional<QStringList> tagsToUpload();
+    // Those tags once the new albums among them are made, for then; nothing happens if a tag is refused or an album
+    // cannot be made, and errorMessage says why. A typed album the server is asked about first.
+    void prepareUpload(std::function<void(const QStringList& tags)> then);
     using TagRowsEditor::setBusy;  // while uploading: the tags stay as they are
 
     bool addTag(const QString& namespaceName, const QString& typedName) override;

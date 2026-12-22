@@ -21,6 +21,7 @@ Rectangle {
     signal tileSizeRequested(int gridUnits)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
     signal searchHelpRequested()
+    signal newAlbumRequested(string typedName)  // from the album field of the tag changes, for bulkTagEditor
 
     function focusSearch() {
         searchField.forceActiveFocus();
@@ -125,6 +126,7 @@ Rectangle {
             visible: sidebar.selecting
             editor: sidebar.bulkTagEditor
             library: sidebar.library
+            onNewAlbumRequested: typedName => sidebar.newAlbumRequested(typedName)
         }
 
         Item {

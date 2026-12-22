@@ -53,6 +53,7 @@ Q_SIGNALS:
 private:
     int maximumMediaCountForQml() const;  // QML cannot read static members
 
+    void sendChanges();  // once the new albums are made
     // In place of the changes so far
     void applyChanges(const QStringList& additions, const QStringList& removals);
     int countWith(const QString& tag) const;

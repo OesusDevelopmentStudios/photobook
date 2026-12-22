@@ -35,6 +35,7 @@ Kirigami.Page {
     signal albumOverviewRequested(string tag)
     signal albumViewerRequested(int row)
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
+    signal newAlbumRequested(string typedName)  // from the album field of the tag changes, for bulkTagEditor
 
     readonly property int connectionState: connection.state
     readonly property bool loggedIn: connectionState === Connection.State.LoggedIn
@@ -240,6 +241,7 @@ Kirigami.Page {
             onTileSizeRequested: gridUnits => page.resizeTiles(() => page.libraryView.tileSize = gridUnits)
             onStopSelectingRequested: page.stopSelectingRequested()
             onSearchHelpRequested: searchHelp.open()
+            onNewAlbumRequested: typedName => page.newAlbumRequested(typedName)
         }
 
         Kirigami.Separator {

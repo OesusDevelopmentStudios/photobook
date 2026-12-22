@@ -154,10 +154,15 @@ void Uploader::start()
         return;
     }
 
-    const std::optional<QStringList> tags = m_tagEditor->tagsToUpload();
-    if (!tags.has_value())
+    // A refused tag or album: nothing is called, and the tag editor says why.
+    m_tagEditor->prepareUpload([this](const QStringList& tags) { startWith(tags); });
+}
+
+void Uploader::startWith(const QStringList& tags)
+{
+    if (waitingCount() == 0)
     {
-        return;  // a tag was refused; the tag editor says why
+        return;  // the files went while the albums were made
     }
 
     removeFilesThatMadeIt(true);  // the last upload's, kept for their message
@@ -170,7 +175,7 @@ void Uploader::start()
     }
 
     setOutcome(std::nullopt);
-    m_tags = *tags;
+    m_tags = tags;
     m_cancelled = false;
     m_filesInRun = count();  // every file left is waiting
     m_bytesInRun = 0;

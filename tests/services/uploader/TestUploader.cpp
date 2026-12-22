@@ -38,6 +38,7 @@ using FileState = Uploader::FileState;
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString mediaUrl = serverUrl + QStringLiteral("/api/v1/media");
 const QString serverInfoUrl = serverUrl + QStringLiteral("/api/v1/server/info");
+const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
 
 server_client::HttpResponse serverInfo(bool videoSupport)
 {
@@ -128,6 +129,9 @@ private Q_SLOTS:
     void sendsNothingMoreAfterALogout();
     void stopsAfterTheCurrentFileWhenCancelled();
     void sendsNothingWhenATagIsRefused();
+    void makesTheNewAlbumBeforeTheFiles();
+    void sendsNothingWhenTheAlbumIsRefused();
+    void startsNothingIfTheFilesWentMeanwhile();
     void keepsTheTagsWhileSending();
     void keepsTheListWhileSending();
     void keepsFilesAddedWhileSendingForTheNextUpload();
@@ -600,6 +604,71 @@ void TestUploader::sendsNothingWhenATagIsRefused()
     QVERIFY(!m_uploader->isRunning());
     QVERIFY(!m_tagEditor->errorMessage().isEmpty());
     QTest::qWait(50);
+    QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
+}
+
+void TestUploader::makesTheNewAlbumBeforeTheFiles()
+{
+    m_server->answerWith("POST", albumsUrl, [](const HttpRequest&) {
+        return fakes::jsonResponse(
+            201, fakes::albumJson(QStringLiteral("party"), 0, 0, QStringLiteral("2026-11-20T18:03:11Z")));
+    });
+    m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});
+    QVERIFY(m_tagEditor->addNewAlbum(QStringLiteral("party"), QStringLiteral("Party"), {}));
+    QSignalSpy finished(m_uploader.get(), &Uploader::finished);
+
+    m_uploader->start();
+
+    QTRY_COMPARE(finished.count(), 1);
+    QStringList posts;
+    for (const HttpRequest& request : m_server->requests)
+    {
+        if (request.method == "POST")
+        {
+            posts.append(request.url.path());
+        }
+    }
+
+    QCOMPARE(posts, QStringList({QStringLiteral("/api/v1/albums"), QStringLiteral("/api/v1/media")}));
+}
+
+void TestUploader::sendsNothingWhenTheAlbumIsRefused()
+{
+    m_server->answerWith("POST", albumsUrl, [](const HttpRequest&) { return fakes::problem(409, "album_exists"); });
+    m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});
+    m_tagEditor->addNewAlbum(QStringLiteral("party"), {}, {});
+
+    m_uploader->start();
+
+    QTRY_VERIFY(!m_tagEditor->errorMessage().isEmpty());
+    QVERIFY(!m_uploader->isRunning());
+    QTest::qWait(50);
+    QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
+    QCOMPARE(states(), QList<FileState>{FileState::Waiting});
+}
+
+// Removed while the album was made
+void TestUploader::startsNothingIfTheFilesWentMeanwhile()
+{
+    m_server->answerWith("POST", albumsUrl, [](const HttpRequest&) {
+        return fakes::jsonResponse(
+            201, fakes::albumJson(QStringLiteral("party"), 0, 0, QStringLiteral("2026-11-20T18:03:11Z")));
+    });
+    m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});
+    m_tagEditor->addNewAlbum(QStringLiteral("party"), {}, {});
+    QSignalSpy finished(m_uploader.get(), &Uploader::finished);
+    m_server->holdAnswers = true;
+    m_uploader->start();
+    QTRY_COMPARE(m_server->requestsTo("POST", albumsUrl).size(), 1);
+
+    m_uploader->removeFile(0);
+    m_server->releaseAnswers();
+
+    QTRY_VERIFY(!m_tagEditor->isBusy());
+    QTest::qWait(50);
+    QCOMPARE(finished.count(), 0);  // no upload of nothing, which would also take the tags away
+    QCOMPARE(m_tagEditor->tagsToUpload(),
+             QStringList({QStringLiteral("general:beach"), QStringLiteral("album:party")}));
     QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
 }
 

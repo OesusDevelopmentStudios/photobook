@@ -80,6 +80,13 @@ bool BulkTagEditor::addTag(const QString& namespaceName, const QString& typedNam
 
     bool added = false;
     const QString text = tag->text();
+    // An album some of the media are in exists.
+    if (!m_removals.contains(text) && !m_additions.contains(text) && countWith(text) == 0 &&
+        !mayAddNow(*tag, typedName))
+    {
+        return false;
+    }
+
     if (m_removals.contains(text))
     {
         added = restoreTag(text);
@@ -215,14 +222,42 @@ void BulkTagEditor::apply()
     }
 
     // Typed, not added yet: added now, as the user expects it applied. Refused: nothing is sent.
-    if (!addTypedNames() || !hasChanges())
+    if (!addTypedNames())
+    {
+        if (isCheckingAlbum())
+        {
+            continueOnceAdded([this]() { apply(); });
+        }
+
+        return;
+    }
+
+    if (!hasChanges())
     {
         return;
     }
 
+    // The new albums first: the server would make one for a new album tag by itself, without its name and category.
+    setErrorMessage({});
+    setBusy(true);
+    createNewAlbums(m_additions).then(this, [this](const server_client::Result<void>& made) {
+        if (!made.has_value())
+        {
+            setBusy(false);
+            setErrorMessage(server_client::describeError(made.error()));  // the changes stay, to apply again
+            return;
+        }
+
+        sendChanges();
+    });
+}
+
+void BulkTagEditor::sendChanges()
+{
     server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
+        setBusy(false);
         setErrorMessage(i18nc("@info", "Not connected to the server."));
         return;
     }
@@ -233,8 +268,6 @@ void BulkTagEditor::apply()
         mediaIds.append(item.id);
     }
 
-    setErrorMessage({});
-    setBusy(true);
     client->changeMediaTags(mediaIds, server_client::TagChanges{m_additions, m_removals})
         .then(this, [this](const server_client::Result<QList<server_client::Media>>& answer) {
             setBusy(false);
@@ -291,6 +324,7 @@ void BulkTagEditor::applyChanges(const QStringList& additions, const QStringList
 {
     m_additions = additions;
     m_removals = removals;
+    forgetNewAlbumsNotIn(additions);
     setErrorMessage({});
     updateRows();
     announceHasChanges();
@@ -410,6 +444,7 @@ void BulkTagEditor::dropChanges()
 {
     m_additions.clear();
     m_removals.clear();
+    forgetAlbums();
     clearTypedNames();
     setErrorMessage({});
     updateRows();

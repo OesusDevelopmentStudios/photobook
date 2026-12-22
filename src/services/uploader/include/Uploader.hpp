@@ -97,8 +97,8 @@ public:
     Q_INVOKABLE void removeFile(int row);  // not while running
     Q_INVOKABLE void clear();              // not while running
 
-    // Sends the files still waiting and those that failed, with the tag editor's tags; nothing if one of those
-    // is refused.
+    // Sends the files still waiting and those that failed, with the tag editor's tags, once the new albums among them
+    // are made; nothing if one of those is refused.
     Q_INVOKABLE void start();
     Q_INVOKABLE void cancel();  // after the current file
     Q_INVOKABLE void dismissOutcome();
@@ -154,6 +154,7 @@ private:
 
     void appendFiles(const QStringList& filePaths);
     void appendWebAddresses(const QList<QUrl>& urls);
+    void startWith(const QStringList& tags);  // once the new albums among them are made
     void uploadNext();
     void fetchThenSend(int row);
     void sendFile(int row);

@@ -34,6 +34,7 @@ void UploadTagEditor::clear()
     }
 
     m_tags.clear();
+    forgetAlbums();
     clearTypedNames();
     suggestions()->setExcludedTags({});
     setErrorMessage({});
@@ -51,6 +52,39 @@ std::optional<QStringList> UploadTagEditor::tagsToUpload()
     return m_tags;
 }
 
+void UploadTagEditor::prepareUpload(std::function<void(const QStringList&)> then)
+{
+    if (isBusy())
+    {
+        return;
+    }
+
+    const std::optional<QStringList> tags = tagsToUpload();
+    if (!tags.has_value())
+    {
+        if (isCheckingAlbum())
+        {
+            continueOnceAdded([this, then]() { prepareUpload(then); });
+        }
+
+        return;
+    }
+
+    // The new albums first: the server would make one for a new album tag by itself, without its name and category.
+    setErrorMessage({});
+    setBusy(true);
+    createNewAlbums(*tags).then(this, [this, then, tags = *tags](const server_client::Result<void>& made) {
+        setBusy(false);
+        if (!made.has_value())
+        {
+            setErrorMessage(server_client::describeError(made.error()));  // the tags stay, to upload again
+            return;
+        }
+
+        then(tags);
+    });
+}
+
 bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedName)
 {
     if (isBusy())
@@ -60,6 +94,11 @@ bool UploadTagEditor::addTag(const QString& namespaceName, const QString& typedN
 
     const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
     if (!tag.has_value())
+    {
+        return false;
+    }
+
+    if (!m_tags.contains(tag->text()) && !mayAddNow(*tag, typedName))
     {
         return false;
     }
@@ -124,6 +163,7 @@ bool UploadTagEditor::hasChanges() const
 void UploadTagEditor::applyChanges(const QStringList& tags)
 {
     m_tags = tags;
+    forgetNewAlbumsNotIn(tags);
     suggestions()->setExcludedTags(tags);
     setErrorMessage({});
     updateRows();

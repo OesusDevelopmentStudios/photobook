@@ -20,6 +20,7 @@ Kirigami.Page {
     property bool cancelling: false  // the file being sent goes on; the rest waits
 
     signal droppedItemsUnreadable(int count)  // the window says so
+    signal newAlbumRequested(string typedName)  // from the album field, for tagEditor
 
     title: KI18n.i18nc("@title", "Upload")
 
@@ -313,6 +314,8 @@ Kirigami.Page {
                     Layout.fillWidth: true
                     editor: page.tagEditor
                     nameBeside: true
+                    offersNewAlbum: true
+                    onNewAlbumRequested: typedName => page.newAlbumRequested(typedName)
                 }
             }
 

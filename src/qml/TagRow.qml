@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 
 // One namespace while tags are edited, a row of TagRowsEditor.namespaceRows: its name, and its dropdown or its tags
 // and the field to add one
@@ -15,6 +16,7 @@ GridLayout {
 
     required property TagRowsEditor editor
     property bool nameBeside: false  // the name left of the rest, not above it
+    property bool offersNewAlbum: false  // the album field has a button for a new album: newAlbumRequested()
 
     // The model's roles
     required property string namespaceName
@@ -26,6 +28,8 @@ GridLayout {
     required property string value
     required property bool changed
     required property var tags
+
+    signal newAlbumRequested(string typedName)
 
     columns: nameBeside ? 2 : 1
     columnSpacing: Kirigami.Units.largeSpacing
@@ -83,14 +87,28 @@ GridLayout {
             }
         }
 
-        TagNameField {
-            id: addField
-
-            objectName: "tagField_" + row.namespaceName
+        RowLayout {
             Layout.fillWidth: true
             visible: !row.dropdown
-            editor: row.editor
-            namespaceName: row.namespaceName
+            spacing: Kirigami.Units.smallSpacing
+
+            TagNameField {
+                id: addField
+
+                objectName: "tagField_" + row.namespaceName
+                Layout.fillWidth: true
+                editor: row.editor
+                namespaceName: row.namespaceName
+            }
+
+            IconButton {
+                objectName: "newAlbum_" + row.namespaceName
+                visible: row.namespaceName === "album" && row.offersNewAlbum
+                enabled: !row.editor.busy
+                icon.name: "list-add"
+                text: KI18n.i18nc("@action:button", "New Album…")
+                onClicked: row.newAlbumRequested(addField.text)
+            }
         }
     }
 }

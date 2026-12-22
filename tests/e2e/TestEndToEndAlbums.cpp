@@ -54,6 +54,7 @@ private Q_SLOTS:
     void reordersTheAlbumForEveryone();
     void renamesTheAlbumForEveryone();
     void editsTheAlbumForEveryone();
+    void uploadsIntoANewAlbum();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -213,6 +214,22 @@ void TestEndToEndAlbums::editsTheAlbumForEveryone()
     editor.setNewName(QStringLiteral("e2e trip"));
     QVERIFY2(saved(), qPrintable(editor.errorMessage()));
     QVERIFY(!editor.ratingIsChosen());
+}
+
+// Made before the file is sent, with its name and category
+void TestEndToEndAlbums::uploadsIntoANewAlbum()
+{
+    const auto [state, message] = m_session->upload(
+        m_session->newSampleImage(QStringLiteral("d_meadow")),
+        {},
+        AppSession::NewAlbum{QStringLiteral("e2e_meadow"), QStringLiteral("E2E Meadow"), QStringLiteral("portfolio")});
+
+    QVERIFY2(state == FileState::Uploaded, qPrintable(message));
+    const std::optional<server_client::Album> album = albumIn(m_session->albums(), QStringLiteral("album:e2e_meadow"));
+    QVERIFY(album.has_value());
+    QCOMPARE(album->name, QStringLiteral("E2E Meadow"));
+    QCOMPARE(album->mediaCount, 1);
+    QVERIFY(album->tags.contains(QStringLiteral("category:portfolio")));
 }
 
 }  // namespace photobook::e2e

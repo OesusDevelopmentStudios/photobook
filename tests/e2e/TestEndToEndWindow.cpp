@@ -102,10 +102,13 @@ void TestEndToEndWindow::initTestCase()
 
     AppSession session;
     QVERIFY(session.logIn(*m_server, userName));
+    // The first makes the album, as New Album does; the others are typed into it.
     for (const QString& stem : {QStringLiteral("w_first"), QStringLiteral("w_second"), QStringLiteral("w_third")})
     {
+        const bool first = stem == QLatin1String("w_first");
         const auto [state, message] =
-            session.upload(session.newSampleImage(stem), {{QStringLiteral("album"), albumTag}});
+            first ? session.upload(session.newSampleImage(stem), {}, AppSession::NewAlbum{albumTag, {}, {}})
+                  : session.upload(session.newSampleImage(stem), {{QStringLiteral("album"), albumTag}});
         QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
     }
 

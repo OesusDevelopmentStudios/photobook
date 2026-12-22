@@ -139,7 +139,7 @@ void TestEndToEndOwners::suggestsForASearchOnlyTheOwnedTagsThereAre()
     QCOMPARE(suggestions.tagAt(0), QStringLiteral("character:owned_villain@e2e_studio_a"));
 }
 
-// The app leaves it to the server, which says why
+// Albums have no owners: typed, such a tag names no album the server knows.
 void TestEndToEndOwners::refusesAnOwnerWhereNoneIsAllowed()
 {
     const auto [state, message] =
@@ -147,7 +147,7 @@ void TestEndToEndOwners::refusesAnOwnerWhereNoneIsAllowed()
                        {{QStringLiteral("album"), QStringLiteral("owners_trip@e2e_studio_a")}});
 
     QCOMPARE(state, FileState::Failed);
-    QVERIFY2(message.contains(QStringLiteral("cannot have an owner")), qPrintable(message));
+    QCOMPARE(message, i18nc("@info", "There is no such album."));
 }
 
 // A user changes the owner of the images being edited only: the tag off, the owned one on

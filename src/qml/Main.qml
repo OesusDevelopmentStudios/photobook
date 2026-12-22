@@ -392,6 +392,7 @@ Kirigami.ApplicationWindow {
             albums: root.appManager.albums
             libraryView: root.appManager.libraryView
             bulkTagEditor: root.appManager.bulkTagEditor
+            onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.bulkTagEditor, typedName)
             searchSuggestions: root.appManager.searchSuggestions
             navigator: root.appManager.navigator
             connection: root.appManager.connection
@@ -429,6 +430,7 @@ Kirigami.ApplicationWindow {
             tagEditor: root.appManager.uploadTagEditor
             mediaNameFilters: root.mediaNameFilters
             onDroppedItemsUnreadable: count => root.reportUnreadableDrops(count)
+            onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.uploadTagEditor, typedName)
         }
     }
 

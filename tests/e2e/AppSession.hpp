@@ -93,6 +93,14 @@ public:
     // {namespace, value}, as typed into a namespace's row
     using TypedTag = std::pair<QString, QString>;
 
+    // What the New Album window is given
+    struct NewAlbum
+    {
+        QString tag;
+        QString name;
+        QString category;
+    };
+
     AppSession()
         : m_connection(m_folder.filePath(QStringLiteral("photobookrc")), std::make_shared<fakes::Keyring>())
         , m_namespaces(std::make_unique<tag_editor::Namespaces>(&*m_connection))
@@ -146,18 +154,31 @@ public:
         return writeSampleImage(filePath, size) ? filePath : QString();
     }
 
-    // The upload page's steps: the tags typed into their rows, the file added, Start
-    std::pair<uploader::Uploader::FileState, QString> upload(const QString& filePath, const QList<TypedTag>& tags)
+    // The upload page's steps: the tags typed into their rows, a new album from its window, the file added, Start
+    std::pair<uploader::Uploader::FileState, QString>
+    upload(const QString& filePath, const QList<TypedTag>& tags, const std::optional<NewAlbum>& newAlbum = {})
     {
         m_uploader->clear();
         m_uploadTagEditor->clear();
         m_uploadTagEditor->load();
+        // Typed and Enter: an album is added once the server has said it exists, and its field empties then.
         for (const auto& [namespaceName, typedName] : tags)
         {
-            if (!m_uploadTagEditor->addTag(namespaceName, typedName))
+            m_uploadTagEditor->setTypedName(namespaceName, typedName);
+            m_uploadTagEditor->addTag(namespaceName, typedName);
+            const auto settled = [this, namespaceName]() {
+                return m_uploadTagEditor->typedName(namespaceName).isEmpty() ||
+                       !m_uploadTagEditor->errorMessage().isEmpty();
+            };
+            if (!QTest::qWaitFor(settled, answerTimeout) || !m_uploadTagEditor->errorMessage().isEmpty())
             {
                 return {uploader::Uploader::FileState::Failed, m_uploadTagEditor->errorMessage()};
             }
+        }
+
+        if (newAlbum.has_value() && !m_uploadTagEditor->addNewAlbum(newAlbum->tag, newAlbum->name, newAlbum->category))
+        {
+            return {uploader::Uploader::FileState::Failed, m_uploadTagEditor->errorMessage()};
         }
 
         m_uploader->addFiles({QUrl::fromLocalFile(filePath)});
@@ -166,10 +187,20 @@ public:
             return {uploader::Uploader::FileState::Failed, QStringLiteral("The file was not added")};
         }
 
+        // New albums are made first: the upload runs only then.
+        QSignalSpy finished(m_uploader.get(), &uploader::Uploader::finished);
         m_uploader->start();
-        if (!QTest::qWaitFor([this]() { return !m_uploader->isRunning(); }, answerTimeout))
+        const auto ended = [this, &finished]() {
+            return finished.count() > 0 || (!m_uploader->isRunning() && !m_uploadTagEditor->isBusy());
+        };
+        if (!QTest::qWaitFor(ended, answerTimeout))
         {
             return {uploader::Uploader::FileState::Failed, QStringLiteral("The upload did not end")};
+        }
+
+        if (finished.count() == 0)
+        {
+            return {uploader::Uploader::FileState::Failed, m_uploadTagEditor->errorMessage()};
         }
 
         // A file that made it without a problem has left the list; the upload's outcome tells which way.
