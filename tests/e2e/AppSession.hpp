@@ -127,6 +127,12 @@ public:
         return *m_connection;
     }
 
+    // As the editors know them: until the server's list arrives after the login, only the built-in ones
+    const tag_editor::Namespaces& namespaces() const
+    {
+        return *m_namespaces;
+    }
+
     settings::Settings* settings() const
     {
         return m_connection.settings();

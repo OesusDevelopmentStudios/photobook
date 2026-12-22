@@ -86,16 +86,24 @@ void TestEndToEndRestrictions::init()
     m_restrictedUser = std::make_unique<AppSession>();
     QVERIFY2(m_restrictedUser->logIn(*m_server, restrictedUserName),
              qPrintable(m_restrictedUser->connection().errorMessage()));
+    // The ratings this user may give arrive a moment after the login; only then does the app know them.
+    QVERIFY(QTest::qWaitFor(
+        [this]() {
+            const tag_editor::Namespaces::Info* rating = m_restrictedUser->namespaces().find(QStringLiteral("rating"));
+            return rating != nullptr && rating->allowedValues.has_value();
+        },
+        answerTimeout));
 }
 
-// As for a malformed tag: nothing tells the user that the tag is restricted
+// The app knows only the ratings this user may give; nothing tells the user that the tag is restricted. The server's
+// own refusal: refusesTaggingAnImageWithARestrictedTag.
 void TestEndToEndRestrictions::refusesUploadingARestrictedTag()
 {
     const auto [state, message] = m_restrictedUser->upload(m_restrictedUser->newSampleImage(QStringLiteral("stars")),
                                                            {{QStringLiteral("rating"), QStringLiteral("private")}});
 
     QCOMPARE(state, FileState::Failed);
-    QVERIFY2(message.contains(QStringLiteral("Invalid tag")), qPrintable(message));
+    QCOMPARE(message, QStringLiteral("A rating tag can only be one of: public"));
     QVERIFY2(!message.contains(QStringLiteral("restrict")), qPrintable(message));
 }
 
