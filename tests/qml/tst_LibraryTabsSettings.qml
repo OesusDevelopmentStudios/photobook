@@ -108,8 +108,10 @@ Item {
 
             compare(element(settings, 0).name, "Library");
             compare(element(settings, 1).name, "Albums");
+            compare(findChild(settings, "tabIcon_0").source, "folder-pictures");  // their kinds'
+            compare(findChild(settings, "tabIcon_1").source, "folder-symbolic");
             verify(!findChild(settings, "removeTab_0").visible, "the last media tab stays");
-            verify(!findChild(settings, "removeTab_1").visible, "the Albums tab stays");
+            verify(!findChild(settings, "removeTab_1").visible, "the last album tab stays");
         }
 
         function test_addsATabAndSelectsIt() {

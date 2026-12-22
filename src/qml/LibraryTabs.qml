@@ -29,10 +29,20 @@ Item {
         Accessible.role: Accessible.PageTab
         Accessible.selected: current
 
-        contentItem: Controls.Label {
-            text: tab.text
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+        contentItem: Row {
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: Kirigami.Units.iconSizes.small
+                implicitHeight: Kirigami.Units.iconSizes.small
+                source: tab.icon.name
+            }
+
+            Controls.Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: tab.text
+            }
         }
 
         background: Rectangle {
@@ -76,9 +86,11 @@ Item {
             HeaderTab {
                 required property int index
                 required property string name
+                required property string iconName
 
                 objectName: "tab_" + index
                 text: name
+                icon.name: iconName
                 current: index === bar.tabList.current
                 onClicked: bar.tabList.current = index
             }

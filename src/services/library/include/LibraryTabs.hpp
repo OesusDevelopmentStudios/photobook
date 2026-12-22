@@ -53,6 +53,7 @@ public:
         NameRole = Qt::UserRole + 1,
         KindRole,
         QueryRole,
+        IconRole = Qt::DecorationRole,  // its kind's icon's name, e.g. "folder-symbolic"
     };
 
     explicit LibraryTabs(settings::Settings* settings, QObject* parent = nullptr);

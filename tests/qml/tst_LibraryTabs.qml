@@ -64,6 +64,8 @@ Item {
             compare(findChild(tabs, "tab_0").text, "Library");
             compare(findChild(tabs, "tab_1").text, "Albums");
             compare(findChild(tabs, "tab_2"), null);
+            compare(findChild(tabs, "tab_0").icon.name, "folder-pictures");  // their kinds'
+            compare(findChild(tabs, "tab_1").icon.name, "folder-symbolic");
         }
 
         function test_switchesTheTab() {

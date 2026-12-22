@@ -363,6 +363,9 @@ void TestLibraryTabs::showsTheTabsAsAModel()
     QCOMPARE(row.data(LibraryTabs::KindRole).value<Kind>(), Kind::Media);
     QCOMPARE(row.data(LibraryTabs::QueryRole).toString(), QStringLiteral("character:*"));
     QCOMPARE(m_tabs->roleNames().value(LibraryTabs::QueryRole), QByteArray("query"));
+    QCOMPARE(row.data(LibraryTabs::IconRole).toString(), QStringLiteral("folder-pictures"));
+    QCOMPARE(m_tabs->index(1).data(LibraryTabs::IconRole).toString(), QStringLiteral("folder-symbolic"));
+    QCOMPARE(m_tabs->roleNames().value(LibraryTabs::IconRole), QByteArray("iconName"));
 }
 
 // What the settings read and write, from QML: a new tab is a media tab, a tab keeps its kind

@@ -53,13 +53,13 @@ Kirigami.Page {
          name: KI18n.i18nc("@item:inlistbox A setting", "Server update"),
          keywords: [KI18n.i18nc("@info:search keyword", "update"), KI18n.i18nc("@info:search keyword", "upgrade"),
                     KI18n.i18nc("@info:search keyword", "new version")]},
+        {category: "server", target: downloadSection, shown: connection.localLibraryDir.length === 0,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Download folder"),
+         keywords: [KI18n.i18nc("@info:search keyword", "downloads"), KI18n.i18nc("@info:search keyword", "save")]},
         {category: "library", target: tabsSection, name: KI18n.i18nc("@item:inlistbox A setting", "Library tabs"),
          keywords: [KI18n.i18nc("@info:search keyword", "albums"), KI18n.i18nc("@info:search keyword", "filter"),
                     KI18n.i18nc("@info:search keyword", "query"), KI18n.i18nc("@info:search keyword", "tags"),
                     KI18n.i18nc("@info:search keyword", "hide")]},
-        {category: "library", target: downloadSection, shown: connection.localLibraryDir.length === 0,
-         name: KI18n.i18nc("@item:inlistbox A setting", "Download folder"),
-         keywords: [KI18n.i18nc("@info:search keyword", "downloads"), KI18n.i18nc("@info:search keyword", "save")]},
         {category: "viewer", target: startMutedSwitch,
          name: KI18n.i18nc("@item:inlistbox A setting", "Start videos muted"),
          keywords: [KI18n.i18nc("@info:search keyword", "sound"), KI18n.i18nc("@info:search keyword", "volume"),
@@ -249,28 +249,6 @@ Kirigami.Page {
                             onClicked: Qt.openUrlExternally(page.connection.webAdminUrl)
                         }
                     }
-                }
-
-                ColumnLayout {
-                    objectName: "librarySettings"
-                    Layout.fillWidth: true
-                    visible: page.category === "library"
-                    spacing: Kirigami.Units.largeSpacing
-
-                    SettingsSection {
-                        id: tabsSection
-
-                        title: KI18n.i18nc("@title:group", "Tabs")
-
-                        LibraryTabsSettings {
-                            objectName: "libraryTabsSettings"
-                            Layout.fillWidth: true
-                            tabs: page.libraryView.tabs
-                            searchSuggestions: page.tabQuerySuggestions
-                            albumSearchSuggestions: page.albumSearchSuggestions
-                            queryCheck: page.tabQueryCheck
-                        }
-                    }
 
                     // Library videos are copied, not downloaded, from a server on this computer.
                     SettingsSection {
@@ -305,6 +283,28 @@ Kirigami.Page {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    objectName: "librarySettings"
+                    Layout.fillWidth: true
+                    visible: page.category === "library"
+                    spacing: Kirigami.Units.largeSpacing
+
+                    SettingsSection {
+                        id: tabsSection
+
+                        title: KI18n.i18nc("@title:group", "Tabs")
+
+                        LibraryTabsSettings {
+                            objectName: "libraryTabsSettings"
+                            Layout.fillWidth: true
+                            tabs: page.libraryView.tabs
+                            searchSuggestions: page.tabQuerySuggestions
+                            albumSearchSuggestions: page.albumSearchSuggestions
+                            queryCheck: page.tabQueryCheck
                         }
                     }
                 }

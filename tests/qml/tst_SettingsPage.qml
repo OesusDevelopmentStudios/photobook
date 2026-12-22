@@ -159,7 +159,7 @@ Item {
 
         // The folder a download's dialog starts in; chosen in a folder dialog, which a test cannot click through
         function test_showsTheDownloadFolder() {
-            const page = shownPage();
+            const page = shownPage("server");
             const shown = findChild(page, "downloadFolder");
             verify(findChild(page, "chooseDownloadFolder").visible);
 
@@ -202,7 +202,7 @@ Item {
                 {tag: "web admin", setting: "openWebAdmin", category: "server"},
                 {tag: "library tabs", setting: "libraryTabsSettings", category: "library"},
                 {tag: "start muted", setting: "startVideosMuted", category: "viewer"},
-                {tag: "download folder", setting: "chooseDownloadFolder", category: "library"},
+                {tag: "download folder", setting: "chooseDownloadFolder", category: "server"},
                 {tag: "framing", setting: "videoFraming", category: "viewer"},
                 {tag: "update check", setting: "updateCheck", category: "updates"},
             ];
@@ -277,7 +277,7 @@ Item {
 
             search(page, "folder");
 
-            compare(sidebarRows(page), ["Library", "  Download folder"]);
+            compare(sidebarRows(page), ["Server", "  Download folder"]);
         }
 
         // Every word typed, in a setting's name, its keywords or its category's name
@@ -320,7 +320,7 @@ Item {
 
             mouseClick(findChild(page, "settingsCategories").itemAtIndex(1));
 
-            compare(page.category, "library");
+            compare(page.category, "server");
             const area = findChild(page, "categoryArea");
             const section = findChild(page, "downloadSettings");
             tryVerify(() => {
@@ -384,14 +384,14 @@ Item {
         // Library videos are copied from it, not downloaded.
         function test_hidesDownloadsForAServerOnThisComputer() {
             tryVerify(() => TestServices.localConnection.localLibraryDir.length > 0);
-            const local = shownPage("library", localPageComponent);
+            const local = shownPage("server", localPageComponent);
 
             verify(!findChild(local, "downloadSettings").visible);
             search(local, "download");
             verify(findChild(local, "noSettingMatches").visible, "not found either");
-            verify(findChild(local, "librarySettings").visible, "the category is shown, without the downloads");
+            verify(findChild(local, "serverSettings").visible, "the category is shown, without the downloads");
             local.destroy();
-            verify(findChild(shownPage(), "downloadSettings").visible);
+            verify(findChild(shownPage("server"), "downloadSettings").visible);
         }
 
     }

@@ -409,6 +409,8 @@ QVariant LibraryTabs::data(const QModelIndex& index, int role) const
         return QVariant::fromValue(tab.kind);
     case QueryRole:
         return tab.query;
+    case IconRole:
+        return tab.kind == Kind::Albums ? QStringLiteral("folder-symbolic") : QStringLiteral("folder-pictures");
     default:
         return {};
     }
@@ -416,7 +418,7 @@ QVariant LibraryTabs::data(const QModelIndex& index, int role) const
 
 QHash<int, QByteArray> LibraryTabs::roleNames() const
 {
-    return {{NameRole, "name"}, {KindRole, "kind"}, {QueryRole, "query"}};
+    return {{NameRole, "name"}, {KindRole, "kind"}, {QueryRole, "query"}, {IconRole, "iconName"}};
 }
 
 // The tab as kept, or nothing if it is refused: a name trimmed and not empty, a query trimmed

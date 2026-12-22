@@ -260,6 +260,7 @@ ColumnLayout {
 
                     required property int index
                     required property string name
+                    required property string iconName
 
                     readonly property bool selected: index === settings.selectedRow
                     readonly property bool dragged: index === settings.tabs.movingRow
@@ -284,6 +285,13 @@ ColumnLayout {
 
                     contentItem: RowLayout {
                         spacing: Kirigami.Units.smallSpacing
+
+                        Kirigami.Icon {
+                            objectName: "tabIcon_" + element.index
+                            implicitWidth: Kirigami.Units.iconSizes.small
+                            implicitHeight: Kirigami.Units.iconSizes.small
+                            source: element.iconName
+                        }
 
                         Controls.Label {
                             Layout.preferredHeight: removeButton.implicitHeight  // as tall with or without ×
