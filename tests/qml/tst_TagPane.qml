@@ -145,6 +145,7 @@ Item {
             const pane = shownPane();
 
             compare(partOf(pane, "heading_category").text, "Category");
+            compare(partOf(pane, "heading_album").text, "Album");  // a photo's albums; "Album tag" is the overview's
             verify(yOf(pane, "heading_category") < yOf(pane, "heading_author"));
             verify(yOf(pane, "heading_author") < yOf(pane, "heading_general"));
             verify(yOf(pane, "heading_general") < yOf(pane, "heading_meta"));

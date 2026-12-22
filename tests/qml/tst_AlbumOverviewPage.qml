@@ -270,7 +270,7 @@ Item {
         function test_theSidebarShowsTheAlbum() {
             compare(page.title, "Our Trip");
             tryVerify(() => part("tag_album:trip")?.visible ?? false);
-            compare(part("heading_album").text, "Album");
+            compare(part("heading_album").text, "Album tag");  // the photos' tag, not the album
             compare(part("tag_rating:public").text, "public");
             verify(part("automatic_rating:public").visible);  // that of its media
             verify(part("tag_category:comic").visible && part("tag_meta:2015").visible);
@@ -278,7 +278,7 @@ Item {
         }
 
         // The albums with it, as the album search reads them: "general:" stays, as a plain word also finds names. The
-        // album's own tag and its rating are no links: itself, and the album search has no ratings.
+        // album's own tag is no link: that is itself.
         function test_aClickOnATagSearchesTheAlbums() {
             tryVerify(() => part("tag_category:comic")?.visible ?? false);
             searchRequests.clear();
@@ -288,9 +288,10 @@ Item {
             mouseClick(part("tag_album:trip"));
             mouseClick(part("tag_rating:public"));
 
-            compare(searchRequests.count, 2);
+            compare(searchRequests.count, 3);
             compare(searchRequests.signalArguments[0][0], "category:comic");
             compare(searchRequests.signalArguments[1][0], "general:sunny");
+            compare(searchRequests.signalArguments[2][0], "rating:public");
         }
 
         // In the bar at the bottom, as in the viewer's footer

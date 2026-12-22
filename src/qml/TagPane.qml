@@ -20,6 +20,7 @@ Rectangle {
     property bool withButtons: true  // Edit, Save and Cancel; else they are elsewhere on the page
     property bool withLinks: true  // a click on a tag leads to its search, or to the album
     property list<string> plainNamespaces: []  // their tags are no links, e.g. an album's own tag in its overview
+    property var headings: ({})  // sections' titles in place of their namespaces' names, e.g. {album: "Album tag"}
     // A search for a general tag leaves out "general:", as a plain word in the media search means one. Not in the
     // album search, where a plain word also finds names.
     property bool plainGeneralSearch: true
@@ -51,6 +52,9 @@ Rectangle {
     }
 
     function heading(namespaceName: string): string {
+        if (headings[namespaceName] !== undefined) {
+            return headings[namespaceName];
+        }
         const words = namespaceName.replace(/_/g, " ");
         return words.charAt(0).toUpperCase() + words.slice(1);
     }

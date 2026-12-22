@@ -15,7 +15,7 @@ ColumnLayout {
     spacing: Kirigami.Units.smallSpacing
 
     Controls.Label {
-        text: KI18n.i18nc("@label:textbox an album's tag", "Album")
+        text: KI18n.i18nc("@label:textbox an album's tag", "Album tag")
         font.bold: true
     }
 

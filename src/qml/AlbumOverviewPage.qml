@@ -305,7 +305,8 @@ Kirigami.Page {
             editor: page.albumEditor
         }
         withButtons: false
-        plainNamespaces: ["album", "rating"]  // itself; the album search has no ratings
+        plainNamespaces: ["album"]  // itself
+        headings: ({album: KI18n.i18nc("@title the tag that puts photos in an album", "Album tag")})
         plainGeneralSearch: false
         onTagSearchRequested: text => page.albumSearchRequested(text)
     }
