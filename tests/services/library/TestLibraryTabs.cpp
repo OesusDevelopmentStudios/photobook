@@ -64,6 +64,9 @@ private Q_SLOTS:
     void makesThemOnce();
     void remembersTheTabsAndTheCurrentOne();
     void refusesWhatBreaksTheRules();
+    void hasAsManyTabsOfEachKindAsWanted();
+    void keepsEachTabsSort();
+    void takesTheAlbumSortOfAnOlderVersion();
     void tidiesATab();
     void tidiesAFileEditedByHand();
     void keepsTheCurrentTabCurrent();
@@ -184,40 +187,101 @@ void TestLibraryTabs::remembersTheTabsAndTheCurrentOne()
     QCOMPARE(m_tabs->current(), 2);
 }
 
-// Always the Albums tab and at least one media tab
+// Always at least one tab of each kind
 void TestLibraryTabs::refusesWhatBreaksTheRules()
 {
     QSignalSpy countChanged(m_tabs.get(), &LibraryTabs::countChanged);
 
     QVERIFY(!m_tabs->add({QStringLiteral("  "), Kind::Media, {}}));  // no name
-    QVERIFY(!m_tabs->add(albums));                                   // a second Albums tab
-    QVERIFY(!m_tabs->update(0, albums));                             // another kind, either way
+    QVERIFY(!m_tabs->update(0, albums));                             // the last of its kind, either way
     QVERIFY(!m_tabs->update(1, portraits));
     QVERIFY(!m_tabs->update(5, portraits));
     QVERIFY(!m_tabs->startMove(2));
     QVERIFY(!m_tabs->remove(2));
-    QVERIFY(!m_tabs->remove(1));  // the Albums tab
+    QVERIFY(!m_tabs->remove(1));  // the last album tab
     QVERIFY(!m_tabs->remove(0));  // the last media tab
 
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
     QCOMPARE(countChanged.size(), 0);
-    QVERIFY(!m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && !m_tabs->isRemovable(2));  // as the settings ask
+    // As the settings ask
+    QVERIFY(!m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && !m_tabs->isRemovable(2));
+    QVERIFY(!m_tabs->mayChangeKind(0) && !m_tabs->mayChangeKind(1));
     QVERIFY(m_tabs->add(portraits));
     QVERIFY(m_tabs->isRemovable(0) && !m_tabs->isRemovable(1) && m_tabs->isRemovable(2));
-    QVERIFY(!m_tabs->remove(1));  // the Albums tab, also beside two media tabs
-    QVERIFY(m_tabs->remove(0));   // not the last media tab now
-    QVERIFY(m_tabs->update(0, {QStringLiteral("My Albums"), Kind::Albums, {}}));  // renaming the Albums tab
+    QVERIFY(m_tabs->mayChangeKind(0) && !m_tabs->mayChangeKind(1));
+    QVERIFY(m_tabs->remove(0));                                                   // not the last media tab now
+    QVERIFY(m_tabs->update(0, {QStringLiteral("My Albums"), Kind::Albums, {}}));  // renaming the album tab
+}
+
+// Several album tabs, each with its filter; a tab may become the other kind while one of its kind stays.
+void TestLibraryTabs::hasAsManyTabsOfEachKindAsWanted()
+{
+    const Tab comics{QStringLiteral("Comics"), Kind::Albums, QStringLiteral("category:comic")};
+    QVERIFY(m_tabs->add(comics));
+    QVERIFY(m_tabs->add(portraits));  // Library, Albums, Comics, Portraits
+
+    QVERIFY(m_tabs->setKind(1, Kind::Media));   // Comics still shows albums
+    QVERIFY(!m_tabs->setKind(2, Kind::Media));  // the last album tab
+    QVERIFY(m_tabs->remove(3));
+
+    QCOMPARE(m_tabs->at(1).kind, Kind::Media);
+    QCOMPARE(m_tabs->at(2), comics);
+    recreateTabs();
+    QCOMPARE(m_tabs->at(2), comics);
+    QCOMPARE(m_tabs->tabAt(2).value(QStringLiteral("query")).toString(), QStringLiteral("category:comic"));
+}
+
+// The current tab keeps the sort chosen for it; another kind drops it, as it means nothing there. The filter stays.
+void TestLibraryTabs::keepsEachTabsSort()
+{
+    QVERIFY(m_tabs->add(portraits));
+    QSignalSpy currentChanged(m_tabs.get(), &LibraryTabs::currentChanged);
+    QSignalSpy dataChanged(m_tabs.get(), &LibraryTabs::dataChanged);
+    m_tabs->setCurrent(2);
+    currentChanged.clear();
+
+    m_tabs->setCurrentSort(QStringLiteral("oldest_first"));
+
+    QCOMPARE(m_tabs->at(2).sort, QStringLiteral("oldest_first"));
+    QCOMPARE(currentChanged.size(), 0);  // what it shows was sorted that way already
+    QCOMPARE(dataChanged.size(), 1);
+    QVERIFY(m_tabs->at(0).sort.isEmpty());
+    recreateTabs();
+    QCOMPARE(m_tabs->at(2).sort, QStringLiteral("oldest_first"));
+    QVERIFY(m_tabs->updateTab(2, QStringLiteral("Faces"), QStringLiteral("character:*")));
+    QCOMPARE(m_tabs->at(2).sort, QStringLiteral("oldest_first"));
+    QVERIFY(m_tabs->setKind(2, Kind::Albums));
+    QVERIFY(m_tabs->at(2).sort.isEmpty());
+    QCOMPARE(m_tabs->at(2).query, QStringLiteral("character:*"));
+}
+
+// The Albums tab's sort from before each tab had its own goes to the album tabs without one, once.
+void TestLibraryTabs::takesTheAlbumSortOfAnOlderVersion()
+{
+    m_tabs.reset();
+    m_settings->setLibraryTabs({{QStringLiteral("Library"), QStringLiteral("media"), {}},
+                                {QStringLiteral("Albums"), QStringLiteral("albums"), {}},
+                                {QStringLiteral("Comics"), QStringLiteral("albums"), {}, QStringLiteral("name")}});
+    m_settings->setAlbumSort(QStringLiteral("size"));
+
+    recreateTabs();
+
+    QVERIFY(m_tabs->at(0).sort.isEmpty());
+    QCOMPARE(m_tabs->at(1).sort, QStringLiteral("size"));
+    QCOMPARE(m_tabs->at(2).sort, QStringLiteral("name"));
+    QCOMPARE(m_settings->albumSort(), std::nullopt);
+    QCOMPARE(m_settings->libraryTabs()->at(1).sort, QStringLiteral("size"));
 }
 
 void TestLibraryTabs::tidiesATab()
 {
     QVERIFY(m_tabs->update(
         0, {QStringLiteral("  Everything  "), Kind::Media, QStringLiteral("  character:* -rating:private ")}));
-    QVERIFY(m_tabs->update(1, {QStringLiteral("Albums"), Kind::Albums, QStringLiteral("rating:public")}));
+    QVERIFY(m_tabs->update(1, {QStringLiteral("Albums"), Kind::Albums, QStringLiteral(" category:comic ")}));
 
     QCOMPARE(m_tabs->at(0),
              (Tab{QStringLiteral("Everything"), Kind::Media, QStringLiteral("character:* -rating:private")}));
-    QVERIFY(m_tabs->at(1).query.isEmpty());  // an Albums tab has no query
+    QCOMPARE(m_tabs->at(1).query, QStringLiteral("category:comic"));
 }
 
 void TestLibraryTabs::tidiesAFileEditedByHand()
@@ -232,11 +296,14 @@ void TestLibraryTabs::tidiesAFileEditedByHand()
     recreateTabs();
 
     QCOMPARE(namesOf(*m_tabs),
-             QStringList({QStringLiteral("Library"), QStringLiteral("Albums"), QStringLiteral("Odd")}));
-    QCOMPARE(m_tabs->at(2).kind, Kind::Media);
-    QCOMPARE(m_tabs->current(), 2);  // the last one, as there is no tenth
+             QStringList({QStringLiteral("Library"),
+                          QStringLiteral("Albums"),
+                          QStringLiteral("More Albums"),
+                          QStringLiteral("Odd")}));
+    QCOMPARE(m_tabs->at(3).kind, Kind::Media);
+    QCOMPARE(m_tabs->current(), 3);  // the last one, as there is no tenth
 
-    // What the rule asks for and is missing comes back: Albums, a media tab
+    // What the rule asks for and is missing comes back: an album tab, a media tab
     m_settings->setLibraryTabs({{QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
     recreateTabs();
     QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
@@ -306,12 +373,12 @@ void TestLibraryTabs::editsTabsAsTheSettingsDo()
 
     QCOMPARE(m_tabs->addMediaTab(QStringLiteral(" "), {}), -1);
     QCOMPARE(m_tabs->addMediaTab(QStringLiteral("Portraits"), QStringLiteral("character:*")), 2);
-    QVERIFY(m_tabs->updateTab(1, QStringLiteral("My Albums"), QStringLiteral("rating:public")));
+    QVERIFY(m_tabs->updateTab(1, QStringLiteral("My Albums"), QStringLiteral("category:comic")));
     QVERIFY(m_tabs->updateTab(0, QStringLiteral("Everything"), QStringLiteral("-rating:private")));
     QVERIFY(!m_tabs->updateTab(7, QStringLiteral("Nothing"), {}));
 
     QCOMPARE(m_tabs->at(2), portraits);
-    QCOMPARE(m_tabs->at(1), (Tab{QStringLiteral("My Albums"), Kind::Albums, {}}));
+    QCOMPARE(m_tabs->at(1), (Tab{QStringLiteral("My Albums"), Kind::Albums, QStringLiteral("category:comic")}));
     QCOMPARE(m_tabs->tabAt(0).value(QStringLiteral("query")).toString(), QStringLiteral("-rating:private"));
 }
 

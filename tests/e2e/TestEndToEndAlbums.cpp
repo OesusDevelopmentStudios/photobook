@@ -118,13 +118,18 @@ void TestEndToEndAlbums::madeTheAlbumWithItsNameAndCategory()
     QVERIFY(album->tags.contains(QStringLiteral("category:comic")));
 }
 
-// The server searches: by its category, by part of its name; sorting: uploadsIntoANewAlbum
+// The server searches: by its category, by part of its name, inside an album tab; sorting: uploadsIntoANewAlbum
 void TestEndToEndAlbums::findsAnAlbumByItsTagsOrName()
 {
     QVERIFY(albumIn(m_session->albums(QStringLiteral("category:comic")), albumTag).has_value());
     QVERIFY(albumIn(m_session->albums(QStringLiteral("trip")), albumTag).has_value());
     QVERIFY(!albumIn(m_session->albums(QStringLiteral("-category:comic")), albumTag).has_value());
     QVERIFY(m_session->albums(QStringLiteral("nothing_like_it")).isEmpty());
+
+    m_session->setAlbumTabQuery(QStringLiteral("-category:comic"));
+    QVERIFY(!albumIn(m_session->albums(QStringLiteral("trip")), albumTag).has_value());
+    m_session->setAlbumTabQuery(QStringLiteral("category:comic"));
+    QVERIFY(albumIn(m_session->albums(QStringLiteral("trip")), albumTag).has_value());
 }
 
 void TestEndToEndAlbums::opensAnAlbumInTheOrderItsMediaWereAdded()

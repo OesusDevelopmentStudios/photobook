@@ -48,7 +48,8 @@ public:
     {
         QString name;
         QString kind;
-        QString query;  // a media tab's filter, in the search syntax
+        QString query;      // the tab's filter, in the search syntax
+        QString sort = {};  // a word such as "newest_first"; empty: none chosen
         bool operator==(const LibraryTab&) const = default;
     };
 
@@ -75,9 +76,10 @@ public:
     std::optional<QStringList> foldedTagNamespaces(TagPane pane) const;
     void setFoldedTagNamespaces(TagPane pane, const QStringList& namespaceNames);
 
-    // A word such as "name"
+    // The Albums tab's sort before each tab had its own, a word such as "name"; read once for the album tabs
     std::optional<QString> albumSort() const;
     void setAlbumSort(const QString& sort);
+    void removeAlbumSort();
     // The Albums tab's switch "Show albums with hidden items" of the app before the library tabs
     void removeShowAlbumsWithHiddenMedia();
 

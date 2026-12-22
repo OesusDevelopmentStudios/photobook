@@ -26,10 +26,29 @@ QString withTabQuery(const QString& search, const QString& tabQuery)
     return search.isEmpty() ? tabQuery : tabQuery.isEmpty() ? search : search + QLatin1Char(' ') + tabQuery;
 }
 
+// As the tabs keep them in the settings: words, so the config file stays readable
+const QList<std::pair<photobook::library::Library::Order, QString>> orderWords{
+    {photobook::library::Library::Order::NewestFirst, QStringLiteral("newest_first")},
+    {photobook::library::Library::Order::OldestFirst, QStringLiteral("oldest_first")},
+    {photobook::library::Library::Order::RecentlyAdded, QStringLiteral("recently_added")},
+    {photobook::library::Library::Order::Random, QStringLiteral("random")},
+};
+
 }  // namespace
 
 namespace photobook::library
 {
+
+Library::Order Library::orderFromWord(const QString& word)
+{
+    const auto found = std::ranges::find(orderWords, word, &std::pair<Order, QString>::second);
+    return found != orderWords.end() ? found->first : Order::NewestFirst;
+}
+
+QString Library::wordOf(Order order)
+{
+    return std::ranges::find(orderWords, order, &std::pair<Order, QString>::first)->second;
+}
 
 Library::Library(connection::Connection* connection, Content content, QObject* parent)
     : QAbstractListModel(parent)

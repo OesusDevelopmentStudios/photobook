@@ -29,6 +29,7 @@ private Q_SLOTS:
     void writesReadableConfigFile();
     void readsAndRemovesTheOldTabSwitches();
     void forgetsTabsNoLongerThere();
+    void removesTheOldAlbumSort();
     void removesTheOldHiddenAlbumsSwitch();
 
 private:
@@ -83,9 +84,11 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setServerUsername(QStringLiteral("restrictedUser"));
         settings->setLibrarySidebarVisible(false);
         settings->setLibraryTileSize(14);
-        settings->setLibraryTabs(
-            {{QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
-             {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
+        settings->setLibraryTabs({{QStringLiteral("Library"),
+                                   QStringLiteral("media"),
+                                   QStringLiteral("-rating:private"),
+                                   QStringLiteral("oldest_first")},
+                                  {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
         settings->setCurrentLibraryTab(1);
         settings->setTagPaneOpen(Settings::TagPane::Media, false);
         settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general"), QStringLiteral("meta")});
@@ -113,9 +116,11 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->librarySidebarVisible(), false);
     QCOMPARE(settingsAfterRestart->libraryTileSize(), 14);
     QCOMPARE(settingsAfterRestart->libraryTabs(),
-             (QList<Settings::LibraryTab>{
-                 {QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
-                 {QStringLiteral("Albums"), QStringLiteral("albums"), {}}}));
+             (QList<Settings::LibraryTab>{{QStringLiteral("Library"),
+                                           QStringLiteral("media"),
+                                           QStringLiteral("-rating:private"),
+                                           QStringLiteral("oldest_first")},
+                                          {QStringLiteral("Albums"), QStringLiteral("albums"), {}}}));
     QCOMPARE(settingsAfterRestart->currentLibraryTab(), 1);
     QCOMPARE(settingsAfterRestart->tagPaneOpen(Settings::TagPane::Media), false);
     QCOMPARE(settingsAfterRestart->foldedTagNamespaces(Settings::TagPane::Media),
@@ -248,6 +253,15 @@ void TestSettings::removesTheOldHiddenAlbumsSwitch()
 
     const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
     QCOMPARE(configFile.group(QStringLiteral("Albums")).keyList(), QStringList{QStringLiteral("Sort")});
+}
+
+void TestSettings::removesTheOldAlbumSort()
+{
+    Settings(configFilePath()).setAlbumSort(QStringLiteral("size"));
+
+    Settings(configFilePath()).removeAlbumSort();
+
+    QCOMPARE(Settings(configFilePath()).albumSort(), std::nullopt);
 }
 
 // Fewer tabs than before: the groups of those gone do not linger in the file

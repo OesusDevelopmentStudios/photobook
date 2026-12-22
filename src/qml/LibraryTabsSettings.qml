@@ -10,14 +10,15 @@ import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
 // The library page's tabs, in their order: dragging one moves it, its × removes it after asking (Delete does too for
-// the selected one), and + adds a media tab. A click selects a tab, to be edited below: its name, and for a media tab
-// the search query that is its filter. The Albums tab and the last media tab stay. Every change is saved at once, on
-// this computer; a query only once the server has taken it.
+// the selected one), and + adds a media tab. A click selects a tab, to be edited below: its name, its kind (media or
+// albums) and the search query that is its filter, over the media's tags or the albums' own. The last tab of each kind
+// stays, with its kind. Every change is saved at once, on this computer; a query only once the server has taken it.
 ColumnLayout {
     id: settings
 
     required property LibraryTabList tabs
     required property SearchSuggestions searchSuggestions
+    required property SearchSuggestions albumSearchSuggestions
     required property TabQueryCheck queryCheck
 
     property int selectedRow: 0
@@ -29,6 +30,8 @@ ColumnLayout {
     property string savedName
     property string savedQuery
     property bool albumsSelected: false
+    // Whether a tab may go or change its kind depends on the others': this changes with any of them.
+    property int tabsRevision: 0
 
     // Whose query the server was last asked about, and whether it was typed here, to be saved if taken; -1: none
     property int checkedRow: -1
@@ -46,16 +49,12 @@ ColumnLayout {
     function showSelected() {
         readSelected();
         nameField.text = savedName;
+        kindBox.currentIndex = albumsSelected ? 1 : 0;
         queryField.setText(savedQuery, savedQuery.length);
         if (queryCheck.checking && checkingEdit) {
             return;
         }
-        if (albumsSelected) {
-            checkedRow = -1;
-            queryCheck.clear();
-        } else {
-            checkQuery(selectedRow, savedQuery, false);
-        }
+        checkQuery(selectedRow, savedQuery, false);
     }
 
     function select(row: int) {
@@ -76,13 +75,13 @@ ColumnLayout {
         checkedRow = row;
         checkingEdit = edit;
         checkedQuery = query.trim();
-        queryCheck.check(query);
+        queryCheck.check(query, tabs.tabAt(row).kind);
     }
 
     // The query typed, unless it is saved or was already asked about
     function checkTypedQuery() {
         const typed = queryField.text.trim();
-        if (albumsSelected || typed === savedQuery || (checkedRow === selectedRow && typed === checkedQuery)) {
+        if (typed === savedQuery || (checkedRow === selectedRow && typed === checkedQuery)) {
             return;
         }
         checkQuery(selectedRow, typed, true);
@@ -135,6 +134,16 @@ ColumnLayout {
         selectedRow = Math.max(0, Math.min(selectedRow > row ? selectedRow - 1 : selectedRow, tabs.count - 1));
         showSelected();
         removeDialog.close();
+    }
+
+    // The filter stays and is asked about again, now as the other kind's; the sort goes back to the kind's first.
+    function changeKind(kind: int) {
+        saveName();
+        if (tabs.setKind(selectedRow, kind)) {
+            checkedRow = -1;
+            checkingEdit = false;
+            showSelected();
+        }
     }
 
     function askToRemove(row: int) {
@@ -282,12 +291,12 @@ ColumnLayout {
                             text: element.name
                         }
 
-                        // Only where a tab may go: not the Albums tab, nor the last media tab
+                        // Only where a tab may go: not the last of its kind
                         IconButton {
                             id: removeButton
 
                             objectName: "removeTab_" + element.index
-                            visible: settings.tabs.count > 0 && settings.tabs.isRemovable(element.index)
+                            visible: settings.tabsRevision >= 0 && settings.tabs.isRemovable(element.index)
                             icon.name: "window-close"
                             icon.width: Kirigami.Units.iconSizes.small
                             icon.height: Kirigami.Units.iconSizes.small
@@ -381,10 +390,25 @@ ColumnLayout {
         }
     }
 
-    // What the tab shows: what this search finds, as typed in the library's search field. The Albums tab has none.
+    SettingsField {
+        label: KI18n.i18nc("@label:listbox What a library tab shows: photos and videos, or albums", "Kind:")
+
+        // Set, not bound: choosing an entry would end a binding.
+        Controls.ComboBox {
+            id: kindBox
+
+            objectName: "tabKindBox"
+            model: [KI18n.i18nc("@item:inlistbox A library tab of photos and videos", "Media"),
+                    KI18n.i18nc("@item:inlistbox A library tab of albums", "Albums")]
+            enabled: settings.tabsRevision >= 0 && settings.tabs.mayChangeKind(settings.selectedRow)
+            onActivated: index => settings.changeKind(index === 1 ? LibraryTabList.Kind.Albums
+                                                                  : LibraryTabList.Kind.Media)
+        }
+    }
+
+    // What the tab shows: what this search finds, as typed in the library's search field of its kind.
     SettingsField {
         objectName: "tabQuerySettings"
-        visible: !settings.albumsSelected
         label: KI18n.i18nc("@label A search query a library tab shows the results of", "Tab filter:")
 
         LibrarySearchField {
@@ -392,8 +416,9 @@ ColumnLayout {
 
             objectName: "tabQueryField"
             Layout.fillWidth: true
-            searchSuggestions: settings.searchSuggestions
+            searchSuggestions: settings.albumsSelected ? settings.albumSearchSuggestions : settings.searchSuggestions
             searchedText: settings.savedQuery
+            offersHelp: !settings.albumsSelected  // its examples are the media's
             helpText: KI18n.i18nc("@action:button", "Help")
             onSearchRequested: settings.checkTypedQuery()
             onHelpRequested: searchHelp.open()
@@ -428,10 +453,14 @@ ColumnLayout {
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.disabledTextColor
                 visible: text.length > 0
-                text: settings.queryCheck.checking || settings.queryCheck.mediaCount < 0
+                text: settings.queryCheck.checking || settings.queryCheck.count < 0
                       || settings.checkedRow !== settings.selectedRow
-                      ? "" : KI18n.i18ncp("@info What a library tab holds", "%1 photo or video",
-                                          "%1 photos and videos", settings.queryCheck.mediaCount)
+                      ? ""
+                      : settings.queryCheck.countsAlbums
+                        ? KI18n.i18ncp("@info What a library tab holds", "%1 album", "%1 albums",
+                                       settings.queryCheck.count)
+                        : KI18n.i18ncp("@info What a library tab holds", "%1 photo or video",
+                                       "%1 photos and videos", settings.queryCheck.count)
             }
         }
     }
@@ -453,7 +482,12 @@ ColumnLayout {
         target: settings.tabs
 
         function onDataChanged() {
+            ++settings.tabsRevision;
             settings.readSelected();
+        }
+
+        function onCountChanged() {
+            ++settings.tabsRevision;
         }
     }
 

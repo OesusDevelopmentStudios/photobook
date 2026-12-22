@@ -17,8 +17,8 @@
 namespace photobook::library
 {
 
-// One per album with an item the user may see, as the server searches and sorts them. Loads at login, on reload() and
-// for each new search or sort; empties at logout. The sort is remembered; the search is not.
+// One per album with an item the user may see, as the server searches and sorts them inside the current album tab.
+// Loads at login, on reload() and for each new search, sort or tab filter; empties at logout. The tab keeps the sort.
 class Albums : public QAbstractListModel
 {
     Q_OBJECT
@@ -52,6 +52,11 @@ public:
 
     Albums(connection::Connection* connection, settings::Settings* settings, QObject* parent = nullptr);
 
+    // As the tabs keep a sort: a word such as "newest_first". An unknown word or none is the first sort; "size", from
+    // before there were more, is the largest first.
+    static Sort sortFromWord(const QString& word);
+    static QString wordOf(Sort sort);
+
     Q_INVOKABLE void reload();
 
     Sort sort() const;
@@ -59,6 +64,8 @@ public:
     // In the search syntax over the album tags; a word without namespace also finds part of a name or tag. Empty: all.
     QString searchText() const;
     Q_INVOKABLE void search(const QString& text);
+    // The current album tab's filter, searched together with the search; empty: none
+    void setTabQuery(const QString& query);
 
     bool isLoading() const;
     QString errorMessage() const;
@@ -82,10 +89,10 @@ private:
     void setErrorMessage(const QString& message);
 
     connection::Connection* m_connection;
-    settings::Settings* m_settings;
     QList<server_client::Album> m_albums;
     Sort m_sort = Sort::RecentlyChanged;
     QString m_searchText;
+    QString m_tabQuery;
     bool m_loading = false;
     QString m_errorMessage;
     int m_loadNumber = 0;  // answers to an older load are ignored

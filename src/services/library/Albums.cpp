@@ -15,8 +15,7 @@ namespace
 using photobook::library::Albums;
 using photobook::server_client::Album;
 
-// As stored in the settings: words, so the config file stays readable. "size" is the largest first, from before
-// there were more sorts.
+// As the tabs keep them in the settings: words, so the config file stays readable
 const QList<std::pair<Albums::Sort, QString>> sortWords{
     {Albums::Sort::RecentlyChanged, QStringLiteral("recently_changed")},
     {Albums::Sort::NewestFirst, QStringLiteral("newest_first")},
@@ -25,22 +24,6 @@ const QList<std::pair<Albums::Sort, QString>> sortWords{
     {Albums::Sort::SmallestFirst, QStringLiteral("smallest_first")},
     {Albums::Sort::Name, QStringLiteral("name")},
 };
-
-Albums::Sort sortFromWord(const std::optional<QString>& word)
-{
-    if (word == QLatin1String("size"))
-    {
-        return Albums::Sort::LargestFirst;
-    }
-
-    const auto found = std::ranges::find(sortWords, word, &std::pair<Albums::Sort, QString>::second);
-    return found != sortWords.end() ? found->first : Albums::Sort::RecentlyChanged;
-}
-
-QString wordOf(Albums::Sort sort)
-{
-    return std::ranges::find(sortWords, sort, &std::pair<Albums::Sort, QString>::first)->second;
-}
 
 photobook::server_client::AlbumQuery queryFor(const QString& text, Albums::Sort sort)
 {
@@ -70,11 +53,25 @@ photobook::server_client::AlbumQuery queryFor(const QString& text, Albums::Sort 
 namespace photobook::library
 {
 
+Albums::Sort Albums::sortFromWord(const QString& word)
+{
+    if (word == QLatin1String("size"))
+    {
+        return Sort::LargestFirst;
+    }
+
+    const auto found = std::ranges::find(sortWords, word, &std::pair<Sort, QString>::second);
+    return found != sortWords.end() ? found->first : Sort::RecentlyChanged;
+}
+
+QString Albums::wordOf(Sort sort)
+{
+    return std::ranges::find(sortWords, sort, &std::pair<Sort, QString>::first)->second;
+}
+
 Albums::Albums(connection::Connection* connection, settings::Settings* settings, QObject* parent)
     : QAbstractListModel(parent)
     , m_connection(connection)
-    , m_settings(settings)
-    , m_sort(sortFromWord(settings->albumSort()))
 {
     settings->removeShowAlbumsWithHiddenMedia();  // the switch of the app before the library tabs
     connect(m_connection, &connection::Connection::stateChanged, this, &Albums::reload);
@@ -94,7 +91,11 @@ void Albums::reload()
     }
 
     setLoading(true);
-    client->albums(queryFor(m_searchText, m_sort))
+    // The user's search, then the tab's filter: terms of their own, so that an error's position stays in the search
+    const QString text = m_tabQuery.isEmpty()     ? m_searchText
+                         : m_searchText.isEmpty() ? m_tabQuery
+                                                  : m_searchText + QLatin1Char(' ') + m_tabQuery;
+    client->albums(queryFor(text, m_sort))
         .then(this, [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
             if (loadNumber != m_loadNumber)
             {
@@ -125,9 +126,17 @@ void Albums::setSort(Sort sort)
     }
 
     m_sort = sort;
-    m_settings->setAlbumSort(wordOf(sort));
     reload();
     Q_EMIT sortChanged();
+}
+
+void Albums::setTabQuery(const QString& query)
+{
+    if (query != m_tabQuery)
+    {
+        m_tabQuery = query;
+        reload();
+    }
 }
 
 QString Albums::searchText() const

@@ -6,6 +6,7 @@
 #include <memory>
 
 #include <KLocalizedString>
+#include <QJsonArray>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -25,10 +26,12 @@ namespace
 
 using connection::Connection;
 using fakes::FakeServer;
+using Kind = LibraryTabs::Kind;
 using server_client::HttpRequest;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString mediaUrl = serverUrl + QStringLiteral("/api/v1/media");
+const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
 
 // The server refuses a query naming the namespace "weather", which it does not have; any other finds 7.
 server_client::HttpResponse searchAnswer(const HttpRequest& request)
@@ -61,6 +64,7 @@ private Q_SLOTS:
     void ignoresTheAnswerToAnOlderQuery();
     void forgetsWhatItKnewWhenCleared();
     void needsAServer();
+    void countsTheAlbumsAnAlbumTabFinds();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -84,6 +88,13 @@ void TestTabQueryCheck::init()
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
     m_server->answerWith("GET", mediaUrl, searchAnswer);
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) {
+        const QString changed = QStringLiteral("2026-11-20T18:03:11Z");
+        return fakes::jsonResponse(200,
+                                   {{QStringLiteral("items"),
+                                     QJsonArray{fakes::albumJson(QStringLiteral("garden"), 3, 7, changed),
+                                                fakes::albumJson(QStringLiteral("party"), 2, 8, changed)}}});
+    });
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
     m_check = std::make_unique<TabQueryCheck>(m_connection.get());
@@ -95,14 +106,15 @@ void TestTabQueryCheck::countsWhatAQueryFinds()
     QSignalSpy accepted(m_check.get(), &TabQueryCheck::accepted);
     m_server->holdAnswers = true;
 
-    m_check->check(QStringLiteral(" character:* -rating:private "));
+    m_check->check(QStringLiteral(" character:* -rating:private "), Kind::Media);
     QTRY_COMPARE(m_server->requestsTo("GET", mediaUrl).size(), 1);
     QVERIFY(m_check->isChecking());
     m_server->releaseAnswers();
 
-    QTRY_COMPARE(m_check->mediaCount(), 7);
+    QTRY_COMPARE(m_check->count(), 7);
     QVERIFY(!m_check->isChecking());
     QVERIFY(m_check->errorMessage().isEmpty());
+    QVERIFY(!m_check->countsAlbums());
     QCOMPARE(accepted.size(), 1);
     QCOMPARE(accepted.first().first().toString(), QStringLiteral("character:* -rating:private"));
     const HttpRequest request = m_server->requestsTo("GET", mediaUrl).last();
@@ -114,10 +126,10 @@ void TestTabQueryCheck::saysWhyTheServerRefusesIt()
 {
     QSignalSpy accepted(m_check.get(), &TabQueryCheck::accepted);
 
-    m_check->check(QStringLiteral("weather:sunny"));
+    m_check->check(QStringLiteral("weather:sunny"), Kind::Media);
 
     QTRY_COMPARE(m_check->errorMessage(), QStringLiteral("Invalid search. There is no namespace weather."));
-    QCOMPARE(m_check->mediaCount(), -1);
+    QCOMPARE(m_check->count(), -1);
     QVERIFY(!m_check->isChecking());
     QCOMPARE(accepted.size(), 0);
 }
@@ -127,8 +139,8 @@ void TestTabQueryCheck::ignoresTheAnswerToAnOlderQuery()
 {
     QSignalSpy accepted(m_check.get(), &TabQueryCheck::accepted);
     m_server->holdAnswers = true;
-    m_check->check(QStringLiteral("summer"));
-    m_check->check(QStringLiteral("weather:sunny"));
+    m_check->check(QStringLiteral("summer"), Kind::Media);
+    m_check->check(QStringLiteral("weather:sunny"), Kind::Media);
     QTRY_COMPARE(m_server->requestsTo("GET", mediaUrl).size(), 2);
 
     m_server->releaseAnswer(1);  // the newer first…
@@ -137,23 +149,23 @@ void TestTabQueryCheck::ignoresTheAnswerToAnOlderQuery()
     QTRY_VERIFY(!m_check->errorMessage().isEmpty());
     QTest::qWait(20);
     QCOMPARE(accepted.size(), 0);
-    QCOMPARE(m_check->mediaCount(), -1);
+    QCOMPARE(m_check->count(), -1);
 }
 
 void TestTabQueryCheck::forgetsWhatItKnewWhenCleared()
 {
-    m_check->check(QStringLiteral("summer"));
-    QTRY_COMPARE(m_check->mediaCount(), 7);
+    m_check->check(QStringLiteral("summer"), Kind::Media);
+    QTRY_COMPARE(m_check->count(), 7);
     QSignalSpy accepted(m_check.get(), &TabQueryCheck::accepted);
     m_server->holdAnswers = true;
 
-    m_check->check(QStringLiteral("winter"));
+    m_check->check(QStringLiteral("winter"), Kind::Media);
     QTRY_COMPARE(m_server->requestsTo("GET", mediaUrl).size(), 2);
     m_check->clear();
     m_server->releaseAnswers();
     QTest::qWait(20);
 
-    QCOMPARE(m_check->mediaCount(), -1);
+    QCOMPARE(m_check->count(), -1);
     QVERIFY(!m_check->isChecking());
     QCOMPARE(accepted.size(), 0);  // the answer for winter came after
 }
@@ -162,10 +174,25 @@ void TestTabQueryCheck::needsAServer()
 {
     m_connection->logOut();
 
-    m_check->check(QStringLiteral("summer"));
+    m_check->check(QStringLiteral("summer"), Kind::Media);
 
     QVERIFY(!m_check->errorMessage().isEmpty());
     QVERIFY(!m_check->isChecking());
+}
+
+// As an album tab would search inside the tab: the albums found, not their photos
+void TestTabQueryCheck::countsTheAlbumsAnAlbumTabFinds()
+{
+    QSignalSpy accepted(m_check.get(), &TabQueryCheck::accepted);
+
+    m_check->check(QStringLiteral(" category:comic "), Kind::Albums);
+
+    QTRY_COMPARE(m_check->count(), 2);
+    QVERIFY(m_check->countsAlbums());
+    QCOMPARE(accepted.size(), 1);
+    QCOMPARE(fakes::queryValue(m_server->requestsTo("GET", albumsUrl).last(), QStringLiteral("q")),
+             QStringLiteral("category:comic"));
+    QVERIFY(m_server->requestsTo("GET", mediaUrl).isEmpty());
 }
 
 }  // namespace photobook::library

@@ -29,6 +29,7 @@
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
 #include "Slideshow.hpp"
+#include "TabContent.hpp"
 #include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
@@ -66,7 +67,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)  // of the Album Overview
     // The window of a new album, for the album fields of the editors
     Q_PROPERTY(photobook::tag_editor::NewAlbumForm* newAlbumForm READ newAlbumForm CONSTANT)
-    // The Albums tab's search field: the albums' own tags
+    // The album tabs' search field: the albums' own tags
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* albumSearchSuggestions READ albumSearchSuggestions CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* albumTagPaneLayout READ albumTagPaneLayout CONSTANT)
@@ -183,6 +184,7 @@ private:
     library::Library* m_browsedLibrary = nullptr;  // whose item the viewer shows: m_library or m_albumMedia
     bool m_openingAlbum = false;                   // until its first item is shown
     std::unique_ptr<library::LibraryView> m_libraryView;
+    std::unique_ptr<library::TabContent> m_tabContent;
     std::unique_ptr<tag_editor::Namespaces> m_namespaces;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;

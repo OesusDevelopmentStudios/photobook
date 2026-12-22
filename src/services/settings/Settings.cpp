@@ -29,6 +29,7 @@ constexpr const char* countKey = "Count";
 constexpr const char* nameKey = "Name";
 constexpr const char* kindKey = "Kind";
 constexpr const char* queryKey = "Query";
+constexpr const char* tabSortKey = "Sort";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
 const QString albumTagPaneGroupName = QStringLiteral("AlbumTagPane");
 constexpr const char* openKey = "Open";
@@ -148,8 +149,10 @@ std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
     for (int position = 0; position < count; ++position)
     {
         const KConfigGroup tab = group.group(QStringLiteral("Tab%1").arg(position));
-        tabs.append(
-            {tab.readEntry(nameKey, QString()), tab.readEntry(kindKey, QString()), tab.readEntry(queryKey, QString())});
+        tabs.append({tab.readEntry(nameKey, QString()),
+                     tab.readEntry(kindKey, QString()),
+                     tab.readEntry(queryKey, QString()),
+                     tab.readEntry(tabSortKey, QString())});
     }
 
     return tabs;
@@ -166,6 +169,7 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
         tab.writeEntry(nameKey, tabs.at(position).name);
         tab.writeEntry(kindKey, tabs.at(position).kind);
         tab.writeEntry(queryKey, tabs.at(position).query);
+        tab.writeEntry(tabSortKey, tabs.at(position).sort);
     }
 
     for (int position = static_cast<int>(tabs.size()); position < countBefore; ++position)
@@ -229,6 +233,16 @@ std::optional<QString> Settings::albumSort() const
 void Settings::setAlbumSort(const QString& sort)
 {
     write(albumsGroupName, sortKey, sort);
+}
+
+void Settings::removeAlbumSort()
+{
+    KConfigGroup group = m_config->group(albumsGroupName);
+    if (group.hasKey(sortKey))
+    {
+        group.deleteEntry(sortKey);
+        m_config->sync();
+    }
 }
 
 void Settings::removeShowAlbumsWithHiddenMedia()

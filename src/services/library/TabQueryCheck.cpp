@@ -18,9 +18,15 @@ TabQueryCheck::TabQueryCheck(connection::Connection* connection, QObject* parent
     , m_connection(connection)
 {}
 
-void TabQueryCheck::check(const QString& query)
+void TabQueryCheck::check(const QString& query, LibraryTabs::Kind kind)
 {
     const int checkNumber = ++m_checkNumber;
+    if (const bool albums = kind == LibraryTabs::Kind::Albums; albums != m_countsAlbums)
+    {
+        m_countsAlbums = albums;
+        Q_EMIT changed();
+    }
+
     server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr)
     {
@@ -28,27 +34,41 @@ void TabQueryCheck::check(const QString& query)
         return;
     }
 
+    const QString text = query.trimmed();
+    const auto answered = [this, checkNumber, text](const std::optional<QString>& refusal, int count) {
+        if (checkNumber != m_checkNumber)
+        {
+            return;
+        }
+
+        setResult(false, refusal.value_or(QString()), refusal.has_value() ? -1 : count);
+        if (!refusal.has_value())
+        {
+            Q_EMIT accepted(text);
+        }
+    };
+
+    setResult(true, {}, -1);
+    if (m_countsAlbums)
+    {
+        // As the album tabs search inside the tab
+        client->albums({.text = text})
+            .then(this, [answered](const server_client::Result<QList<server_client::Album>>& answer) {
+                answered(answer.has_value() ? std::nullopt
+                                            : std::optional(server_client::describeError(answer.error())),
+                         answer.has_value() ? static_cast<int>(answer->size()) : -1);
+            });
+        return;
+    }
+
     // As the library searches inside the tab
     server_client::MediaQuery mediaQuery;
-    mediaQuery.text = query.trimmed();
-    const QString text = mediaQuery.text;
+    mediaQuery.text = text;
     mediaQuery.limit = 1;
-    setResult(true, {}, -1);
     client->searchMedia(mediaQuery)
-        .then(this, [this, checkNumber, text](const server_client::Result<server_client::MediaPage>& answer) {
-            if (checkNumber != m_checkNumber)
-            {
-                return;
-            }
-
-            if (!answer.has_value())
-            {
-                setResult(false, server_client::describeError(answer.error()), -1);
-                return;
-            }
-
-            setResult(false, {}, answer->total.value_or(-1));
-            Q_EMIT accepted(text);
+        .then(this, [answered](const server_client::Result<server_client::MediaPage>& answer) {
+            answered(answer.has_value() ? std::nullopt : std::optional(server_client::describeError(answer.error())),
+                     answer.has_value() ? answer->total.value_or(-1) : -1);
         });
 }
 
@@ -68,21 +88,26 @@ QString TabQueryCheck::errorMessage() const
     return m_errorMessage;
 }
 
-int TabQueryCheck::mediaCount() const
+int TabQueryCheck::count() const
 {
-    return m_mediaCount;
+    return m_count;
 }
 
-void TabQueryCheck::setResult(bool checking, const QString& errorMessage, int mediaCount)
+bool TabQueryCheck::countsAlbums() const
 {
-    if (checking == m_checking && errorMessage == m_errorMessage && mediaCount == m_mediaCount)
+    return m_countsAlbums;
+}
+
+void TabQueryCheck::setResult(bool checking, const QString& errorMessage, int count)
+{
+    if (checking == m_checking && errorMessage == m_errorMessage && count == m_count)
     {
         return;
     }
 
     m_checking = checking;
     m_errorMessage = errorMessage;
-    m_mediaCount = mediaCount;
+    m_count = count;
     Q_EMIT changed();
 }
 

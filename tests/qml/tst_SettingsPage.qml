@@ -27,6 +27,7 @@ Item {
                 connection: TestServices.accountConnection
                 libraryView: TestServices.libraryView
                 tabQuerySuggestions: TestServices.tabQuerySuggestions
+                albumSearchSuggestions: TestServices.albumSearchSuggestions
                 tabQueryCheck: TestServices.tabQueryCheck
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
@@ -46,6 +47,7 @@ Item {
                 connection: TestServices.accountConnection
                 libraryView: TestServices.libraryView
                 tabQuerySuggestions: TestServices.tabQuerySuggestions
+                albumSearchSuggestions: TestServices.albumSearchSuggestions
                 tabQueryCheck: TestServices.tabQueryCheck
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader
@@ -63,6 +65,7 @@ Item {
                 connection: TestServices.localConnection
                 libraryView: TestServices.libraryView
                 tabQuerySuggestions: TestServices.tabQuerySuggestions
+                albumSearchSuggestions: TestServices.albumSearchSuggestions
                 tabQueryCheck: TestServices.tabQueryCheck
                 videoPlayer: TestServices.videoPlayer
                 downloader: TestServices.downloader

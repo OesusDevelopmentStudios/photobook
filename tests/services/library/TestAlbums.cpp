@@ -66,8 +66,8 @@ private Q_SLOTS:
     void asksTheServerForEachSort();
     void searchesOnTheServer();
     void showsAnAlbumsNameAndItsTag();
-    void remembersTheSort();
-    void readsTheSortOfAnOlderVersion();
+    void namesItsSortsForTheTabs();
+    void searchesInsideTheTab();
     void ignoresTheAnswerToAnOlderLoad();
     void keepsTheGridWhenNothingChanged();
     void showsWhyLoadingFailed();
@@ -211,26 +211,43 @@ void TestAlbums::showsAnAlbumsNameAndItsTag()
     QCOMPARE(m_albums->data(m_albums->index(0), Albums::TagRole).toString(), QStringLiteral("vacation_2015"));
 }
 
-void TestAlbums::remembersTheSort()
+// As the tabs keep them; "size" is from before there were more sorts.
+void TestAlbums::namesItsSortsForTheTabs()
 {
-    m_albums->setSort(Albums::Sort::SmallestFirst);
-    m_albums->search(QStringLiteral("garden"));
+    for (const Albums::Sort sort : {Albums::Sort::RecentlyChanged,
+                                    Albums::Sort::NewestFirst,
+                                    Albums::Sort::OldestFirst,
+                                    Albums::Sort::LargestFirst,
+                                    Albums::Sort::SmallestFirst,
+                                    Albums::Sort::Name})
+    {
+        QCOMPARE(Albums::sortFromWord(Albums::wordOf(sort)), sort);
+    }
 
-    const Albums nextRun(m_connection.get(), m_settings.get());
-    fakes::logIn(*m_connection);
-
-    QCOMPARE(nextRun.sort(), Albums::Sort::SmallestFirst);
-    QVERIFY(nextRun.searchText().isEmpty());
+    QCOMPARE(Albums::wordOf(Albums::Sort::SmallestFirst), QStringLiteral("smallest_first"));
+    QCOMPARE(Albums::sortFromWord(QStringLiteral("size")), Albums::Sort::LargestFirst);
+    QCOMPARE(Albums::sortFromWord({}), Albums::Sort::RecentlyChanged);
+    QCOMPARE(Albums::sortFromWord(QStringLiteral("random")), Albums::Sort::RecentlyChanged);  // a media tab's
 }
 
-// Before there were more sorts, "size" was the largest first.
-void TestAlbums::readsTheSortOfAnOlderVersion()
+// The user's search, then the tab's filter
+void TestAlbums::searchesInsideTheTab()
 {
-    m_settings->setAlbumSort(QStringLiteral("size"));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 3);
 
-    const Albums nextRun(m_connection.get(), m_settings.get());
+    m_albums->setTabQuery(QStringLiteral("category:comic"));
+    QTRY_VERIFY(!m_albums->isLoading());
+    const QString onlyTab = fakes::queryValue(m_server->requestsTo("GET", albumsUrl).last(), QStringLiteral("q"));
+    m_albums->search(QStringLiteral("party"));
+    QTRY_VERIFY(!m_albums->isLoading());
+    const QString both = fakes::queryValue(m_server->requestsTo("GET", albumsUrl).last(), QStringLiteral("q"));
+    m_albums->setTabQuery(QStringLiteral("category:comic"));  // the same again
 
-    QCOMPARE(nextRun.sort(), Albums::Sort::LargestFirst);
+    QCOMPARE(onlyTab, QStringLiteral("category:comic"));
+    QCOMPARE(both, QStringLiteral("party category:comic"));
+    QCOMPARE(m_albums->searchText(), QStringLiteral("party"));  // what the user typed, without the tab's
+    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), 3);
 }
 
 void TestAlbums::ignoresTheAnswerToAnOlderLoad()

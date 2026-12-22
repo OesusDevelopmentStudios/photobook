@@ -53,6 +53,10 @@ public:
     };
     Q_ENUM(Order)
 
+    // As the tabs keep a sort: a word such as "oldest_first"; an unknown word or none is the first order.
+    static Order orderFromWord(const QString& word);
+    static QString wordOf(Order order);
+
     enum Role
     {
         FileNameRole = Qt::UserRole + 1,

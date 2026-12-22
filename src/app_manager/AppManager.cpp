@@ -108,6 +108,7 @@ AppManager::AppManager(QObject* parent)
     , m_albums(std::make_unique<library::Albums>(m_connection.get(), m_settings.get()))
     , m_albumMedia(std::make_unique<library::Library>(m_connection.get(), library::Library::Content::Album))
     , m_libraryView(std::make_unique<library::LibraryView>(m_settings.get()))
+    , m_tabContent(std::make_unique<library::TabContent>(m_libraryView->tabs(), m_library.get(), m_albums.get()))
     , m_namespaces(std::make_unique<tag_editor::Namespaces>(m_connection.get()))
     , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get(), m_namespaces.get()))
     , m_albumNamespaces(
@@ -158,19 +159,6 @@ AppManager::AppManager(QObject* parent)
             &media_actions::MediaActions::movedToTrash,
             m_navigator.get(),
             &viewer::Navigator::removeFile);
-
-    // The grid searches inside the current media tab, also when its query changes; while Albums is current, it keeps
-    // the last media tab's.
-    const auto searchInsideTheTab = [this]() {
-        const library::LibraryTabs& tabs = *m_libraryView->tabs();
-        if (tabs.currentKind() == library::LibraryTabs::Kind::Media)
-        {
-            const library::LibraryTabs::Tab& tab = tabs.at(tabs.current());
-            m_library->setTabQuery(tab.query);
-        }
-    };
-    connect(m_libraryView->tabs(), &library::LibraryTabs::currentChanged, this, searchInsideTheTab);
-    searchInsideTheTab();
 
     // An album's order or content changed: its cover and count may have too; a removed item keeps its other tags.
     connect(m_albumMedia.get(), &library::Library::changingAlbumChanged, this, [this]() {
@@ -252,7 +240,7 @@ AppManager::AppManager(QObject* parent)
             &library::Library::replaceMedia);
 
     connect(m_uploader.get(), &uploader::Uploader::finished, m_library.get(), &library::Library::reload);
-    // Uploads go on in the background, also while the Albums tab is shown; it reloads itself when shown.
+    // Uploads go on in the background, also while an album tab is shown; it reloads itself when shown.
     connect(m_uploader.get(), &uploader::Uploader::finished, this, &AppManager::reloadAlbums);
 
     connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& media) {

@@ -27,6 +27,7 @@ Item {
                 width: 600
                 tabs: TestServices.libraryView.tabs
                 searchSuggestions: TestServices.tabQuerySuggestions
+                albumSearchSuggestions: TestServices.albumSearchSuggestions
                 queryCheck: TestServices.tabQueryCheck
             }
         }
@@ -224,15 +225,43 @@ Item {
             tryCompare(findChild(settings, "tabMediaCount"), "text", "12 photos and videos");
         }
 
-        function test_renamesTheAlbumsTabButGivesItNoQuery() {
+        // Over the albums' own tags, counted in albums, without the media search's help
+        function test_anAlbumTabHasAFilterOfAlbums() {
             const settings = shown();
             mouseClick(element(settings, 1));
+            const queryField = findChild(settings, "tabQueryField");
 
-            verify(!findChild(settings, "tabQuerySettings").visible);
-            typeInto(findChild(settings, "tabNameField"), "Collections");
+            compare(findChild(settings, "tabKindBox").currentIndex, 1);
+            verify(findChild(settings, "tabQuerySettings").visible);
+            compare(queryField.searchSuggestions, TestServices.albumSearchSuggestions);
+            verify(!queryField.offersHelp);
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "2 albums");
+            typeInto(queryField, "garden");
             keyClick(Qt.Key_Return);
 
-            compare(names(), ["Library", "Collections"]);
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "1 album");
+            compare(tabs.tabAt(1).query, "garden");
+        }
+
+        // Only while another tab of its kind stays; whether a tab may go follows.
+        function test_changesATabsKind() {
+            tabs.addMediaTab("Comics", "");
+            const settings = shown();
+            const kindBox = findChild(settings, "tabKindBox");
+            verify(!findChild(settings, "removeTab_1").visible, "the last album tab");
+            mouseClick(element(settings, 2));
+            verify(kindBox.enabled);
+
+            kindBox.currentIndex = 1;
+            kindBox.activated(1);
+
+            compare(tabs.tabAt(2).kind, LibraryTabList.Kind.Albums);
+            tryCompare(findChild(settings, "tabMediaCount"), "text", "2 albums");
+            verify(findChild(settings, "removeTab_1").visible, "another album tab now");
+            verify(!findChild(settings, "removeTab_0").visible, "the last media tab now");
+            mouseClick(element(settings, 0));
+            verify(!kindBox.enabled);
+            compare(kindBox.currentIndex, 0);
         }
 
         function test_keepsTheNameWhenItIsEmptied() {

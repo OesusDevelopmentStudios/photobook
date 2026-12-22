@@ -251,8 +251,13 @@ public:
         m_library->setTabQuery(query);
     }
 
-    // As in the Albums tab: the albums listed, as loaded
-    // As the Albums tab shows them: what the search finds, in this sort
+    // As an album tab's filter: the albums() searched inside it
+    void setAlbumTabQuery(const QString& query)
+    {
+        m_albums->setTabQuery(query);
+    }
+
+    // As an album tab shows them: what the search finds inside it, in this sort
     QList<server_client::Album> albums(const QString& search = {},
                                        library::Albums::Sort sort = library::Albums::Sort::RecentlyChanged)
     {
