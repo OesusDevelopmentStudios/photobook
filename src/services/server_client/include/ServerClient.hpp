@@ -113,8 +113,8 @@ public:
     // The first request may take a few seconds, while the server makes the frames; or 503 storyboard_unavailable.
     QFuture<Result<Storyboard>> storyboard(int mediaId);
 
-    // Most recently changed first
-    QFuture<Result<QList<Album>>> albums();
+    // Those with media the user may see; a search the server cannot read gives invalid_query.
+    QFuture<Result<QList<Album>>> albums(const AlbumQuery& query = {});
     QFuture<Result<Album>> album(const QString& tag);  // also one without media
 
     QFuture<Result<QList<Namespace>>> namespaces();

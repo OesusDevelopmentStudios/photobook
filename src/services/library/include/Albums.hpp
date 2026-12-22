@@ -17,25 +17,27 @@
 namespace photobook::library
 {
 
-// One per album: tag with an item the user may see. Loads at login and on reload(), empties at logout. The sort is
-// remembered; the filter is not.
+// One per album with an item the user may see, as the server searches and sorts them. Loads at login, on reload() and
+// for each new search or sort; empties at logout. The sort is remembered; the search is not.
 class Albums : public QAbstractListModel
 {
     Q_OBJECT
 
     Q_PROPERTY(Sort sort READ sort WRITE setSort NOTIFY sortChanged)
-    Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
+    Q_PROPERTY(QString searchText READ searchText NOTIFY searchTextChanged)
     Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
-    Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
 
 public:
     enum class Sort
     {
         RecentlyChanged,  // the album with the latest addition first
+        NewestFirst,      // by the oldest item of each
+        OldestFirst,
+        LargestFirst,  // most media first
+        SmallestFirst,
         Name,
-        Size,  // most media first
     };
     Q_ENUM(Sort)
 
@@ -54,14 +56,13 @@ public:
 
     Sort sort() const;
     void setSort(Sort sort);
-    // Only albums whose name or tag contains it, in any case; "_" and " " match each other.
-    QString filterText() const;
-    void setFilterText(const QString& text);
+    // In the search syntax over the album tags; a word without namespace also finds part of a name or tag. Empty: all.
+    QString searchText() const;
+    Q_INVOKABLE void search(const QString& text);
 
     bool isLoading() const;
     QString errorMessage() const;
-    int count() const;                                           // shown, after the filter
-    int totalCount() const;                                      // loaded, before the filter
+    int count() const;
     std::optional<server_client::Album> albumAt(int row) const;  // nothing for a row that is not there
 
     int rowCount(const QModelIndex& parent = {}) const override;
@@ -70,23 +71,21 @@ public:
 
 Q_SIGNALS:
     void sortChanged();
-    void filterTextChanged();
+    void searchTextChanged();
     void loadingChanged();
     void errorMessageChanged();
     void countChanged();
 
 private:
     void setAlbums(const QList<server_client::Album>& albums);
-    void showAlbums();
     void setLoading(bool loading);
     void setErrorMessage(const QString& message);
 
     connection::Connection* m_connection;
     settings::Settings* m_settings;
     QList<server_client::Album> m_albums;
-    QList<server_client::Album> m_shown;
     Sort m_sort = Sort::RecentlyChanged;
-    QString m_filterText;
+    QString m_searchText;
     bool m_loading = false;
     QString m_errorMessage;
     int m_loadNumber = 0;  // answers to an older load are ignored

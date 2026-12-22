@@ -115,6 +115,8 @@ AppManager::AppManager(QObject* parent)
     , m_albumEditor(
           std::make_unique<tag_editor::AlbumEditor>(m_connection.get(), m_albumNamespaces.get(), m_namespaces.get()))
     , m_newAlbumForm(std::make_unique<tag_editor::NewAlbumForm>(m_connection.get(), m_albumNamespaces.get()))
+    , m_albumSearchSuggestions(
+          std::make_unique<tag_editor::SearchSuggestions>(m_connection.get(), m_albumNamespaces.get()))
     , m_tagPaneLayout(
           std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Media))
     , m_albumTagPaneLayout(
@@ -366,6 +368,11 @@ tag_editor::AlbumEditor* AppManager::albumEditor() const
 tag_editor::NewAlbumForm* AppManager::newAlbumForm() const
 {
     return m_newAlbumForm.get();
+}
+
+tag_editor::SearchSuggestions* AppManager::albumSearchSuggestions() const
+{
+    return m_albumSearchSuggestions.get();
 }
 
 tag_editor::TagPaneLayout* AppManager::tagPaneLayout() const

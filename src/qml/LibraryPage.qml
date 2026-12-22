@@ -17,6 +17,7 @@ Kirigami.Page {
     required property LibraryView libraryView
     required property BulkTagEditor bulkTagEditor
     required property SearchSuggestions searchSuggestions
+    required property SearchSuggestions albumSearchSuggestions
     required property Navigator navigator
     required property Connection connection
     required property MediaActions mediaActions
@@ -136,7 +137,7 @@ Kirigami.Page {
         enabled: page.loggedIn && page.isCurrentPage
         onTriggered: {
             if (page.albumsTab) {
-                albumsView.focusFilter();
+                albumsView.focusSearch();
                 return;
             }
             page.libraryView.sidebarVisible = true;
@@ -338,6 +339,7 @@ Kirigami.Page {
         visible: page.loggedIn && page.albumsTab
         albums: page.albums
         libraryView: page.libraryView
+        searchSuggestions: page.albumSearchSuggestions
         onAlbumOverviewRequested: tag => page.albumOverviewRequested(tag)
         onAlbumViewerRequested: row => page.albumViewerRequested(row)
     }

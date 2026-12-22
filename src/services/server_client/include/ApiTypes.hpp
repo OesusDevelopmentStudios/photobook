@@ -215,6 +215,22 @@ struct NewAlbum
     bool operator==(const NewAlbum&) const = default;
 };
 
+enum class AlbumSortBy
+{
+    LastChanged,  // when an item was last added
+    TakenAt,      // the oldest item's date
+    MediaCount,
+    Name,
+};
+
+struct AlbumQuery
+{
+    QString text =
+        {};  // the search syntax over the album tags; a word without namespace also finds part of a name or tag
+    AlbumSortBy sortBy = AlbumSortBy::LastChanged;
+    SortOrder order = SortOrder::Descending;
+};
+
 // What is not given stays.
 struct AlbumChanges
 {

@@ -15,13 +15,14 @@ RowLayout {
 
     required property Albums albums
     required property LibraryView libraryView
+    required property SearchSuggestions searchSuggestions
 
     signal albumOverviewRequested(string tag)
     signal albumViewerRequested(int row)  // its first item in the viewer, stepping through the album
 
-    function focusFilter() {
+    function focusSearch() {
         libraryView.sidebarVisible = true;
-        sidebar.focusFilter();
+        sidebar.focusSearch();
     }
 
     function resizeTiles(resize) {
@@ -38,6 +39,7 @@ RowLayout {
         visible: view.libraryView.sidebarVisible
         albums: view.albums
         libraryView: view.libraryView
+        searchSuggestions: view.searchSuggestions
         onTileSizeRequested: gridUnits => view.resizeTiles(() => view.libraryView.tileSize = gridUnits)
     }
 
@@ -117,7 +119,7 @@ RowLayout {
 
         Controls.BusyIndicator {
             anchors.centerIn: parent
-            running: view.albums.loading && view.albums.totalCount === 0
+            running: view.albums.loading && view.albums.count === 0
             visible: running
         }
 
@@ -127,9 +129,9 @@ RowLayout {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: view.albums.count === 0 && !view.albums.loading && view.albums.errorMessage.length === 0
             icon.name: "folder-pictures"
-            text: view.albums.totalCount > 0 ? KI18n.i18nc("@info:placeholder", "No album matches")
-                                             : KI18n.i18nc("@info:placeholder", "No albums yet")
-            explanation: view.albums.totalCount > 0 ? view.albums.filterText : ""
+            text: view.albums.searchText.length > 0 ? KI18n.i18nc("@info:placeholder", "No album matches")
+                                                    : KI18n.i18nc("@info:placeholder", "No albums yet")
+            explanation: view.albums.searchText
         }
     }
 }

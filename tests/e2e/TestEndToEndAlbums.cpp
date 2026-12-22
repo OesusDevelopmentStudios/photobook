@@ -49,6 +49,7 @@ private Q_SLOTS:
     void init();
 
     void madeTheAlbumWithItsNameAndCategory();
+    void findsAnAlbumByItsTagsOrName();
     void opensAnAlbumInTheOrderItsMediaWereAdded();
     void listsTheAlbumWithItsFirstImageAsCover();
     void reordersTheAlbumForEveryone();
@@ -115,6 +116,15 @@ void TestEndToEndAlbums::madeTheAlbumWithItsNameAndCategory()
     QVERIFY(album.has_value());
     QCOMPARE(album->name, QStringLiteral("E2E Trip"));
     QVERIFY(album->tags.contains(QStringLiteral("category:comic")));
+}
+
+// The server searches: by its category, by part of its name; sorting: uploadsIntoANewAlbum
+void TestEndToEndAlbums::findsAnAlbumByItsTagsOrName()
+{
+    QVERIFY(albumIn(m_session->albums(QStringLiteral("category:comic")), albumTag).has_value());
+    QVERIFY(albumIn(m_session->albums(QStringLiteral("trip")), albumTag).has_value());
+    QVERIFY(!albumIn(m_session->albums(QStringLiteral("-category:comic")), albumTag).has_value());
+    QVERIFY(m_session->albums(QStringLiteral("nothing_like_it")).isEmpty());
 }
 
 void TestEndToEndAlbums::opensAnAlbumInTheOrderItsMediaWereAdded()
@@ -216,7 +226,8 @@ void TestEndToEndAlbums::editsTheAlbumForEveryone()
     QVERIFY(!editor.ratingIsChosen());
 }
 
-// Made before the file is sent, with its name and category
+// Made before the file is sent, with its name and category. With one item, it comes before the trip's three when the
+// smallest come first.
 void TestEndToEndAlbums::uploadsIntoANewAlbum()
 {
     const auto [state, message] = m_session->upload(
@@ -230,6 +241,11 @@ void TestEndToEndAlbums::uploadsIntoANewAlbum()
     QCOMPARE(album->name, QStringLiteral("E2E Meadow"));
     QCOMPARE(album->mediaCount, 1);
     QVERIFY(album->tags.contains(QStringLiteral("category:portfolio")));
+    const QList<server_client::Album> smallestFirst = m_session->albums({}, library::Albums::Sort::SmallestFirst);
+    QVERIFY(std::ranges::is_sorted(smallestFirst, {}, &server_client::Album::mediaCount));
+    const QList<server_client::Album> largestFirst = m_session->albums({}, library::Albums::Sort::LargestFirst);
+    QVERIFY(std::ranges::is_sorted(largestFirst, std::ranges::greater{}, &server_client::Album::mediaCount));
+    QVERIFY(largestFirst.size() > 1 && largestFirst.first().mediaCount > largestFirst.last().mediaCount);
 }
 
 }  // namespace photobook::e2e

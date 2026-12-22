@@ -136,6 +136,23 @@ QString mediaFilePath(int mediaId)
 }
 
 // Set decoded: QUrl encodes the tag's spaces, "#" and "?".
+QString albumSortName(AlbumSortBy sortBy)
+{
+    switch (sortBy)
+    {
+    case AlbumSortBy::TakenAt:
+        return QStringLiteral("taken_at");
+    case AlbumSortBy::MediaCount:
+        return QStringLiteral("media_count");
+    case AlbumSortBy::Name:
+        return QStringLiteral("name");
+    case AlbumSortBy::LastChanged:
+        break;
+    }
+
+    return QStringLiteral("last_changed");
+}
+
 QString albumPath(const QString& tag)
 {
     return QStringLiteral("/albums/%1").arg(tag);
@@ -496,9 +513,14 @@ QFuture<Result<Storyboard>> ServerClient::storyboard(int mediaId)
         });
 }
 
-QFuture<Result<QList<Album>>> ServerClient::albums()
+QFuture<Result<QList<Album>>> ServerClient::albums(const AlbumQuery& query)
 {
-    return send("GET", QStringLiteral("/albums")).then([](const HttpResponse& response) {
+    QUrlQuery parameters;
+    parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
+    parameters.addQueryItem(QStringLiteral("sort"), albumSortName(query.sortBy));
+    parameters.addQueryItem(QStringLiteral("order"),
+                            query.order == SortOrder::Ascending ? QStringLiteral("asc") : QStringLiteral("desc"));
+    return send("GET", QStringLiteral("/albums"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, albumsFrom);
     });
 }

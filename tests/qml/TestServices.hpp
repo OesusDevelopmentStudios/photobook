@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <memory>
 
 #include <QDir>
@@ -101,6 +102,7 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::tag_editor::TagEditor* paneTagEditor READ paneTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::NewAlbumForm* newAlbumForm READ newAlbumForm CONSTANT)  // of the account server
+    Q_PROPERTY(photobook::tag_editor::SearchSuggestions* albumSearchSuggestions READ albumSearchSuggestions CONSTANT)
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
     // The app's own update check, for an app of version 0.3.0; it never asks the network (see announceRelease)
     Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
@@ -437,6 +439,11 @@ public:
         return m_newAlbumForm.get();
     }
 
+    tag_editor::SearchSuggestions* albumSearchSuggestions() const
+    {
+        return m_albumSearchSuggestions.get();
+    }
+
     // What the account server was sent to make albums, oldest first: {"tag", "name", "tags"}
     Q_INVOKABLE QVariantList createdAlbums() const
     {
@@ -643,16 +650,38 @@ private:
 
             return fakes::mediaPageJson({11}, QStringLiteral("more"), 12);
         });
+        // Most recently changed first, or by name; a search finds the albums whose tag has a word of it
+        server->answerWith("GET", api + QStringLiteral("/albums"), [](const server_client::HttpRequest& request) {
+            const QUrlQuery query(request.url);
+            QList<QJsonObject> albums{
+                fakes::albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
+                fakes::albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))};
+            if (query.queryItemValue(QStringLiteral("sort")) == QLatin1String("name"))
+            {
+                std::ranges::reverse(albums);
+            }
+
+            const QStringList words =
+                query.queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded).split(u' ', Qt::SkipEmptyParts);
+            QJsonArray found;
+            for (const QJsonObject& album : albums)
+            {
+                const QString tag = album.value(QStringLiteral("tag")).toString();
+                if (std::ranges::all_of(words, [&tag](const QString& word) { return tag.contains(word); }))
+                {
+                    found.append(album);
+                }
+            }
+
+            return fakes::jsonResponse(200, {{QStringLiteral("items"), found}});
+        });
         server->answer(
             "GET",
-            api + QStringLiteral("/albums"),
-            fakes::jsonResponse(
-                200,
-                {{QStringLiteral("items"),
-                  QJsonArray{
-                      fakes::albumJson(
-                          QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
-                      fakes::albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
+            api + QStringLiteral("/album-tags"),
+            fakes::jsonResponse(200,
+                                {{QStringLiteral("items"),
+                                  QJsonArray{QJsonObject{{QStringLiteral("tag"), QStringLiteral("category:comic")},
+                                                         {QStringLiteral("album_count"), 1}}}}}));
         // The albums listed exist; a new one is made as asked
         for (const QString& tag : {QStringLiteral("vacation_2015"), QStringLiteral("garden")})
         {
@@ -742,6 +771,8 @@ private:
             std::make_unique<tag_editor::Namespaces>(m_accountConnection.get(), tag_editor::Namespaces::Kind::Albums);
         m_newAlbumForm =
             std::make_unique<tag_editor::NewAlbumForm>(m_accountConnection.get(), m_accountAlbumNamespaces.get());
+        m_albumSearchSuggestions =
+            std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get(), m_accountAlbumNamespaces.get());
         m_accountUploadTagEditor =
             std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
         m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get(),
@@ -796,6 +827,7 @@ private:
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
     std::unique_ptr<tag_editor::Namespaces> m_accountAlbumNamespaces;
     std::unique_ptr<tag_editor::NewAlbumForm> m_newAlbumForm;
+    std::unique_ptr<tag_editor::SearchSuggestions> m_albumSearchSuggestions;
     std::unique_ptr<settings::Settings> m_updateSettings;
     std::unique_ptr<updates::UpdateCheck> m_updateCheck;
     std::unique_ptr<updates::ServerUpdateNotice> m_serverUpdateNotice;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -12,13 +14,14 @@ Rectangle {
 
     required property Albums albums
     required property LibraryView libraryView
+    required property SearchSuggestions searchSuggestions
 
     // A request: the view resizes the tiles and keeps its place in the grid.
     signal tileSizeRequested(int gridUnits)
 
-    function focusFilter() {
-        filterField.forceActiveFocus();
-        filterField.selectAll();
+    function focusSearch() {
+        searchField.forceActiveFocus();
+        searchField.selectAll();
     }
 
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
@@ -34,25 +37,16 @@ Rectangle {
         anchors.margins: Kirigami.Units.largeSpacing
         spacing: Kirigami.Units.smallSpacing
 
-        SearchBar {
-            id: filterField
+        // As the media's: the albums' own tags; a plain word also finds part of a name or tag.
+        LibrarySearchField {
+            id: searchField
 
-            objectName: "albumFilter"
+            objectName: "albumSearch"
             Layout.fillWidth: true
-            placeholderText: KI18n.i18nc("@info:placeholder", "Filter albums…")
-            onTextEdited: sidebar.albums.filterText = text  // at each key: the albums are all here
-            Component.onCompleted: setText(sidebar.albums.filterText, sidebar.albums.filterText.length)
-        }
-
-        // A filter set elsewhere shows here.
-        Connections {
-            target: sidebar.albums
-
-            function onFilterTextChanged() {
-                if (filterField.text !== sidebar.albums.filterText) {
-                    filterField.setText(sidebar.albums.filterText, sidebar.albums.filterText.length);
-                }
-            }
+            searchSuggestions: sidebar.searchSuggestions
+            searchedText: sidebar.albums.searchText
+            offersHelp: false  // its examples are the media's
+            onSearchRequested: text => sidebar.albums.search(text)
         }
 
         Kirigami.Heading {
@@ -61,28 +55,33 @@ Rectangle {
             text: KI18n.i18nc("@title:group", "Sort")
         }
 
-        Controls.RadioButton {
-            objectName: "sortByChange"
-            text: KI18n.i18nc("@option:radio Sort order of albums", "Recently changed")
-            checked: sidebar.albums.sort === Albums.Sort.RecentlyChanged
-            Controls.ButtonGroup.group: sortGroup
-            onToggled: sidebar.albums.sort = Albums.Sort.RecentlyChanged
-        }
+        Repeater {
+            model: [
+                {sort: Albums.Sort.RecentlyChanged, name: "sortByChange",
+                 text: KI18n.i18nc("@option:radio Sort order of albums", "Recently changed")},
+                {sort: Albums.Sort.NewestFirst, name: "sortByNewest",
+                 text: KI18n.i18nc("@option:radio Sort order of albums", "Newest first")},
+                {sort: Albums.Sort.OldestFirst, name: "sortByOldest",
+                 text: KI18n.i18nc("@option:radio Sort order of albums", "Oldest first")},
+                {sort: Albums.Sort.LargestFirst, name: "sortByLargest",
+                 text: KI18n.i18nc("@option:radio Sort order of albums", "Largest first")},
+                {sort: Albums.Sort.SmallestFirst, name: "sortBySmallest",
+                 text: KI18n.i18nc("@option:radio Sort order of albums", "Smallest first")},
+                {sort: Albums.Sort.Name, name: "sortByName",
+                 text: KI18n.i18nc("@option:radio Sort order of albums", "Name")},
+            ]
 
-        Controls.RadioButton {
-            objectName: "sortByName"
-            text: KI18n.i18nc("@option:radio Sort order of albums", "Name")
-            checked: sidebar.albums.sort === Albums.Sort.Name
-            Controls.ButtonGroup.group: sortGroup
-            onToggled: sidebar.albums.sort = Albums.Sort.Name
-        }
+            delegate: Controls.RadioButton {
+                id: sortButton
 
-        Controls.RadioButton {
-            objectName: "sortBySize"
-            text: KI18n.i18nc("@option:radio Sort order of albums", "Size")
-            checked: sidebar.albums.sort === Albums.Sort.Size
-            Controls.ButtonGroup.group: sortGroup
-            onToggled: sidebar.albums.sort = Albums.Sort.Size
+                required property var modelData
+
+                objectName: modelData.name
+                text: modelData.text
+                checked: sidebar.albums.sort === modelData.sort
+                Controls.ButtonGroup.group: sortGroup
+                onToggled: sidebar.albums.sort = sortButton.modelData.sort
+            }
         }
 
         TileSizeSlider {

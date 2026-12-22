@@ -144,8 +144,8 @@ void TagSuggestions::askServer()
 
     const int askNumber = m_askNumber;
     QFuture<server_client::Result<QList<server_client::TagCount>>> asked =
-        m_purpose == Purpose::AddingToAlbum ? client->albumTags(m_typedText, m_namespaceName, askedCount)
-                                            : client->tags(m_typedText, m_namespaceName, askedCount);
+        m_purpose == Purpose::AlbumTags ? client->albumTags(m_typedText, m_namespaceName, askedCount)
+                                        : client->tags(m_typedText, m_namespaceName, askedCount);
     asked.then(this, [this, askNumber](const server_client::Result<QList<server_client::TagCount>>& answer) {
         if (askNumber == m_askNumber)
         {

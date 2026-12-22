@@ -15,68 +15,54 @@ namespace
 using photobook::library::Albums;
 using photobook::server_client::Album;
 
-// As stored in the settings: words, so the config file stays readable
-const QString recentlyChangedWord = QStringLiteral("recently_changed");
-const QString nameWord = QStringLiteral("name");
-const QString sizeWord = QStringLiteral("size");
+// As stored in the settings: words, so the config file stays readable. "size" is the largest first, from before
+// there were more sorts.
+const QList<std::pair<Albums::Sort, QString>> sortWords{
+    {Albums::Sort::RecentlyChanged, QStringLiteral("recently_changed")},
+    {Albums::Sort::NewestFirst, QStringLiteral("newest_first")},
+    {Albums::Sort::OldestFirst, QStringLiteral("oldest_first")},
+    {Albums::Sort::LargestFirst, QStringLiteral("largest_first")},
+    {Albums::Sort::SmallestFirst, QStringLiteral("smallest_first")},
+    {Albums::Sort::Name, QStringLiteral("name")},
+};
 
 Albums::Sort sortFromWord(const std::optional<QString>& word)
 {
-    if (word == nameWord)
+    if (word == QLatin1String("size"))
     {
-        return Albums::Sort::Name;
+        return Albums::Sort::LargestFirst;
     }
 
-    if (word == sizeWord)
-    {
-        return Albums::Sort::Size;
-    }
-
-    return Albums::Sort::RecentlyChanged;
+    const auto found = std::ranges::find(sortWords, word, &std::pair<Albums::Sort, QString>::second);
+    return found != sortWords.end() ? found->first : Albums::Sort::RecentlyChanged;
 }
 
 QString wordOf(Albums::Sort sort)
 {
+    return std::ranges::find(sortWords, sort, &std::pair<Albums::Sort, QString>::first)->second;
+}
+
+photobook::server_client::AlbumQuery queryFor(const QString& text, Albums::Sort sort)
+{
+    using photobook::server_client::AlbumSortBy;
+    using photobook::server_client::SortOrder;
     switch (sort)
     {
+    case Albums::Sort::NewestFirst:
+        return {text, AlbumSortBy::TakenAt, SortOrder::Descending};
+    case Albums::Sort::OldestFirst:
+        return {text, AlbumSortBy::TakenAt, SortOrder::Ascending};
+    case Albums::Sort::LargestFirst:
+        return {text, AlbumSortBy::MediaCount, SortOrder::Descending};
+    case Albums::Sort::SmallestFirst:
+        return {text, AlbumSortBy::MediaCount, SortOrder::Ascending};
     case Albums::Sort::Name:
-        return nameWord;
-    case Albums::Sort::Size:
-        return sizeWord;
+        return {text, AlbumSortBy::Name, SortOrder::Ascending};
     case Albums::Sort::RecentlyChanged:
         break;
     }
 
-    return recentlyChangedWord;
-}
-
-// For the filter: a typed "_" or " " finds either
-QString comparable(const QString& text)
-{
-    return QString(text).replace(QLatin1Char('_'), QLatin1Char(' ')).toLower();
-}
-
-bool comesBefore(const Album& first, const Album& second, Albums::Sort sort)
-{
-    switch (sort)
-    {
-    case Albums::Sort::RecentlyChanged:
-        if (first.lastChangedAt != second.lastChangedAt)
-        {
-            return first.lastChangedAt > second.lastChangedAt;
-        }
-        break;
-    case Albums::Sort::Size:
-        if (first.mediaCount != second.mediaCount)
-        {
-            return first.mediaCount > second.mediaCount;
-        }
-        break;
-    case Albums::Sort::Name:
-        break;
-    }
-
-    return QString::localeAwareCompare(first.name, second.name) < 0;
+    return {text, AlbumSortBy::LastChanged, SortOrder::Descending};
 }
 
 }  // namespace
@@ -108,21 +94,22 @@ void Albums::reload()
     }
 
     setLoading(true);
-    client->albums().then(this, [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
-        if (loadNumber != m_loadNumber)
-        {
-            return;
-        }
+    client->albums(queryFor(m_searchText, m_sort))
+        .then(this, [this, loadNumber](const server_client::Result<QList<Album>>& answer) {
+            if (loadNumber != m_loadNumber)
+            {
+                return;
+            }
 
-        setLoading(false);
-        if (!answer.has_value())
-        {
-            setErrorMessage(server_client::describeError(answer.error()));
-            return;  // the albums shown before stay
-        }
+            setLoading(false);
+            if (!answer.has_value())
+            {
+                setErrorMessage(server_client::describeError(answer.error()));
+                return;  // the albums shown before stay
+            }
 
-        setAlbums(*answer);
-    });
+            setAlbums(*answer);
+        });
 }
 
 Albums::Sort Albums::sort() const
@@ -139,25 +126,26 @@ void Albums::setSort(Sort sort)
 
     m_sort = sort;
     m_settings->setAlbumSort(wordOf(sort));
-    showAlbums();
+    reload();
     Q_EMIT sortChanged();
 }
 
-QString Albums::filterText() const
+QString Albums::searchText() const
 {
-    return m_filterText;
+    return m_searchText;
 }
 
-void Albums::setFilterText(const QString& text)
+void Albums::search(const QString& text)
 {
-    if (text == m_filterText)
+    const QString searched = text.trimmed();
+    if (searched == m_searchText)
     {
         return;
     }
 
-    m_filterText = text;
-    showAlbums();
-    Q_EMIT filterTextChanged();
+    m_searchText = searched;
+    reload();
+    Q_EMIT searchTextChanged();
 }
 
 bool Albums::isLoading() const
@@ -172,11 +160,6 @@ QString Albums::errorMessage() const
 
 int Albums::count() const
 {
-    return static_cast<int>(m_shown.size());
-}
-
-int Albums::totalCount() const
-{
     return static_cast<int>(m_albums.size());
 }
 
@@ -187,7 +170,7 @@ std::optional<server_client::Album> Albums::albumAt(int row) const
         return std::nullopt;
     }
 
-    return m_shown.at(row);
+    return m_albums.at(row);
 }
 
 int Albums::rowCount(const QModelIndex& parent) const
@@ -202,7 +185,7 @@ QVariant Albums::data(const QModelIndex& index, int role) const
         return {};
     }
 
-    const Album& album = m_shown.at(index.row());
+    const Album& album = m_albums.at(index.row());
     const server_client::ServerClient* client = m_connection->loggedInClient();
     switch (role)
     {
@@ -243,27 +226,8 @@ void Albums::setAlbums(const QList<Album>& albums)
         return;
     }
 
-    m_albums = albums;
-    showAlbums();
-}
-
-void Albums::showAlbums()
-{
-    const QString filter = comparable(m_filterText.trimmed());
-    QList<Album> shown;
-    for (const Album& album : m_albums)
-    {
-        if (filter.isEmpty() || comparable(album.name).contains(filter) || comparable(album.tag).contains(filter))
-        {
-            shown.append(album);
-        }
-    }
-
-    std::ranges::stable_sort(
-        shown, [this](const Album& first, const Album& second) { return comesBefore(first, second, m_sort); });
-
     beginResetModel();
-    m_shown = shown;
+    m_albums = albums;
     endResetModel();
     Q_EMIT countChanged();
 }

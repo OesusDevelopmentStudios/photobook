@@ -394,6 +394,7 @@ Kirigami.ApplicationWindow {
             bulkTagEditor: root.appManager.bulkTagEditor
             onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.bulkTagEditor, typedName)
             searchSuggestions: root.appManager.searchSuggestions
+            albumSearchSuggestions: root.appManager.albumSearchSuggestions
             navigator: root.appManager.navigator
             connection: root.appManager.connection
             mediaActions: root.appManager.mediaActions

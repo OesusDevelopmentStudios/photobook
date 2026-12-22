@@ -63,10 +63,11 @@ private Q_SLOTS:
 
     void loadsOnceLoggedIn();
     void givesTheGridWhatItShows();
-    void sortsByNameAndSize();
-    void filtersByName();
-    void showsAnAlbumsNameAndFindsItByItsTagToo();
+    void asksTheServerForEachSort();
+    void searchesOnTheServer();
+    void showsAnAlbumsNameAndItsTag();
     void remembersTheSort();
+    void readsTheSortOfAnOlderVersion();
     void ignoresTheAnswerToAnOlderLoad();
     void keepsTheGridWhenNothingChanged();
     void showsWhyLoadingFailed();
@@ -149,45 +150,53 @@ void TestAlbums::givesTheGridWhatItShows()
     QCOMPARE(m_albums->roleNames().value(Albums::CoverUrlRole), QByteArray("coverUrl"));
 }
 
-void TestAlbums::sortsByNameAndSize()
+// The server sorts: each sort is a new request, and the albums come in its order.
+void TestAlbums::asksTheServerForEachSort()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
+    const QList<std::tuple<Albums::Sort, QString, QString>> sorts{
+        {Albums::Sort::NewestFirst, QStringLiteral("taken_at"), QStringLiteral("desc")},
+        {Albums::Sort::OldestFirst, QStringLiteral("taken_at"), QStringLiteral("asc")},
+        {Albums::Sort::LargestFirst, QStringLiteral("media_count"), QStringLiteral("desc")},
+        {Albums::Sort::SmallestFirst, QStringLiteral("media_count"), QStringLiteral("asc")},
+        {Albums::Sort::Name, QStringLiteral("name"), QStringLiteral("asc")},
+        {Albums::Sort::RecentlyChanged, QStringLiteral("last_changed"), QStringLiteral("desc")},
+    };
 
+    for (const auto& [sort, sortName, order] : sorts)
+    {
+        m_albums->setSort(sort);
+        QTRY_VERIFY(!m_albums->isLoading());
+        const QUrlQuery asked(m_server->requestsTo("GET", albumsUrl).last().url);
+        QCOMPARE(asked.queryItemValue(QStringLiteral("sort")), sortName);
+        QCOMPARE(asked.queryItemValue(QStringLiteral("order")), order);
+    }
+
+    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), 7);
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return albumsAnswer(true); });
     m_albums->setSort(Albums::Sort::Name);
-    QCOMPARE(
-        shownNames(),
-        QStringList({QStringLiteral("birthday party"), QStringLiteral("garden"), QStringLiteral("vacation 2015")}));
-
-    m_albums->setSort(Albums::Sort::Size);
-    QCOMPARE(
-        shownNames(),
-        QStringList({QStringLiteral("vacation 2015"), QStringLiteral("birthday party"), QStringLiteral("garden")}));
-    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), 1);  // sorted here, not asked again
+    QTRY_COMPARE(m_albums->albumAt(0)->tag, QStringLiteral("private_trip"));  // as the server sent them
 }
 
-void TestAlbums::filtersByName()
+void TestAlbums::searchesOnTheServer()
 {
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
+    QSignalSpy searchChanged(m_albums.get(), &Albums::searchTextChanged);
 
-    m_albums->setFilterText(QStringLiteral("Party"));
-    QCOMPARE(shownNames(), QStringList({QStringLiteral("birthday party")}));
+    m_albums->search(QStringLiteral(" category:comic party "));
 
-    m_albums->setFilterText(QStringLiteral("birthday_p"));  // as the tag is written
-    QCOMPARE(shownNames(), QStringList({QStringLiteral("birthday party")}));
-
-    m_albums->setFilterText(QStringLiteral("a"));
-    QCOMPARE(
-        shownNames(),
-        QStringList({QStringLiteral("garden"), QStringLiteral("vacation 2015"), QStringLiteral("birthday party")}));
-
-    m_albums->setFilterText(QStringLiteral("nothing like it"));
-    QCOMPARE(m_albums->count(), 0);
-    QCOMPARE(m_albums->totalCount(), 3);  // "No album matches", not "No albums yet"
+    QCOMPARE(m_albums->searchText(), QStringLiteral("category:comic party"));
+    QCOMPARE(searchChanged.size(), 1);
+    QTRY_VERIFY(!m_albums->isLoading());
+    const QUrlQuery asked(m_server->requestsTo("GET", albumsUrl).last().url);
+    QCOMPARE(asked.queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded), QStringLiteral("category:comic party"));
+    m_albums->search(QStringLiteral("category:comic party"));  // the same again
+    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), 2);
 }
 
-void TestAlbums::showsAnAlbumsNameAndFindsItByItsTagToo()
+void TestAlbums::showsAnAlbumsNameAndItsTag()
 {
     QJsonObject florida =
         albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-20T18:03:11Z"), 2);
@@ -200,28 +209,28 @@ void TestAlbums::showsAnAlbumsNameAndFindsItByItsTagToo()
 
     QCOMPARE(shownNames(), QStringList({QStringLiteral("Sun_and Sea")}));  // as it was typed
     QCOMPARE(m_albums->data(m_albums->index(0), Albums::TagRole).toString(), QStringLiteral("vacation_2015"));
-    for (const QString& text : {QStringLiteral("sea"), QStringLiteral("cation 20")})
-    {
-        m_albums->setFilterText(text);
-        QCOMPARE(m_albums->count(), 1);
-    }
-
-    m_albums->setFilterText(QStringLiteral("garden"));
-    QCOMPARE(m_albums->count(), 0);
 }
 
 void TestAlbums::remembersTheSort()
 {
-    m_albums->setSort(Albums::Sort::Size);
-    m_albums->setFilterText(QStringLiteral("garden"));
+    m_albums->setSort(Albums::Sort::SmallestFirst);
+    m_albums->search(QStringLiteral("garden"));
 
     const Albums nextRun(m_connection.get(), m_settings.get());
     fakes::logIn(*m_connection);
 
-    QCOMPARE(nextRun.sort(), Albums::Sort::Size);
-    QVERIFY(nextRun.filterText().isEmpty());
-    QTRY_COMPARE(nextRun.count(), 3);
-    QCOMPARE(nextRun.albumAt(0)->tag, QStringLiteral("vacation_2015"));  // the largest
+    QCOMPARE(nextRun.sort(), Albums::Sort::SmallestFirst);
+    QVERIFY(nextRun.searchText().isEmpty());
+}
+
+// Before there were more sorts, "size" was the largest first.
+void TestAlbums::readsTheSortOfAnOlderVersion()
+{
+    m_settings->setAlbumSort(QStringLiteral("size"));
+
+    const Albums nextRun(m_connection.get(), m_settings.get());
+
+    QCOMPARE(nextRun.sort(), Albums::Sort::LargestFirst);
 }
 
 void TestAlbums::ignoresTheAnswerToAnOlderLoad()
@@ -290,7 +299,6 @@ void TestAlbums::emptiesWhenLoggedOut()
     m_connection->logOut();
 
     QCOMPARE(m_albums->count(), 0);
-    QCOMPARE(m_albums->totalCount(), 0);
 }
 
 }  // namespace photobook::library

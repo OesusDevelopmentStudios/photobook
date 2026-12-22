@@ -140,6 +140,7 @@ private Q_SLOTS:
     void searchSuggestsNothingAfterAChoice();
     void searchCompletesOnlyTagsThereAre();
     void searchLeavesOutTagsNothingHas();
+    void searchSuggestsTheAlbumsOwnTagsForAlbums();
 
 private:
     QStringList shownTags() const;
@@ -388,7 +389,7 @@ void TestTagSuggestions::suggestsTheAlbumsOwnTags()
         const QJsonObject item{{QStringLiteral("tag"), prefixOf(request)}, {QStringLiteral("album_count"), 0}};
         return fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{item}}});
     });
-    TagSuggestions suggestions(m_connection.get(), TagSuggestions::Purpose::AddingToAlbum);
+    TagSuggestions suggestions(m_connection.get(), TagSuggestions::Purpose::AlbumTags);
     suggestions.setNamespaceName(QStringLiteral("series"));
 
     suggestions.setTypedText(QStringLiteral("a@b"));
@@ -396,6 +397,31 @@ void TestTagSuggestions::suggestsTheAlbumsOwnTags()
     QTRY_COMPARE(suggestions.count(), 1);
     QCOMPARE(suggestions.tagAt(0), QStringLiteral("series:a@b"));
     QVERIFY(m_server->requestsTo("GET", tagsUrl).isEmpty());
+}
+
+// Over the albums' namespaces: their own tags, also of a namespace only albums have
+void TestTagSuggestions::searchSuggestsTheAlbumsOwnTagsForAlbums()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/album-namespaces"),
+                     fakes::jsonResponse(200,
+                                         {{QStringLiteral("items"),
+                                           QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true),
+                                                      fakes::namespaceJson(QStringLiteral("series"), false)}}}));
+    m_server->answerWith("GET", serverUrl + QStringLiteral("/api/v1/album-tags"), [](const HttpRequest& request) {
+        const QJsonObject item{{QStringLiteral("tag"), QString(prefixOf(request) + QStringLiteral("mic"))},
+                               {QStringLiteral("album_count"), 2}};
+        return fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{item}}});
+    });
+    Namespaces albumNamespaces(m_connection.get(), Namespaces::Kind::Albums);
+    QTRY_VERIFY(albumNamespaces.find(QStringLiteral("series")) != nullptr);
+    SearchSuggestions search(m_connection.get(), &albumNamespaces);
+
+    search.setTypedSearch(QStringLiteral("summer series:co"), 16);
+
+    QTRY_COMPARE(search.suggestions()->count(), 1);
+    QCOMPARE(search.suggestions()->tagAt(0), QStringLiteral("series:comic"));
+    QVERIFY(tagRequestsFor(QStringLiteral("co")).isEmpty());  // no media tags
 }
 
 // The prefix of the term holds for the "p": ratings only

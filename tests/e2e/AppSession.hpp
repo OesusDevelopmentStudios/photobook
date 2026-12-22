@@ -252,8 +252,12 @@ public:
     }
 
     // As in the Albums tab: the albums listed, as loaded
-    QList<server_client::Album> albums()
+    // As the Albums tab shows them: what the search finds, in this sort
+    QList<server_client::Album> albums(const QString& search = {},
+                                       library::Albums::Sort sort = library::Albums::Sort::RecentlyChanged)
     {
+        m_albums->setSort(sort);
+        m_albums->search(search);
         m_albums->reload();
         QList<server_client::Album> albums;
         if (!QTest::qWaitFor([this]() { return !m_albums->isLoading(); }, answerTimeout))

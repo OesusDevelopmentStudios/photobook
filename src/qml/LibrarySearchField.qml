@@ -26,6 +26,7 @@ FocusScope {
     property alias text: bar.text
     property alias cursorPosition: bar.cursorPosition
     property alias helpText: helpLink.text
+    property bool offersHelp: true  // the link to the search help under the field
 
     signal searchRequested(string text)
     signal helpRequested()
@@ -88,7 +89,7 @@ FocusScope {
     }
 
     implicitWidth: bar.implicitWidth
-    implicitHeight: bar.height + Kirigami.Units.smallSpacing + helpLink.implicitHeight
+    implicitHeight: bar.height + (offersHelp ? Kirigami.Units.smallSpacing + helpLink.implicitHeight : 0)
 
     // A search started elsewhere, e.g. a tag clicked in the viewer, shows here.
     onSearchedTextChanged: {
@@ -132,6 +133,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.top: bar.bottom
         anchors.topMargin: Kirigami.Units.smallSpacing
+        visible: field.offersHelp
         text: KI18n.i18nc("@action:button", "Search help")
         onClicked: field.helpRequested()
     }

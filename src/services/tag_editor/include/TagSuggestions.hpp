@@ -40,9 +40,9 @@ public:
 
     enum class Purpose
     {
-        Adding,         // to a photo or video
-        AddingToAlbum,  // of the albums' own tags, which have no owners
-        Searching,      // only tags that find something
+        Adding,     // to a photo or video
+        AlbumTags,  // the albums' own tags, which have no owners: to add to an album, or to search albums
+        Searching,  // only tags that find something
     };
 
     static constexpr int maximumCount = 10;

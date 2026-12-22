@@ -13,7 +13,10 @@ namespace photobook::tag_editor
 
 SearchSuggestions::SearchSuggestions(connection::Connection* connection, Namespaces* namespaces, QObject* parent)
     : QObject(parent)
-    , m_suggestions(std::make_unique<TagSuggestions>(connection, TagSuggestions::Purpose::Searching))
+    , m_suggestions(std::make_unique<TagSuggestions>(connection,
+                                                     namespaces->kind() == Namespaces::Kind::Albums
+                                                         ? TagSuggestions::Purpose::AlbumTags
+                                                         : TagSuggestions::Purpose::Searching))
     , m_namespaces(namespaces)
 {
     // The text typed before the namespaces arrived may hold a prefix only they name.

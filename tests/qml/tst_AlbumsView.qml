@@ -28,6 +28,7 @@ Item {
                 anchors.fill: parent
                 albums: TestServices.albums
                 libraryView: TestServices.libraryView
+                searchSuggestions: TestServices.albumSearchSuggestions
             }
         }
 
@@ -54,7 +55,7 @@ Item {
 
         // The choices are remembered in the settings the tests share.
         function cleanup() {
-            albums.filterText = "";
+            albums.search("");
             albums.sort = Albums.Sort.RecentlyChanged;
             TestServices.libraryView.sidebarVisible = true;
             tryCompare(albums, "loading", false);
@@ -124,8 +125,12 @@ Item {
             verify(!findChild(view, "noAlbums").visible);
         }
 
+        // The server sorts.
         function test_sortsByTheChoice() {
             const view = shownView();
+            for (const name of ["sortByChange", "sortByNewest", "sortByOldest", "sortByLargest", "sortBySmallest"]) {
+                verify(findChild(view, name).visible, name);
+            }
 
             mouseClick(findChild(view, "sortByName"));
 
@@ -133,48 +138,73 @@ Item {
             tryCompare(tileAt(view, 0), "name", "garden");
         }
 
-        function test_filtersByName() {
+        // As the media's: Enter searches; typing alone does not.
+        function test_searchesWithEnter() {
             const view = shownView();
-            const filter = findChild(view, "albumFilter");
-            filter.forceActiveFocus();
+            const search = findChild(view, "albumSearch");
+            search.forceActiveFocus();
 
-            keyClick("g");
-            keyClick("a");
+            for (const character of "garden") {
+                keyClick(character);
+            }
+            compare(albums.searchText, "");
+            keyClick(Qt.Key_Return);
 
-            compare(albums.filterText, "ga");
+            compare(albums.searchText, "garden");
             tryCompare(findChild(view, "albumGrid"), "count", 1);
             compare(tileAt(view, 0).name, "garden");
         }
 
+        function test_suggestsTheAlbumsOwnTags() {
+            const view = shownView();
+            const search = findChild(view, "albumSearch");
+            search.forceActiveFocus();
+
+            for (const character of "category:co") {
+                keyClick(character);
+            }
+
+            tryVerify(() => search.suggesting);
+            compare(search.suggestions.tagAt(0), "category:comic");
+        }
+
+        // Its examples are the media's.
+        function test_offersNoSearchHelp() {
+            const view = shownView();
+
+            verify(!findChild(findChild(view, "albumSearch"), "searchHelpButton").visible);
+        }
+
         // E.g. emptied when the tests clean up, or kept from before the view was made
-        function test_showsAFilterSetElsewhere() {
-            albums.filterText = "vac";
+        function test_showsASearchStartedElsewhere() {
+            albums.search("vac");
             const view = createTemporaryObject(viewComponent, root);  // one album left: not shownView()
-            const filter = findChild(view, "albumFilter");
-            compare(filter.text, "vac");
+            const search = findChild(view, "albumSearch");
+            compare(search.text, "vac");
 
-            albums.filterText = "";
+            albums.search("");
 
-            compare(filter.text, "");
+            compare(search.text, "");
         }
 
         function test_saysWhenNoAlbumMatches() {
             const view = shownView();
 
-            albums.filterText = "nothing like it";
+            albums.search("nothing like it");
 
             const placeholder = findChild(view, "noAlbums");
             tryCompare(placeholder, "visible", true);
             compare(placeholder.text, "No album matches");
+            compare(placeholder.explanation, "nothing like it");
         }
 
         function test_hidesTheSidebarWithTheLibrarys() {
             const view = shownView();
-            verify(findChild(view, "albumFilter").visible);
+            verify(findChild(view, "albumSearch").visible);
 
             TestServices.libraryView.sidebarVisible = false;
 
-            verify(!findChild(view, "albumFilter").visible);
+            verify(!findChild(view, "albumSearch").visible);
         }
     }
 }

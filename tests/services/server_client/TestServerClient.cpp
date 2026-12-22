@@ -274,6 +274,7 @@ private Q_SLOTS:
     void suggestsTags();
     void countsTheMediaOfAnItemsTags();
     void readsTheAlbums();
+    void searchesAndSortsTheAlbums();
     void asksForAStreamUrl();
     void keepsTheServersPathInAStreamUrl();
     void readsAStoryboard();
@@ -1186,6 +1187,28 @@ void TestServerClient::countsTheMediaOfAnItemsTags()
     QCOMPARE(counts->at(1).mediaCount, 412);
 }
 
+void TestServerClient::searchesAndSortsTheAlbums()
+{
+    m_transport->nextResponse = answer(200, R"({"items":[]})");
+
+    (void)valueOf(m_client->albums({.text = QStringLiteral("category:comic summer & sea"),
+                                    .sortBy = AlbumSortBy::MediaCount,
+                                    .order = SortOrder::Ascending}));
+    const QUrlQuery first(m_transport->lastRequest().url);
+    (void)valueOf(m_client->albums({.sortBy = AlbumSortBy::TakenAt}));
+    const QUrlQuery second(m_transport->lastRequest().url);
+    (void)valueOf(m_client->albums({.sortBy = AlbumSortBy::Name, .order = SortOrder::Ascending}));
+    const QUrlQuery third(m_transport->lastRequest().url);
+
+    QCOMPARE(first.queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded),
+             QStringLiteral("category:comic summer & sea"));
+    QCOMPARE(first.queryItemValue(QStringLiteral("sort")), QStringLiteral("media_count"));
+    QCOMPARE(first.queryItemValue(QStringLiteral("order")), QStringLiteral("asc"));
+    QCOMPARE(second.queryItemValue(QStringLiteral("sort")), QStringLiteral("taken_at"));
+    QCOMPARE(second.queryItemValue(QStringLiteral("order")), QStringLiteral("desc"));
+    QCOMPARE(third.queryItemValue(QStringLiteral("sort")), QStringLiteral("name"));
+}
+
 void TestServerClient::readsTheAlbums()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
@@ -1199,6 +1222,8 @@ void TestServerClient::readsTheAlbums()
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(url.path(), QStringLiteral("/api/v1/albums"));
+    QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("sort")), QStringLiteral("last_changed"));
+    QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("order")), QStringLiteral("desc"));
     QVERIFY(albums.has_value());
     QCOMPARE(albums->size(), 2);
     const Album vacation = albums->at(0);

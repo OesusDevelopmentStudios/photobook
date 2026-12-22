@@ -19,7 +19,7 @@ AlbumEditor::AlbumEditor(connection::Connection* connection,
                          Namespaces* albumNamespaces,
                          Namespaces* mediaNamespaces,
                          QObject* parent)
-    : ItemTagsEditor(connection, albumNamespaces, TagSuggestions::Purpose::AddingToAlbum, parent)
+    : ItemTagsEditor(connection, albumNamespaces, TagSuggestions::Purpose::AlbumTags, parent)
     , m_connection(connection)
     , m_mediaNamespaces(mediaNamespaces)
 {
