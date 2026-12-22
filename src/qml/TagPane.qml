@@ -148,7 +148,6 @@ Rectangle {
                 readonly property bool folded: pane.layout.foldedNamespaces.includes(namespaceName)
                 readonly property bool withControls: pane.editing && editable
                 readonly property real indent: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
-                property bool adding: false
 
                 width: ListView.view.width - Kirigami.Units.largeSpacing  // clear of the scroll bar
                 spacing: 0
@@ -353,11 +352,10 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.leftMargin: section.indent
                     Layout.topMargin: Kirigami.Units.smallSpacing
-                    visible: section.withControls && !section.dropdown && !section.folded && section.adding
+                    visible: section.withControls && !section.dropdown && !section.folded
                     spacing: Kirigami.Units.smallSpacing
 
-                    // Enter adds and keeps it open; Escape or the focus moving elsewhere closes it. What is typed and
-                    // not added stays a change.
+                    // As in bulk editing and upload. Escape leaves it; what is typed and not added stays a change.
                     TagNameField {
                         id: addField
 
@@ -367,39 +365,18 @@ Rectangle {
                         namespaceName: section.namespaceName
 
                         onEscapePressed: event => {
-                            section.adding = false;
+                            focus = false;
                             event.accepted = true;  // not the viewer's Escape
-                        }
-                        onActiveFocusChanged: {
-                            if (!activeFocus) {
-                                section.adding = false;
-                            }
                         }
                     }
 
-                    // Takes no focus: the field would close under the pointer before the click ends.
                     LineButton {
                         objectName: "newAlbum_" + section.namespaceName
                         visible: section.namespaceName === "album" && pane.offersNewAlbum
                         enabled: !pane.tagEditor.busy
-                        focusPolicy: Qt.NoFocus
                         icon.name: "list-add"
                         text: KI18n.i18nc("@action:button", "New Album…")
                         onClicked: pane.newAlbumRequested(addField.text)
-                    }
-                }
-
-                LineButton {
-                    objectName: "add_" + section.namespaceName
-                    Layout.leftMargin: Kirigami.Units.iconSizes.small
-                    visible: section.withControls && !section.dropdown && !section.folded && !section.adding
-                    enabled: !pane.tagEditor.busy
-                    icon.name: "list-add"
-                    text: KI18n.i18nc("@action:button %1 is a namespace", "Add a Tag to %1",
-                                      pane.heading(section.namespaceName))
-                    onClicked: {
-                        section.adding = true;
-                        addField.forceActiveFocus();
                     }
                 }
             }

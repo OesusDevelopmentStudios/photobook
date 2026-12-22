@@ -340,10 +340,11 @@ Item {
 
             verify(partOf(pane, "heading_character") !== null, "no tags in it, still a section");
             verify(partOf(pane, "remove_general:summer").visible);
-            verify(partOf(pane, "add_general").visible);
+            verify(partOf(pane, "addField_general").visible, "the field is there, as in bulk editing");
+            verify(partOf(pane, "addField_character").visible);
             verify(partOf(pane, "tag_meta:jpeg") !== null);
             verify(partOf(pane, "remove_meta:jpeg") === null || !partOf(pane, "remove_meta:jpeg").visible);
-            verify(partOf(pane, "add_meta") === null || !partOf(pane, "add_meta").visible);
+            verify(partOf(pane, "addField_meta") === null || !partOf(pane, "addField_meta").visible);
             verify(!findChild(pane, "editTags").visible);
         }
 
@@ -371,12 +372,12 @@ Item {
             verify(!editor.hasChanges);
         }
 
-        // Enter adds and keeps the field open for the next one.
+        // Enter adds and keeps the focus for the next one.
         function test_addsTagsOneAfterAnother() {
             const pane = editingPane();
-            mouseClick(partOf(pane, "add_general"));
             const field = partOf(pane, "addField_general");
-            verify(field.visible && field.activeFocus);
+            mouseClick(field);
+            verify(field.activeFocus);
 
             type("sand");
             keyClick(Qt.Key_Return);
@@ -385,34 +386,35 @@ Item {
 
             verify(partOf(pane, "tag_general:sand") !== null);
             verify(partOf(pane, "tag_general:sea") !== null);
-            verify(field.visible && field.activeFocus && field.text === "");
+            verify(field.activeFocus && field.text === "");
 
             keyClick(Qt.Key_Escape);
 
-            verify(!field.visible);
-            verify(editor.editing, "Escape closes the field, not the editing");
+            verify(field.visible && !field.activeFocus, "Escape leaves the field, which stays");
+            verify(editor.editing, "Escape ends nothing");
         }
 
         // Only in the album field, with what is typed there
         function test_offersANewAlbumBesideTheAlbumField() {
             const pane = editingPane();
             const requests = createTemporaryObject(newAlbumSpyComponent, root, {target: pane});
-            mouseClick(partOf(pane, "add_album"));
             verify(partOf(pane, "newAlbum_album").visible);
-            verify(partOf(pane, "addField_album").activeFocus);
+            verify(!partOf(pane, "newAlbum_general").visible);
+            const field = partOf(pane, "addField_album");
+            verify(partOf(pane, "newAlbum_album").mapToItem(pane, 0, 0).x >= field.mapToItem(pane, 0, 0).x + field.width,
+                   "at the field's end");
+            mouseClick(field);
             type("Garden Party");
 
             mouseClick(partOf(pane, "newAlbum_album"));
 
             compare(requests.count, 1);
             compare(requests.signalArguments[0][0], "Garden Party");
-            mouseClick(partOf(pane, "add_general"));
-            verify(!partOf(pane, "newAlbum_general").visible);
         }
 
         function test_addsOnlyAnAlbumThatExists() {
             const pane = editingPane();
-            mouseClick(partOf(pane, "add_album"));
+            mouseClick(partOf(pane, "addField_album"));
 
             type("nowhere");
             keyClick(Qt.Key_Return);
@@ -433,7 +435,7 @@ Item {
             const dialog = createTemporaryObject(newAlbumDialogComponent, root);
             pane.newAlbumRequested.connect(typedName => dialog.openFor(editor, typedName));
             const createdBefore = TestServices.createdAlbums().length;
-            mouseClick(partOf(pane, "add_album"));
+            mouseClick(partOf(pane, "addField_album"));
             type("Garden Party");
 
             mouseClick(partOf(pane, "newAlbum_album"));
@@ -458,16 +460,16 @@ Item {
             tryVerify(() => partOf(pane, "tag_album:garden_party") !== null);
         }
 
-        // Closed, what is typed is still a change, and saved with the rest.
-        function test_keepsTypedTextWhenTheFieldCloses() {
+        // Left, what is typed is still a change, and saved with the rest.
+        function test_keepsTypedTextWhenTheFocusMoves() {
             const pane = editingPane();
-            mouseClick(partOf(pane, "add_general"));
+            mouseClick(partOf(pane, "addField_general"));
             type("dune");
 
-            mouseClick(partOf(pane, "add_author"));  // the focus moves to another section's field
+            mouseClick(partOf(pane, "addField_author"));  // the focus moves to another section's field
 
-            verify(!partOf(pane, "addField_general").visible);
-            verify(partOf(pane, "addField_author").visible);
+            verify(partOf(pane, "addField_author").activeFocus);
+            compare(partOf(pane, "addField_general").text, "dune");
             verify(editor.hasChanges);
 
             mouseClick(findChild(pane, "saveTags"));
@@ -476,10 +478,9 @@ Item {
             tryVerify(() => partOf(pane, "tag_general:dune") !== null);
         }
 
-        // The click on a suggestion must not close the field before it counts.
         function test_addsAClickedSuggestion() {
             const pane = editingPane();
-            mouseClick(partOf(pane, "add_general"));
+            mouseClick(partOf(pane, "addField_general"));
             type("s");
             const suggestions = findChild(partOf(pane, "addField_general"), "tagSuggestionList");
             tryVerify(() => suggestions.itemAtIndex(0) !== null);
@@ -489,11 +490,11 @@ Item {
             tryVerify(() => partOf(pane, "tag_general:sample_hero") !== null);
         }
 
-        function test_escapeClosesTheSuggestionsThenTheField() {
+        function test_escapeClosesTheSuggestionsThenLeavesTheField() {
             const pane = editingPane();
             const pageEscape = createTemporaryObject(shortcutComponent, root);
-            mouseClick(partOf(pane, "add_general"));
             const field = partOf(pane, "addField_general");
+            mouseClick(field);
             type("s");
             tryVerify(() => field.offersSuggestions);
 
@@ -510,13 +511,14 @@ Item {
             keyClick(Qt.Key_Escape);
             keyClick(Qt.Key_Escape);
 
-            verify(!field.visible);
+            verify(field.visible && !field.activeFocus);
+            compare(field.text, "sa");
         }
 
         // After '@' the owners, completing the name: shown "hero (sample_studio)", added as hero@sample_studio
         function test_suggestsOwnersAfterTheName() {
             const pane = editingPane();
-            mouseClick(partOf(pane, "add_general"));
+            mouseClick(partOf(pane, "addField_general"));
             type("hero@");
             const suggestions = findChild(partOf(pane, "addField_general"), "tagSuggestionList");
             tryVerify(() => suggestions.itemAtIndex(0) !== null);
@@ -534,10 +536,10 @@ Item {
         // The suggestions are one list per editor, for the field typed in last: another field's keys leave it alone.
         function test_keysChooseOnlyTheSuggestionsShown() {
             const pane = editingPane();
-            mouseClick(partOf(pane, "add_general"));
+            mouseClick(partOf(pane, "addField_general"));
             type("s");
             tryVerify(() => findChild(partOf(pane, "addField_general"), "tagSuggestionList").count > 0);
-            mouseClick(partOf(pane, "add_author"));
+            mouseClick(partOf(pane, "addField_author"));
             verify(partOf(pane, "addField_author").activeFocus);
 
             keyClick(Qt.Key_Down);
@@ -573,7 +575,7 @@ Item {
 
             mouseClick(partOf(pane, "heading_general"));
 
-            verify(!partOf(pane, "add_general").visible);
+            verify(!partOf(pane, "addField_general").visible);
             tryVerify(() => partOf(pane, "remove_general:summer") === null);
         }
 
