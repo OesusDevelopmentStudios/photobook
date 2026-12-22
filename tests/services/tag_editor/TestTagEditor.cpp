@@ -145,6 +145,7 @@ private Q_SLOTS:
     void cancelDropsWhatWasKept();
     void keepingAnOwnedTagTakesTheMarkOffItsCopyrightTag();
     void addingATagOfTheSameOwnerTakesTheMarkOffItsCopyrightTag();
+    void keepingAGamesTagTakesTheMarkOffItsStudio();
     void aCopyrightTagCannotGoBeforeItsOwnersTags();
     void aCopyrightTagWithoutOwnedTagsCanGo();
     void aValueReplacedIsNotKept();
@@ -755,6 +756,29 @@ void TestTagEditor::addingATagOfTheSameOwnerTakesTheMarkOffItsCopyrightTag()
 
     QVERIFY(m_editor->removeTag(QStringLiteral("general:villain@sample_studio")));
     QVERIFY(isMarked(*m_editor, QStringLiteral("copyright:sample_studio")));
+}
+
+// The game belongs to the studio: a tag of the game kept is someone's tag of the studio too, as the server counts it.
+void TestTagEditor::keepingAGamesTagTakesTheMarkOffItsStudio()
+{
+    useServerWithCopyrightNamespace();
+    const QString hero = QStringLiteral("general:hero@sample_game");
+    const QString game = QStringLiteral("copyright:sample_game@sample_studio");
+    const QString studio = QStringLiteral("copyright:sample_studio");
+    server_client::Media photo = beachPhoto();
+    photo.tags.append({hero, game, studio});
+    photo.autoTags = {hero, game, studio};
+    m_editor->setMedia(photo);
+    m_editor->startEditing();
+    QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("copyright")).isEmpty());
+    QVERIFY(isMarked(*m_editor, studio));
+
+    QVERIFY(m_editor->setKept(hero, true));
+
+    QVERIFY(!isMarked(*m_editor, game));
+    QVERIFY(!isMarked(*m_editor, studio));
+    QVERIFY(!fakes::entryOf(*m_editor, game).value(QStringLiteral("removable")).toBool());  // the hero holds both
+    QVERIFY(!fakes::entryOf(*m_editor, studio).value(QStringLiteral("removable")).toBool());
 }
 
 // The server would put it back.

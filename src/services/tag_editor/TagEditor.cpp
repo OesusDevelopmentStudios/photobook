@@ -166,11 +166,26 @@ bool TagEditor::isAutomatic(const QString& tag) const
     }
 
     // A copyright tag is the tagger's while every tag of its owner is: keeping one of them, or adding one, takes its
-    // mark off too.
+    // mark off too, also one of a game the owner owns (the item's copyright tags say whose each game is).
     const TagName name = tagFromServer(tag);
-    return name.namespaceName != copyrightNamespace ||
-           std::ranges::none_of(m_kept + additions(),
-                                [&name](const QString& text) { return tagFromServer(text).owner == name.name; });
+    if (name.namespaceName != copyrightNamespace)
+    {
+        return true;
+    }
+
+    QHash<QString, QString> games;
+    for (const TagName& other : tagNamesOf(m_media->tags))
+    {
+        if (other.namespaceName == copyrightNamespace && !other.owner.isEmpty())
+        {
+            games.insert(other.name, other.owner);
+        }
+    }
+
+    return std::ranges::none_of(m_kept + additions(), [&name, &games](const QString& text) {
+        const QString owner = tagFromServer(text).owner;
+        return !owner.isEmpty() && (owner == name.name || games.value(owner) == name.name);
+    });
 }
 
 // Without an answer the tags are shown without counts.
