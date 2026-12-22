@@ -87,6 +87,11 @@ void Namespaces::load()
     });
 }
 
+Namespaces::Kind Namespaces::kind() const
+{
+    return m_kind;
+}
+
 const QList<Namespaces::Info>& Namespaces::all() const
 {
     return m_infos;

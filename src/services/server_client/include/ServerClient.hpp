@@ -78,6 +78,9 @@ public:
     // follows it. Gives the album as it is then, with the tag as the server wrote it ("Summer trip" → "summer_trip");
     // one another album has gives album_exists.
     QFuture<Result<Album>> changeAlbum(const QString& album, const AlbumChanges& changes);
+    // Gives it as the server wrote it; a tag another album has gives album_exists, one of an album the user may not
+    // know of invalid_tag.
+    QFuture<Result<Album>> createAlbum(const NewAlbum& album);
 
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
 

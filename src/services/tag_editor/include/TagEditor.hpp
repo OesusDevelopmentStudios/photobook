@@ -40,6 +40,7 @@ Q_SIGNALS:
     void saved(const server_client::Media& media);  // as the server answered: its tags are now the item's
 
 private:
+    void sendChanges(int mediaId);
     int countOf(const QString& tag) const override;
     bool isAutomaticOnItem(const QString& tag) const override;
     bool isAutomatic(const QString& tag) const override;  // not once kept

@@ -24,6 +24,7 @@
 #include "Namespaces.hpp"
 #include "Navigator.hpp"
 #include "NetworkAccess.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
@@ -63,6 +64,8 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)  // of the Album Overview
+    // The window of a new album, for the album fields of the editors
+    Q_PROPERTY(photobook::tag_editor::NewAlbumForm* newAlbumForm READ newAlbumForm CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* albumTagPaneLayout READ albumTagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
@@ -97,6 +100,7 @@ public:
     library::LibraryView* libraryView() const;
     tag_editor::TagEditor* tagEditor() const;
     tag_editor::AlbumEditor* albumEditor() const;
+    tag_editor::NewAlbumForm* newAlbumForm() const;
     tag_editor::TagPaneLayout* tagPaneLayout() const;
     tag_editor::TagPaneLayout* albumTagPaneLayout() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
@@ -180,6 +184,7 @@ private:
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
     std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
+    std::unique_ptr<tag_editor::NewAlbumForm> m_newAlbumForm;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
     std::unique_ptr<tag_editor::TagPaneLayout> m_albumTagPaneLayout;
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;

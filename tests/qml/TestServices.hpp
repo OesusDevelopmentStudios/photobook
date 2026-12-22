@@ -28,6 +28,7 @@
 #include "MediaLoader.hpp"
 #include "Namespaces.hpp"
 #include "Navigator.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
 #include "ServerUpdateNotice.hpp"
@@ -99,6 +100,7 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* paneTagEditor READ paneTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::NewAlbumForm* newAlbumForm READ newAlbumForm CONSTANT)  // of the account server
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
     // The app's own update check, for an app of version 0.3.0; it never asks the network (see announceRelease)
     Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
@@ -430,6 +432,24 @@ public:
         return m_tagPaneLayout.get();
     }
 
+    tag_editor::NewAlbumForm* newAlbumForm() const
+    {
+        return m_newAlbumForm.get();
+    }
+
+    // What the account server was sent to make albums, oldest first: {"tag", "name", "tags"}
+    Q_INVOKABLE QVariantList createdAlbums() const
+    {
+        QVariantList created;
+        for (const server_client::HttpRequest& request :
+             m_accountServer->requestsTo("POST", QStringLiteral("https://photos.example.org/api/v1/albums")))
+        {
+            created.append(QJsonDocument::fromJson(request.body).object().toVariantMap());
+        }
+
+        return created;
+    }
+
     // A library photo on screen in the pane's tag editor, not being edited; its tags' counts come from the server.
     Q_INVOKABLE void showSamplePhoto()
     {
@@ -592,6 +612,7 @@ private:
                                              QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true),
                                                         fakes::namespaceJson(QStringLiteral("author"), false),
                                                         fakes::namespaceJson(QStringLiteral("rating"), true),
+                                                        fakes::namespaceJson(QStringLiteral("album"), false),
                                                         fakes::namespaceJson(QStringLiteral("character"), false),
                                                         fakes::namespaceJson(QStringLiteral("meta"), false),
                                                         fakes::namespaceJson(QStringLiteral("general"), false),
@@ -632,6 +653,27 @@ private:
                       fakes::albumJson(
                           QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
                       fakes::albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
+        // The albums listed exist; a new one is made as asked
+        for (const QString& tag : {QStringLiteral("vacation_2015"), QStringLiteral("garden")})
+        {
+            server->answer(
+                "GET",
+                api + QStringLiteral("/albums/") + tag,
+                fakes::jsonResponse(200, fakes::albumJson(tag, 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))));
+        }
+
+        server->answerWith("POST", api + QStringLiteral("/albums"), [](const server_client::HttpRequest& request) {
+            const QString tag = QJsonDocument::fromJson(request.body).object().value(QStringLiteral("tag")).toString();
+            return fakes::jsonResponse(201, fakes::albumJson(tag, 0, 0, QStringLiteral("2026-11-01T10:00:00Z")));
+        });
+        server->answer("GET",
+                       api + QStringLiteral("/album-namespaces"),
+                       fakes::jsonResponse(200,
+                                           {{QStringLiteral("items"),
+                                             QJsonArray{fakes::namespaceJson(
+                                                 QStringLiteral("category"),
+                                                 true,
+                                                 QJsonArray{QStringLiteral("comic"), QStringLiteral("portfolio")})}}}));
         const auto tagCount = [](const char* tag, int mediaCount) {
             return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},
                                {QStringLiteral("media_count"), mediaCount}};
@@ -696,6 +738,10 @@ private:
         m_downloader = std::make_unique<downloader::Downloader>(m_accountConnection.get(), m_accountSettings.get());
         m_libraryView = std::make_unique<library::LibraryView>(m_accountSettings.get());
         m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
+        m_accountAlbumNamespaces =
+            std::make_unique<tag_editor::Namespaces>(m_accountConnection.get(), tag_editor::Namespaces::Kind::Albums);
+        m_newAlbumForm =
+            std::make_unique<tag_editor::NewAlbumForm>(m_accountConnection.get(), m_accountAlbumNamespaces.get());
         m_accountUploadTagEditor =
             std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
         m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get(),
@@ -748,6 +794,8 @@ private:
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_paneTagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
+    std::unique_ptr<tag_editor::Namespaces> m_accountAlbumNamespaces;
+    std::unique_ptr<tag_editor::NewAlbumForm> m_newAlbumForm;
     std::unique_ptr<settings::Settings> m_updateSettings;
     std::unique_ptr<updates::UpdateCheck> m_updateCheck;
     std::unique_ptr<updates::ServerUpdateNotice> m_serverUpdateNotice;

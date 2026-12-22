@@ -7,6 +7,7 @@ add_library(photobook_tag_editor STATIC
     include/BulkTagEditor.hpp
     include/ItemTagsEditor.hpp
     include/Namespaces.hpp
+    include/NewAlbumForm.hpp
     include/SearchSuggestions.hpp
     include/TagEditor.hpp
     include/TagRowsEditor.hpp
@@ -23,6 +24,7 @@ add_library(photobook_tag_editor STATIC
     BulkTagEditor.cpp
     ItemTagsEditor.cpp
     Namespaces.cpp
+    NewAlbumForm.cpp
     SearchSuggestions.cpp
     TagEditor.cpp
     TagRowsEditor.cpp

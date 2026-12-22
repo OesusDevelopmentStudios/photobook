@@ -355,6 +355,20 @@ QFuture<Result<Album>> ServerClient::changeAlbum(const QString& album, const Alb
     });
 }
 
+QFuture<Result<Album>> ServerClient::createAlbum(const NewAlbum& album)
+{
+    QJsonObject body{{QStringLiteral("tag"), album.tag},
+                     {QStringLiteral("tags"), QJsonArray::fromStringList(album.tags)}};
+    if (!album.name.isEmpty())
+    {
+        body.insert(QStringLiteral("name"), album.name);
+    }
+
+    return send("POST", QStringLiteral("/albums"), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusCreated, albumDetailsFrom);
+    });
+}
+
 QFuture<Result<int>> ServerClient::deleteMedia(const QList<int>& mediaIds)
 {
     const QJsonObject body{{QStringLiteral("media_ids"), idsJson(mediaIds)}};

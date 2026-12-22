@@ -205,6 +205,16 @@ struct Album
     bool operator==(const Album&) const = default;
 };
 
+// An album without media yet; it is listed once an item has its tag.
+struct NewAlbum
+{
+    QString tag;            // as typed: the server writes it as a tag ("Summer trip" → "summer_trip")
+    QString name = {};      // empty: made from the tag
+    QStringList tags = {};  // its own, e.g. "category:comic"
+
+    bool operator==(const NewAlbum&) const = default;
+};
+
 // What is not given stays.
 struct AlbumChanges
 {

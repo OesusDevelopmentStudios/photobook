@@ -23,6 +23,7 @@
 #include "LocalMediaFactory.hpp"
 #include "MediaActionsFactory.hpp"
 #include "Navigator.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
@@ -113,6 +114,7 @@ AppManager::AppManager(QObject* parent)
           std::make_unique<tag_editor::Namespaces>(m_connection.get(), tag_editor::Namespaces::Kind::Albums))
     , m_albumEditor(
           std::make_unique<tag_editor::AlbumEditor>(m_connection.get(), m_albumNamespaces.get(), m_namespaces.get()))
+    , m_newAlbumForm(std::make_unique<tag_editor::NewAlbumForm>(m_connection.get(), m_albumNamespaces.get()))
     , m_tagPaneLayout(
           std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Media))
     , m_albumTagPaneLayout(
@@ -359,6 +361,11 @@ tag_editor::TagEditor* AppManager::tagEditor() const
 tag_editor::AlbumEditor* AppManager::albumEditor() const
 {
     return m_albumEditor.get();
+}
+
+tag_editor::NewAlbumForm* AppManager::newAlbumForm() const
+{
+    return m_newAlbumForm.get();
 }
 
 tag_editor::TagPaneLayout* AppManager::tagPaneLayout() const

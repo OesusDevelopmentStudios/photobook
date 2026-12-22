@@ -16,6 +16,7 @@ Rectangle {
     required property TagPaneLayout layout
 
     property Component editDetails: null  // above the tags while editing, e.g. an album's tag
+    property bool offersNewAlbum: false  // the album field has a button for a new album: newAlbumRequested()
     property bool withButtons: true  // Edit, Save and Cancel; else they are elsewhere on the page
     property bool withLinks: true  // a click on a tag leads to its search, or to the album
 
@@ -23,6 +24,7 @@ Rectangle {
 
     signal tagSearchRequested(string text)
     signal albumOverviewRequested(string albumName)
+    signal newAlbumRequested(string typedName)
 
     // "general:summer" is just "summer" in a search; a name with ':' keeps its namespace, so no part of it is read
     // as one.
@@ -347,27 +349,43 @@ Rectangle {
                     }
                 }
 
-                // Enter adds and keeps it open; Escape or the focus moving elsewhere closes it. What is typed and not
-                // added stays a change.
-                TagNameField {
-                    id: addField
-
-                    objectName: "addField_" + section.namespaceName
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: section.indent
                     Layout.topMargin: Kirigami.Units.smallSpacing
                     visible: section.withControls && !section.dropdown && !section.folded && section.adding
-                    editor: pane.tagEditor
-                    namespaceName: section.namespaceName
+                    spacing: Kirigami.Units.smallSpacing
 
-                    onEscapePressed: event => {
-                        section.adding = false;
-                        event.accepted = true;  // not the viewer's Escape
-                    }
-                    onActiveFocusChanged: {
-                        if (!activeFocus) {
+                    // Enter adds and keeps it open; Escape or the focus moving elsewhere closes it. What is typed and
+                    // not added stays a change.
+                    TagNameField {
+                        id: addField
+
+                        objectName: "addField_" + section.namespaceName
+                        Layout.fillWidth: true
+                        editor: pane.tagEditor
+                        namespaceName: section.namespaceName
+
+                        onEscapePressed: event => {
                             section.adding = false;
+                            event.accepted = true;  // not the viewer's Escape
                         }
+                        onActiveFocusChanged: {
+                            if (!activeFocus) {
+                                section.adding = false;
+                            }
+                        }
+                    }
+
+                    // Takes no focus: the field would close under the pointer before the click ends.
+                    LineButton {
+                        objectName: "newAlbum_" + section.namespaceName
+                        visible: section.namespaceName === "album" && pane.offersNewAlbum
+                        enabled: !pane.tagEditor.busy
+                        focusPolicy: Qt.NoFocus
+                        icon.name: "list-add"
+                        text: KI18n.i18nc("@action:button", "New Album…")
+                        onClicked: pane.newAlbumRequested(addField.text)
                     }
                 }
 

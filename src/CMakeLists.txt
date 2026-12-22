@@ -80,6 +80,7 @@ set(qmlFiles
     qml/MediaDetailsFooter.qml
     qml/MediaDetailsZone.qml
     qml/MediaTileMenu.qml
+    qml/NewAlbumDialog.qml
     qml/PageStacks.js
     qml/SearchBar.qml
     qml/SearchHelpSheet.qml

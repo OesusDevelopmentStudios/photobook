@@ -39,7 +39,7 @@ std::optional<server_client::Album> albumIn(const QList<server_client::Album>& a
 }  // namespace
 
 // Three images put into an album one by one, in an order that is neither their names' nor their dates': forest,
-// lake, harbour.
+// lake, harbour. The album is made with the first, as New Album makes it; the others get its tag typed in.
 class TestEndToEndAlbums : public QObject
 {
     Q_OBJECT
@@ -48,6 +48,7 @@ private Q_SLOTS:
     void initTestCase();
     void init();
 
+    void madeTheAlbumWithItsNameAndCategory();
     void opensAnAlbumInTheOrderItsMediaWereAdded();
     void listsTheAlbumWithItsFirstImageAsCover();
     void reordersTheAlbumForEveryone();
@@ -84,9 +85,19 @@ void TestEndToEndAlbums::initTestCase()
     {
         const auto image = std::ranges::find(uploaded, fileName, &server_client::Media::originalFilename);
         QVERIFY(image != uploaded.end());
-        const std::optional<server_client::Media> saved = session.editTags(
-            *image, [](tag_editor::TagEditor& editor) { return editor.addTag(QStringLiteral("album"), albumName); });
+        const bool first = fileName == QLatin1String("b_forest.png");
+        const std::optional<server_client::Media> saved =
+            session.editTags(*image, [first](tag_editor::TagEditor& editor) {
+                if (first)
+                {
+                    return editor.addNewAlbum(albumName, QStringLiteral("E2E Trip"), QStringLiteral("comic"));
+                }
+
+                editor.setTypedName(QStringLiteral("album"), albumName);  // saved once the server knows the album
+                return true;
+            });
         QVERIFY2(saved.has_value(), qPrintable(session.tagEditorError()));
+        QVERIFY(saved->tags.contains(albumTag));
     }
 }
 
@@ -94,6 +105,15 @@ void TestEndToEndAlbums::init()
 {
     m_session = std::make_unique<AppSession>();
     QVERIFY2(m_session->logIn(*m_server, userName), qPrintable(m_session->connection().errorMessage()));
+}
+
+void TestEndToEndAlbums::madeTheAlbumWithItsNameAndCategory()
+{
+    const std::optional<server_client::Album> album = albumIn(m_session->albums(), albumTag);
+
+    QVERIFY(album.has_value());
+    QCOMPARE(album->name, QStringLiteral("E2E Trip"));
+    QVERIFY(album->tags.contains(QStringLiteral("category:comic")));
 }
 
 void TestEndToEndAlbums::opensAnAlbumInTheOrderItsMediaWereAdded()

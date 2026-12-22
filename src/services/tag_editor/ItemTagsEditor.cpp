@@ -53,6 +53,11 @@ bool ItemTagsEditor::addTag(const QString& namespaceName, const QString& typedNa
 
     bool added = false;
     const QString text = tag->text();
+    if (!m_tags->contains(text) && !m_additions.contains(text) && !mayAddNow(*tag, typedName))
+    {
+        return false;
+    }
+
     const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
     if ((m_removals.contains(text) && !isAutomaticOnItem(text)) || (singleValue && m_tags->contains(text)))
     {
@@ -179,6 +184,7 @@ void ItemTagsEditor::applyChanges(const QStringList& additions, const QStringLis
 {
     m_additions = additions;
     m_removals = removals;
+    forgetNewAlbumsNotIn(additions);
     const QStringList after = tagsAfter(additions, removals);
     changesMade(after);
     suggestions()->setExcludedTags(after);
@@ -337,6 +343,7 @@ void ItemTagsEditor::endEditing()
     m_additions.clear();
     m_removals.clear();
     changesDropped();
+    forgetAlbums();
     clearTypedNames();
     suggestions()->setNamespaceName({});
     setErrorMessage({});
@@ -360,8 +367,18 @@ void ItemTagsEditor::setItemTags(const std::optional<QStringList>& tags)
 server_client::ServerClient* ItemTagsEditor::startSaving()
 {
     // Typed, not added yet: added now, as the user expects it saved. Refused: nothing is saved.
-    if (!m_editing || isBusy() || !addTypedNames())
+    if (!m_editing || isBusy())
     {
+        return nullptr;
+    }
+
+    if (!addTypedNames())
+    {
+        if (isCheckingAlbum())
+        {
+            continueOnceAdded([this]() { save(); });
+        }
+
         return nullptr;
     }
 

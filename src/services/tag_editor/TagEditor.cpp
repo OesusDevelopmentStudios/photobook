@@ -61,13 +61,41 @@ bool TagEditor::setKept(const QString& tag, bool kept)
 
 void TagEditor::save()
 {
-    server_client::ServerClient* client = startSaving();
-    if (client == nullptr)
+    if (startSaving() == nullptr)
     {
         return;
     }
 
+    // The new albums first: the server would make one for a new album tag by itself, without its name and category.
     const int mediaId = m_media->id;
+    createNewAlbums(additions()).then(this, [this, mediaId](const server_client::Result<void>& made) {
+        if (!m_media.has_value() || m_media->id != mediaId)
+        {
+            setBusy(false);
+            return;  // another item is shown by now
+        }
+
+        if (!made.has_value())
+        {
+            setBusy(false);
+            setErrorMessage(server_client::describeError(made.error()));  // the changes stay, to save again
+            return;
+        }
+
+        sendChanges(mediaId);
+    });
+}
+
+void TagEditor::sendChanges(int mediaId)
+{
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
+    {
+        setBusy(false);
+        setErrorMessage(i18nc("@info", "Not connected to the server."));
+        return;
+    }
+
     client->changeMediaTags({mediaId}, server_client::TagChanges{additions() + m_kept, removals()})
         .then(this, [this, mediaId](const server_client::Result<QList<server_client::Media>>& answer) {
             setBusy(false);

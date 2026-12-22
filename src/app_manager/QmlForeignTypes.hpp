@@ -19,6 +19,7 @@
 #include "LibraryView.hpp"
 #include "MediaActions.hpp"
 #include "Navigator.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "Slideshow.hpp"
@@ -223,6 +224,14 @@ struct ForeignSearchSuggestions
     Q_GADGET
     QML_FOREIGN(photobook::tag_editor::SearchSuggestions)
     QML_NAMED_ELEMENT(SearchSuggestions)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignNewAlbumForm
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::NewAlbumForm)
+    QML_NAMED_ELEMENT(NewAlbumForm)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

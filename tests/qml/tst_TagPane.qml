@@ -33,6 +33,24 @@ Item {
                 height: 600
                 tagEditor: TestServices.paneTagEditor
                 layout: TestServices.tagPaneLayout
+                offersNewAlbum: true
+            }
+        }
+
+        // As the window has it
+        Component {
+            id: newAlbumDialogComponent
+
+            NewAlbumDialog {
+                form: TestServices.newAlbumForm
+            }
+        }
+
+        Component {
+            id: newAlbumSpyComponent
+
+            SignalSpy {
+                signalName: "newAlbumRequested"
             }
         }
 
@@ -373,6 +391,71 @@ Item {
 
             verify(!field.visible);
             verify(editor.editing, "Escape closes the field, not the editing");
+        }
+
+        // Only in the album field, with what is typed there
+        function test_offersANewAlbumBesideTheAlbumField() {
+            const pane = editingPane();
+            const requests = createTemporaryObject(newAlbumSpyComponent, root, {target: pane});
+            mouseClick(partOf(pane, "add_album"));
+            verify(partOf(pane, "newAlbum_album").visible);
+            verify(partOf(pane, "addField_album").activeFocus);
+            type("Garden Party");
+
+            mouseClick(partOf(pane, "newAlbum_album"));
+
+            compare(requests.count, 1);
+            compare(requests.signalArguments[0][0], "Garden Party");
+            mouseClick(partOf(pane, "add_general"));
+            verify(!partOf(pane, "newAlbum_general").visible);
+        }
+
+        function test_addsOnlyAnAlbumThatExists() {
+            const pane = editingPane();
+            mouseClick(partOf(pane, "add_album"));
+
+            type("nowhere");
+            keyClick(Qt.Key_Return);
+            tryCompare(editor, "errorMessage", "There is no such album.");
+            verify(partOf(pane, "tag_album:nowhere") === null);
+            compare(partOf(pane, "addField_album").text, "nowhere");
+
+            partOf(pane, "addField_album").clear();
+            type("Garden");
+            keyClick(Qt.Key_Return);
+            tryVerify(() => partOf(pane, "tag_album:garden") !== null);
+            compare(editor.errorMessage, "");
+        }
+
+        // From what was typed, with a category; made on the server when saved, before the photo's changes
+        function test_makesANewAlbumWhenSaved() {
+            const pane = editingPane();
+            const dialog = createTemporaryObject(newAlbumDialogComponent, root);
+            pane.newAlbumRequested.connect(typedName => dialog.openFor(editor, typedName));
+            const createdBefore = TestServices.createdAlbums().length;
+            mouseClick(partOf(pane, "add_album"));
+            type("Garden Party");
+
+            mouseClick(partOf(pane, "newAlbum_album"));
+
+            tryCompare(dialog, "opened", true);
+            compare(findChild(dialog, "newAlbumTag").text, "garden_party");
+            const category = findChild(dialog, "newAlbumCategory");
+            tryCompare(category, "count", 3);
+            category.currentIndex = 1;
+            category.activated(1);
+            dialog.customFooterActions[0].trigger();
+            tryCompare(dialog, "visible", false);  // while it closes, its overlay takes the clicks
+            tryVerify(() => partOf(pane, "tag_album:garden_party") !== null);
+            compare(TestServices.createdAlbums().length, createdBefore);
+
+            mouseClick(findChild(pane, "saveTags"));
+
+            tryCompare(editor, "editing", false);
+            const created = TestServices.createdAlbums();
+            compare(created.length, createdBefore + 1);
+            compare(created[created.length - 1], {tag: "garden_party", name: "Garden Party", tags: ["category:comic"]});
+            tryVerify(() => partOf(pane, "tag_album:garden_party") !== null);
         }
 
         // Closed, what is typed is still a change, and saved with the rest.

@@ -261,6 +261,7 @@ private Q_SLOTS:
     void readsAnAlbumWithoutMedia();
     void changesOnlyWhatIsGivenOfAnAlbum();
     void reportsAnAlbumTagThatIsTaken();
+    void createsAnEmptyAlbum();
     void asksForTheAlbumsOwnTags();
     void downloadsAFileUnderItsName();
     void numbersANameThatIsTaken();
@@ -1040,6 +1041,28 @@ void TestServerClient::reportsAnAlbumTagThatIsTaken()
 
     QVERIFY(!changed.has_value());
     QCOMPARE(changed.error().code, QStringLiteral("album_exists"));
+}
+
+void TestServerClient::createsAnEmptyAlbum()
+{
+    m_transport->nextResponse = answer(201, emptyAlbum);
+
+    const Result<Album> created = valueOf(m_client->createAlbum({.tag = QStringLiteral("Summer trip"),
+                                                                 .name = QStringLiteral("Summer!"),
+                                                                 .tags = {QStringLiteral("category:comic")}}));
+    const HttpRequest request = m_transport->lastRequest();
+    (void)valueOf(m_client->createAlbum({.tag = QStringLiteral("garden")}));
+    const QJsonObject unnamed = jsonBodyOf(m_transport->lastRequest());
+
+    QCOMPARE(request.method, QByteArray("POST"));
+    QCOMPARE(request.url.path(), QStringLiteral("/api/v1/albums"));
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("tag")).toString(), QStringLiteral("Summer trip"));
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("name")).toString(), QStringLiteral("Summer!"));
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("tags")).toArray(),
+             QJsonArray({QStringLiteral("category:comic")}));
+    QCOMPARE(created.value().tag, QStringLiteral("summer_trip"));
+    QVERIFY(!unnamed.contains(QStringLiteral("name")));  // the server makes one from the tag
+    QCOMPARE(unnamed.value(QStringLiteral("tags")).toArray(), QJsonArray());
 }
 
 void TestServerClient::asksForTheAlbumsOwnTags()

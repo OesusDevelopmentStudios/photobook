@@ -29,6 +29,7 @@ Kirigami.Page {
     signal libraryRequested()
     signal tagSearchRequested(string text)
     signal albumOverviewRequested(string albumName)  // from the tag pane, for the item shown
+    signal newAlbumRequested(string typedName)  // from the tag pane's album field, for tagEditor
     signal uploadMediaRequested()
     signal uploadFolderRequested()
     signal copyRequested()
@@ -594,7 +595,9 @@ Kirigami.Page {
         visible: page.tagPaneLayout.open && page.tagEditor.canEdit && !page.immersive
         tagEditor: page.tagEditor
         layout: page.tagPaneLayout
+        offersNewAlbum: true
         onTagSearchRequested: text => page.tagSearchRequested(text)
+        onNewAlbumRequested: typedName => page.newAlbumRequested(typedName)
         onAlbumOverviewRequested: albumName => page.albumOverviewRequested(albumName)
     }
 

@@ -251,6 +251,12 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    NewAlbumDialog {
+        id: newAlbumDialog
+
+        form: root.appManager.newAlbumForm
+    }
+
     DeleteDialog {
         id: deleteDialog
 
@@ -293,6 +299,7 @@ Kirigami.ApplicationWindow {
             connection: root.appManager.connection
             tagEditor: root.appManager.tagEditor
             tagPaneLayout: root.appManager.tagPaneLayout
+            onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.tagEditor, typedName)
             onTagSearchRequested: text => {
                 root.appManager.libraryView.tabs.showMedia();
                 root.appManager.library.search(text);
