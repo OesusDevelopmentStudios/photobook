@@ -29,6 +29,7 @@ Kirigami.Page {
     signal mediaFolderRequested(int row)
     signal mediaDeleteRequested(int row)  // the window asks first
     signal leaveRequested()  // the window asks first about unsaved changes to the album
+    signal albumSearchRequested(string text)  // a click on one of the album's tags: the albums that have it
 
     onBackRequested: event => {
         if (albumEditor.hasChanges) {
@@ -304,7 +305,9 @@ Kirigami.Page {
             editor: page.albumEditor
         }
         withButtons: false
-        withLinks: false
+        plainNamespaces: ["album", "rating"]  // itself; the album search has no ratings
+        plainGeneralSearch: false
+        onTagSearchRequested: text => page.albumSearchRequested(text)
     }
 
     Kirigami.Separator {

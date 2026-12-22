@@ -60,11 +60,18 @@ Item {
             signalName: "mediaOpenRequested"
         }
 
+        SignalSpy {
+            id: searchRequests
+
+            signalName: "albumSearchRequested"
+        }
+
         function initTestCase() {
             tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
             window = windowComponent.createObject(root);
             openRequests.target = page;
             leaveRequests.target = page;
+            searchRequests.target = page;
         }
 
         function cleanupTestCase() {
@@ -268,6 +275,22 @@ Item {
             verify(part("automatic_rating:public").visible);  // that of its media
             verify(part("tag_category:comic").visible && part("tag_meta:2015").visible);
             verify(!part("editTags").visible);
+        }
+
+        // The albums with it, as the album search reads them: "general:" stays, as a plain word also finds names. The
+        // album's own tag and its rating are no links: itself, and the album search has no ratings.
+        function test_aClickOnATagSearchesTheAlbums() {
+            tryVerify(() => part("tag_category:comic")?.visible ?? false);
+            searchRequests.clear();
+
+            mouseClick(part("tag_category:comic"));
+            mouseClick(part("tag_general:sunny"));
+            mouseClick(part("tag_album:trip"));
+            mouseClick(part("tag_rating:public"));
+
+            compare(searchRequests.count, 2);
+            compare(searchRequests.signalArguments[0][0], "category:comic");
+            compare(searchRequests.signalArguments[1][0], "general:sunny");
         }
 
         // In the bar at the bottom, as in the viewer's footer

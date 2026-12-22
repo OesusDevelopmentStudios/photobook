@@ -160,12 +160,20 @@ void LibraryTabs::setCurrentSort(const QString& sort)
 
 void LibraryTabs::showMedia()
 {
-    if (currentKind() == Kind::Media)
-    {
-        return;
-    }
+    showKind(Kind::Media);
+}
 
-    setCurrent(static_cast<int>(std::ranges::find(m_tabs, Kind::Media, &Tab::kind) - m_tabs.begin()));
+void LibraryTabs::showAlbums()
+{
+    showKind(Kind::Albums);
+}
+
+void LibraryTabs::showKind(Kind kind)
+{
+    if (currentKind() != kind)
+    {
+        setCurrent(static_cast<int>(std::ranges::find(m_tabs, kind, &Tab::kind) - m_tabs.begin()));
+    }
 }
 
 bool LibraryTabs::add(const Tab& tab)

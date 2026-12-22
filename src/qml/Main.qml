@@ -380,6 +380,11 @@ Kirigami.ApplicationWindow {
             onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.albumMedia.chosenCount(row),
                                                                 () => root.appManager.albumMedia.deleteChosenMedia(row))
             onLeaveRequested: root.afterChangesSettled(root.appManager.albumEditor, () => root.pageStack.pop())
+            onAlbumSearchRequested: text => {
+                root.appManager.libraryView.tabs.showAlbums();
+                root.appManager.albums.search(text);
+                root.showLibrary();
+            }
             Component.onCompleted: root.addTransferStatus(this)
         }
     }

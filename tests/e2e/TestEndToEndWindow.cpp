@@ -76,6 +76,7 @@ private Q_SLOTS:
     void altClickOnAnAlbumOpensItsFirstPhoto();
     void anAlbumTagLeadsBackToTheOpenOverview();
     void theTagPanesOfAPhotoAndAnAlbumAreApart();
+    void anAlbumsTagLeadsToTheAlbumsWithIt();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -107,7 +108,8 @@ void TestEndToEndWindow::initTestCase()
     {
         const bool first = stem == QLatin1String("w_first");
         const auto [state, message] =
-            first ? session.upload(session.newSampleImage(stem), {}, AppSession::NewAlbum{albumTag, {}, {}})
+            first ? session.upload(
+                        session.newSampleImage(stem), {}, AppSession::NewAlbum{albumTag, {}, QStringLiteral("comic")})
                   : session.upload(session.newSampleImage(stem), {{QStringLiteral("album"), albumTag}});
         QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
     }
@@ -270,6 +272,29 @@ void TestEndToEndWindow::theTagPanesOfAPhotoAndAnAlbumAreApart()
     QVERIFY(find(QStringLiteral("albumSidebar")) == nullptr);
     click(find(QStringLiteral("albumTagsToggle")));
     QTRY_VERIFY(find(QStringLiteral("albumSidebar")) != nullptr);
+}
+
+// A click on one of the album's own tags in its overview: the albums with it, in an album tab
+void TestEndToEndWindow::anAlbumsTagLeadsToTheAlbumsWithIt()
+{
+    click(gridItem(QStringLiteral("albumGrid"), 0));
+    waitForPage(overviewPage);
+    QTRY_VERIFY_WITH_TIMEOUT(find(QStringLiteral("tag_category:comic")) != nullptr, answerTimeout);
+
+    click(find(QStringLiteral("tag_category:comic")));
+
+    waitForPage(libraryPage);
+    QCOMPARE(m_app->libraryView()->tabs()->currentKind(), library::LibraryTabs::Kind::Albums);
+    QCOMPARE(m_app->albums()->searchText(), QStringLiteral("category:comic"));
+    QTRY_VERIFY_WITH_TIMEOUT(!m_app->albums()->isLoading(), answerTimeout);
+    bool found = false;
+    for (int row = 0; row < m_app->albums()->count(); ++row)
+    {
+        found = found || m_app->albums()->albumAt(row)->tag == albumTag;
+    }
+
+    QVERIFY(found);
+    m_app->albums()->search({});  // for the other tests
 }
 
 }  // namespace photobook::e2e

@@ -69,6 +69,8 @@ public:
     void setCurrentSort(const QString& sort);
     // The current tab if it is a media tab, else the first one: where a search for a tag goes
     Q_INVOKABLE void showMedia();
+    // Likewise for albums: where a search for an album's tag goes
+    Q_INVOKABLE void showAlbums();
 
     // Refused (false): an empty name, a row that is not there, removing the last tab of a kind or giving it another
     // kind. Another kind drops the tab's sort: the sorts of one kind mean nothing to the other.
@@ -103,6 +105,7 @@ Q_SIGNALS:
     void movingChanged();
 
 private:
+    void showKind(Kind kind);  // the current tab if it is of that kind, else the first one that is
     std::optional<Tab> tidied(Tab tab) const;
     bool isLastOfItsKind(int row) const;
     void moveRow(int from, int to);

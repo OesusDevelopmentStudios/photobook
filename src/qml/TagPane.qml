@@ -19,6 +19,10 @@ Rectangle {
     property bool offersNewAlbum: false  // the album field has a button for a new album: newAlbumRequested()
     property bool withButtons: true  // Edit, Save and Cancel; else they are elsewhere on the page
     property bool withLinks: true  // a click on a tag leads to its search, or to the album
+    property list<string> plainNamespaces: []  // their tags are no links, e.g. an album's own tag in its overview
+    // A search for a general tag leaves out "general:", as a plain word in the media search means one. Not in the
+    // album search, where a plain word also finds names.
+    property bool plainGeneralSearch: true
 
     readonly property bool editing: tagEditor.editing
 
@@ -31,7 +35,7 @@ Rectangle {
     function searchTextFor(tag: string): string {
         const general = "general:";
         const name = tag.slice(general.length);
-        return tag.startsWith(general) && !name.includes(":") ? name : tag;
+        return plainGeneralSearch && tag.startsWith(general) && !name.includes(":") ? name : tag;
     }
 
     function shortCount(count: int): string {
@@ -238,6 +242,8 @@ Rectangle {
                         required property var modelData
                         readonly property bool isAdded: modelData.change === TagRowsEditor.Change.Added
                         readonly property bool isRemoved: modelData.change === TagRowsEditor.Change.Removed
+                        readonly property bool isLink: !pane.editing && pane.withLinks
+                                                       && !pane.plainNamespaces.includes(section.namespaceName)
 
                         Layout.leftMargin: section.indent
                         // As tall as the line's content; the count's baseline anchor would make the row taller.
@@ -276,12 +282,12 @@ Rectangle {
                             HoverHandler {
                                 id: nameHover
 
-                                enabled: !pane.editing && pane.withLinks
+                                enabled: tagLine.isLink
                                 cursorShape: Qt.PointingHandCursor
                             }
 
                             TapHandler {
-                                enabled: !pane.editing && pane.withLinks
+                                enabled: tagLine.isLink
                                 onTapped: {
                                     if (section.namespaceName === "album") {
                                         pane.albumOverviewRequested(tagLine.modelData.name);

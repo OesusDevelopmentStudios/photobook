@@ -71,6 +71,7 @@ private Q_SLOTS:
     void tidiesAFileEditedByHand();
     void keepsTheCurrentTabCurrent();
     void goesToAMediaTabForASearch();
+    void goesToAnAlbumTabForAnAlbumSearch();
     void showsTheTabsAsAModel();
     void editsTabsAsTheSettingsDo();
     void previewsAMoveAndSavesItOnTheDrop();
@@ -351,6 +352,18 @@ void TestLibraryTabs::goesToAMediaTabForASearch()
     m_tabs->setCurrent(1);
     m_tabs->showMedia();
     QCOMPARE(m_tabs->current(), 0);  // the first media tab
+}
+
+void TestLibraryTabs::goesToAnAlbumTabForAnAlbumSearch()
+{
+    QVERIFY(m_tabs->add({QStringLiteral("Comics"), Kind::Albums, QStringLiteral("category:comic")}));
+    m_tabs->setCurrent(2);
+    m_tabs->showAlbums();
+    QCOMPARE(m_tabs->current(), 2);  // an album tab already: the search runs there
+
+    m_tabs->setCurrent(0);
+    m_tabs->showAlbums();
+    QCOMPARE(m_tabs->current(), 1);  // the first album tab
 }
 
 void TestLibraryTabs::showsTheTabsAsAModel()
