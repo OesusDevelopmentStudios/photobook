@@ -9,7 +9,8 @@ import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 
 // The library's grid: square tiles of the size chosen in the sidebar, as many in a row as fit, in the rows TileRows lays
-// out. Ctrl+wheel resizes them; the top tile stays in view, also when the width changes.
+// out, each group under its heading; the heading of the group at the top stays there. Ctrl+wheel resizes the tiles; the
+// top tile stays in view, also when the width changes.
 TableView {
     id: grid
 
@@ -27,43 +28,77 @@ TableView {
     readonly property real thumbnailSize: cellWidth - Kirigami.Units.smallSpacing * 2  // the tile's padding
     readonly property bool largeThumbnails:
         libraryView.needsLargeThumbnail(thumbnailSize * Screen.devicePixelRatio)
+    readonly property real headingHeight: pinnedHeadingContent.implicitHeight + Kirigami.Units.largeSpacing * 2
 
     // null while it is out of sight
     function tileAt(sourceRow: int): Item {
         return itemAtCell(tileRows.cellOf(sourceRow));
     }
 
-    // Laid out first, as the rows or their sizes may have just changed. A row out of sight has only an estimated place:
-    // once there and laid out, it is placed again, exactly.
+    // Below the pinned heading if its group has one. Laid out first, as the rows or their sizes may have just changed.
+    // A row out of sight has only an estimated place: once there and laid out, it is placed again, exactly.
     function positionViewAtTile(sourceRow: int, mode: int) {
         const cell = tileRows.cellOf(sourceRow);
         if (cell.y < 0) {
             return;
         }
 
+        const above = tileRows.headingAt(cell.y).length > 0 ? headingHeight : 0;
+        const area = Qt.rect(0, -above, cellWidth, cellHeight + above);
         forceLayout();
-        positionViewAtCell(cell, mode);
+        positionViewAtCell(cell, mode, Qt.point(0, 0), area);
         forceLayout();
-        positionViewAtCell(cell, mode);
+        positionViewAtCell(cell, mode, Qt.point(0, 0), area);
     }
 
-    // The source row of the first tile in the row mostly in view at the top, as the rows are laid out now; -1 for none
+    // The source row of the first tile in the row mostly in view at the top, below the pinned heading, as the rows are
+    // laid out now; -1 for none
     function topTile(): int {
-        const cell = cellAtPosition(1, contentY + rowHeight(topRow) / 2);
-        return tileRows.sourceRowAt(cell.y, 0);
+        // Not in the margin above the first row
+        const top = Math.max(0, contentY + (pinnedHeading.visible ? pinnedHeading.y + pinnedHeading.height : 0));
+        let row = cellAtPosition(1, top + rowHeight(cellAtPosition(1, top).y) / 2).y;
+        if (tileRows.isHeading(row)) {
+            ++row;
+        }
+
+        return tileRows.sourceRowAt(row, 0);
+    }
+
+    // Places of rows laid out yet or not: rows are as high as their kind. After a jump the table places them by an
+    // estimate, so they are counted from a row it has laid out.
+    function placeOf(row: int, laidOut: int): real {
+        const known = itemAtCell(Qt.point(0, laidOut));
+        return known === null ? -1 : known.y + countedPlace(row) - countedPlace(laidOut);
+    }
+
+    function countedPlace(row: int): real {
+        return row * cellHeight - tileRows.headingsBefore(row) * (cellHeight - headingHeight);
+    }
+
+    // The pinned heading's: the next heading pushes it out.
+    function pinnedHeadingY(top: real, firstRow: int): real {
+        const next = tileRows.nextHeading(firstRow);
+        return next < 0 ? 0 : Math.min(0, placeOf(next, firstRow) - top - headingHeight);
+    }
+
+    // Whatever changes the rows, e.g. another grouping
+    function keepTopTile(change) {
+        const top = topTile();
+        change();
+        positionViewAtTile(top, TableView.AlignTop);
     }
 
     // After each new cell size, which comes with new columns too (read in its handler, it is up to date: in theirs,
-    // it is not yet)
+    // it is not yet). No layout is forced while the grid is made (no top tile yet): the chooser has no tile then.
     function layOutCells() {
         const top = topTile();
         tileRows.columns = tileColumns;
         positionViewAtTile(top, TableView.AlignTop);
     }
 
-    // As TileGrid's: the tiles' new size changes the columns, and the top tile stays in view.
+    // As TileGrid's
     function resizeTiles(resize) {
-        resize();
+        keepTopTile(resize);
     }
 
     anchors.leftMargin: Kirigami.Units.smallSpacing
@@ -76,7 +111,7 @@ TableView {
     reuseItems: true
     animate: false  // keeping a tile in place is no scroll
     columnWidthProvider: () => cellWidth
-    rowHeightProvider: () => cellHeight
+    rowHeightProvider: row => tileRows.isHeading(row) ? headingHeight : cellHeight
 
     model: TileRows {
         id: tileRows
@@ -88,6 +123,24 @@ TableView {
         DelegateChoice {
             roleValue: TileRows.CellKind.Tile
             delegate: grid.tile
+        }
+
+        // Over the whole row: the cells after it are empty.
+        DelegateChoice {
+            roleValue: TileRows.CellKind.Heading
+
+            Item {
+                id: headingCell
+
+                required property string heading
+
+                GroupHeading {
+                    x: Kirigami.Units.smallSpacing  // as the tiles' frames
+                    width: grid.width - Kirigami.Units.smallSpacing * 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: headingCell.heading
+                }
+            }
         }
 
         DelegateChoice {
@@ -117,7 +170,38 @@ TableView {
         visible: running
     }
 
-    // On the view, not in its content, which scrolls
+    // On the view, not in its content, which scrolls, as the edge fades. Not at the very top, where the heading itself is.
+    // Clicks stop here: the tiles under it are hidden.
+    Rectangle {
+        id: pinnedHeading
+
+        readonly property string text: tileRows.headingAt(grid.topRow)
+
+        objectName: "pinnedHeading"
+        parent: grid
+        width: grid.width - scrollBar.width
+        height: grid.headingHeight
+        y: grid.pinnedHeadingY(grid.contentY, grid.topRow)
+        visible: text.length > 0 && !grid.atYBeginning
+        clip: true
+        color: Kirigami.Theme.backgroundColor
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
+
+        GroupHeading {
+            id: pinnedHeadingContent
+
+            x: Kirigami.Units.smallSpacing
+            width: grid.width - Kirigami.Units.smallSpacing * 2
+            anchors.verticalCenter: parent.verticalCenter
+            text: pinnedHeading.text
+        }
+    }
+
+    // The pinned heading marks the top edge itself; under it, the fade would dim the next heading.
     EdgeFade {
         parent: grid
         anchors.top: parent.top
@@ -125,7 +209,7 @@ TableView {
         anchors.right: parent.right
         anchors.rightMargin: scrollBar.width  // the scroll bar stays sharp
         visible: grid.edgesFade
-        shown: !grid.atYBeginning
+        shown: !grid.atYBeginning && !pinnedHeading.visible
     }
 
     EdgeFade {

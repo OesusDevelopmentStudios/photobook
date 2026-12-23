@@ -240,6 +240,7 @@ Kirigami.Page {
             bulkTagEditor: page.bulkTagEditor
             searchSuggestions: page.searchSuggestions
             onTileSizeRequested: gridUnits => page.resizeTiles(() => page.libraryView.tileSize = gridUnits)
+            onGroupingRequested: grouping => grid.keepTopTile(() => page.library.grouping = grouping)
             onStopSelectingRequested: page.stopSelectingRequested()
             onSearchHelpRequested: searchHelp.open()
             onNewAlbumRequested: typedName => page.newAlbumRequested(typedName)

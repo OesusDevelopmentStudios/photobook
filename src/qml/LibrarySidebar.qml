@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -19,6 +21,7 @@ Rectangle {
 
     // A request: the page resizes the tiles and keeps its place in the grid.
     signal tileSizeRequested(int gridUnits)
+    signal groupingRequested(int grouping)  // likewise: the grid keeps its place
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
     signal searchHelpRequested()
     signal newAlbumRequested(string typedName)  // from the album field of the tag changes, for bulkTagEditor
@@ -35,6 +38,10 @@ Rectangle {
 
     Controls.ButtonGroup {
         id: orderGroup
+    }
+
+    Controls.ButtonGroup {
+        id: groupingGroup
     }
 
     // Each tab its own search
@@ -119,6 +126,40 @@ Rectangle {
                     text: KI18n.i18nc("@action:button", "Shuffle Again")
                     enabled: sidebar.library.order === Library.Order.Random
                     onClicked: sidebar.library.order = Library.Order.Random  // chosen again: shuffled again
+                }
+            }
+
+            // A random order has no dates to group by.
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: sidebar.library.order !== Library.Order.Random
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Heading {
+                    Layout.topMargin: Kirigami.Units.largeSpacing
+                    level: 4
+                    text: KI18n.i18nc("@title:group", "Group")
+                }
+
+                Repeater {
+                    model: [
+                        {grouping: Library.Grouping.None, name: "groupNone",
+                         text: KI18n.i18nc("@option:radio No groups", "None")},
+                        {grouping: Library.Grouping.Year, name: "groupByYear",
+                         text: KI18n.i18nc("@option:radio Group by", "Year")},
+                        {grouping: Library.Grouping.Month, name: "groupByMonth",
+                         text: KI18n.i18nc("@option:radio Group by", "Month")},
+                    ]
+
+                    Controls.RadioButton {
+                        required property var modelData
+
+                        objectName: modelData.name
+                        text: modelData.text
+                        checked: sidebar.library.grouping === modelData.grouping
+                        Controls.ButtonGroup.group: groupingGroup
+                        onToggled: sidebar.groupingRequested(modelData.grouping)
+                    }
                 }
             }
 

@@ -79,6 +79,7 @@ private Q_SLOTS:
     void anAlbumsTagLeadsToTheAlbumsWithIt();
     void eachTabShowsItsOwnSearch();
     void aClickOnAPhotoOpensItAndCtrlSelectsIt();
+    void theSidebarGroupsTheMediaByYear();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -369,6 +370,33 @@ void TestEndToEndWindow::aClickOnAPhotoOpensItAndCtrlSelectsIt()
     QTRY_VERIFY(m_app->library()->isSelecting());
     QCOMPARE(m_app->library()->selectedCount(), 1);
     m_app->library()->stopSelecting();  // for the other tests
+}
+
+// The tab keeps it; a random order has no groups to choose.
+void TestEndToEndWindow::theSidebarGroupsTheMediaByYear()
+{
+    click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
+    QTRY_VERIFY_WITH_TIMEOUT(mediaTile(0) != nullptr, answerTimeout);
+
+    click(find(QStringLiteral("groupByYear")));
+
+    QTRY_COMPARE(m_app->library()->grouping(), library::Library::Grouping::Year);
+    const QString year = QString::number(m_app->library()->mediaAt(0)->takenAt.date().year());
+    const auto firstHeading = [this]() {
+        QQuickItem* heading = nullptr;
+        QMetaObject::invokeMethod(find(QStringLiteral("mediaGrid")),
+                                  "itemAtCell",
+                                  Q_RETURN_ARG(QQuickItem*, heading),
+                                  Q_ARG(QPoint, QPoint(0, 0)));
+        return heading != nullptr ? heading->property("heading").toString() : QString();
+    };
+    QTRY_COMPARE(firstHeading(), year);
+    QCOMPARE(m_app->libraryView()->tabs()->at(0).group, QStringLiteral("year"));
+    m_app->library()->setOrder(library::Library::Order::Random);
+    QTRY_VERIFY(find(QStringLiteral("groupByYear")) == nullptr);
+
+    m_app->library()->setOrder(library::Library::Order::NewestFirst);  // for the other tests
+    m_app->library()->setGrouping(library::Library::Grouping::None);
 }
 
 }  // namespace photobook::e2e

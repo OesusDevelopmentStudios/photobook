@@ -108,6 +108,7 @@ private Q_SLOTS:
     void followsOnlyItsSource();
     void followsASortOfTheSource();
     void followsAMoveInTheSource();
+    void findsTheGroupsOfASourceThatHadNoRoles();
 };
 
 void TestTileRows::hasNoRowsWithoutASource()
@@ -165,6 +166,13 @@ void TestTileRows::startsEachGroupWithItsHeading()
     QCOMPARE(rows.headingAt(3), QStringLiteral("2023"));
     QCOMPARE(rows.headingAt(4), QStringLiteral("2023"));
     QCOMPARE(rows.headingAt(5), QString());
+    QCOMPARE(rows.headingsBefore(0), 0);
+    QCOMPARE(rows.headingsBefore(3), 1);
+    QCOMPARE(rows.headingsBefore(4), 2);
+    QCOMPARE(rows.headingsBefore(9), 2);
+    QCOMPARE(rows.nextHeading(0), 3);
+    QCOMPARE(rows.nextHeading(-1), 0);
+    QCOMPARE(rows.nextHeading(3), -1);
 }
 
 void TestTileRows::startsAGroupWithoutANameWithoutAHeading()
@@ -327,6 +335,7 @@ void TestTileRows::laysOutAgainWhenAnItemsGroupChanges()
                           QStringLiteral("# 2023"),
                           QStringLiteral("a3 - -")}));
     QCOMPARE(rows.cellOf(3), QPoint(0, 3));
+    QCOMPARE(rows.nextHeading(0), 2);  // the headings follow the rows
 }
 
 void TestTileRows::followsAResetOfTheSource()
@@ -443,6 +452,20 @@ void TestTileRows::followsAMoveInTheSource()
     QCOMPARE(rows.index(0, 0).data(Qt::DisplayRole).toString(), QStringLiteral("z"));
     QCOMPARE(rows.cellOf(2), QPoint(2, 0));
     QCOMPARE(rows.index(0, 2).data(Qt::DisplayRole).toString(), QStringLiteral("y"));
+}
+
+// As QML's ListModel, which has its roles from its first item on
+void TestTileRows::findsTheGroupsOfASourceThatHadNoRoles()
+{
+    QStandardItemModel source;
+    TileRows rows;
+    const QAbstractItemModelTester tester(&rows, QAbstractItemModelTester::FailureReportingMode::QtTest);
+    rows.setSourceModel(&source);
+
+    source.setItemRoleNames({{nameRole, "name"}, {groupRole, "group"}});
+    source.appendRow({itemNamed(QStringLiteral("a0"), QStringLiteral("2024"))});
+
+    QCOMPARE(shown(rows), QStringList({QStringLiteral("# 2024"), QStringLiteral("a0")}));
 }
 
 }  // namespace photobook::library

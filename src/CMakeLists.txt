@@ -68,6 +68,7 @@ set(qmlFiles
     qml/EdgeFade.qml
     qml/FieldFrame.qml
     qml/FloatingControls.qml
+    qml/GroupHeading.qml
     qml/IconButton.qml
     qml/LibraryPage.qml
     qml/LibrarySearchField.qml

@@ -54,6 +54,9 @@ public:
     Q_INVOKABLE bool isHeading(int row) const;
     // The heading of the group the row is in; empty for a group without one or a row that is not there
     Q_INVOKABLE QString headingAt(int row) const;
+    // For a row's place, as heading rows have another height: the heading rows above it
+    Q_INVOKABLE int headingsBefore(int row) const;
+    Q_INVOKABLE int nextHeading(int row) const;  // the first heading row below it; -1 for none
 
     int rowCount(const QModelIndex& parent = {}) const override;
     int columnCount(const QModelIndex& parent = {}) const override;
@@ -81,6 +84,7 @@ private:
     void updateRowOfSource();
     void reset();
     void forwardDataChange(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QList<int>& roles);
+    void findGroupRole();
     QString groupOf(int sourceRow) const;
 
     QPointer<QAbstractItemModel> m_source;
@@ -88,6 +92,7 @@ private:
     int m_groupRole = -1;  // -1: the source has no "group" role
     QList<Row> m_rows;
     QList<int> m_rowOfSource;  // the row of each source row's tile
+    QList<int> m_headingRows;  // in order
 };
 
 }  // namespace photobook::library
