@@ -30,6 +30,7 @@ constexpr const char* nameKey = "Name";
 constexpr const char* kindKey = "Kind";
 constexpr const char* queryKey = "Query";
 constexpr const char* tabSortKey = "Sort";
+constexpr const char* tabGroupKey = "Group";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
 const QString albumTagPaneGroupName = QStringLiteral("AlbumTagPane");
 constexpr const char* openKey = "Open";
@@ -135,7 +136,7 @@ void Settings::setLibraryTileSize(int gridUnits)
     write(libraryGroupName, tileSizeKey, gridUnits);
 }
 
-// [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, Query=…
+// [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, Query=…, Sort=…, Group=…
 std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
 {
     const KConfigGroup group = m_config->group(libraryTabsGroupName);
@@ -152,7 +153,8 @@ std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
         tabs.append({tab.readEntry(nameKey, QString()),
                      tab.readEntry(kindKey, QString()),
                      tab.readEntry(queryKey, QString()),
-                     tab.readEntry(tabSortKey, QString())});
+                     tab.readEntry(tabSortKey, QString()),
+                     tab.readEntry(tabGroupKey, QString())});
     }
 
     return tabs;
@@ -170,6 +172,7 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
         tab.writeEntry(kindKey, tabs.at(position).kind);
         tab.writeEntry(queryKey, tabs.at(position).query);
         tab.writeEntry(tabSortKey, tabs.at(position).sort);
+        tab.writeEntry(tabGroupKey, tabs.at(position).group);
     }
 
     for (int position = static_cast<int>(tabs.size()); position < countBefore; ++position)

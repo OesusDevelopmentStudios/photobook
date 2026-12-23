@@ -37,12 +37,12 @@ LibraryTabs::Tab albumsTab()
 LibraryTabs::Tab fromStored(const Stored& stored)
 {
     const LibraryTabs::Kind kind = stored.kind == albumsWord ? LibraryTabs::Kind::Albums : LibraryTabs::Kind::Media;
-    return {stored.name, kind, stored.query, stored.sort};
+    return {stored.name, kind, stored.query, stored.sort, stored.group};
 }
 
 Stored toStored(const LibraryTabs::Tab& tab)
 {
-    return {tab.name, tab.kind == LibraryTabs::Kind::Albums ? albumsWord : mediaWord, tab.query, tab.sort};
+    return {tab.name, tab.kind == LibraryTabs::Kind::Albums ? albumsWord : mediaWord, tab.query, tab.sort, tab.group};
 }
 
 }  // namespace
@@ -158,6 +158,19 @@ void LibraryTabs::setCurrentSort(const QString& sort)
     save();
 }
 
+// Likewise: grouped that way already
+void LibraryTabs::setCurrentGroup(const QString& group)
+{
+    if (group == m_tabs.at(m_current).group)
+    {
+        return;
+    }
+
+    m_tabs[m_current].group = group;
+    Q_EMIT dataChanged(index(m_current), index(m_current));
+    save();
+}
+
 void LibraryTabs::showMedia()
 {
     showKind(Kind::Media);
@@ -208,6 +221,7 @@ bool LibraryTabs::update(int row, const Tab& tab)
     if (updated->kind != m_tabs.at(row).kind)
     {
         updated->sort.clear();
+        updated->group.clear();
     }
 
     if (*updated == m_tabs.at(row))
@@ -365,7 +379,8 @@ int LibraryTabs::addMediaTab(const QString& name, const QString& query)
 
 bool LibraryTabs::updateTab(int row, const QString& name, const QString& query)
 {
-    return row >= 0 && row < count() && update(row, {name, m_tabs.at(row).kind, query, m_tabs.at(row).sort});
+    return row >= 0 && row < count() &&
+           update(row, {name, m_tabs.at(row).kind, query, m_tabs.at(row).sort, m_tabs.at(row).group});
 }
 
 bool LibraryTabs::setKind(int row, Kind kind)

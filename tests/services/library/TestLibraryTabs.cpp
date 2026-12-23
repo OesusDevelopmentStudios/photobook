@@ -66,6 +66,7 @@ private Q_SLOTS:
     void refusesWhatBreaksTheRules();
     void hasAsManyTabsOfEachKindAsWanted();
     void keepsEachTabsSort();
+    void keepsEachTabsGroup();
     void takesTheAlbumSortOfAnOlderVersion();
     void tidiesATab();
     void tidiesAFileEditedByHand();
@@ -254,6 +255,30 @@ void TestLibraryTabs::keepsEachTabsSort()
     QVERIFY(m_tabs->setKind(2, Kind::Albums));
     QVERIFY(m_tabs->at(2).sort.isEmpty());
     QCOMPARE(m_tabs->at(2).query, QStringLiteral("character:*"));
+}
+
+// As its sort
+void TestLibraryTabs::keepsEachTabsGroup()
+{
+    QVERIFY(m_tabs->add(portraits));
+    QSignalSpy currentChanged(m_tabs.get(), &LibraryTabs::currentChanged);
+    QSignalSpy dataChanged(m_tabs.get(), &LibraryTabs::dataChanged);
+    m_tabs->setCurrent(2);
+    currentChanged.clear();
+
+    m_tabs->setCurrentGroup(QStringLiteral("year"));
+    m_tabs->setCurrentGroup(QStringLiteral("year"));
+
+    QCOMPARE(m_tabs->at(2).group, QStringLiteral("year"));
+    QCOMPARE(currentChanged.size(), 0);  // what it shows was grouped that way already
+    QCOMPARE(dataChanged.size(), 1);
+    QVERIFY(m_tabs->at(0).group.isEmpty());
+    recreateTabs();
+    QCOMPARE(m_tabs->at(2).group, QStringLiteral("year"));
+    QVERIFY(m_tabs->updateTab(2, QStringLiteral("Faces"), QStringLiteral("character:*")));
+    QCOMPARE(m_tabs->at(2).group, QStringLiteral("year"));
+    QVERIFY(m_tabs->setKind(2, Kind::Albums));
+    QVERIFY(m_tabs->at(2).group.isEmpty());
 }
 
 // The Albums tab's sort from before each tab had its own goes to the album tabs without one, once.

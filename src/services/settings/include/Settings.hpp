@@ -48,8 +48,9 @@ public:
     {
         QString name;
         QString kind;
-        QString query;      // the tab's filter, in the search syntax
-        QString sort = {};  // a word such as "newest_first"; empty: none chosen
+        QString query;       // the tab's filter, in the search syntax
+        QString sort = {};   // a word such as "newest_first"; empty: none chosen
+        QString group = {};  // a word such as "year"; empty: none
         bool operator==(const LibraryTab&) const = default;
     };
 

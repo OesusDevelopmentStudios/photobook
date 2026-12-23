@@ -27,6 +27,7 @@ class Library : public QAbstractListModel
     Q_PROPERTY(QString searchText READ searchText NOTIFY searchChanged)
     Q_PROPERTY(QString albumName READ albumName NOTIFY searchChanged)  // album content only
     Q_PROPERTY(Order order READ order WRITE setOrder NOTIFY searchChanged)
+    Q_PROPERTY(Grouping grouping READ grouping WRITE setGrouping NOTIFY groupingChanged)
     Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -57,6 +58,19 @@ public:
     static Order orderFromWord(const QString& word);
     static QString wordOf(Order order);
 
+    // By the sort's date: the date taken, or the date added for Recently added. None while random.
+    enum class Grouping
+    {
+        None,
+        Year,
+        Month,
+    };
+    Q_ENUM(Grouping)
+
+    // As the tabs keep a group: "year" or "month"; empty for none, and an unknown word is none.
+    static Grouping groupingFromWord(const QString& word);
+    static QString wordOf(Grouping grouping);
+
     enum Role
     {
         FileNameRole = Qt::UserRole + 1,
@@ -68,6 +82,7 @@ public:
         SelectedRole,
         IsVideoRole,
         DurationTextRole,  // a video's length, e.g. "3:42"; empty for an image
+        GroupRole,         // the heading of its group, e.g. "2024" or "March 2024"; empty when not grouped
     };
 
     enum class Content
@@ -97,6 +112,8 @@ public:
     QString searchText() const;
     Order order() const;
     void setOrder(Order order);
+    Grouping grouping() const;
+    void setGrouping(Grouping grouping);  // no new search: only the headings change
     bool isLoading() const;
     QString errorMessage() const;
     int count() const;       // loaded so far
@@ -163,6 +180,7 @@ public:
 
 Q_SIGNALS:
     void searchChanged();
+    void groupingChanged();
     void loadingChanged();
     void errorMessageChanged();
     void countChanged();
@@ -195,6 +213,7 @@ private:
     void setLoading(bool loading);
     void setErrorMessage(const QString& message);
     server_client::MediaQuery queryFor(const QString& cursor) const;
+    QString groupOf(const server_client::Media& media) const;
 
     connection::Connection* m_connection;
     Content m_content;
@@ -203,6 +222,7 @@ private:
     QString m_searchText;
     QString m_tabQuery;
     Order m_order = Order::NewestFirst;
+    Grouping m_grouping = Grouping::None;
     qint64 m_randomSeed = 0;  // a random order stays the same while paging
     QString m_nextCursor;
     bool m_complete = true;  // no more pages to load

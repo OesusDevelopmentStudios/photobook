@@ -59,6 +59,8 @@ private Q_SLOTS:
     void startsANewTabWithoutASearch();
     void keepsTheSearchOfAnEditedTab();
     void keepsNoSearchOfTheOtherGrid();
+    void groupsAsTheTabDoes();
+    void keepsAGroupChosenInTheSidebarWithTheTab();
 
 private:
     QString lastQuery(const QString& url) const;
@@ -297,6 +299,39 @@ void TestTabContent::keepsNoSearchOfTheOtherGrid()
 
     QCOMPARE(mediaSearch, QString());
     QCOMPARE(m_albums->searchText(), QString());
+}
+
+void TestTabContent::groupsAsTheTabDoes()
+{
+    QVERIFY(m_tabs->update(2,
+                           {QStringLiteral("Shuffled"),
+                            LibraryTabs::Kind::Media,
+                            {},
+                            QStringLiteral("newest_first"),
+                            QStringLiteral("month")}));
+    const Library::Grouping first = m_library->grouping();
+
+    m_tabs->setCurrent(2);
+
+    QCOMPARE(first, Library::Grouping::None);
+    QCOMPARE(m_library->grouping(), Library::Grouping::Month);
+}
+
+// A media group chosen while an album tab is current is no album tab's.
+void TestTabContent::keepsAGroupChosenInTheSidebarWithTheTab()
+{
+    m_library->setGrouping(Library::Grouping::Year);
+    m_tabs->setCurrent(1);
+    m_library->setGrouping(Library::Grouping::Month);
+    m_tabs->setCurrent(2);
+    const Library::Grouping otherTabs = m_library->grouping();
+    m_tabs->setCurrent(0);
+
+    QCOMPARE(otherTabs, Library::Grouping::None);
+    QCOMPARE(m_tabs->at(0).group, QStringLiteral("year"));
+    QCOMPARE(m_tabs->at(1).group, QString());
+    QCOMPARE(m_library->grouping(), Library::Grouping::Year);
+    QCOMPARE(m_settings->libraryTabs()->at(0).group, QStringLiteral("year"));
 }
 
 }  // namespace photobook::library

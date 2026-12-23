@@ -87,7 +87,8 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setLibraryTabs({{QStringLiteral("Library"),
                                    QStringLiteral("media"),
                                    QStringLiteral("-rating:private"),
-                                   QStringLiteral("oldest_first")},
+                                   QStringLiteral("oldest_first"),
+                                   QStringLiteral("month")},
                                   {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
         settings->setCurrentLibraryTab(1);
         settings->setTagPaneOpen(Settings::TagPane::Media, false);
@@ -119,7 +120,8 @@ void TestSettings::keepsValuesAfterRestart()
              (QList<Settings::LibraryTab>{{QStringLiteral("Library"),
                                            QStringLiteral("media"),
                                            QStringLiteral("-rating:private"),
-                                           QStringLiteral("oldest_first")},
+                                           QStringLiteral("oldest_first"),
+                                           QStringLiteral("month")},
                                           {QStringLiteral("Albums"), QStringLiteral("albums"), {}}}));
     QCOMPARE(settingsAfterRestart->currentLibraryTab(), 1);
     QCOMPARE(settingsAfterRestart->tagPaneOpen(Settings::TagPane::Media), false);
@@ -155,7 +157,9 @@ void TestSettings::writesReadableConfigFile()
     settings->setLibraryTileSize(12);
     settings->setLibraryTabs({{QStringLiteral("Portraits"),
                                QStringLiteral("media"),
-                               QStringLiteral("(character:*|author:sample_artist) -rating:private")}});
+                               QStringLiteral("(character:*|author:sample_artist) -rating:private"),
+                               QStringLiteral("newest_first"),
+                               QStringLiteral("year")}});
     settings->setCurrentLibraryTab(0);
     settings->setTagPaneOpen(Settings::TagPane::Media, false);
     settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general")});
@@ -197,6 +201,8 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(firstTab.readEntry("Kind", QString()), QStringLiteral("media"));
     QCOMPARE(firstTab.readEntry("Query", QString()),
              QStringLiteral("(character:*|author:sample_artist) -rating:private"));
+    QCOMPARE(firstTab.readEntry("Sort", QString()), QStringLiteral("newest_first"));
+    QCOMPARE(firstTab.readEntry("Group", QString()), QStringLiteral("year"));
     QCOMPARE(albumsGroup.readEntry("Sort", QString()), QStringLiteral("name"));
     QCOMPARE(tagPaneGroup.readEntry("Open", QString()), QStringLiteral("false"));
     QCOMPARE(tagPaneGroup.readEntry("FoldedNamespaces", QString()), QStringLiteral("general"));

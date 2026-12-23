@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -73,6 +74,9 @@ private Q_SLOTS:
     void reloadsOnlyForOtherRules();
     void showsATabInOneSearch();
     void showsATabOfAnotherSortOnly();
+    void namesTheGroupingsForTheTabs();
+    void groupsByTheSortsDate();
+    void changesOnlyTheHeadingsForAnotherGrouping();
     void keepsARandomOrderWhilePaging();
     void ignoresTheAnswerToAnOlderSearch();
     void neverMixesANewOrderWithTheOldOrdersPages();
@@ -297,6 +301,71 @@ void TestLibrary::showsATabOfAnotherSortOnly()
     QCOMPARE(searches().size(), asked + 1);
     QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("order")), QStringLiteral("asc"));
     QCOMPARE(m_library->order(), Library::Order::OldestFirst);
+}
+
+void TestLibrary::namesTheGroupingsForTheTabs()
+{
+    for (const Library::Grouping grouping :
+         {Library::Grouping::None, Library::Grouping::Year, Library::Grouping::Month})
+    {
+        QCOMPARE(Library::groupingFromWord(Library::wordOf(grouping)), grouping);
+    }
+
+    QCOMPARE(Library::wordOf(Library::Grouping::Month), QStringLiteral("month"));
+    QCOMPARE(Library::wordOf(Library::Grouping::None), QString());
+    QCOMPARE(Library::groupingFromWord(QStringLiteral("category")), Library::Grouping::None);  // an album tab's
+}
+
+// The fake's photos were taken on 2025-07-14 and came into the library on 2026-11-15 (UTC, the evening).
+void TestLibrary::groupsByTheSortsDate()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const auto groupOfFirst = [this]() { return m_library->index(0).data(Library::GroupRole).toString(); };
+    const QString ungrouped = groupOfFirst();
+
+    m_library->setGrouping(Library::Grouping::Year);
+    const QString takenYear = groupOfFirst();
+    m_library->setGrouping(Library::Grouping::Month);
+    const QString takenMonth = groupOfFirst();
+    m_library->setOrder(Library::Order::RecentlyAdded);
+    QTRY_COMPARE(m_library->count(), 2);
+    const QString addedMonth = groupOfFirst();
+    m_library->setOrder(Library::Order::Random);
+    QTRY_COMPARE(m_library->count(), 2);
+
+    QCOMPARE(ungrouped, QString());
+    QCOMPARE(takenYear, QStringLiteral("2025"));
+    QCOMPARE(takenMonth, QLocale().standaloneMonthName(7) + QStringLiteral(" 2025"));
+    QCOMPARE(addedMonth, QLocale().standaloneMonthName(11) + QStringLiteral(" 2026"));
+    QCOMPARE(groupOfFirst(), QString());  // no groups in a random order
+    QCOMPARE(m_library->roleNames().value(Library::GroupRole), QByteArray("group"));
+}
+
+// No new search
+void TestLibrary::changesOnlyTheHeadingsForAnotherGrouping()
+{
+    QSignalSpy changedWhileEmpty(m_library.get(), &Library::dataChanged);
+    m_library->setGrouping(Library::Grouping::Month);  // nothing to change yet
+    QCOMPARE(changedWhileEmpty.size(), 0);
+    m_library->setGrouping(Library::Grouping::None);
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype asked = searches().size();
+    QSignalSpy dataChanged(m_library.get(), &Library::dataChanged);
+    QSignalSpy groupingChanged(m_library.get(), &Library::groupingChanged);
+
+    m_library->setGrouping(Library::Grouping::Year);
+    m_library->setGrouping(Library::Grouping::Year);
+    QTest::qWait(20);
+
+    QCOMPARE(groupingChanged.size(), 1);
+    QCOMPARE(dataChanged.size(), 1);
+    QCOMPARE(dataChanged.at(0).at(0).toModelIndex(), m_library->index(0));
+    QCOMPARE(dataChanged.at(0).at(1).toModelIndex(), m_library->index(1));
+    QCOMPARE(dataChanged.at(0).at(2).value<QList<int>>(), QList<int>({Library::GroupRole}));
+    QCOMPARE(searches().size(), asked);
+    QCOMPARE(m_library->grouping(), Library::Grouping::Year);
 }
 
 void TestLibrary::keepsARandomOrderWhilePaging()

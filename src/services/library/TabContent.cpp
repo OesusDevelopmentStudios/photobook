@@ -52,6 +52,12 @@ TabContent::TabContent(LibraryTabs* tabs, Library* library, Albums* albums, QObj
 
         keepSearch(LibraryTabs::Kind::Media, m_library->searchText());
     });
+    connect(m_library, &Library::groupingChanged, this, [this]() {
+        if (m_tabs->currentKind() == LibraryTabs::Kind::Media)
+        {
+            m_tabs->setCurrentGroup(Library::wordOf(m_library->grouping()));
+        }
+    });
     connect(m_albums, &Albums::sortChanged, this, [this]() {
         if (m_tabs->currentKind() == LibraryTabs::Kind::Albums)
         {
@@ -70,6 +76,7 @@ void TabContent::showCurrentTab()
     if (tab.kind == LibraryTabs::Kind::Media)
     {
         m_library->showTab(tab.query, text, Library::orderFromWord(tab.sort));
+        m_library->setGrouping(Library::groupingFromWord(tab.group));
     }
     else
     {

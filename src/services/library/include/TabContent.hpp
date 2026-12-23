@@ -17,9 +17,9 @@ namespace photobook::library
 class Albums;
 class Library;
 
-// What the current library tab shows: its filter, sort and search go to the grid of its kind, also when they change,
-// and the other grid keeps the last tab's of its kind. A sort chosen in the sidebar stays with the tab; a search too,
-// until the app closes or the tab gets another kind.
+// What the current library tab shows: its filter, sort, group and search go to the grid of its kind, also when they
+// change, and the other grid keeps the last tab's of its kind. A sort or group chosen in the sidebar stays with the
+// tab; a search too, until the app closes or the tab gets another kind.
 class TabContent : public QObject
 {
     Q_OBJECT

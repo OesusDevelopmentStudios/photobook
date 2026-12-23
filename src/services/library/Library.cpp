@@ -10,6 +10,7 @@
 #include <utility>
 
 #include <KLocalizedString>
+#include <QLocale>
 #include <QRandomGenerator>
 
 #include "ErrorMessages.hpp"
@@ -38,6 +39,31 @@ const QList<std::pair<photobook::library::Library::Order, QString>> orderWords{
 
 namespace photobook::library
 {
+
+Library::Grouping Library::groupingFromWord(const QString& word)
+{
+    if (word == QLatin1String("year"))
+    {
+        return Grouping::Year;
+    }
+
+    return word == QLatin1String("month") ? Grouping::Month : Grouping::None;
+}
+
+QString Library::wordOf(Grouping grouping)
+{
+    switch (grouping)
+    {
+    case Grouping::Year:
+        return QStringLiteral("year");
+    case Grouping::Month:
+        return QStringLiteral("month");
+    case Grouping::None:
+        break;
+    }
+
+    return {};
+}
 
 Library::Order Library::orderFromWord(const QString& word)
 {
@@ -155,6 +181,27 @@ void Library::setOrder(Order order)
         reload();  // before the announcement, as in search()
         Q_EMIT searchChanged();
     }
+}
+
+Library::Grouping Library::grouping() const
+{
+    return m_grouping;
+}
+
+void Library::setGrouping(Grouping grouping)
+{
+    if (grouping == m_grouping)
+    {
+        return;
+    }
+
+    m_grouping = grouping;
+    if (!m_media.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0), index(count() - 1), {GroupRole});
+    }
+
+    Q_EMIT groupingChanged();
 }
 
 bool Library::isLoading() const
@@ -814,6 +861,8 @@ QVariant Library::data(const QModelIndex& index, int role) const
         return media.mediaKind == server_client::MediaKind::Video;
     case DurationTextRole:
         return media.mediaKind == server_client::MediaKind::Video ? utils::durationText(media.durationMs) : QString();
+    case GroupRole:
+        return groupOf(media);
     default:
         return {};
     }
@@ -831,7 +880,27 @@ QHash<int, QByteArray> Library::roleNames() const
         {SelectedRole, "selected"},
         {IsVideoRole, "isVideo"},
         {DurationTextRole, "durationText"},
+        {GroupRole, "group"},
     };
+}
+
+// The year as digits only: as a number, the locale would write 2024 as "2,024".
+QString Library::groupOf(const server_client::Media& media) const
+{
+    if (m_grouping == Grouping::None || m_order == Order::Random)
+    {
+        return {};
+    }
+
+    const QDate date = m_order == Order::RecentlyAdded ? media.importedAt.toLocalTime().date() : media.takenAt.date();
+    const QString year = QString::number(date.year());
+    if (m_grouping == Grouping::Year)
+    {
+        return year;
+    }
+
+    return i18nc(
+        "@title a month of a year, e.g. March 2024", "%1 %2", QLocale().standaloneMonthName(date.month()), year);
 }
 
 // After an error the grid stops asking; a new search or reload() tries again.

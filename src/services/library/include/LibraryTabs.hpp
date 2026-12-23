@@ -45,6 +45,8 @@ public:
         QString query;
         // As Library and Albums write their sorts, e.g. "newest_first"; empty: none chosen, the kind's first
         QString sort = {};
+        // Likewise their groups, e.g. "year"; empty: none
+        QString group = {};
         bool operator==(const Tab&) const = default;
     };
 
@@ -65,15 +67,16 @@ public:
     void setCurrent(int row);  // a row that is not there is ignored
     Kind currentKind() const;
     QString currentName() const;
-    // The current tab's sort, as chosen in the library's sidebar; the tab keeps it.
+    // The current tab's sort and group, as chosen in the library's sidebar; the tab keeps them.
     void setCurrentSort(const QString& sort);
+    void setCurrentGroup(const QString& group);
     // The current tab if it is a media tab, else the first one: where a search for a tag goes
     Q_INVOKABLE void showMedia();
     // Likewise for albums: where a search for an album's tag goes
     Q_INVOKABLE void showAlbums();
 
     // Refused (false): an empty name, a row that is not there, removing the last tab of a kind or giving it another
-    // kind. Another kind drops the tab's sort: the sorts of one kind mean nothing to the other.
+    // kind. Another kind drops the tab's sort and group: those of one kind mean nothing to the other.
     bool add(const Tab& tab);  // at the end
     bool update(int row, const Tab& tab);
 
@@ -90,7 +93,7 @@ public:
     Q_INVOKABLE QVariantMap tabAt(int row) const;
     // The new tab's row, or -1 if refused, e.g. for an empty name
     Q_INVOKABLE int addMediaTab(const QString& name, const QString& query);
-    Q_INVOKABLE bool updateTab(int row, const QString& name, const QString& query);  // keeps its kind and sort
+    Q_INVOKABLE bool updateTab(int row, const QString& name, const QString& query);  // keeps its kind, sort, group
     Q_INVOKABLE bool setKind(int row, Kind kind);
     Q_INVOKABLE bool isRemovable(int row) const;    // not the last tab of its kind
     Q_INVOKABLE bool mayChangeKind(int row) const;  // likewise
