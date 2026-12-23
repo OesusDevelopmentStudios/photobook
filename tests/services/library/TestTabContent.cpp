@@ -61,6 +61,7 @@ private Q_SLOTS:
     void keepsNoSearchOfTheOtherGrid();
     void groupsAsTheTabDoes();
     void keepsAGroupChosenInTheSidebarWithTheTab();
+    void groupsTheAlbumsAsTheTabDoes();
 
 private:
     QString lastQuery(const QString& url) const;
@@ -332,6 +333,29 @@ void TestTabContent::keepsAGroupChosenInTheSidebarWithTheTab()
     QCOMPARE(m_tabs->at(1).group, QString());
     QCOMPARE(m_library->grouping(), Library::Grouping::Year);
     QCOMPARE(m_settings->libraryTabs()->at(0).group, QStringLiteral("year"));
+}
+
+// Each album tab its own; the media tabs keep theirs.
+void TestTabContent::groupsTheAlbumsAsTheTabDoes()
+{
+    QVERIFY(m_tabs->add({QStringLiteral("Comics by year"),
+                         LibraryTabs::Kind::Albums,
+                         {},
+                         QStringLiteral("newest_first"),
+                         QStringLiteral("year")}));
+    m_albums->setGrouping(Albums::Grouping::Year);  // while a media tab is current: no media tab's
+    m_tabs->setCurrent(1);
+    m_albums->setGrouping(Albums::Grouping::Category);
+    m_tabs->setCurrent(3);
+    const Albums::Grouping second = m_albums->grouping();
+    m_tabs->setCurrent(1);
+
+    QCOMPARE(second, Albums::Grouping::Year);
+    QCOMPARE(m_albums->grouping(), Albums::Grouping::Category);
+    QCOMPARE(m_tabs->at(1).group, QStringLiteral("category"));
+    QCOMPARE(m_tabs->at(3).group, QStringLiteral("year"));
+    QCOMPARE(m_tabs->at(0).group, QString());
+    QCOMPARE(m_settings->libraryTabs()->at(1).group, QStringLiteral("category"));
 }
 
 }  // namespace photobook::library

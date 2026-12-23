@@ -150,6 +150,11 @@ Album albumFrom(JsonReader& reader)
     }
 
     album.lastChangedAt = reader.dateTime(QStringLiteral("last_changed_at"));
+    if (!reader.isNull(QStringLiteral("taken_from")))
+    {
+        album.takenFrom = reader.wallClockTime(QStringLiteral("taken_from"));
+    }
+
     return album;
 }
 

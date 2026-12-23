@@ -201,6 +201,7 @@ struct Album
     QStringList tags;             // its own, of the album namespaces, e.g. "category:comic"
     QUrl coverThumbnailLink;      // as Media::thumbnailLink, of the album's first item; empty: an album without media
     QDateTime lastChangedAt;      // UTC; when an item was last added to it
+    QDateTime takenFrom;          // as Media::takenAt, of its oldest item; invalid for an album without media
 
     bool operator==(const Album&) const = default;
 };

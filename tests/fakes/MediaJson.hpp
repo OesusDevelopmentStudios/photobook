@@ -89,7 +89,8 @@ namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedVa
     };
 }
 
-// An album as the server gives it: named after its tag, as until somebody names it, and rated public by its media
+// An album as the server gives it: named after its tag, as until somebody names it, and rated public by its media,
+// the oldest taken in July 2015
 inline QJsonObject
 albumJson(const QString& tag, int mediaCount, int coverId, const QString& lastChanged, int coverRevision = 0)
 {
@@ -105,6 +106,8 @@ albumJson(const QString& tag, int mediaCount, int coverId, const QString& lastCh
              {QStringLiteral("id"), coverId},
              {QStringLiteral("thumbnail"), mediaLinksJson(coverId, coverRevision).value(QStringLiteral("thumbnail"))}}},
         {QStringLiteral("last_changed_at"), lastChanged},
+        {QStringLiteral("taken_from"), QStringLiteral("2015-07-01T09:30:00")},
+        {QStringLiteral("taken_to"), QStringLiteral("2015-07-14T18:00:00")},
     };
 }
 

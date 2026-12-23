@@ -24,6 +24,8 @@ class Albums : public QAbstractListModel
     Q_OBJECT
 
     Q_PROPERTY(Sort sort READ sort WRITE setSort NOTIFY sortChanged)
+    Q_PROPERTY(Grouping grouping READ grouping WRITE setGrouping NOTIFY groupingChanged)
+    Q_PROPERTY(Grouping shownGrouping READ shownGrouping NOTIFY groupingChanged)
     Q_PROPERTY(QString searchText READ searchText NOTIFY searchTextChanged)
     Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
@@ -48,6 +50,7 @@ public:
         MediaCountRole,
         CoverUrlRole,  // the small thumbnail of the first image; loading it needs the login token
         LargeCoverUrlRole,
+        GroupRole,  // the heading of its group, e.g. "2015" or "comic"; empty when not grouped
     };
 
     Albums(connection::Connection* connection, settings::Settings* settings, QObject* parent = nullptr);
@@ -57,10 +60,28 @@ public:
     static Sort sortFromWord(const QString& word);
     static QString wordOf(Sort sort);
 
+    // Year: of each album's oldest item, for Newest and Oldest first only. Category: under every sort, the categories
+    // A to Z, albums without one last, in the sort within each.
+    enum class Grouping
+    {
+        None,
+        Year,
+        Category,
+    };
+    Q_ENUM(Grouping)
+
+    // As the tabs keep a group: "year" or "category"; empty for none, and an unknown word is none.
+    static Grouping groupingFromWord(const QString& word);
+    static QString wordOf(Grouping grouping);
+
     Q_INVOKABLE void reload();
 
     Sort sort() const;
     void setSort(Sort sort);
+    // The one chosen, which the tab keeps, and the one shown: no years under a sort by something else
+    Grouping grouping() const;
+    void setGrouping(Grouping grouping);
+    Grouping shownGrouping() const;
     // In the search syntax over the album tags; a word without namespace also finds part of a name or tag. Empty: all.
     QString searchText() const;
     Q_INVOKABLE void search(const QString& text);
@@ -79,6 +100,7 @@ public:
 
 Q_SIGNALS:
     void sortChanged();
+    void groupingChanged();  // also of the shown one
     void searchTextChanged();
     void loadingChanged();
     void errorMessageChanged();
@@ -86,12 +108,18 @@ Q_SIGNALS:
 
 private:
     void setAlbums(const QList<server_client::Album>& albums);
+    QList<server_client::Album> arranged(QList<server_client::Album> albums) const;
+    void arrangeAgain();
+    void followShownGrouping(Grouping shownBefore);
+    QString groupOf(const server_client::Album& album) const;
     void setLoading(bool loading);
     void setErrorMessage(const QString& message);
 
     connection::Connection* m_connection;
-    QList<server_client::Album> m_albums;
+    QList<server_client::Album> m_received;  // in the server's order
+    QList<server_client::Album> m_albums;    // as shown, in their groups
     Sort m_sort = Sort::RecentlyChanged;
+    Grouping m_grouping = Grouping::None;
     QString m_searchText;
     QString m_tabQuery;
     bool m_loading = false;

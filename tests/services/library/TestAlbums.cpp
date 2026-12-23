@@ -4,6 +4,7 @@
  */
 
 #include <memory>
+#include <tuple>
 
 #include <KLocalizedString>
 #include <QJsonArray>
@@ -51,6 +52,31 @@ server_client::HttpResponse albumsAnswer(bool withPrivateTrip = false)
     return jsonResponse(200, {{QStringLiteral("items"), items}});
 }
 
+// In the server's order: zoo_trip (a photo album, 2016), comics_one (comic, 2015), garden (none, 2014, or without a
+// date as an album whose items one may not see), comics_two (comic, 2013)
+server_client::HttpResponse groupableAnswer(bool gardenWithoutDate = false)
+{
+    QJsonArray items;
+    const QList<std::tuple<QString, QString, QString>> albums{
+        {QStringLiteral("zoo_trip"), QStringLiteral("category:photo"), QStringLiteral("2016-05-01T10:00:00")},
+        {QStringLiteral("comics_one"), QStringLiteral("category:comic"), QStringLiteral("2015-01-01T00:00:00")},
+        {QStringLiteral("garden"), {}, QStringLiteral("2014-12-31T23:59:59")},
+        {QStringLiteral("comics_two"), QStringLiteral("category:comic"), QStringLiteral("2013-07-14T12:00:00")},
+    };
+    int cover = 1;
+    for (const auto& [tag, category, takenFrom] : albums)
+    {
+        QJsonObject album = albumJson(tag, 2, cover++, QStringLiteral("2026-11-22T10:00:00Z"));
+        album.insert(QStringLiteral("tags"),
+                     category.isEmpty() ? QJsonArray() : QJsonArray{category, QStringLiteral("meta:x")});
+        album.insert(QStringLiteral("taken_from"),
+                     gardenWithoutDate && tag == QLatin1String("garden") ? QJsonValue() : QJsonValue(takenFrom));
+        items.append(album);
+    }
+
+    return jsonResponse(200, {{QStringLiteral("items"), items}});
+}
+
 }  // namespace
 
 class TestAlbums : public QObject
@@ -70,12 +96,18 @@ private Q_SLOTS:
     void searchesInsideTheTab();
     void showsATabInOneLoad();
     void ignoresTheAnswerToAnOlderLoad();
+    void namesItsGroupingsForTheTabs();
+    void groupsByCategoryInTheirOrder();
+    void groupsByYearOnlyWhenSortedByDate();
+    void changesOnlyTheHeadingsWhenTheOrderStays();
+    void keepsTheServersOrderInEachCategory();
     void keepsTheGridWhenNothingChanged();
     void showsWhyLoadingFailed();
     void emptiesWhenLoggedOut();
 
 private:
     QStringList shownNames() const;
+    QStringList shownGroups() const;
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -101,6 +133,17 @@ void TestAlbums::init()
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     m_albums = std::make_unique<Albums>(m_connection.get(), m_settings.get());
+}
+
+QStringList TestAlbums::shownGroups() const
+{
+    QStringList groups;
+    for (int row = 0; row < m_albums->rowCount(); ++row)
+    {
+        groups.append(m_albums->data(m_albums->index(row), Albums::GroupRole).toString());
+    }
+
+    return groups;
 }
 
 QStringList TestAlbums::shownNames() const
@@ -271,6 +314,132 @@ void TestAlbums::showsATabInOneLoad()
     QCOMPARE(m_albums->sort(), Albums::Sort::Name);
     QCOMPARE(searchTextChanged.size(), 1);
     QCOMPARE(sortChanged.size(), 1);
+}
+
+void TestAlbums::namesItsGroupingsForTheTabs()
+{
+    for (const Albums::Grouping grouping : {Albums::Grouping::None, Albums::Grouping::Year, Albums::Grouping::Category})
+    {
+        QCOMPARE(Albums::groupingFromWord(Albums::wordOf(grouping)), grouping);
+    }
+
+    QCOMPARE(Albums::wordOf(Albums::Grouping::Category), QStringLiteral("category"));
+    QCOMPARE(Albums::wordOf(Albums::Grouping::None), QString());
+    QCOMPARE(Albums::groupingFromWord(QStringLiteral("month")), Albums::Grouping::None);  // a media tab's
+}
+
+// A to Z, those without one last, each in the server's order; also after the next load
+void TestAlbums::groupsByCategoryInTheirOrder()
+{
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return groupableAnswer(); });
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 4);
+    const QStringList ungrouped = shownGroups();
+
+    m_albums->setGrouping(Albums::Grouping::Category);
+    const QStringList names = shownNames();
+    const QString zooTag = m_albums->albumAt(1)->tag;
+    m_albums->reload();
+    QTRY_VERIFY(!m_albums->isLoading());
+
+    QCOMPARE(ungrouped, QStringList(4, QString()));
+    QCOMPARE(names,
+             QStringList({QStringLiteral("comics one"),
+                          QStringLiteral("comics two"),
+                          QStringLiteral("zoo trip"),
+                          QStringLiteral("garden")}));
+    QCOMPARE(zooTag, QStringLiteral("comics_two"));  // rows as shown
+    QCOMPARE(shownNames(), names);
+    QCOMPARE(shownGroups(),
+             QStringList({QStringLiteral("comic"),
+                          QStringLiteral("comic"),
+                          QStringLiteral("photo"),
+                          QStringLiteral("No category")}));
+    QCOMPARE(m_albums->roleNames().value(Albums::GroupRole), QByteArray("group"));
+}
+
+// By the oldest item of each, under a sort by it; the year chosen stays for when it is shown again.
+void TestAlbums::groupsByYearOnlyWhenSortedByDate()
+{
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return groupableAnswer(true); });
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 4);
+    QSignalSpy groupingChanged(m_albums.get(), &Albums::groupingChanged);
+
+    m_albums->setGrouping(Albums::Grouping::Year);
+    const Albums::Grouping shownFirst = m_albums->shownGrouping();
+    const QStringList groupsFirst = shownGroups();
+    m_albums->setSort(Albums::Sort::NewestFirst);
+    const Albums::Grouping shownByDate = m_albums->shownGrouping();
+    QTRY_VERIFY(!m_albums->isLoading());
+    const QStringList groupsByDate = shownGroups();
+    m_albums->setSort(Albums::Sort::Name);
+
+    QCOMPARE(shownFirst, Albums::Grouping::None);
+    QCOMPARE(groupsFirst, QStringList(4, QString()));
+    QCOMPARE(shownByDate, Albums::Grouping::Year);
+    QCOMPARE(groupsByDate,
+             QStringList({QStringLiteral("2016"), QStringLiteral("2015"), QString(), QStringLiteral("2013")}));
+    QCOMPARE(m_albums->shownGrouping(), Albums::Grouping::None);
+    QCOMPARE(shownGroups(), QStringList(4, QString()));
+    QCOMPARE(m_albums->grouping(), Albums::Grouping::Year);
+    QCOMPARE(groupingChanged.size(), 3);  // chosen, shown, no longer shown
+}
+
+// Another order is a new list for the grid; the same order only other headings, without a load.
+void TestAlbums::changesOnlyTheHeadingsWhenTheOrderStays()
+{
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return groupableAnswer(); });
+    fakes::logIn(*m_connection);
+    m_albums->setSort(Albums::Sort::NewestFirst);
+    QTRY_COMPARE(m_albums->count(), 4);
+    QTRY_VERIFY(!m_albums->isLoading());
+    const qsizetype loads = m_server->requestsTo("GET", albumsUrl).size();
+    QSignalSpy reset(m_albums.get(), &Albums::modelReset);
+    QSignalSpy dataChanged(m_albums.get(), &Albums::dataChanged);
+    QSignalSpy groupingChanged(m_albums.get(), &Albums::groupingChanged);
+
+    m_albums->setGrouping(Albums::Grouping::Year);
+    m_albums->setGrouping(Albums::Grouping::Year);
+    const qsizetype resetForYears = reset.size();
+    m_albums->setGrouping(Albums::Grouping::Category);
+    QTest::qWait(20);
+
+    QCOMPARE(resetForYears, 0);
+    QCOMPARE(dataChanged.size(), 1);
+    QCOMPARE(dataChanged.at(0).at(2).value<QList<int>>(), QList<int>({Albums::GroupRole}));
+    QCOMPARE(reset.size(), 1);
+    QCOMPARE(groupingChanged.size(), 2);
+    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), loads);
+}
+
+// Many: a sort that is not stable would mix them.
+void TestAlbums::keepsTheServersOrderInEachCategory()
+{
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) {
+        QJsonArray items;
+        for (int number = 0; number < 40; ++number)
+        {
+            QJsonObject album = albumJson(
+                QStringLiteral("album_%1").arg(number), 1, number + 1, QStringLiteral("2026-11-22T10:00:00Z"));
+            album.insert(
+                QStringLiteral("tags"),
+                QJsonArray{number % 2 == 0 ? QStringLiteral("category:photo") : QStringLiteral("category:comic")});
+            items.append(album);
+        }
+
+        return jsonResponse(200, {{QStringLiteral("items"), items}});
+    });
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 40);
+
+    m_albums->setGrouping(Albums::Grouping::Category);
+
+    for (int row = 0; row < 40; ++row)
+    {
+        const int number = row < 20 ? row * 2 + 1 : (row - 20) * 2;  // the comics, then the photos
+        QCOMPARE(m_albums->albumAt(row)->tag, QStringLiteral("album_%1").arg(number));
+    }
 }
 
 void TestAlbums::ignoresTheAnswerToAnOlderLoad()

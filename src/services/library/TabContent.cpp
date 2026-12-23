@@ -64,6 +64,12 @@ TabContent::TabContent(LibraryTabs* tabs, Library* library, Albums* albums, QObj
             m_tabs->setCurrentSort(Albums::wordOf(m_albums->sort()));
         }
     });
+    connect(m_albums, &Albums::groupingChanged, this, [this]() {
+        if (m_tabs->currentKind() == LibraryTabs::Kind::Albums)
+        {
+            m_tabs->setCurrentGroup(Albums::wordOf(m_albums->grouping()));
+        }
+    });
     connect(m_albums, &Albums::searchTextChanged, this, [this]() {
         keepSearch(LibraryTabs::Kind::Albums, m_albums->searchText());
     });
@@ -80,6 +86,8 @@ void TabContent::showCurrentTab()
     }
     else
     {
+        // The grouping first: a new sort may change the one shown, which would be told as the last tab's
+        m_albums->setGrouping(Albums::groupingFromWord(tab.group));
         m_albums->showTab(tab.query, text, Albums::sortFromWord(tab.sort));
     }
 }

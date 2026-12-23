@@ -1214,9 +1214,11 @@ void TestServerClient::readsTheAlbums()
     m_transport->nextResponse = answer(200, R"({"items":[
         {"tag":"vacation_2015","name":"Florida!","rating":"private","rating_is_chosen":true,
          "tags":["category:comic","meta:2015"],"media_count":84,
-         "cover":{"id":1234,"thumbnail":"/api/v1/media/1234/thumbnail?rev=2"},"last_changed_at":"2026-11-20T18:03:11Z"},
+         "cover":{"id":1234,"thumbnail":"/api/v1/media/1234/thumbnail?rev=2"},"last_changed_at":"2026-11-20T18:03:11Z",
+         "taken_from":"2015-07-01T09:30:00","taken_to":"2015-07-14T18:00:00"},
         {"tag":"garden","name":"garden","rating":"public","rating_is_chosen":false,"tags":[],"media_count":1,
-         "cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
+         "cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},"last_changed_at":"2026-11-02T08:00:00Z",
+         "taken_from":null,"taken_to":null}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums());
 
@@ -1235,6 +1237,8 @@ void TestServerClient::readsTheAlbums()
     QCOMPARE(vacation.tags, QStringList({QStringLiteral("category:comic"), QStringLiteral("meta:2015")}));
     QCOMPARE(vacation.coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/1234/thumbnail?rev=2")));
     QCOMPARE(vacation.lastChangedAt, QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
+    QCOMPARE(vacation.takenFrom, QDateTime(QDate(2015, 7, 1), QTime(9, 30)));  // as on the clock there
+    QVERIFY(!albums->at(1).takenFrom.isValid());
     QCOMPARE(albums->at(1).coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/7/thumbnail")));
 }
 
@@ -1300,7 +1304,8 @@ void TestServerClient::refusesAStoryboardWithoutFrames()
 void TestServerClient::namesTheFieldOfACoverThatIsMissing()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
-        {"tag":"garden","name":"garden","rating":"public","rating_is_chosen":false,"tags":[],"media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
+        {"tag":"garden","name":"garden","rating":"public","rating_is_chosen":false,"tags":[],"media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z",
+         "taken_from":null,"taken_to":null}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums());
 

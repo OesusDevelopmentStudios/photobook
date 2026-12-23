@@ -7,6 +7,8 @@
 
 #include <algorithm>
 
+#include <KLocalizedString>
+
 #include "ErrorMessages.hpp"
 
 namespace
@@ -24,6 +26,13 @@ const QList<std::pair<Albums::Sort, QString>> sortWords{
     {Albums::Sort::SmallestFirst, QStringLiteral("smallest_first")},
     {Albums::Sort::Name, QStringLiteral("name")},
 };
+
+QString categoryOf(const Album& album)
+{
+    const QString prefix = QStringLiteral("category:");
+    const auto tag = std::ranges::find_if(album.tags, [&prefix](const QString& tag) { return tag.startsWith(prefix); });
+    return tag != album.tags.end() ? tag->mid(prefix.size()) : QString();
+}
 
 photobook::server_client::AlbumQuery queryFor(const QString& text, Albums::Sort sort)
 {
@@ -67,6 +76,31 @@ Albums::Sort Albums::sortFromWord(const QString& word)
 QString Albums::wordOf(Sort sort)
 {
     return std::ranges::find(sortWords, sort, &std::pair<Sort, QString>::first)->second;
+}
+
+Albums::Grouping Albums::groupingFromWord(const QString& word)
+{
+    if (word == QLatin1String("year"))
+    {
+        return Grouping::Year;
+    }
+
+    return word == QLatin1String("category") ? Grouping::Category : Grouping::None;
+}
+
+QString Albums::wordOf(Grouping grouping)
+{
+    switch (grouping)
+    {
+    case Grouping::Year:
+        return QStringLiteral("year");
+    case Grouping::Category:
+        return QStringLiteral("category");
+    case Grouping::None:
+        break;
+    }
+
+    return {};
 }
 
 Albums::Albums(connection::Connection* connection, settings::Settings* settings, QObject* parent)
@@ -125,9 +159,34 @@ void Albums::setSort(Sort sort)
         return;
     }
 
+    const Grouping shownBefore = shownGrouping();
     m_sort = sort;
     reload();
     Q_EMIT sortChanged();
+    followShownGrouping(shownBefore);
+}
+
+Albums::Grouping Albums::grouping() const
+{
+    return m_grouping;
+}
+
+void Albums::setGrouping(Grouping grouping)
+{
+    if (grouping == m_grouping)
+    {
+        return;
+    }
+
+    m_grouping = grouping;
+    arrangeAgain();
+    Q_EMIT groupingChanged();
+}
+
+Albums::Grouping Albums::shownGrouping() const
+{
+    const bool byDate = m_sort == Sort::NewestFirst || m_sort == Sort::OldestFirst;
+    return m_grouping == Grouping::Year && !byDate ? Grouping::None : m_grouping;
 }
 
 void Albums::showTab(const QString& query, const QString& text, Sort sort)
@@ -140,6 +199,7 @@ void Albums::showTab(const QString& query, const QString& text, Sort sort)
         return;
     }
 
+    const Grouping shownBefore = shownGrouping();
     m_tabQuery = query;
     m_searchText = searched;
     m_sort = sort;
@@ -152,6 +212,7 @@ void Albums::showTab(const QString& query, const QString& text, Sort sort)
     if (otherSort)
     {
         Q_EMIT sortChanged();
+        followShownGrouping(shownBefore);
     }
 }
 
@@ -227,6 +288,8 @@ QVariant Albums::data(const QModelIndex& index, int role) const
     case LargeCoverUrlRole:
         return client != nullptr ? client->thumbnailUrl(album.coverThumbnailLink, server_client::ThumbnailSize::Large)
                                  : QUrl();
+    case GroupRole:
+        return groupOf(album);
     default:
         return {};
     }
@@ -240,21 +303,88 @@ QHash<int, QByteArray> Albums::roleNames() const
         {MediaCountRole, "mediaCount"},
         {CoverUrlRole, "coverUrl"},
         {LargeCoverUrlRole, "largeCoverUrl"},
+        {GroupRole, "group"},
     };
 }
 
 // The same albums again leave the grid as it is, scrolled where it was.
 void Albums::setAlbums(const QList<Album>& albums)
 {
-    if (albums == m_albums)
+    m_received = albums;
+    const QList<Album> shown = arranged(albums);
+    if (shown == m_albums)
     {
         return;
     }
 
     beginResetModel();
-    m_albums = albums;
+    m_albums = shown;
     endResetModel();
     Q_EMIT countChanged();
+}
+
+// Stable: within each category, as the server sorted them
+QList<Album> Albums::arranged(QList<Album> albums) const
+{
+    if (shownGrouping() == Grouping::Category)
+    {
+        std::ranges::stable_sort(albums, [](const Album& one, const Album& other) {
+            const QString first = categoryOf(one);
+            const QString second = categoryOf(other);
+            if (first.isEmpty() || second.isEmpty())
+            {
+                return second.isEmpty() && !first.isEmpty();
+            }
+
+            return QString::localeAwareCompare(first, second) < 0;
+        });
+    }
+
+    return albums;
+}
+
+// In another order if needed, else only with other headings
+void Albums::arrangeAgain()
+{
+    const QList<Album> shown = arranged(m_received);
+    if (shown != m_albums)
+    {
+        beginResetModel();
+        m_albums = shown;
+        endResetModel();
+    }
+    else if (!m_albums.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0), index(count() - 1), {GroupRole});
+    }
+}
+
+// A new sort may show the years, or no longer.
+void Albums::followShownGrouping(Grouping shownBefore)
+{
+    if (shownGrouping() != shownBefore)
+    {
+        arrangeAgain();
+        Q_EMIT groupingChanged();
+    }
+}
+
+QString Albums::groupOf(const Album& album) const
+{
+    switch (shownGrouping())
+    {
+    case Grouping::Year:
+        return album.takenFrom.isValid() ? QString::number(album.takenFrom.date().year()) : QString();
+    case Grouping::Category:
+    {
+        const QString category = categoryOf(album);
+        return category.isEmpty() ? i18nc("@title the group of albums without a category", "No category") : category;
+    }
+    case Grouping::None:
+        break;
+    }
+
+    return {};
 }
 
 void Albums::setLoading(bool loading)
