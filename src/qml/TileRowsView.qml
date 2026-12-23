@@ -152,6 +152,8 @@ TableView {
 
     Controls.ScrollBar.vertical: Controls.ScrollBar {
         id: scrollBar
+
+        z: 1  // over the pinned heading
     }
 
     // Accepts touchpads too: some mice report themselves as touchpads.
@@ -179,11 +181,10 @@ TableView {
 
         objectName: "pinnedHeading"
         parent: grid
-        width: grid.width - scrollBar.width
+        width: grid.width  // as far as the heading rows, under the scroll bar
         height: grid.headingHeight
         y: grid.pinnedHeadingY(grid.contentY, grid.topRow)
         visible: text.length > 0 && !grid.atYBeginning
-        clip: true
         color: Kirigami.Theme.backgroundColor
 
         MouseArea {

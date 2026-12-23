@@ -299,6 +299,19 @@ Item {
             fuzzyCompare(pinned(grid).y, -grid.headingHeight / 2, 0.5);
         }
 
+        // As far as the heading rows: under the scroll bar, which stays above it
+        function test_thePinnedHeadingReachesTheRightEdge() {
+            const grid = groupedGrid();
+            scrollTo(grid, grid.headingHeight + grid.cellHeight);
+            const heading = pinned(grid);
+            const row = Array.from(heading.children).find(child => child instanceof GroupHeading);
+
+            compare(heading.width, grid.width);
+            verify(!heading.clip);
+            fuzzyCompare(row.x + row.width, grid.width - Kirigami.Units.smallSpacing, 0.5);
+            verify(grid.Controls.ScrollBar.vertical.z > heading.z);
+        }
+
         function test_hasNoPinnedHeadingWithoutGroups() {
             const grid = shownGrid();
             scrollTo(grid, grid.cellHeight * 2);
