@@ -95,6 +95,11 @@ ecm_add_tests(
     LINK_LIBRARIES photobook_library Qt6::Test KF6::I18n
 )
 
+# Its sources are QStandardItemModels.
+ecm_add_test(services/library/TestTileRows.cpp
+    LINK_LIBRARIES photobook_library Qt6::Gui Qt6::Test
+)
+
 ecm_add_tests(
     services/tag_editor/TestTagRules.cpp
     services/tag_editor/TestNamespaces.cpp

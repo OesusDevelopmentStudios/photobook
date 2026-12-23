@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
-# A search's media for the library grid, the albums for the album tabs, and the library page's layout and tabs,
-# kept between runs.
+# A search's media for the library grid, the albums for the album tabs, the rows of their grids, and the library
+# page's layout and tabs, kept between runs.
 add_library(photobook_library STATIC
     include/Albums.hpp
     include/Library.hpp
@@ -10,12 +10,14 @@ add_library(photobook_library STATIC
     include/LibraryView.hpp
     include/TabContent.hpp
     include/TabQueryCheck.hpp
+    include/TileRows.hpp
     Albums.cpp
     Library.cpp
     LibraryTabs.cpp
     LibraryView.cpp
     TabContent.cpp
     TabQueryCheck.cpp
+    TileRows.cpp
 )
 
 target_include_directories(photobook_library
