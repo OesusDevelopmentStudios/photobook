@@ -28,6 +28,7 @@
 #include "TagPaneLayout.hpp"
 #include "TagRowsEditor.hpp"
 #include "TagSuggestions.hpp"
+#include "TileRows.hpp"
 #include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
@@ -112,6 +113,14 @@ struct ForeignLibraryTabs
     QML_FOREIGN(photobook::library::LibraryTabs)
     QML_NAMED_ELEMENT(LibraryTabList)
     QML_UNCREATABLE("Provided by LibraryView")
+};
+
+// Made by each grid that lays out its tiles in rows
+struct ForeignTileRows
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::TileRows)
+    QML_NAMED_ELEMENT(TileRows)
 };
 
 struct ForeignTabQueryCheck

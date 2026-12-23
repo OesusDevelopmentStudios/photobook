@@ -66,7 +66,7 @@ Kirigami.Page {
         if (albumsTab) {
             albums.reload();
         } else if (navigator.browsingLibrary && navigator.currentIndex >= 0) {
-            grid.positionViewAtIndex(navigator.currentIndex, GridView.Contain);
+            grid.positionViewAtTile(navigator.currentIndex, TableView.Contain);
         }
     }
     onAlbumsTabChanged: {
@@ -257,13 +257,14 @@ Kirigami.Page {
             Kirigami.Theme.inherit: false
             color: Kirigami.Theme.backgroundColor
 
-            TileGrid {
+            TileRowsView {
                 id: grid
 
+                objectName: "mediaGrid"
                 libraryView: page.libraryView
                 anchors.fill: parent
-                model: page.loggedIn ? page.library : null
-                cacheBuffer: cellHeight * 2
+                sourceModel: page.loggedIn ? page.library : null
+                loadingMore: page.library.loading
 
                 function loadMoreIfNearTheEnd() {
                     if (contentY + height * 3 > contentHeight) {
@@ -272,12 +273,10 @@ Kirigami.Page {
                 }
 
                 onContentYChanged: loadMoreIfNearTheEnd()
-                onCountChanged: loadMoreIfNearTheEnd()  // a short page may not fill the window
+                onRowsChanged: loadMoreIfNearTheEnd()  // a short page may not fill the window
                 onHeightChanged: loadMoreIfNearTheEnd()
 
-                delegate: LibraryTile {
-                    width: grid.cellWidth
-                    height: grid.cellHeight
+                tile: LibraryTile {
                     thumbnailSize: grid.thumbnailSize
                     useLargeThumbnail: grid.largeThumbnails
                     selecting: page.library.selecting
@@ -286,17 +285,6 @@ Kirigami.Page {
                     onRangeSelected: (row, addToSelection) => page.library.selectRange(row, addToSelection)
                     onMenuRequested: row => {
                         tileMenu.popupFor(row, isVideo);
-                    }
-                }
-
-                footer: Item {
-                    width: grid.width
-                    height: page.library.loading ? Kirigami.Units.gridUnit * 3 : 0
-
-                    Controls.BusyIndicator {
-                        anchors.centerIn: parent
-                        running: page.library.loading
-                        visible: running
                     }
                 }
             }

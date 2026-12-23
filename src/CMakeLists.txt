@@ -98,6 +98,7 @@ set(qmlFiles
     qml/TagSuggestionContent.qml
     qml/TagValueBox.qml
     qml/TileGrid.qml
+    qml/TileRowsView.qml
     qml/TileSizeSlider.qml
     qml/ToolbarPriority.qml
     qml/TransferIndicator.qml

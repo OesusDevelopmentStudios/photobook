@@ -14,7 +14,7 @@ import org.kde.ki18n
 Item {
     id: tile
 
-    required property int index
+    required property int sourceRow  // its row in the model the grid shows
     required property url thumbnailUrl
     required property url largeThumbnailUrl
     required property string fileName
@@ -68,7 +68,7 @@ Item {
         cursorShape: Qt.ClosedHandCursor
         acceptedButtons: Qt.LeftButton
         grabPermissions: PointerHandler.TakeOverForbidden  // or the grid would take it for scrolling
-        onActiveChanged: active ? tile.reorderStarted(tile.index) : tile.reorderEnded()
+        onActiveChanged: active ? tile.reorderStarted(tile.sourceRow) : tile.reorderEnded()
         onCentroidChanged: {
             if (active) {
                 tile.reorderMoved(centroid.scenePosition);
@@ -79,27 +79,27 @@ Item {
     // Taps, not the start of a scroll: the grid takes over a drag. Each handler takes only its modifiers.
     TapHandler {
         acceptedModifiers: Qt.NoModifier
-        onTapped: tile.selecting ? tile.selectionToggled(tile.index) : tile.openRequested(tile.index)
+        onTapped: tile.selecting ? tile.selectionToggled(tile.sourceRow) : tile.openRequested(tile.sourceRow)
     }
 
     TapHandler {
         acceptedModifiers: Qt.ControlModifier
-        onTapped: tile.selectionToggled(tile.index)
+        onTapped: tile.selectionToggled(tile.sourceRow)
     }
 
     TapHandler {
         acceptedModifiers: Qt.ShiftModifier
-        onTapped: tile.rangeSelected(tile.index, false)
+        onTapped: tile.rangeSelected(tile.sourceRow, false)
     }
 
     TapHandler {
         acceptedModifiers: Qt.ControlModifier | Qt.ShiftModifier
-        onTapped: tile.rangeSelected(tile.index, true)
+        onTapped: tile.rangeSelected(tile.sourceRow, true)
     }
 
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: tile.menuRequested(tile.index)
+        onTapped: tile.menuRequested(tile.sourceRow)
     }
 
     // As Breeze highlights a hovered or a selected item in a list

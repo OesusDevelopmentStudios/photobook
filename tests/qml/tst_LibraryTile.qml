@@ -23,7 +23,7 @@ Item {
             LibraryTile {
                 width: 200
                 height: 200
-                index: 4
+                sourceRow: 4
                 thumbnailUrl: ""
                 largeThumbnailUrl: ""
                 fileName: "beach.jpg"

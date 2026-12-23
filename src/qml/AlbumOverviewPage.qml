@@ -359,6 +359,9 @@ Kirigami.Page {
         delegate: LibraryTile {
             id: albumTile
 
+            required property int index
+
+            sourceRow: index
             width: grid.cellWidth
             height: grid.cellHeight
             thumbnailSize: grid.thumbnailSize

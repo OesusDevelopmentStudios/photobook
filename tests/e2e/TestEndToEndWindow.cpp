@@ -78,6 +78,7 @@ private Q_SLOTS:
     void theTagPanesOfAPhotoAndAnAlbumAreApart();
     void anAlbumsTagLeadsToTheAlbumsWithIt();
     void eachTabShowsItsOwnSearch();
+    void aClickOnAPhotoOpensItAndCtrlSelectsIt();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -85,6 +86,7 @@ private:
     QString pageOnTop() const;
     void click(QQuickItem* item, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     QQuickItem* gridItem(const QString& gridName, int index) const;
+    QQuickItem* mediaTile(int row) const;  // of the media tab's grid
     void goBack();
     void waitForPage(const QString& name);
 
@@ -175,6 +177,18 @@ QQuickItem* TestEndToEndWindow::gridItem(const QString& gridName, int index) con
     }
 
     return item;
+}
+
+QQuickItem* TestEndToEndWindow::mediaTile(int row) const
+{
+    QQuickItem* grid = find(QStringLiteral("mediaGrid"));
+    QQuickItem* tile = nullptr;
+    if (grid != nullptr)
+    {
+        QMetaObject::invokeMethod(grid, "tileAt", Q_RETURN_ARG(QQuickItem*, tile), Q_ARG(int, row));
+    }
+
+    return tile;
 }
 
 void TestEndToEndWindow::click(QQuickItem* item, Qt::KeyboardModifiers modifiers)
@@ -335,6 +349,26 @@ void TestEndToEndWindow::eachTabShowsItsOwnSearch()
     QCOMPARE(shownText(mediaSearch), QString());
     showTab(1);
     m_app->albums()->search({});  // for the other tests
+}
+
+// The media tab: a click opens the photo, and Back leads to the grid again
+void TestEndToEndWindow::aClickOnAPhotoOpensItAndCtrlSelectsIt()
+{
+    click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
+    QTRY_VERIFY_WITH_TIMEOUT(mediaTile(2) != nullptr, answerTimeout);
+    const QString second = m_app->library()->mediaAt(1)->originalFilename;
+
+    click(mediaTile(1));
+    waitForPage(viewerPage);
+    QTRY_COMPARE(m_app->viewer()->fileName(), second);
+    goBack();
+    waitForPage(libraryPage);
+    QTRY_VERIFY(mediaTile(2) != nullptr);
+    click(mediaTile(2), Qt::ControlModifier);
+
+    QTRY_VERIFY(m_app->library()->isSelecting());
+    QCOMPARE(m_app->library()->selectedCount(), 1);
+    m_app->library()->stopSelecting();  // for the other tests
 }
 
 }  // namespace photobook::e2e
