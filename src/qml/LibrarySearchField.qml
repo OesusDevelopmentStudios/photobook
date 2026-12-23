@@ -45,6 +45,12 @@ FocusScope {
         searchSuggestions.setTypedSearch(bar.text, bar.cursorPosition);
     }
 
+    // What the grid shows, also over text typed without searching it
+    function showSearchedText() {
+        typing = false;
+        setText(searchedText, searchedText.length);
+    }
+
     function search() {
         typing = false;
         searchRequested(bar.text);
@@ -94,8 +100,7 @@ FocusScope {
     // A search started elsewhere, e.g. a tag clicked in the viewer, shows here.
     onSearchedTextChanged: {
         if (bar.text.trim() !== searchedText) {
-            typing = false;
-            setText(searchedText, searchedText.length);
+            showSearchedText();
         }
     }
 

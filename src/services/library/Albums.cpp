@@ -130,12 +130,28 @@ void Albums::setSort(Sort sort)
     Q_EMIT sortChanged();
 }
 
-void Albums::setTabQuery(const QString& query)
+void Albums::showTab(const QString& query, const QString& text, Sort sort)
 {
-    if (query != m_tabQuery)
+    const QString searched = text.trimmed();
+    const bool otherSearch = searched != m_searchText;
+    const bool otherSort = sort != m_sort;
+    if (!otherSearch && !otherSort && query == m_tabQuery)
     {
-        m_tabQuery = query;
-        reload();
+        return;
+    }
+
+    m_tabQuery = query;
+    m_searchText = searched;
+    m_sort = sort;
+    reload();
+    if (otherSearch)
+    {
+        Q_EMIT searchTextChanged();
+    }
+
+    if (otherSort)
+    {
+        Q_EMIT sortChanged();
     }
 }
 

@@ -64,8 +64,9 @@ public:
     // In the search syntax over the album tags; a word without namespace also finds part of a name or tag. Empty: all.
     QString searchText() const;
     Q_INVOKABLE void search(const QString& text);
-    // The current album tab's filter, searched together with the search; empty: none
-    void setTabQuery(const QString& query);
+    // The current album tab: its filter, searched together with the text (empty: none); the text searched in it; its
+    // sort. Loads once if any of them changes.
+    void showTab(const QString& query, const QString& text, Sort sort);
 
     bool isLoading() const;
     QString errorMessage() const;

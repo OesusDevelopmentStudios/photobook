@@ -32,6 +32,15 @@ Rectangle {
         id: sortGroup
     }
 
+    // Each tab its own search
+    Connections {
+        target: sidebar.libraryView.tabs
+
+        function onCurrentChanged() {
+            searchField.showSearchedText();
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.largeSpacing

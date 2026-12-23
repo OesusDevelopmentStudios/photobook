@@ -248,13 +248,13 @@ public:
     // As when a media tab with this query is current; search() then searches inside it.
     void setTabQuery(const QString& query)
     {
-        m_library->setTabQuery(query);
+        m_library->showTab(query, m_library->searchText(), m_library->order());
     }
 
     // As an album tab's filter: the albums() searched inside it
     void setAlbumTabQuery(const QString& query)
     {
-        m_albums->setTabQuery(query);
+        m_albums->showTab(query, m_albums->searchText(), m_albums->sort());
     }
 
     // As an album tab shows them: what the search finds inside it, in this sort

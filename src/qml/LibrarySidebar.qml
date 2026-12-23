@@ -37,6 +37,15 @@ Rectangle {
         id: orderGroup
     }
 
+    // Each tab its own search
+    Connections {
+        target: sidebar.libraryView.tabs
+
+        function onCurrentChanged() {
+            searchField.showSearchedText();
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.largeSpacing
@@ -45,6 +54,7 @@ Rectangle {
         LibrarySearchField {
             id: searchField
 
+            objectName: "mediaSearch"
             Layout.fillWidth: true
             searchSuggestions: sidebar.searchSuggestions
             searchedText: sidebar.library.searchText

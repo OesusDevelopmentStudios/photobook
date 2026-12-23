@@ -77,6 +77,7 @@ private Q_SLOTS:
     void anAlbumTagLeadsBackToTheOpenOverview();
     void theTagPanesOfAPhotoAndAnAlbumAreApart();
     void anAlbumsTagLeadsToTheAlbumsWithIt();
+    void eachTabShowsItsOwnSearch();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -294,6 +295,45 @@ void TestEndToEndWindow::anAlbumsTagLeadsToTheAlbumsWithIt()
     }
 
     QVERIFY(found);
+    m_app->albums()->search({});  // for the other tests
+}
+
+// Text typed without searching it is no tab's.
+void TestEndToEndWindow::eachTabShowsItsOwnSearch()
+{
+    const auto type = [this](const QString& field, const QString& text) {
+        find(field)->forceActiveFocus();
+        for (const QChar letter : text)
+        {
+            QTest::keyClick(m_window, letter.toLatin1());
+        }
+    };
+    // In the header, which is no child of the page
+    const auto showTab = [this](int row) {
+        click(visibleItem(m_window->contentItem(), QStringLiteral("tab_%1").arg(row)));
+    };
+    const auto shownText = [this](const QString& field) {
+        const bool shown = QTest::qWaitFor([&]() { return find(field) != nullptr; });
+        return shown ? find(field)->property("text").toString() : QStringLiteral("(not shown)");
+    };
+    const QString albumSearch = QStringLiteral("albumSearch");
+    const QString mediaSearch = QStringLiteral("mediaSearch");
+    type(albumSearch, albumTag);
+    QTest::keyClick(m_window, Qt::Key_Return);
+    QTRY_COMPARE(m_app->albums()->searchText(), albumTag);
+    type(albumSearch, QStringLiteral("x"));
+
+    showTab(0);
+    const QString mediaSearchAtFirst = shownText(mediaSearch);
+    type(mediaSearch, QStringLiteral("y"));
+    showTab(1);
+    const QString albumSearchAgain = shownText(albumSearch);
+    showTab(0);
+
+    QCOMPARE(mediaSearchAtFirst, QString());
+    QCOMPARE(albumSearchAgain, albumTag);
+    QCOMPARE(shownText(mediaSearch), QString());
+    showTab(1);
     m_app->albums()->search({});  // for the other tests
 }
 

@@ -87,9 +87,9 @@ public:
 
     // The server's search syntax; empty: all media. Inside the library tab's rules.
     Q_INVOKABLE void search(const QString& text);
-    // The current library tab's filter, in the search syntax: searched together with the user's text, after it (not
-    // with album content). Reloads if it changes.
-    void setTabQuery(const QString& query);
+    // The current library tab: its filter, in the search syntax and searched together with the user's text, after it;
+    // the text searched in it; its sort. Searches once if any of them changes. Not for album content.
+    void showTab(const QString& query, const QString& text, Order order);
     Q_INVOKABLE void reload();
     // Does nothing if all is loaded or a page is on its way.
     Q_INVOKABLE void loadMore();

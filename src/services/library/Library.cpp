@@ -71,17 +71,24 @@ void Library::search(const QString& text)
     }
 }
 
-void Library::setTabQuery(const QString& query)
+// The same order again is no choice: random does not shuffle again.
+void Library::showTab(const QString& query, const QString& text, Order order)
 {
-    if (query == m_tabQuery)
+    Q_ASSERT(m_content == Content::Search);
+    const QString searchText = text.trimmed();
+    const bool otherSearch = searchText != m_searchText || order != m_order;
+    if (!otherSearch && query == m_tabQuery)
     {
         return;
     }
 
     m_tabQuery = query;
-    if (m_content == Content::Search)
+    m_searchText = searchText;
+    m_order = order;
+    reload();
+    if (otherSearch)
     {
-        reload();
+        Q_EMIT searchChanged();
     }
 }
 

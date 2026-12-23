@@ -68,6 +68,7 @@ private Q_SLOTS:
     void showsAnAlbumsNameAndItsTag();
     void namesItsSortsForTheTabs();
     void searchesInsideTheTab();
+    void showsATabInOneLoad();
     void ignoresTheAnswerToAnOlderLoad();
     void keepsTheGridWhenNothingChanged();
     void showsWhyLoadingFailed();
@@ -236,18 +237,40 @@ void TestAlbums::searchesInsideTheTab()
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
 
-    m_albums->setTabQuery(QStringLiteral("category:comic"));
+    m_albums->showTab(QStringLiteral("category:comic"), {}, m_albums->sort());
     QTRY_VERIFY(!m_albums->isLoading());
     const QString onlyTab = fakes::queryValue(m_server->requestsTo("GET", albumsUrl).last(), QStringLiteral("q"));
     m_albums->search(QStringLiteral("party"));
     QTRY_VERIFY(!m_albums->isLoading());
     const QString both = fakes::queryValue(m_server->requestsTo("GET", albumsUrl).last(), QStringLiteral("q"));
-    m_albums->setTabQuery(QStringLiteral("category:comic"));  // the same again
+    m_albums->showTab(QStringLiteral("category:comic"), QStringLiteral("party"), m_albums->sort());  // the same again
 
     QCOMPARE(onlyTab, QStringLiteral("category:comic"));
     QCOMPARE(both, QStringLiteral("party category:comic"));
     QCOMPARE(m_albums->searchText(), QStringLiteral("party"));  // what the user typed, without the tab's
     QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), 3);
+}
+
+// Its filter, the text searched in it and its sort: the field and the sort box follow.
+void TestAlbums::showsATabInOneLoad()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 3);
+    const qsizetype asked = m_server->requestsTo("GET", albumsUrl).size();
+    QSignalSpy searchTextChanged(m_albums.get(), &Albums::searchTextChanged);
+    QSignalSpy sortChanged(m_albums.get(), &Albums::sortChanged);
+
+    m_albums->showTab(QStringLiteral("category:comic"), QStringLiteral(" party "), Albums::Sort::Name);
+    QTRY_VERIFY(!m_albums->isLoading());
+    QTest::qWait(20);
+
+    QCOMPARE(m_server->requestsTo("GET", albumsUrl).size(), asked + 1);
+    QCOMPARE(fakes::queryValue(m_server->requestsTo("GET", albumsUrl).last(), QStringLiteral("q")),
+             QStringLiteral("party category:comic"));
+    QCOMPARE(m_albums->searchText(), QStringLiteral("party"));
+    QCOMPARE(m_albums->sort(), Albums::Sort::Name);
+    QCOMPARE(searchTextChanged.size(), 1);
+    QCOMPARE(sortChanged.size(), 1);
 }
 
 void TestAlbums::ignoresTheAnswerToAnOlderLoad()

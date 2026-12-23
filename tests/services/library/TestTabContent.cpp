@@ -51,6 +51,14 @@ private Q_SLOTS:
     void showsTheCurrentAlbumTab();
     void keepsASortChosenInTheSidebarWithTheTab();
     void doesNotShuffleAgainWhenComingBack();
+    void keepsEachTabsSearch();
+    void searchesOnceForAnotherTab();
+    void keepsTheSearchWithAMovedTab();
+    void keepsTheSearchWhenAnotherTabGoes();
+    void dropsTheSearchOfATabOfAnotherKind();
+    void startsANewTabWithoutASearch();
+    void keepsTheSearchOfAnEditedTab();
+    void keepsNoSearchOfTheOtherGrid();
 
 private:
     QString lastQuery(const QString& url) const;
@@ -168,6 +176,127 @@ void TestTabContent::doesNotShuffleAgainWhenComingBack()
     QTest::qWait(20);
 
     QCOMPARE(m_server->requestsTo("GET", mediaUrl).size(), asked);
+}
+
+// Until the app closes: the settings know nothing of it.
+void TestTabContent::keepsEachTabsSearch()
+{
+    m_library->search(QStringLiteral("summer"));
+    m_tabs->setCurrent(1);
+    m_albums->search(QStringLiteral("party"));
+    m_tabs->setCurrent(2);
+    const QString otherSearch = m_library->searchText();
+    m_tabs->setCurrent(0);
+    const QString mediaSearch = m_library->searchText();
+    m_tabs->setCurrent(1);
+
+    QCOMPARE(otherSearch, QString());
+    QCOMPARE(mediaSearch, QStringLiteral("summer"));
+    QTRY_COMPARE(lastQuery(mediaUrl), QStringLiteral("summer rating:public"));
+    QCOMPARE(m_albums->searchText(), QStringLiteral("party"));
+    QTRY_COMPARE(lastQuery(albumsUrl), QStringLiteral("party category:comic"));
+    QCOMPARE(m_settings->libraryTabs()->at(0).query, QStringLiteral("rating:public"));
+}
+
+// Its filter, search and sort together; the tab left behind keeps its sort.
+void TestTabContent::searchesOnceForAnotherTab()
+{
+    m_library->search(QStringLiteral("summer"));
+    QTRY_VERIFY(!m_library->isLoading());
+    const qsizetype asked = m_server->requestsTo("GET", mediaUrl).size();
+
+    m_tabs->setCurrent(2);
+    QTRY_VERIFY(!m_library->isLoading());
+    QTest::qWait(20);
+
+    QCOMPARE(m_server->requestsTo("GET", mediaUrl).size(), asked + 1);
+    QCOMPARE(lastQuery(mediaUrl), QString());
+    QCOMPARE(m_tabs->at(0).sort, QStringLiteral("oldest_first"));
+    QCOMPARE(m_tabs->at(2).sort, QStringLiteral("random"));
+}
+
+void TestTabContent::keepsTheSearchWithAMovedTab()
+{
+    m_library->search(QStringLiteral("summer"));
+    QVERIFY(m_tabs->startMove(0));
+    m_tabs->previewMove(2);
+    m_tabs->finishMove();
+    m_tabs->setCurrent(1);
+    const QString otherSearch = m_library->searchText();
+    m_tabs->setCurrent(2);
+    const QString movedSearch = m_library->searchText();
+    QVERIFY(m_tabs->startMove(2));
+    m_tabs->previewMove(0);
+    m_tabs->finishMove();
+    m_tabs->setCurrent(2);
+    const QString otherSearchAfterwards = m_library->searchText();
+    m_tabs->setCurrent(0);
+
+    QCOMPARE(otherSearch, QString());
+    QCOMPARE(movedSearch, QStringLiteral("summer"));
+    QCOMPARE(otherSearchAfterwards, QString());
+    QCOMPARE(m_tabs->at(0).name, QStringLiteral("Library"));
+    QCOMPARE(m_library->searchText(), QStringLiteral("summer"));
+}
+
+void TestTabContent::keepsTheSearchWhenAnotherTabGoes()
+{
+    m_tabs->setCurrent(2);
+    m_library->search(QStringLiteral("summer"));
+    QVERIFY(m_tabs->remove(0));
+    m_tabs->setCurrent(0);
+    m_tabs->setCurrent(1);
+
+    QCOMPARE(m_tabs->at(1).name, QStringLiteral("Shuffled"));
+    QCOMPARE(m_library->searchText(), QStringLiteral("summer"));
+}
+
+// A search of one kind means nothing to the other, also once the tab is back to its kind.
+void TestTabContent::dropsTheSearchOfATabOfAnotherKind()
+{
+    m_tabs->setCurrent(2);
+    m_library->search(QStringLiteral("summer"));
+    QVERIFY(m_tabs->setKind(2, LibraryTabs::Kind::Albums));
+    const QString albumSearch = m_albums->searchText();
+    QVERIFY(m_tabs->setKind(2, LibraryTabs::Kind::Media));
+
+    QCOMPARE(albumSearch, QString());
+    QCOMPARE(m_library->searchText(), QString());
+}
+
+void TestTabContent::startsANewTabWithoutASearch()
+{
+    m_library->search(QStringLiteral("summer"));
+    const int added = m_tabs->addMediaTab(QStringLiteral("Recent"), {});
+    m_tabs->setCurrent(added);
+    const QString newSearch = m_library->searchText();
+    m_tabs->setCurrent(0);
+
+    QCOMPARE(newSearch, QString());
+    QCOMPARE(m_library->searchText(), QStringLiteral("summer"));
+}
+
+void TestTabContent::keepsTheSearchOfAnEditedTab()
+{
+    m_library->search(QStringLiteral("summer"));
+    m_tabs->setCurrent(2);
+    QVERIFY(m_tabs->updateTab(0, QStringLiteral("Everything"), {}));
+    m_tabs->setCurrent(0);
+
+    QCOMPARE(m_library->searchText(), QStringLiteral("summer"));
+}
+
+// The media grid searched while an album tab is current
+void TestTabContent::keepsNoSearchOfTheOtherGrid()
+{
+    m_tabs->setCurrent(1);
+    m_library->search(QStringLiteral("summer"));
+    m_tabs->setCurrent(0);
+    const QString mediaSearch = m_library->searchText();
+    m_tabs->setCurrent(1);
+
+    QCOMPARE(mediaSearch, QString());
+    QCOMPARE(m_albums->searchText(), QString());
 }
 
 }  // namespace photobook::library

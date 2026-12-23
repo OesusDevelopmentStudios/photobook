@@ -71,7 +71,8 @@ private Q_SLOTS:
     void searchesAndStartsOver();
     void searchesInsideTheTab();
     void reloadsOnlyForOtherRules();
-    void albumContentIgnoresTheTab();
+    void showsATabInOneSearch();
+    void showsATabOfAnotherSortOnly();
     void keepsARandomOrderWhilePaging();
     void ignoresTheAnswerToAnOlderSearch();
     void neverMixesANewOrderWithTheOldOrdersPages();
@@ -237,12 +238,12 @@ void TestLibrary::searchesInsideTheTab()
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
-    m_library->setTabQuery(QStringLiteral("category:photo"));
+    m_library->showTab(QStringLiteral("category:photo"), {}, m_library->order());
 
     QTRY_COMPARE(m_library->count(), 1);  // the fake's answer to "category:photo"
     QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
 
-    m_library->setTabQuery(QStringLiteral("(character:*|hero@sample_studio) -rating:private"));
+    m_library->showTab(QStringLiteral("(character:*|hero@sample_studio) -rating:private"), {}, m_library->order());
     m_library->search(QStringLiteral("summer"));
 
     QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")),
@@ -253,14 +254,49 @@ void TestLibrary::searchesInsideTheTab()
 void TestLibrary::reloadsOnlyForOtherRules()
 {
     fakes::logIn(*m_connection);
-    m_library->setTabQuery(QStringLiteral("-rating:private"));
+    m_library->showTab(QStringLiteral("-rating:private"), {}, m_library->order());
     QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("-rating:private"));
     const qsizetype asked = searches().size();
 
-    m_library->setTabQuery(QStringLiteral("-rating:private"));
+    m_library->showTab(QStringLiteral("-rating:private"), {}, m_library->order());
     QTest::qWait(50);
 
     QCOMPARE(searches().size(), asked);
+}
+
+// Its filter, the text searched in it and its sort: the field and the sort box follow.
+void TestLibrary::showsATabInOneSearch()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype asked = searches().size();
+    QSignalSpy searchChanged(m_library.get(), &Library::searchChanged);
+
+    m_library->showTab(QStringLiteral("-rating:private"), QStringLiteral(" summer "), Library::Order::OldestFirst);
+    QTRY_VERIFY(!m_library->isLoading());
+    QTest::qWait(20);
+
+    QCOMPARE(searches().size(), asked + 1);
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("summer -rating:private"));
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("order")), QStringLiteral("asc"));
+    QCOMPARE(m_library->searchText(), QStringLiteral("summer"));
+    QCOMPARE(m_library->order(), Library::Order::OldestFirst);
+    QCOMPARE(searchChanged.size(), 1);
+}
+
+// E.g. a tab with the same filter and no search
+void TestLibrary::showsATabOfAnotherSortOnly()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype asked = searches().size();
+
+    m_library->showTab({}, {}, Library::Order::OldestFirst);
+    QTRY_VERIFY(!m_library->isLoading());
+
+    QCOMPARE(searches().size(), asked + 1);
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("order")), QStringLiteral("asc"));
+    QCOMPARE(m_library->order(), Library::Order::OldestFirst);
 }
 
 void TestLibrary::keepsARandomOrderWhilePaging()
@@ -783,21 +819,6 @@ void TestLibrary::opensAnAlbumInItsOwnOrder()
     QCOMPARE(fakes::queryValue(request, QStringLiteral("album")), QStringLiteral("vacation_2015"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("album"));
     QVERIFY(fakes::queryValue(request, QStringLiteral("q")).isEmpty());
-}
-
-// Opened on purpose, an album shows all its media, whichever tab it was opened from.
-void TestLibrary::albumContentIgnoresTheTab()
-{
-    m_library.reset();
-    Library album(m_connection.get(), Library::Content::Album);
-    fakes::logIn(*m_connection);
-
-    album.setTabQuery(QStringLiteral("category:photo -rating:private"));
-    album.openAlbum(QStringLiteral("vacation_2015"));
-
-    QTRY_COMPARE(album.count(), 2);
-    QCOMPARE(searches().size(), 1);  // no reload for the tab's query
-    QVERIFY(fakes::queryValue(searches().first(), QStringLiteral("q")).isEmpty());
 }
 
 std::unique_ptr<Library> TestLibrary::openedAlbum(const QString& name, int count)
