@@ -20,11 +20,12 @@ TableView {
     required property Component tile
     property bool edgesFade: true  // at the top and bottom while there is more to scroll to
     property bool loadingMore: false  // a busy indicator under the last row
+    property real tileExtraHeight: 0  // below each tile's square, e.g. for a name
 
     readonly property real tileWidth: libraryView.tileSize * Kirigami.Units.gridUnit
     readonly property int tileColumns: Math.max(1, Math.floor(width / tileWidth))
     readonly property real cellWidth: width / tileColumns
-    readonly property real cellHeight: cellWidth
+    readonly property real cellHeight: cellWidth + tileExtraHeight
     readonly property real thumbnailSize: cellWidth - Kirigami.Units.smallSpacing * 2  // the tile's padding
     readonly property bool largeThumbnails:
         libraryView.needsLargeThumbnail(thumbnailSize * Screen.devicePixelRatio)
@@ -94,6 +95,12 @@ TableView {
         const top = topTile();
         tileRows.columns = tileColumns;
         positionViewAtTile(top, TableView.AlignTop);
+    }
+
+    // E.g. after another order
+    function showFromTheTop() {
+        contentY = originY - topMargin;
+        forceLayout();
     }
 
     // As TileGrid's

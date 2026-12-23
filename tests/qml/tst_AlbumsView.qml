@@ -20,6 +20,7 @@ Item {
         when: windowShown
 
         readonly property Albums albums: TestServices.albums
+        property int tileSizeBefore
 
         Component {
             id: viewComponent
@@ -49,6 +50,7 @@ Item {
         }
 
         function initTestCase() {
+            tileSizeBefore = TestServices.libraryView.tileSize;
             tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
             tryCompare(albums, "count", 2);
         }
@@ -57,20 +59,27 @@ Item {
         function cleanup() {
             albums.search("");
             albums.sort = Albums.Sort.RecentlyChanged;
+            albums.grouping = Albums.Grouping.None;
+            TestServices.libraryView.tileSize = tileSizeBefore;
             TestServices.libraryView.sidebarVisible = true;
             tryCompare(albums, "loading", false);
         }
 
-        // Shown, with its tiles laid out
-        function shownView(): AlbumsView {
+        // Shown, the tiles up to this one laid out in the grid's columns: at first the grid may still have another width.
+        function shownView(lastTile = 1): AlbumsView {
             const view = createTemporaryObject(viewComponent, root);
             const grid = findChild(view, "albumGrid");
-            tryVerify(() => grid.itemAtIndex(1) !== null);
+            tryVerify(() => {
+                const tile = grid.tileAt(lastTile);
+                return tile !== null && tile.sourceRow === lastTile
+                       && Math.abs(tile.x - (lastTile % grid.tileColumns) * grid.cellWidth) < 1
+                       && Math.abs(tile.y - Math.floor(lastTile / grid.tileColumns) * grid.cellHeight) < 1;
+            });
             return view;
         }
 
         function tileAt(view: AlbumsView, index: int): AlbumTile {
-            return findChild(view, "albumGrid").itemAtIndex(index);
+            return findChild(view, "albumGrid").tileAt(index);
         }
 
         function test_aClickOpensTheAlbum() {
@@ -135,7 +144,7 @@ Item {
             mouseClick(findChild(view, "sortByName"));
 
             compare(albums.sort, Albums.Sort.Name);
-            tryCompare(tileAt(view, 0), "name", "garden");
+            tryVerify(() => tileAt(view, 0) !== null && tileAt(view, 0).name === "garden");  // laid out anew
         }
 
         // As the media's: Enter searches; typing alone does not.
@@ -151,8 +160,8 @@ Item {
             keyClick(Qt.Key_Return);
 
             compare(albums.searchText, "garden");
-            tryCompare(findChild(view, "albumGrid"), "count", 1);
-            compare(tileAt(view, 0).name, "garden");
+            tryCompare(albums, "count", 1);
+            tryVerify(() => tileAt(view, 0) !== null && tileAt(view, 0).name === "garden");
         }
 
         function test_suggestsTheAlbumsOwnTags() {
@@ -196,6 +205,55 @@ Item {
             tryCompare(placeholder, "visible", true);
             compare(placeholder.text, "No album matches");
             compare(placeholder.explanation, "nothing like it");
+        }
+
+        // Only what is possible: years for a sort by date
+        function test_offersYearsOnlyForASortByDate() {
+            const view = shownView();
+            const year = findChild(view, "groupByYear");
+            verify(findChild(view, "groupNone").visible && findChild(view, "groupByCategory").visible);
+            verify(!year.visible);
+
+            albums.sort = Albums.Sort.OldestFirst;
+            verify(year.visible);
+            mouseClick(year);
+            compare(albums.grouping, Albums.Grouping.Year);
+            albums.sort = Albums.Sort.Name;
+            verify(!year.visible);
+        }
+
+        // garden is a photo album, vacation_2015 has no category: another order, shown from the top. One album in a row,
+        // scrolled to the second, which goes last.
+        function test_groupsByCategory() {
+            TestServices.libraryView.tileSize = TestServices.libraryView.maximumTileSize;
+            albums.sort = Albums.Sort.Name;
+            tryCompare(albums, "loading", false);
+            const view = shownView(0);
+            const grid = findChild(view, "albumGrid");
+            compare(grid.tileColumns, 1);
+            grid.contentY = grid.contentHeight - grid.height;
+            grid.forceLayout();
+            compare(grid.topTile(), 1);
+            compare(grid.tileAt(1).tag, "vacation_2015");
+
+            mouseClick(findChild(view, "groupByCategory"));
+
+            compare(albums.grouping, Albums.Grouping.Category);
+            compare(grid.contentY, grid.originY - grid.topMargin);
+            tryVerify(() => grid.itemAtCell(Qt.point(0, 0)) !== null && grid.itemAtCell(Qt.point(0, 0)).heading === "photo");
+            tryVerify(() => tileAt(view, 0) !== null && tileAt(view, 0).tag === "garden");
+        }
+
+        // Years chosen under a sort by something else: none shown, so None is checked.
+        function test_checksTheGroupingShown() {
+            const view = shownView();
+            albums.grouping = Albums.Grouping.Year;
+
+            verify(findChild(view, "groupNone").checked);
+            verify(!findChild(view, "groupByYear").checked);
+            albums.sort = Albums.Sort.NewestFirst;
+            verify(findChild(view, "groupByYear").checked);
+            tryVerify(() => findChild(view, "albumGrid").itemAtCell(Qt.point(0, 0)).heading === "2015");
         }
 
         function test_hidesTheSidebarWithTheLibrarys() {

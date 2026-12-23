@@ -19,6 +19,11 @@ GridView {
     readonly property bool largeThumbnails:
         libraryView.needsLargeThumbnail(thumbnailSize * Screen.devicePixelRatio)
 
+    // As TileRowsView's; null while it is out of sight
+    function tileAt(row: int): Item {
+        return itemAtIndex(row);
+    }
+
     // Keeps the top tile in view: a new tile size reflows the grid, which would otherwise jump away.
     function resizeTiles(resize) {
         const topIndex = indexAt(cellWidth / 2, contentY + cellHeight / 2);

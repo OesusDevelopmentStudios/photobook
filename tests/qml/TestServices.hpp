@@ -650,12 +650,14 @@ private:
 
             return fakes::mediaPageJson({11}, QStringLiteral("more"), 12);
         });
-        // Most recently changed first, or by name; a search finds the albums whose tag has a word of it
+        // Most recently changed first, or by name; a search finds the albums whose tag has a word of it. garden is a
+        // photo album.
         server->answerWith("GET", api + QStringLiteral("/albums"), [](const server_client::HttpRequest& request) {
             const QUrlQuery query(request.url);
             QList<QJsonObject> albums{
                 fakes::albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
                 fakes::albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))};
+            albums[1].insert(QStringLiteral("tags"), QJsonArray{QStringLiteral("category:photo")});
             if (query.queryItemValue(QStringLiteral("sort")) == QLatin1String("name"))
             {
                 std::ranges::reverse(albums);

@@ -18,6 +18,7 @@ Rectangle {
 
     // A request: the view resizes the tiles and keeps its place in the grid.
     signal tileSizeRequested(int gridUnits)
+    signal groupingRequested(int grouping)  // likewise: the view knows whether it keeps its place
 
     function focusSearch() {
         searchField.forceActiveFocus();
@@ -30,6 +31,10 @@ Rectangle {
 
     Controls.ButtonGroup {
         id: sortGroup
+    }
+
+    Controls.ButtonGroup {
+        id: groupingGroup
     }
 
     // Each tab its own search
@@ -90,6 +95,36 @@ Rectangle {
                 checked: sidebar.albums.sort === modelData.sort
                 Controls.ButtonGroup.group: sortGroup
                 onToggled: sidebar.albums.sort = sortButton.modelData.sort
+            }
+        }
+
+        Kirigami.Heading {
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            level: 4
+            text: KI18n.i18nc("@title:group", "Group")
+        }
+
+        // Years only for a sort by date; the choice shown is the grouping shown.
+        Repeater {
+            model: [
+                {grouping: Albums.Grouping.None, name: "groupNone", byDate: false,
+                 text: KI18n.i18nc("@option:radio No groups", "None")},
+                {grouping: Albums.Grouping.Year, name: "groupByYear", byDate: true,
+                 text: KI18n.i18nc("@option:radio Group by", "Year")},
+                {grouping: Albums.Grouping.Category, name: "groupByCategory", byDate: false,
+                 text: KI18n.i18nc("@option:radio Group albums by", "Category")},
+            ]
+
+            delegate: Controls.RadioButton {
+                required property var modelData
+
+                objectName: modelData.name
+                text: modelData.text
+                visible: !modelData.byDate || sidebar.albums.sort === Albums.Sort.NewestFirst
+                         || sidebar.albums.sort === Albums.Sort.OldestFirst
+                checked: sidebar.albums.shownGrouping === modelData.grouping
+                Controls.ButtonGroup.group: groupingGroup
+                onToggled: sidebar.groupingRequested(modelData.grouping)
             }
         }
 

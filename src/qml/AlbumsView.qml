@@ -29,6 +29,17 @@ RowLayout {
         grid.resizeTiles(resize);
     }
 
+    // To or from categories, the albums come in another order, shown from the top; otherwise the top tile stays.
+    function changeGrouping(grouping: int) {
+        const reorders = grouping === Albums.Grouping.Category || albums.shownGrouping === Albums.Grouping.Category;
+        if (reorders) {
+            albums.grouping = grouping;
+            grid.showFromTheTop();
+        } else {
+            grid.keepTopTile(() => albums.grouping = grouping);
+        }
+    }
+
     spacing: 0
 
     AlbumsSidebar {
@@ -41,6 +52,7 @@ RowLayout {
         libraryView: view.libraryView
         searchSuggestions: view.searchSuggestions
         onTileSizeRequested: gridUnits => view.resizeTiles(() => view.libraryView.tileSize = gridUnits)
+        onGroupingRequested: grouping => view.changeGrouping(grouping)
     }
 
     Kirigami.Separator {
@@ -55,18 +67,16 @@ RowLayout {
         Kirigami.Theme.inherit: false
         color: Kirigami.Theme.backgroundColor
 
-        TileGrid {
+        TileRowsView {
             id: grid
 
             objectName: "albumGrid"
             libraryView: view.libraryView
             anchors.fill: parent
-            model: view.albums
-            cellHeight: cellWidth + Kirigami.Units.gridUnit * 2.5  // the name and count below
+            sourceModel: view.albums
+            tileExtraHeight: Kirigami.Units.gridUnit * 2.5  // the name and count below
 
-            delegate: AlbumTile {
-                width: grid.cellWidth
-                height: grid.cellHeight
+            tile: AlbumTile {
                 thumbnailSize: grid.thumbnailSize
                 useLargeThumbnail: grid.largeThumbnails
                 onOpenRequested: tag => view.albumOverviewRequested(tag)

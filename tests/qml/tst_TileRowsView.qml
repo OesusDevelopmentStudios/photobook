@@ -146,6 +146,25 @@ Item {
             compare(empty.objectName, "");
         }
 
+        // E.g. for an album's name under its cover
+        function test_makesRoomUnderEachTile() {
+            const grid = shownGrid({width: tile * 2.5, tileExtraHeight: 30});
+
+            compare(grid.cellHeight, grid.cellWidth + 30);
+            fuzzyCompare(grid.tileAt(2).y, grid.cellWidth + 30, 0.5);
+            compare(grid.thumbnailSize, grid.cellWidth - Kirigami.Units.smallSpacing * 2);
+        }
+
+        function test_showsFromTheTop() {
+            const grid = shownGrid();
+            scrollTo(grid, grid.cellHeight * 4);
+
+            grid.showFromTheTop();
+
+            compare(grid.contentY, grid.originY - grid.topMargin);
+            verify(grid.tileAt(0) !== null);
+        }
+
         function test_largeTilesNeedTheLargeThumbnail() {
             const grid = shownGrid();
             verify(!grid.largeThumbnails);

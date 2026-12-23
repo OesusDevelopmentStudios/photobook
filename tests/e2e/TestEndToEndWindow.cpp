@@ -86,8 +86,7 @@ private:
     QQuickItem* currentPage() const;
     QString pageOnTop() const;
     void click(QQuickItem* item, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
-    QQuickItem* gridItem(const QString& gridName, int index) const;
-    QQuickItem* mediaTile(int row) const;  // of the media tab's grid
+    QQuickItem* gridItem(const QString& gridName, int row) const;  // by the row of its item
     void goBack();
     void waitForPage(const QString& name);
 
@@ -168,28 +167,16 @@ QString TestEndToEndWindow::pageOnTop() const
     return QString::fromLatin1(currentPage()->metaObject()->className()).section(u'_', 0, 0);
 }
 
-QQuickItem* TestEndToEndWindow::gridItem(const QString& gridName, int index) const
+QQuickItem* TestEndToEndWindow::gridItem(const QString& gridName, int row) const
 {
     QQuickItem* grid = find(gridName);
     QQuickItem* item = nullptr;
     if (grid != nullptr)
     {
-        QMetaObject::invokeMethod(grid, "itemAtIndex", Q_RETURN_ARG(QQuickItem*, item), Q_ARG(int, index));
+        QMetaObject::invokeMethod(grid, "tileAt", Q_RETURN_ARG(QQuickItem*, item), Q_ARG(int, row));
     }
 
     return item;
-}
-
-QQuickItem* TestEndToEndWindow::mediaTile(int row) const
-{
-    QQuickItem* grid = find(QStringLiteral("mediaGrid"));
-    QQuickItem* tile = nullptr;
-    if (grid != nullptr)
-    {
-        QMetaObject::invokeMethod(grid, "tileAt", Q_RETURN_ARG(QQuickItem*, tile), Q_ARG(int, row));
-    }
-
-    return tile;
 }
 
 void TestEndToEndWindow::click(QQuickItem* item, Qt::KeyboardModifiers modifiers)
@@ -356,16 +343,16 @@ void TestEndToEndWindow::eachTabShowsItsOwnSearch()
 void TestEndToEndWindow::aClickOnAPhotoOpensItAndCtrlSelectsIt()
 {
     click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
-    QTRY_VERIFY_WITH_TIMEOUT(mediaTile(2) != nullptr, answerTimeout);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("mediaGrid"), 2) != nullptr, answerTimeout);
     const QString second = m_app->library()->mediaAt(1)->originalFilename;
 
-    click(mediaTile(1));
+    click(gridItem(QStringLiteral("mediaGrid"), 1));
     waitForPage(viewerPage);
     QTRY_COMPARE(m_app->viewer()->fileName(), second);
     goBack();
     waitForPage(libraryPage);
-    QTRY_VERIFY(mediaTile(2) != nullptr);
-    click(mediaTile(2), Qt::ControlModifier);
+    QTRY_VERIFY(gridItem(QStringLiteral("mediaGrid"), 2) != nullptr);
+    click(gridItem(QStringLiteral("mediaGrid"), 2), Qt::ControlModifier);
 
     QTRY_VERIFY(m_app->library()->isSelecting());
     QCOMPARE(m_app->library()->selectedCount(), 1);
@@ -376,7 +363,7 @@ void TestEndToEndWindow::aClickOnAPhotoOpensItAndCtrlSelectsIt()
 void TestEndToEndWindow::theSidebarGroupsTheMediaByYear()
 {
     click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
-    QTRY_VERIFY_WITH_TIMEOUT(mediaTile(0) != nullptr, answerTimeout);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("mediaGrid"), 0) != nullptr, answerTimeout);
 
     click(find(QStringLiteral("groupByYear")));
 

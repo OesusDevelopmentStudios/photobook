@@ -12,7 +12,7 @@ import org.kde.ki18n
 Item {
     id: tile
 
-    required property int index
+    required property int sourceRow  // its row in the model the grid shows
     required property url coverUrl
     required property url largeCoverUrl
     required property string tag
@@ -38,12 +38,12 @@ Item {
 
     TapHandler {
         acceptedModifiers: Qt.AltModifier
-        onTapped: tile.viewerRequested(tile.index)
+        onTapped: tile.viewerRequested(tile.sourceRow)
     }
 
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: tile.menuRequested(tile.index, tile.tag)
+        onTapped: tile.menuRequested(tile.sourceRow, tile.tag)
     }
 
     Rectangle {
