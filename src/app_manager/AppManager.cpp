@@ -83,6 +83,9 @@ Viewer::MediaDetails detailsOf(const photobook::server_client::Media& media)
     details.fileSize = media.fileSize;
     details.takenAt = media.takenAt;
     details.takenAtSource = takenAtSourceFor(media.takenAtSource);
+    details.cameraMake = media.cameraMake;
+    details.cameraModel = media.cameraModel;
+    details.software = media.software;
     details.importedAt = media.importedAt;
     details.location = media.storagePath;
     details.video = media.mediaKind == photobook::server_client::MediaKind::Video;

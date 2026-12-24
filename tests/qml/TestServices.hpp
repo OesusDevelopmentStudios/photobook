@@ -250,12 +250,14 @@ public:
         return m_deleterConnection.get();
     }
 
-    Q_INVOKABLE void showLibraryPhoto()
+    Q_INVOKABLE void showLibraryPhoto(const QString& cameraModel = {}, const QString& software = {})
     {
         viewer::Viewer::MediaDetails details;
         details.fileName = QStringLiteral("beach.jpg");
         details.displaySize = QSize(40, 30);
         details.mimeType = QStringLiteral("image/jpeg");
+        details.cameraModel = cameraModel;
+        details.software = software;
         m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/5/file")), details);
     }
 

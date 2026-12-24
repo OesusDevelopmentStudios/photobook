@@ -8,6 +8,8 @@
 #include <QFileInfo>
 #include <QVariantMap>
 
+#include "hlp/CameraText.hpp"
+
 namespace
 {
 
@@ -201,6 +203,21 @@ QDateTime Viewer::takenAt() const
 Viewer::TakenAtSource Viewer::takenAtSource() const
 {
     return hasMedia() ? m_current->details.takenAtSource : TakenAtSource::Unknown;
+}
+
+QString Viewer::camera() const
+{
+    return hasMedia() ? cameraText(m_current->details.cameraMake, m_current->details.cameraModel) : QString();
+}
+
+QString Viewer::software() const
+{
+    if (!hasMedia() || (!camera().isEmpty() && isFirmware(m_current->details.software)))
+    {
+        return {};
+    }
+
+    return m_current->details.software;
 }
 
 QDateTime Viewer::importedAt() const

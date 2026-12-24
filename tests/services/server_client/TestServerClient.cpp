@@ -108,6 +108,7 @@ QByteArray beachImageJson()
     return R"({"id":5,"sha256":)" + ('"' + beachSha256 + '"') + R"(,"original_filename":"beach.jpg",
         "storage_path":"photo/sample_artist/2025/beach_aaaaaaaa.jpg","mime_type":"image/jpeg","width":4000,
         "height":3000,"file_size":5000000000,"taken_at":"2025-07-14T18:03:12","taken_at_source":"exif",
+        "camera_make":"Canon","camera_model":"Canon EOS 6D","software":null,
         "imported_at":"2026-11-15T19:22:03.724229Z","updated_at":"2026-11-15T19:22:04Z",
         "tags":["category:photo","general:summer"],"auto_tags":[],"revision":0,"links":{"self":"/api/v1/media/5",
         "file":"/api/v1/media/5/file","thumbnail":"/api/v1/media/5/thumbnail"},"media_kind":"image"})";
@@ -678,6 +679,9 @@ void TestServerClient::readsAPageOfMedia()
     QCOMPARE(beach.takenAt.date(), QDate(2025, 7, 14));
     QCOMPARE(beach.takenAt.time(), QTime(18, 3, 12));  // the clock time as given, not converted
     QVERIFY(beach.takenAtSource == TakenAtSource::Exif);
+    QCOMPARE(beach.cameraMake, QStringLiteral("Canon"));
+    QCOMPARE(beach.cameraModel, QStringLiteral("Canon EOS 6D"));
+    QCOMPARE(beach.software, QString());
     QCOMPARE(beach.importedAt, QDateTime(QDate(2026, 11, 15), QTime(19, 22, 3, 724), QTimeZone::UTC));
     QCOMPARE(beach.tags, QStringList({QStringLiteral("category:photo"), QStringLiteral("general:summer")}));
     QCOMPARE(beach.fileLink, QUrl(QStringLiteral("/api/v1/media/5/file")));

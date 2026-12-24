@@ -58,6 +58,12 @@ ecm_add_tests(
     LINK_LIBRARIES photobook_viewer Qt6::Network Qt6::Test KF6::I18n
 )
 
+ecm_add_test(services/viewer/TestCameraText.cpp
+    LINK_LIBRARIES photobook_viewer Qt6::Test
+)
+# Tests the rules in hlp/.
+target_include_directories(TestCameraText PRIVATE ${PROJECT_SOURCE_DIR}/src/services/viewer)
+
 ecm_add_tests(
     services/video_player/TestVideoPlayer.cpp
     services/video_player/TestPreviewLayout.cpp

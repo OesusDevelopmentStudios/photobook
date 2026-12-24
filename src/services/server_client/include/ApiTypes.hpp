@@ -104,6 +104,10 @@ struct Media
     qint64 fileSize = 0;
     QDateTime takenAt;  // local wall-clock time where the photo was taken, without a time zone
     TakenAtSource takenAtSource = TakenAtSource::ImportTime;
+    // As the image's file names them; empty where it does not, and for videos
+    QString cameraMake;
+    QString cameraModel;
+    QString software;
     QDateTime importedAt;  // UTC
     QStringList tags;      // sorted by namespace, then name, e.g. "category:photo"
     QStringList autoTags;  // those of tags the server added itself

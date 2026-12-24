@@ -88,6 +88,9 @@ Media mediaFieldsFrom(JsonReader& reader)
     image.fileSize = reader.integer64(QStringLiteral("file_size"));
     image.takenAt = reader.wallClockTime(QStringLiteral("taken_at"));
     image.takenAtSource = takenAtSourceFrom(reader);
+    image.cameraMake = reader.optionalString(QStringLiteral("camera_make"));
+    image.cameraModel = reader.optionalString(QStringLiteral("camera_model"));
+    image.software = reader.optionalString(QStringLiteral("software"));
     image.importedAt = reader.dateTime(QStringLiteral("imported_at"));
     image.tags = reader.stringList(QStringLiteral("tags"));
     image.autoTags = reader.stringList(QStringLiteral("auto_tags"));

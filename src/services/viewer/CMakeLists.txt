@@ -8,14 +8,19 @@ add_library(photobook_viewer STATIC
     include/Slideshow.hpp
     include/Viewer.hpp
     include/ViewTransform.hpp
+    hlp/CameraText.hpp
+    hlp/CameraText.cpp
     Navigator.cpp
     Slideshow.cpp
     Viewer.cpp
     ViewTransform.cpp
 )
 
-target_include_directories(photobook_viewer PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+target_include_directories(photobook_viewer
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 target_link_libraries(photobook_viewer

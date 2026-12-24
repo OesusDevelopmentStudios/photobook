@@ -187,6 +187,34 @@ Rectangle {
                 }
 
                 DetailRow {
+                    objectName: "cameraRow"
+                    Layout.fillWidth: true
+                    visible: footer.viewer.camera.length > 0
+                    label: KI18n.i18nc("@label What took the photo, maker and model", "Camera:")
+
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        text: footer.viewer.camera
+                        textFormat: Text.PlainText  // the file's words
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                DetailRow {
+                    objectName: "softwareRow"
+                    Layout.fillWidth: true
+                    visible: footer.viewer.software.length > 0
+                    label: KI18n.i18nc("@label The program that wrote the file", "Software:")
+
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        text: footer.viewer.software
+                        textFormat: Text.PlainText  // the file's words
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                DetailRow {
                     Layout.fillWidth: true
                     visible: footer.viewer.fromLibrary
                     label: KI18n.i18nc("@label The date a photo or video came into the library", "Imported:")

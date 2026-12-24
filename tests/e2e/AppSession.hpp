@@ -160,6 +160,15 @@ public:
         return writeSampleImage(filePath, size) ? filePath : QString();
     }
 
+    // As a drawing program saves it, with its name in the PNG's text
+    QString newSampleDrawing(const QString& stem, const QString& software)
+    {
+        const QString filePath = newSampleImage(stem);
+        QImage drawing(filePath);
+        drawing.setText(QStringLiteral("Software"), software);
+        return drawing.save(filePath) ? filePath : QString();
+    }
+
     // The upload page's steps: the tags typed into their rows, a new album from its window, the file added, Start
     std::pair<uploader::Uploader::FileState, QString>
     upload(const QString& filePath, const QList<TypedTag>& tags, const std::optional<NewAlbum>& newAlbum = {})

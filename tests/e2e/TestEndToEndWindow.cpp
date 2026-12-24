@@ -113,8 +113,9 @@ void TestEndToEndWindow::initTestCase()
     {
         const bool first = stem == QLatin1String("w_first");
         const auto [state, message] =
-            first ? session.upload(
-                        session.newSampleImage(stem), {}, AppSession::NewAlbum{albumTag, {}, QStringLiteral("comic")})
+            first ? session.upload(session.newSampleDrawing(stem, QStringLiteral("Sample Studio")),
+                                   {},
+                                   AppSession::NewAlbum{albumTag, {}, QStringLiteral("comic")})
                   : session.upload(session.newSampleImage(stem), {{QStringLiteral("album"), albumTag}});
         QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
     }
@@ -241,6 +242,7 @@ void TestEndToEndWindow::altClickOnAnAlbumOpensItsFirstPhoto()
 
     waitForPage(viewerPage);
     QTRY_COMPARE(m_app->viewer()->fileName(), QStringLiteral("w_first.png"));
+    QCOMPARE(m_app->viewer()->software(), QStringLiteral("Sample Studio"));
     goBack();
     waitForPage(libraryPage);
 }

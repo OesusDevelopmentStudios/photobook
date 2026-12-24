@@ -38,6 +38,8 @@ class Viewer : public QObject
     Q_PROPERTY(qint64 fileSize READ fileSize NOTIFY detailsChanged)
     Q_PROPERTY(QDateTime takenAt READ takenAt NOTIFY detailsChanged)
     Q_PROPERTY(TakenAtSource takenAtSource READ takenAtSource NOTIFY detailsChanged)
+    Q_PROPERTY(QString camera READ camera NOTIFY detailsChanged)
+    Q_PROPERTY(QString software READ software NOTIFY detailsChanged)
     Q_PROPERTY(QDateTime importedAt READ importedAt NOTIFY detailsChanged)
     Q_PROPERTY(QString location READ location NOTIFY detailsChanged)
 
@@ -59,6 +61,10 @@ public:
         qint64 fileSize = 0;
         QDateTime takenAt;  // invalid if not known
         TakenAtSource takenAtSource = TakenAtSource::Unknown;
+        // As the file names them; empty where it does not
+        QString cameraMake;
+        QString cameraModel;
+        QString software;
         QDateTime importedAt;  // into the library; invalid for local files
         QString location;      // the folder, or the place in the server's library
         // The video plays over its poster frame, the image shown. A local video has no poster, and its size is
@@ -99,6 +105,8 @@ public:
     qint64 fileSize() const;
     QDateTime takenAt() const;
     TakenAtSource takenAtSource() const;
+    QString camera() const;    // maker and model; empty if not known
+    QString software() const;  // empty if not known, or only a camera's firmware
     QDateTime importedAt() const;
     QString location() const;
 

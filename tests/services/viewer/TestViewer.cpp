@@ -92,6 +92,8 @@ private Q_SLOTS:
     void givesTheDetailsOfALocalFile();
     void knowsWhenALocalFileHasNoDate();
     void givesTheDetailsOfALibraryImage();
+    void namesTheCameraAndTheSoftware();
+    void leavesOutFirmwareOnlyBesideACamera();
     void forgetsTheDetailsWhenAnImageCannotBeOpened();
     void updatesTheDetailsWithoutReopening();
 
@@ -399,6 +401,35 @@ void TestViewer::givesTheDetailsOfALibraryImage()
     QCOMPARE(m_viewer->takenAtSource(), Viewer::TakenAtSource::FileDate);
     QCOMPARE(m_viewer->importedAt(), QDateTime(QDate(2026, 11, 15), QTime(19, 22), QTimeZone::UTC));
     QCOMPARE(m_viewer->location(), QStringLiteral("photo/sample_artist/2025/beach_aaaaaaaa.jpg"));
+}
+
+void TestViewer::namesTheCameraAndTheSoftware()
+{
+    m_viewer->openServerMedia(serverFileUrl, libraryPhoto());
+    QCOMPARE(m_viewer->camera(), QString());
+    QCOMPARE(m_viewer->software(), QString());
+
+    Viewer::MediaDetails edited = libraryPhoto();
+    edited.cameraMake = QStringLiteral("Canon");
+    edited.cameraModel = QStringLiteral("Canon EOS 6D");
+    edited.software = QStringLiteral("Sample Editor 6.7");
+    m_viewer->openServerMedia(serverFileUrl, edited);
+
+    QCOMPARE(m_viewer->camera(), QStringLiteral("Canon EOS 6D"));
+    QCOMPARE(m_viewer->software(), QStringLiteral("Sample Editor 6.7"));
+}
+
+void TestViewer::leavesOutFirmwareOnlyBesideACamera()
+{
+    Viewer::MediaDetails details = libraryPhoto();
+    details.software = QStringLiteral("S928BXXU3AXH7");
+    m_viewer->openServerMedia(serverFileUrl, details);
+    QCOMPARE(m_viewer->software(), QStringLiteral("S928BXXU3AXH7"));
+
+    details.cameraModel = QStringLiteral("Galaxy S24 Ultra");
+    m_viewer->openServerMedia(serverFileUrl, details);
+
+    QCOMPARE(m_viewer->software(), QString());
 }
 
 void TestViewer::forgetsTheDetailsWhenAnImageCannotBeOpened()
