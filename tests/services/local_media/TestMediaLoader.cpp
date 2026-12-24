@@ -184,6 +184,7 @@ private Q_SLOTS:
     void readsCaptureDate();
     void readsTheCameraAndTheSoftware_data();
     void readsTheCameraAndTheSoftware();
+    void readsLatin1Text();
     void ignoresACameraThatIsNoText();
     void readsTheSoftwareFromAPngsText();
     void ignoresTheTextOfOtherFormats();
@@ -401,6 +402,22 @@ void TestMediaLoader::readsTheCameraAndTheSoftware()
     QCOMPARE(result->cameraMake, QStringLiteral("Sample Maker"));
     QTEST(result->cameraModel, "read");
     QCOMPARE(result->software, QStringLiteral("Sample Editor"));
+}
+
+// EXIF names no encoding; UTF-8 is among the cases above.
+void TestMediaLoader::readsLatin1Text()
+{
+    const QString imagePath = writeTestImage(QStringLiteral("camera.jpg"), "JPEG", QSize(10, 10));
+    const auto image = Exiv2::ImageFactory::open(imagePath.toStdString());
+    image->exifData()["Exif.Image.Make"] = std::string("Caf\xe9 2");
+    image->exifData()["Exif.Image.Model"] = std::string("Caf\xe9");  // as if the last character were cut off
+    image->writeMetadata();
+
+    const auto result = m_mediaLoader->loadInfo(imagePath);
+
+    QVERIFY(result.has_value());
+    QCOMPARE(result->cameraMake, QStringLiteral("Caf\u00e9 2"));
+    QCOMPARE(result->cameraModel, QStringLiteral("Caf\u00e9"));
 }
 
 void TestMediaLoader::ignoresACameraThatIsNoText()

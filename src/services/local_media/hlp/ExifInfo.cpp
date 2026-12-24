@@ -11,6 +11,7 @@
 #include <string>
 
 #include <QFile>
+#include <QStringDecoder>
 
 #include <exiv2/exiv2.hpp>
 
@@ -50,6 +51,14 @@ QDateTime findCaptureDate(const Exiv2::ExifData& exifData)
     return {};
 }
 
+// EXIF does not say how its text is encoded: UTF-8 as written today, else Latin-1.
+QString decodeText(const std::string& text)
+{
+    QStringDecoder decoder(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
+    const QString decoded = decoder.decode(QByteArrayView(text));
+    return decoder.hasError() ? QString::fromLatin1(text) : decoded;
+}
+
 QString findText(const Exiv2::ExifData& exifData, const char* key)
 {
     const auto entry = exifData.findKey(Exiv2::ExifKey(key));
@@ -58,7 +67,7 @@ QString findText(const Exiv2::ExifData& exifData, const char* key)
         return {};
     }
 
-    return photobook::local_media::tidiedText(QString::fromStdString(entry->toString()));
+    return photobook::local_media::tidiedText(decodeText(entry->toString()));
 }
 
 }  // namespace
