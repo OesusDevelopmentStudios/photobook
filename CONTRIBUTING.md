@@ -21,6 +21,7 @@ natively.
 | exiv2 | 0.28 |
 | QtKeychain (Qt 6 build) | 0.17 |
 | Kirigami Addons, needed at run time | 1.7 |
+| Purpose (its QML module: the Share menu), needed at run time | 6.21 |
 | KDE desktop style for Qt Quick (qqc2-desktop-style), needed at run time | |
 | Qt and KDE image format plugins (qtimageformats, kimageformats), needed at run time for WebP, TIFF, AVIF, HEIF and JPEG XL | |
 
@@ -30,7 +31,7 @@ sudo dnf install cmake gcc-c++ extra-cmake-modules \
     qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
     kf6-kirigami-devel kf6-ki18n-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-kio-devel \
     exiv2-devel qtkeychain-qt6-devel \
-    kf6-kirigami-addons kf6-qqc2-desktop-style qt6-qtimageformats kf6-kimageformats
+    kf6-kirigami-addons kf6-purpose kf6-qqc2-desktop-style qt6-qtimageformats kf6-kimageformats
 ```
 
 Ubuntu:
@@ -40,6 +41,7 @@ sudo apt install cmake g++ extra-cmake-modules \
     libkirigami-dev libkf6i18n-dev libkf6coreaddons-dev libkf6config-dev libkf6kio-dev \
     libexiv2-dev qt6keychain-dev \
     qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-components \
+    qml6-module-org-kde-purpose \
     qml6-module-org-kde-desktop qt6-image-formats-plugins kimageformat6-plugins \
     qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
     qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtqml-workerscript \
@@ -53,7 +55,7 @@ sudo pacman -S --needed cmake base-devel extra-cmake-modules \
     qt6-base qt6-declarative qt6-multimedia qt6-multimedia-ffmpeg \
     kirigami ki18n kcoreaddons kconfig kio \
     exiv2 qtkeychain-qt6 \
-    kirigami-addons qqc2-desktop-style qt6-imageformats kimageformats
+    kirigami-addons purpose qqc2-desktop-style qt6-imageformats kimageformats
 ```
 
 ### Build and run

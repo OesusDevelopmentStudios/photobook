@@ -16,6 +16,8 @@
 #include <QImageReader>
 #include <QMimeData>
 #include <QMimeDatabase>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QUrl>
 
 #include <KLocalizedString>
@@ -86,7 +88,71 @@ void MediaActions::copyLibraryMedia(const server_client::Media& media)
         return;
     }
 
-    if (m_busy || media.mediaKind == server_client::MediaKind::Video)
+    downloadImage(media, [this, mimeType = media.mimeType](const QByteArray& file) {
+        if (copyToClipboard(file, mimeType, {}))
+        {
+            Q_EMIT copied(false);
+        }
+    });
+}
+
+void MediaActions::shareLocalFile(const QString& filePath, const QString& target)
+{
+    if (!QFileInfo::exists(filePath))
+    {
+        Q_EMIT failed(i18nc("@info %1 is a file path", "%1 is no longer there.", filePath));
+        return;
+    }
+
+    Q_EMIT shareReady(target, QUrl::fromLocalFile(filePath), QMimeDatabase().mimeTypeForFile(filePath).name());
+}
+
+void MediaActions::shareLibraryMedia(const server_client::Media& media, const QString& target)
+{
+    if (const QString libraryDir = m_connection->localLibraryDir(); !libraryDir.isEmpty())
+    {
+        shareLocalFile(QDir(libraryDir).filePath(media.storagePath), target);
+        return;
+    }
+
+    downloadImage(media, [this, media, target](const QByteArray& file) {
+        const std::expected<QString, QString> filePath = keepForSharing(media, file);
+        if (!filePath.has_value())
+        {
+            Q_EMIT failed(i18nc("@info %1 is the reason", "The image could not be shared: %1", filePath.error()));
+            return;
+        }
+
+        Q_EMIT shareReady(target, QUrl::fromLocalFile(*filePath), media.mimeType);
+    });
+}
+
+std::expected<QString, QString> MediaActions::keepForSharing(const server_client::Media& image, const QByteArray& file)
+{
+    if (m_sharedFiles == nullptr)
+    {
+        // Not in /tmp: from a Flatpak, the programs that send the file could not see it there.
+        const QDir cache(QStandardPaths::writableLocation(QStandardPaths::CacheLocation));
+        cache.mkpath(QStringLiteral("."));
+        m_sharedFiles = std::make_unique<QTemporaryDir>(cache.filePath(QStringLiteral("share-XXXXXX")));
+    }
+
+    // A folder each: names repeat in a library, and an earlier file may still be on its way.
+    const QDir folder(m_sharedFiles->filePath(QStringLiteral("%1-%2").arg(image.id).arg(image.revision)));
+    folder.mkpath(QStringLiteral("."));
+    const QString originalName = QFileInfo(image.originalFilename).fileName();
+    QSaveFile saved(folder.filePath(originalName.isEmpty() ? QFileInfo(image.storagePath).fileName() : originalName));
+    if (!saved.open(QIODevice::WriteOnly) || saved.write(file) != file.size() || !saved.commit())
+    {
+        return std::unexpected(saved.errorString());
+    }
+
+    return saved.fileName();
+}
+
+void MediaActions::downloadImage(const server_client::Media& image, std::function<void(const QByteArray&)> handOver)
+{
+    if (m_busy || image.mediaKind == server_client::MediaKind::Video)
     {
         return;
     }
@@ -101,8 +167,8 @@ void MediaActions::copyLibraryMedia(const server_client::Media& media)
     }
 
     setBusy(true);
-    client->mediaFile(media.id).then(
-        this, [this, mimeType = media.mimeType](const server_client::Result<QByteArray>& file) {
+    client->mediaFile(image.id).then(
+        this, [this, handOver = std::move(handOver)](const server_client::Result<QByteArray>& file) {
             setBusy(false);
             if (!file.has_value())
             {
@@ -111,10 +177,7 @@ void MediaActions::copyLibraryMedia(const server_client::Media& media)
                 return;
             }
 
-            if (copyToClipboard(*file, mimeType, {}))
-            {
-                Q_EMIT copied(false);
-            }
+            handOver(*file);
         });
 }
 

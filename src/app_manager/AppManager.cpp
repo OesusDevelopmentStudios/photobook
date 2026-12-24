@@ -597,6 +597,19 @@ void AppManager::copyCurrentMedia()
     }
 }
 
+void AppManager::shareCurrentMedia(const QString& target)
+{
+    const QUrl source = m_viewer->mediaSource();
+    if (source.isLocalFile())
+    {
+        m_mediaActions->shareLocalFile(source.toLocalFile(), target);
+    }
+    else if (m_libraryMediaOnScreen.has_value())
+    {
+        m_mediaActions->shareLibraryMedia(*m_libraryMediaOnScreen, target);
+    }
+}
+
 void AppManager::openCurrentMediaFolder()
 {
     const QUrl source = m_viewer->mediaSource();

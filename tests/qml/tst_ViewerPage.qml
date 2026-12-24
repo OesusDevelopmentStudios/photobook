@@ -98,6 +98,12 @@ Item {
         name: "ViewerPage"
         when: windowShown
 
+        SignalSpy {
+            id: shareRequests
+
+            signalName: "shareRequested"
+        }
+
         property Kirigami.ApplicationWindow window: null
 
         function initTestCase() {
@@ -143,6 +149,18 @@ Item {
         function test_rightClickShowsTheItemsActions() {
             compare(root.rightClickMenu(this, window),
                     ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right", "Move to Trash"]);
+        }
+
+        function test_offersToShare() {
+            const page = window.pageStack.currentItem;
+            const share = () => page.actions.find(action => action.text === "Share");
+            tryVerify(() => share()?.visible && share().enabled);
+            shareRequests.target = page;
+
+            share().children.find(target => target.text === "Send via Email").trigger();
+
+            compare(shareRequests.count, 1);
+            compare(shareRequests.signalArguments[0][0], "emailplugin");
         }
 
         // As in the toolbar: only once the photo is turned
@@ -311,6 +329,18 @@ Item {
             mouseClick(home);
             compare(libraryRequests.count, 1);
             verify(!page.actions.some(action => action.text === "Library"));
+        }
+
+        // The server is on another computer: a photo is downloaded first, a video would be too large.
+        function test_sharesPhotosButNoVideos() {
+            const share = window.pageStack.currentItem.actions.find(action => action.text === "Share");
+            tryVerify(() => share.visible);
+
+            TestServices.showLibraryVideo();
+
+            tryVerify(() => window.pageStack.currentItem.showsVideo);
+            tryVerify(() => share.hasTargets);
+            verify(!share.visible);
         }
 
         // Shown at the start only for a local file; a library item is shown after the library, with Back.

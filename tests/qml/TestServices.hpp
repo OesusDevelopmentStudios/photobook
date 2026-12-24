@@ -261,6 +261,16 @@ public:
         m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/5/file")), details);
     }
 
+    // Without a player: only what the page offers for it
+    Q_INVOKABLE void showLibraryVideo()
+    {
+        viewer::Viewer::MediaDetails details;
+        details.fileName = QStringLiteral("walk.mp4");
+        details.mimeType = QStringLiteral("video/mp4");
+        details.video = true;
+        m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/6/file")), details);
+    }
+
     library::Library* albumMedia() const
     {
         return m_albumMedia.get();

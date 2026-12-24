@@ -90,6 +90,8 @@ set(qmlFiles
     qml/SettingsPage.qml
     qml/SettingsSection.qml
     qml/SettingsSidebar.qml
+    qml/ShareAction.qml
+    qml/ShareDialog.qml
     qml/SidebarEdge.qml
     qml/SlideshowControls.qml
     qml/SlideshowVideo.qml

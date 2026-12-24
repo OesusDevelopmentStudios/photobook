@@ -34,6 +34,7 @@ Kirigami.Page {
     signal uploadMediaRequested()
     signal uploadFolderRequested()
     signal copyRequested()
+    signal shareRequested(string target)
     signal downloadRequested()
     signal deleteRequested()  // the window asks first
     signal trashRequested()
@@ -257,6 +258,17 @@ Kirigami.Page {
             enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo
             onTriggered: page.viewTransform.rotateClockwise()
         },
+        ShareAction {
+            id: shareAction
+
+            displayHint: toolbarPriority.displayHint(shareAction)
+            mimeType: page.viewer.mimeType
+            // A library video only from a server on this computer, as for Copy
+            visible: hasTargets && page.viewer.hasMedia
+                     && (!page.showsVideo || !page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
+            enabled: page.isCurrentPage && !page.mediaActions.busy
+            onTargetChosen: target => page.shareRequested(target)
+        },
         // In the menu; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it first.
         Kirigami.Action {
             id: copyAction
@@ -361,6 +373,7 @@ Kirigami.Page {
             [{action: rotateLeftAction, labelled: false}, {action: rotateRightAction, labelled: false}],
             [{action: saveRotationAction, labelled: true}],
             [{action: librarySlideshowAction, labelled: true}, {action: folderSlideshowAction, labelled: true}],
+            [{action: shareAction, labelled: true}],
             [{action: zoomOutAction, labelled: false}, {action: zoomInAction, labelled: false}],
             [{action: fitAction, labelled: true}],
             [{action: actualSizeAction, labelled: true}],

@@ -265,6 +265,19 @@ Kirigami.ApplicationWindow {
         onDeleteConfirmed: deletion()
     }
 
+    // One for each file shared, until it is sent
+    Component {
+        id: shareDialog
+
+        ShareDialog {
+            onFailed: message => root.showPassiveNotification(
+                          KI18n.i18nc("@info %1 is the reason", "It was not shared: %1", message))
+            onUploaded: link => root.showPassiveNotification(
+                            KI18n.i18nc("@info", "Shared"), "long", KI18n.i18nc("@action:button", "Open Link"),
+                            () => Qt.openUrlExternally(link))
+        }
+    }
+
     // Deleting on the server: asked first, naming how many.
     function confirmDeletion(count: int, deletion) {
         deleteDialog.count = count;
@@ -316,6 +329,7 @@ Kirigami.ApplicationWindow {
                 root.showUploadPage();
             }
             onCopyRequested: root.appManager.copyCurrentMedia()
+            onShareRequested: target => root.appManager.shareCurrentMedia(target)
             onDownloadRequested: root.chooseDownloadFolder(folder => root.appManager.downloadCurrentMedia(folder))
             onAlbumOverviewRequested: albumName => root.afterChangesSettled(
                                           root.appManager.tagEditor,
@@ -487,6 +501,10 @@ Kirigami.ApplicationWindow {
         function onCopied(video: bool) {
             root.showPassiveNotification(video ? KI18n.i18nc("@info", "Video copied")
                                                : KI18n.i18nc("@info", "Image copied"));
+        }
+
+        function onShareReady(target: string, file: url, mimeType: string) {
+            shareDialog.createObject(root, {target: target, file: file, mimeType: mimeType});
         }
 
         function onRotationSaved() {

@@ -10,11 +10,13 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 #include <QApplication>
+#include <QFile>
 #include <QQmlApplicationEngine>
 #include <QQmlEngineExtensionPlugin>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -74,6 +76,7 @@ private Q_SLOTS:
 
     void aClickOnAnAlbumOpensItsOverviewEachTime();
     void altClickOnAnAlbumOpensItsFirstPhoto();
+    void sharingAPhotoAsksWhatTheTargetNeeds();
     void anAlbumTagLeadsBackToTheOpenOverview();
     void theTagPanesOfAPhotoAndAnAlbumAreApart();
     void anAlbumsTagLeadsToTheAlbumsWithIt();
@@ -243,6 +246,29 @@ void TestEndToEndWindow::altClickOnAnAlbumOpensItsFirstPhoto()
     waitForPage(viewerPage);
     QTRY_COMPARE(m_app->viewer()->fileName(), QStringLiteral("w_first.png"));
     QCOMPARE(m_app->viewer()->software(), QStringLiteral("Sample Studio"));
+    goBack();
+    waitForPage(libraryPage);
+}
+
+// Bluetooth asks for the device first, so nothing is sent.
+void TestEndToEndWindow::sharingAPhotoAsksWhatTheTargetNeeds()
+{
+    click(gridItem(QStringLiteral("albumGrid"), 0), Qt::AltModifier);
+    waitForPage(viewerPage);
+    QTRY_COMPARE(m_app->viewer()->fileName(), QStringLiteral("w_first.png"));
+    QSignalSpy ready(m_app->mediaActions(), &media_actions::MediaActions::shareReady);
+
+    QMetaObject::invokeMethod(currentPage(), "shareRequested", Q_ARG(QString, QStringLiteral("bluetoothplugin")));
+
+    QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, answerTimeout);
+    QVERIFY(QFile::exists(ready.first().at(1).toUrl().toLocalFile()));
+    const auto shareDialog = [this] { return visibleItem(m_window->contentItem(), QStringLiteral("jobView")); };
+    QTRY_VERIFY(shareDialog() != nullptr);
+
+    QTest::keyClick(m_window, Qt::Key_Escape);
+
+    QTRY_VERIFY(shareDialog() == nullptr);
+    QCOMPARE(pageOnTop(), viewerPage);
     goBack();
     waitForPage(libraryPage);
 }

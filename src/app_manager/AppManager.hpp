@@ -149,6 +149,8 @@ public:
     Q_INVOKABLE void uploadCurrentMedia();
     Q_INVOKABLE void uploadCurrentFolder();
     Q_INVOKABLE void copyCurrentMedia();
+    // To a share target, by its plugin's name; MediaActions::shareReady() follows
+    Q_INVOKABLE void shareCurrentMedia(const QString& target);
     // A library item's only when the server runs on this computer
     Q_INVOKABLE void openCurrentMediaFolder();
     Q_INVOKABLE void saveCurrentRotation();

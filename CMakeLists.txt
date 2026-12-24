@@ -85,6 +85,7 @@ ecm_find_qmlmodule(org.kde.ki18n REQUIRED)
 ecm_find_qmlmodule(org.kde.kirigamiaddons.components REQUIRED)
 ecm_find_qmlmodule(org.kde.kirigamiaddons.formcard REQUIRED)  # the About page; it uses org.kde.coreaddons
 ecm_find_qmlmodule(org.kde.coreaddons REQUIRED)
+ecm_find_qmlmodule(org.kde.purpose REQUIRED)  # Share
 ecm_find_qmlmodule(QtQuick.Dialogs REQUIRED)
 ecm_find_qmlmodule(QtMultimedia REQUIRED)
 

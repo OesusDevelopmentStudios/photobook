@@ -17,6 +17,7 @@
 #include <QJsonDocument>
 #include <QMimeData>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTransform>
@@ -145,6 +146,13 @@ private Q_SLOTS:
     void doesNotCopyAVideoFromAnotherServer();
     void copiesALibraryImageFromAServerOnThisComputer();
     void copiesALibraryVideoFromAServerOnThisComputer();
+    void sharesALocalFileAsItIs();
+    void doesNotShareAFileThatIsGone();
+    void sharesALibraryImageOnceDownloaded();
+    void keepsSharedFilesApart();
+    void sharesNothingThatDidNotArrive();
+    void doesNotShareAVideoFromAnotherServer();
+    void sharesLibraryMediaFromAServerOnThisComputer();
     void showsAFileInItsFolder();
     void movesAFileToTheTrash();
     void reportsAFileTheTrashRefuses();
@@ -176,6 +184,7 @@ private:
 void TestMediaActions::initTestCase()
 {
     KLocalizedString::setApplicationDomain("photobook");
+    QStandardPaths::setTestModeEnabled(true);  // files kept for sharing
 }
 
 // Logged in from the last run; the clipboard empty
@@ -410,6 +419,139 @@ void TestMediaActions::reportsAFileTheTrashRefuses()
     QCOMPARE(failed.first().first().toString(),
              QStringLiteral("It was not moved to the trash: It is a link; neither it nor its target was moved."));
     QCOMPARE(moved.size(), 0);
+}
+
+void TestMediaActions::sharesALocalFileAsItIs()
+{
+    const QString filePath = writtenFile(QStringLiteral("beach walk.jpg"), encodedImage("JPEG"));
+    QSignalSpy ready(m_actions.get(), &MediaActions::shareReady);
+
+    m_actions->shareLocalFile(filePath, QStringLiteral("emailplugin"));
+
+    QCOMPARE(ready.size(), 1);
+    QCOMPARE(
+        ready.first(),
+        QVariantList({QStringLiteral("emailplugin"), QUrl::fromLocalFile(filePath), QStringLiteral("image/jpeg")}));
+}
+
+void TestMediaActions::doesNotShareAFileThatIsGone()
+{
+    QSignalSpy ready(m_actions.get(), &MediaActions::shareReady);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
+
+    m_actions->shareLocalFile(m_folder->filePath(QStringLiteral("gone.jpg")), QStringLiteral("emailplugin"));
+
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(ready.size(), 0);
+}
+
+// Under the name it came with; removed with the app
+void TestMediaActions::sharesALibraryImageOnceDownloaded()
+{
+    const QByteArray jpeg = encodedImage("JPEG");
+    m_server->answer("GET", fileUrl, fakes::response(200, jpeg));
+    m_server->holdAnswers = true;
+    server_client::Media image = libraryJpeg;
+    image.originalFilename = QStringLiteral("../beach.jpg");  // never outside its folder
+    image.storagePath = QStringLiteral("photo/2015/0007.jpg");
+    QSignalSpy ready(m_actions.get(), &MediaActions::shareReady);
+
+    m_actions->shareLibraryMedia(image, QStringLiteral("emailplugin"));
+
+    QVERIFY(m_actions->isBusy());
+    m_server->releaseAnswers();
+    QTRY_COMPARE(ready.size(), 1);
+    QVERIFY(!m_actions->isBusy());
+    QCOMPARE(ready.first().at(0).toString(), QStringLiteral("emailplugin"));
+    QCOMPARE(ready.first().at(2).toString(), QStringLiteral("image/jpeg"));
+    const QString filePath = ready.first().at(1).toUrl().toLocalFile();
+    QCOMPARE(QFileInfo(filePath).fileName(), QStringLiteral("beach.jpg"));
+    QCOMPARE(QDir::cleanPath(filePath), filePath);
+    // A Flatpak's /tmp is its own: the program that sends the file could not read it there.
+    QVERIFY(filePath.startsWith(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u'/'));
+    QFile shared(filePath);
+    QVERIFY(shared.open(QIODevice::ReadOnly));
+    QCOMPARE(shared.readAll(), jpeg);
+
+    m_actions.reset();
+
+    QVERIFY(!QFileInfo::exists(filePath));
+}
+
+// Two items of one name, and one item before and after a rotation: a target may still be reading the first.
+void TestMediaActions::keepsSharedFilesApart()
+{
+    m_server->answer("GET", fileUrl, fakes::response(200, encodedImage("JPEG")));
+    m_server->answer(
+        "GET", serverUrl + QStringLiteral("/api/v1/media/8/file"), fakes::response(200, encodedImage("PNG")));
+    server_client::Media image = libraryJpeg;
+    image.storagePath = QStringLiteral("photo/beach.jpg");  // no original name: the stored one
+    server_client::Media turned = image;
+    turned.revision = 1;
+    server_client::Media other = image;
+    other.id = 8;
+    QSignalSpy ready(m_actions.get(), &MediaActions::shareReady);
+
+    for (const server_client::Media& media : {image, turned, other})
+    {
+        const qsizetype sharedBefore = ready.size();
+        m_actions->shareLibraryMedia(media, QStringLiteral("emailplugin"));
+        QTRY_COMPARE(ready.size(), sharedBefore + 1);
+    }
+
+    QSet<QString> paths;
+    for (const QVariantList& shared : ready)
+    {
+        const QString filePath = shared.at(1).toUrl().toLocalFile();
+        QCOMPARE(QFileInfo(filePath).fileName(), QStringLiteral("beach.jpg"));
+        QVERIFY(QFileInfo::exists(filePath));
+        paths.insert(filePath);
+    }
+
+    QCOMPARE(paths.size(), 3);
+}
+
+void TestMediaActions::sharesNothingThatDidNotArrive()
+{
+    m_server->answer(
+        "GET", fileUrl, fakes::response(404, R"({"type":"t","title":"Media not found","status":404,"code":"not_found",
+                                              "detail":"It was deleted."})"));
+    QSignalSpy ready(m_actions.get(), &MediaActions::shareReady);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
+
+    m_actions->shareLibraryMedia(libraryJpeg, QStringLiteral("emailplugin"));
+
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(ready.size(), 0);
+    QVERIFY(!m_actions->isBusy());
+}
+
+void TestMediaActions::doesNotShareAVideoFromAnotherServer()
+{
+    m_actions->shareLibraryMedia(libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4")),
+                                 QStringLiteral("emailplugin"));
+
+    QVERIFY(!m_actions->isBusy());
+    QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
+}
+
+// The library's own file, a video too: nothing is downloaded or copied.
+void TestMediaActions::sharesLibraryMediaFromAServerOnThisComputer()
+{
+    connectToAServerOnThisComputer(m_folder->path());
+    server_client::Media video = libraryMedia(server_client::MediaKind::Video, QStringLiteral("video/mp4"));
+    video.storagePath = QStringLiteral("walk.mp4");
+    const QString filePath = writtenFile(video.storagePath,
+                                         QByteArray("\0\0\0\x18"
+                                                    "ftypmp42",
+                                                    12));
+    QSignalSpy ready(m_actions.get(), &MediaActions::shareReady);
+
+    m_actions->shareLibraryMedia(video, QStringLiteral("emailplugin"));
+
+    QCOMPARE(ready.size(), 1);
+    QCOMPARE(ready.first().at(1).toUrl(), QUrl::fromLocalFile(filePath));
+    QCOMPARE(m_server->requestsTo("GET", fileUrl).size(), 0);
 }
 
 void TestMediaActions::showsAFileInItsFolder()
