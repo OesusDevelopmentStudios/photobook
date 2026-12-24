@@ -4,6 +4,8 @@
 # hlp/ holds the rules a change is checked against before it is sent.
 add_library(photobook_tag_editor STATIC
     include/AlbumEditor.hpp
+    include/BulkAlbumEditor.hpp
+    include/BulkEditor.hpp
     include/BulkTagEditor.hpp
     include/ItemTagsEditor.hpp
     include/Namespaces.hpp
@@ -21,6 +23,8 @@ add_library(photobook_tag_editor STATIC
     impl/NamespaceRows.hpp
     impl/NamespaceRows.cpp
     AlbumEditor.cpp
+    BulkAlbumEditor.cpp
+    BulkEditor.cpp
     BulkTagEditor.cpp
     ItemTagsEditor.cpp
     Namespaces.cpp

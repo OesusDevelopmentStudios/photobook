@@ -26,6 +26,7 @@
 #include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "ApiTypes.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "Library.hpp"
 #include "Namespaces.hpp"
 #include "TagEditor.hpp"
@@ -115,6 +116,8 @@ public:
               std::make_unique<tag_editor::Namespaces>(&*m_connection, tag_editor::Namespaces::Kind::Albums))
         , m_albumEditor(
               std::make_unique<tag_editor::AlbumEditor>(&*m_connection, m_albumNamespaces.get(), m_namespaces.get()))
+        , m_bulkAlbumEditor(std::make_unique<tag_editor::BulkAlbumEditor>(
+              &*m_connection, m_albumNamespaces.get(), m_namespaces.get()))
     {}
 
     bool logIn(const EndToEndServer& server, const QString& username)
@@ -260,6 +263,11 @@ public:
         m_library->showTab(query, m_library->searchText(), m_library->order());
     }
 
+    tag_editor::BulkAlbumEditor& bulkAlbumEditor()
+    {
+        return *m_bulkAlbumEditor;
+    }
+
     // As an album tab's filter: the albums() searched inside it
     void setAlbumTabQuery(const QString& query)
     {
@@ -378,6 +386,7 @@ private:
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
     std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
     std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
+    std::unique_ptr<tag_editor::BulkAlbumEditor> m_bulkAlbumEditor;
 };
 
 }  // namespace photobook::e2e

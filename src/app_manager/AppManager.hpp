@@ -15,6 +15,7 @@
 #include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "ApiTypes.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
@@ -77,6 +78,7 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::settings::SidebarWidth* tagPaneWidth READ tagPaneWidth CONSTANT)
     Q_PROPERTY(photobook::settings::SidebarWidth* settingsSidebarWidth READ settingsSidebarWidth CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::BulkAlbumEditor* bulkAlbumEditor READ bulkAlbumEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     // Settings: a library tab's query, before it is kept, and its own suggestions: a tag taken there stays there
@@ -116,6 +118,7 @@ public:
     settings::SidebarWidth* tagPaneWidth() const;
     settings::SidebarWidth* settingsSidebarWidth() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
+    tag_editor::BulkAlbumEditor* bulkAlbumEditor() const;
     tag_editor::UploadTagEditor* uploadTagEditor() const;
     tag_editor::SearchSuggestions* searchSuggestions() const;
     library::TabQueryCheck* tabQueryCheck() const;
@@ -207,6 +210,7 @@ private:
     std::unique_ptr<settings::SidebarWidth> m_tagPaneWidth;
     std::unique_ptr<settings::SidebarWidth> m_settingsSidebarWidth;
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;
+    std::unique_ptr<tag_editor::BulkAlbumEditor> m_bulkAlbumEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
     std::unique_ptr<uploader::Uploader> m_uploader;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;

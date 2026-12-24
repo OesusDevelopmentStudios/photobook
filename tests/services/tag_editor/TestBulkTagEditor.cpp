@@ -221,7 +221,7 @@ void TestBulkTagEditor::selectImages(const QList<Media>& images)
 {
     m_editor->setMedia(images);
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
-    QCOMPARE(m_editor->mediaCount(), images.size());
+    QCOMPARE(m_editor->itemCount(), images.size());
 }
 
 void TestBulkTagEditor::selectThreeImages()
@@ -432,7 +432,7 @@ void TestBulkTagEditor::addsNothingEveryImageHas()
 void TestBulkTagEditor::refusesMoreImagesThanTheServerTakes()
 {
     QList<Media> tooMany;
-    for (int id = 1; id <= BulkTagEditor::maximumMediaCount + 1; ++id)
+    for (int id = 1; id <= BulkTagEditor::maximumItemCount + 1; ++id)
     {
         tooMany.append(imageWith(id, {QStringLiteral("general:beach")}));
     }
@@ -451,7 +451,7 @@ void TestBulkTagEditor::refusesMoreImagesThanTheServerTakes()
 void TestBulkTagEditor::showsTheTagsOfALargeSelectionQuickly()
 {
     QList<Media> images;
-    for (int id = 1; id <= BulkTagEditor::maximumMediaCount; ++id)
+    for (int id = 1; id <= BulkTagEditor::maximumItemCount; ++id)
     {
         QStringList tags{QStringLiteral("category:photo"), QStringLiteral("general:beach")};
         for (int tag = 0; tag < 18; ++tag)

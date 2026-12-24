@@ -261,6 +261,7 @@ private Q_SLOTS:
     void movesWithinAnAlbum();
     void readsAnAlbumWithoutMedia();
     void changesOnlyWhatIsGivenOfAnAlbum();
+    void changesManyAlbumsAtOnce();
     void reportsAnAlbumTagThatIsTaken();
     void createsAnEmptyAlbum();
     void asksForTheAlbumsOwnTags();
@@ -1034,6 +1035,33 @@ void TestServerClient::changesOnlyWhatIsGivenOfAnAlbum()
     QCOMPARE(others.value(QStringLiteral("remove_tags")).toArray(), QJsonArray({QStringLiteral("general:sunny")}));
     QCOMPARE(jsonBodyOf(m_transport->lastRequest()).value(QStringLiteral("rating")).toString(),
              QStringLiteral("private"));
+}
+
+void TestServerClient::changesManyAlbumsAtOnce()
+{
+    const QStringList albums{QStringLiteral("trip #2"), QStringLiteral("garden")};
+    m_transport->nextResponse = answer(200, QByteArray(R"({"items":[)") + emptyAlbum + "]}");
+
+    const Result<QList<Album>> changed = valueOf(m_client->changeAlbums(
+        albums, {{QStringLiteral("category:comic")}, {QStringLiteral("general:sunny")}}, std::nullopt));
+    const HttpRequest request = m_transport->lastRequest();
+    (void)valueOf(m_client->changeAlbums(albums, {}, QStringLiteral("private")));
+    const QJsonObject rated = jsonBodyOf(m_transport->lastRequest());
+    (void)valueOf(m_client->changeAlbums(albums, {}, QString()));
+    const QJsonObject automatic = jsonBodyOf(m_transport->lastRequest());
+
+    QVERIFY(changed.has_value());
+    QCOMPARE(changed->size(), 1);
+    QCOMPARE(changed->first().tag, QStringLiteral("summer_trip"));
+    QCOMPARE(request.method, QByteArray("POST"));
+    QCOMPARE(request.url.path(), QStringLiteral("/api/v1/albums/bulk-change"));
+    const QJsonObject body = jsonBodyOf(request);
+    QCOMPARE(body.value(QStringLiteral("albums")).toArray(), QJsonArray::fromStringList(albums));
+    QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray({QStringLiteral("category:comic")}));
+    QCOMPARE(body.value(QStringLiteral("remove_tags")).toArray(), QJsonArray({QStringLiteral("general:sunny")}));
+    QVERIFY(!body.contains(QStringLiteral("rating")));
+    QCOMPARE(rated.value(QStringLiteral("rating")).toString(), QStringLiteral("private"));
+    QVERIFY(automatic.contains(QStringLiteral("rating")) && automatic.value(QStringLiteral("rating")).isNull());
 }
 
 void TestServerClient::reportsAnAlbumTagThatIsTaken()

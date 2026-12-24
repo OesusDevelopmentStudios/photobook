@@ -19,8 +19,8 @@ Kirigami.PromptDialog {
     readonly property bool bulk: editor instanceof BulkTagEditor
     readonly property bool forAlbum: editor instanceof AlbumEditor
     // With no item selected, bulk changes have nothing to apply to; with too many, the server would refuse them.
-    readonly property int selectedCount: bulk ? editor.mediaCount : 0
-    readonly property bool canApply: selectedCount > 0 && selectedCount <= editor.maximumMediaCount
+    readonly property int selectedCount: bulk ? editor.itemCount : 0
+    readonly property bool canApply: selectedCount > 0 && selectedCount <= editor.maximumItemCount
 
     function settle(changedEditor, afterwards) {
         if (!changedEditor.hasChanges) {
@@ -69,7 +69,7 @@ Kirigami.PromptDialog {
             ? KI18n.i18nc("@info", "No item is selected to apply the tag changes to.")
             : KI18n.i18nc("@info %1 is how many are selected, %2 the most",
                           "%1 items are selected, but tags can be changed for at most %2 at once.",
-                          selectedCount, editor.maximumMediaCount);
+                          selectedCount, editor.maximumItemCount);
     }
     standardButtons: {
         const keep = bulk ? (canApply ? Kirigami.Dialog.Apply : Kirigami.Dialog.NoButton) : Kirigami.Dialog.Save;

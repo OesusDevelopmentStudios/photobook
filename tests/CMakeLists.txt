@@ -117,6 +117,7 @@ ecm_add_tests(
     services/tag_editor/TestAlbumEditor.cpp
     services/tag_editor/TestNewAlbumForm.cpp
     services/tag_editor/TestBulkTagEditor.cpp
+    services/tag_editor/TestBulkAlbumEditor.cpp
     services/tag_editor/TestUploadTagEditor.cpp
     LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
 )

@@ -56,6 +56,7 @@ private Q_SLOTS:
     void renamesTheAlbumForEveryone();
     void editsTheAlbumForEveryone();
     void uploadsIntoANewAlbum();
+    void changesManyAlbumsAtOnce();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -254,6 +255,49 @@ void TestEndToEndAlbums::uploadsIntoANewAlbum()
     const QList<server_client::Album> largestFirst = m_session->albums({}, library::Albums::Sort::LargestFirst);
     QVERIFY(std::ranges::is_sorted(largestFirst, std::ranges::greater{}, &server_client::Album::mediaCount));
     QVERIFY(largestFirst.size() > 1 && largestFirst.first().mediaCount > largestFirst.last().mediaCount);
+}
+
+// The trip and the meadow: a rating, a category and a tag for both, then the automatic rating again
+void TestEndToEndAlbums::changesManyAlbumsAtOnce()
+{
+    const auto bothAlbums = [this]() {
+        const QList<server_client::Album> all = m_session->albums();
+        return QList{albumIn(all, albumTag).value_or(server_client::Album{}),
+                     albumIn(all, QStringLiteral("album:e2e_meadow")).value_or(server_client::Album{})};
+    };
+    tag_editor::BulkAlbumEditor& editor = m_session->bulkAlbumEditor();
+    const auto applied = [&editor]() {
+        editor.apply();
+        return QTest::qWaitFor([&editor]() { return !editor.isBusy(); }, answerTimeout) && !editor.hasChanges();
+    };
+    const QString rating = QStringLiteral("rating");
+    editor.setAlbums(bothAlbums());
+
+    QVERIFY(QTest::qWaitFor([&]() { return editor.setSingleValue(rating, QStringLiteral("private")); },
+                            answerTimeout));  // once the ratings are in
+    QVERIFY(editor.setSingleValue(QStringLiteral("category"), QStringLiteral("comic")));
+    QVERIFY(editor.addTag(QStringLiteral("general"), QStringLiteral("E2E Both")));
+    QVERIFY2(applied(), qPrintable(editor.errorMessage()));
+
+    for (const server_client::Album& album : bothAlbums())
+    {
+        QCOMPARE(album.rating, QStringLiteral("private"));
+        QVERIFY(album.ratingIsChosen);
+        QVERIFY(album.tags.contains(QStringLiteral("category:comic")));
+        QVERIFY(!album.tags.contains(QStringLiteral("category:portfolio")));
+        QVERIFY(album.tags.contains(QStringLiteral("general:e2e_both")));
+    }
+
+    QVERIFY(editor.setSingleValue(rating, {}));
+    QVERIFY(editor.removeTag(QStringLiteral("general:e2e_both")));
+    QVERIFY2(applied(), qPrintable(editor.errorMessage()));
+
+    for (const server_client::Album& album : bothAlbums())
+    {
+        QCOMPARE(album.rating, QStringLiteral("public"));
+        QVERIFY(!album.ratingIsChosen);
+        QVERIFY(!album.tags.contains(QStringLiteral("general:e2e_both")));
+    }
 }
 
 }  // namespace photobook::e2e

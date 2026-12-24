@@ -104,10 +104,17 @@ private Q_SLOTS:
     void keepsTheGridWhenNothingChanged();
     void showsWhyLoadingFailed();
     void emptiesWhenLoggedOut();
+    void selectsAlbumsAndRanges();
+    void keepsTheSelectionWhileTheAlbumsStay();
+    void aNewSearchEmptiesTheSelection();
+    void showsChangedAlbumsInPlace();
+    void movesAnAlbumToItsNewCategory();
 
 private:
     QStringList shownNames() const;
     QStringList shownGroups() const;
+    QStringList selectedTags() const;       // as the bulk editor gets them
+    QStringList tagsShownSelected() const;  // as the grid shows them
 
     std::unique_ptr<QTemporaryDir> m_folder;
     std::unique_ptr<settings::Settings> m_settings;
@@ -155,6 +162,31 @@ QStringList TestAlbums::shownNames() const
     }
 
     return names;
+}
+
+QStringList TestAlbums::selectedTags() const
+{
+    QStringList tags;
+    for (const server_client::Album& album : m_albums->selectedAlbums())
+    {
+        tags.append(album.tag);
+    }
+
+    return tags;
+}
+
+QStringList TestAlbums::tagsShownSelected() const
+{
+    QStringList tags;
+    for (int row = 0; row < m_albums->rowCount(); ++row)
+    {
+        if (m_albums->data(m_albums->index(row), Albums::SelectedRole).toBool())
+        {
+            tags.append(m_albums->data(m_albums->index(row), Albums::TagRole).toString());
+        }
+    }
+
+    return tags;
 }
 
 void TestAlbums::loadsOnceLoggedIn()
@@ -505,9 +537,155 @@ void TestAlbums::emptiesWhenLoggedOut()
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_albums->count(), 3);
 
+    m_albums->toggleSelected(0);
+    QSignalSpy selection(m_albums.get(), &Albums::selectionChanged);
+
     m_connection->logOut();
 
     QCOMPARE(m_albums->count(), 0);
+    QVERIFY(!m_albums->isSelecting());
+    QCOMPARE(m_albums->selectedCount(), 0);
+    QCOMPARE(selection.size(), 1);
+}
+
+// garden, vacation_2015, birthday_party
+void TestAlbums::selectsAlbumsAndRanges()
+{
+    const QString garden = QStringLiteral("garden");
+    const QString vacation = QStringLiteral("vacation_2015");
+    const QString birthday = QStringLiteral("birthday_party");
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 3);
+    QSignalSpy selecting(m_albums.get(), &Albums::selectingChanged);
+    QSignalSpy selection(m_albums.get(), &Albums::selectionChanged);
+    QSignalSpy changed(m_albums.get(), &Albums::dataChanged);
+
+    m_albums->toggleSelected(2);
+    QVERIFY(m_albums->isSelecting());
+    QCOMPARE(selecting.size(), 1);
+    QCOMPARE(selection.size(), 1);
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(tagsShownSelected(), QStringList{birthday});
+
+    m_albums->selectRange(1, false);
+    QCOMPARE(tagsShownSelected(), QStringList({vacation, birthday}));
+    m_albums->selectRange(3, false);  // not there
+    QCOMPARE(selectedTags(), QStringList({vacation, birthday}));
+
+    m_albums->toggleSelected(0);
+    m_albums->toggleSelected(2);
+    QCOMPARE(selectedTags(), QStringList({garden, vacation}));
+    m_albums->selectRange(2, true);  // from the one clicked last
+    QCOMPARE(selectedTags(), QStringList({garden, vacation, birthday}));
+    m_albums->selectRange(1, false);  // from there again
+    QCOMPARE(selectedTags(), QStringList({vacation, birthday}));
+
+    m_albums->clearSelection();
+    QVERIFY(m_albums->isSelecting());
+    QCOMPARE(m_albums->selectedCount(), 0);
+    m_albums->selectRange(1, false);  // no start: this one alone
+    QCOMPARE(selectedTags(), QStringList{vacation});
+
+    m_albums->stopSelecting();
+    QVERIFY(!m_albums->isSelecting());
+    QVERIFY(selectedTags().isEmpty() && tagsShownSelected().isEmpty());
+    m_albums->startSelecting();
+    QVERIFY(m_albums->isSelecting() && selectedTags().isEmpty());
+}
+
+// Reloaded, e.g. after an upload, and in another order or group; one that is gone leaves it.
+void TestAlbums::keepsTheSelectionWhileTheAlbumsStay()
+{
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return albumsAnswer(true); });
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 4);
+    m_albums->toggleSelected(0);  // private_trip
+    m_albums->toggleSelected(1);  // garden, where a range would start
+    QSignalSpy selection(m_albums.get(), &Albums::selectionChanged);
+
+    m_albums->setSort(Albums::Sort::Name);
+    QTRY_VERIFY(!m_albums->isLoading());
+    QCOMPARE(selectedTags(), QStringList({QStringLiteral("private_trip"), QStringLiteral("garden")}));
+
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return albumsAnswer(); });
+    m_albums->reload();
+    QTRY_COMPARE(m_albums->count(), 3);
+
+    QVERIFY(m_albums->isSelecting());
+    QCOMPARE(selectedTags(), QStringList{QStringLiteral("garden")});
+    QCOMPARE(m_albums->selectedCount(), 1);
+    QCOMPARE(selection.size(), 1);
+    m_albums->selectRange(1, false);  // garden is the first one now
+    QCOMPARE(selectedTags(), QStringList({QStringLiteral("garden"), QStringLiteral("vacation_2015")}));
+}
+
+// Also another tab; both go on selecting.
+void TestAlbums::aNewSearchEmptiesTheSelection()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 3);
+
+    m_albums->toggleSelected(0);
+    m_albums->search(QStringLiteral("trip"));
+    QCOMPARE(m_albums->selectedCount(), 0);
+    QVERIFY(m_albums->isSelecting());
+    QTRY_VERIFY(!m_albums->isLoading());
+
+    m_albums->toggleSelected(0);
+    m_albums->showTab(QStringLiteral("category:comic"), QStringLiteral("trip"), m_albums->sort());
+    QCOMPARE(m_albums->selectedCount(), 0);
+    QTRY_VERIFY(!m_albums->isLoading());
+
+    m_albums->toggleSelected(0);
+    m_albums->showTab(QStringLiteral("category:comic"), QStringLiteral("trip"), Albums::Sort::Name);
+    QCOMPARE(m_albums->selectedCount(), 1);  // only sorted
+}
+
+void TestAlbums::showsChangedAlbumsInPlace()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_albums->count(), 3);
+    m_albums->toggleSelected(1);
+    QSignalSpy reset(m_albums.get(), &Albums::modelReset);
+    QSignalSpy changed(m_albums.get(), &Albums::dataChanged);
+    QSignalSpy selection(m_albums.get(), &Albums::selectionChanged);
+    server_client::Album vacation = *m_albums->albumAt(1);
+    vacation.tags = QStringList{QStringLiteral("general:sunny")};
+    server_client::Album unknown = vacation;
+    unknown.tag = QStringLiteral("nowhere");
+
+    m_albums->replaceAlbums({vacation, unknown});
+
+    QCOMPARE(m_albums->count(), 3);
+    QCOMPARE(m_albums->albumAt(1)->tags, vacation.tags);
+    QCOMPARE(m_albums->selectedAlbums().first().tags, vacation.tags);
+    QCOMPARE(reset.size(), 0);
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(selection.size(), 1);
+
+    m_albums->replaceAlbums({vacation});  // nothing new
+
+    QCOMPARE(changed.size(), 1);
+}
+
+void TestAlbums::movesAnAlbumToItsNewCategory()
+{
+    m_server->answerWith("GET", albumsUrl, [](const HttpRequest&) { return groupableAnswer(); });
+    fakes::logIn(*m_connection);
+    m_albums->setGrouping(Albums::Grouping::Category);
+    QTRY_COMPARE(shownGroups(),
+                 QStringList({QStringLiteral("comic"),
+                              QStringLiteral("comic"),
+                              QStringLiteral("photo"),
+                              QStringLiteral("No category")}));
+    m_albums->toggleSelected(3);
+    server_client::Album garden = *m_albums->albumAt(3);
+    garden.tags = QStringList{QStringLiteral("category:comic")};
+
+    m_albums->replaceAlbums({garden});
+
+    QCOMPARE(m_albums->albumAt(1)->tag, QStringLiteral("garden"));  // as the server sorted them, between the comics
+    QCOMPARE(tagsShownSelected(), QStringList{QStringLiteral("garden")});
 }
 
 }  // namespace photobook::library

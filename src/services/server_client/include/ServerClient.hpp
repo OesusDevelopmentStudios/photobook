@@ -78,6 +78,10 @@ public:
     // follows it. Gives the album as it is then, with the tag as the server wrote it ("Summer trip" → "summer_trip");
     // one another album has gives album_exists.
     QFuture<Result<Album>> changeAlbum(const QString& album, const AlbumChanges& changes);
+    // Many albums, for everyone, all or nothing; gives each as it is then, in the order of their tags. rating as in
+    // AlbumChanges.
+    QFuture<Result<QList<Album>>>
+    changeAlbums(const QStringList& albums, const TagChanges& tags, const std::optional<QString>& rating);
     // Gives it as the server wrote it; a tag another album has gives album_exists, one of an album the user may not
     // know of invalid_tag.
     QFuture<Result<Album>> createAlbum(const NewAlbum& album);

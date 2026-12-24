@@ -16,6 +16,7 @@
 
 #include "AlbumEditor.hpp"
 #include "Albums.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
 #include "Library.hpp"
@@ -133,6 +134,8 @@ AppManager::AppManager(QObject* parent)
     , m_settingsSidebarWidth(
           std::make_unique<settings::SidebarWidth>(m_settings.get(), settings::SidebarWidth::Sidebar::SettingsPage))
     , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get(), m_namespaces.get()))
+    , m_bulkAlbumEditor(std::make_unique<tag_editor::BulkAlbumEditor>(
+          m_connection.get(), m_albumNamespaces.get(), m_namespaces.get()))
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploader(std::make_unique<uploader::Uploader>(
           m_connection.get(), m_uploadTagEditor.get(), local_media::createTrash(), m_webMediaFetcher.get()))
@@ -248,6 +251,13 @@ AppManager::AppManager(QObject* parent)
             &tag_editor::BulkTagEditor::mediaUpdated,
             m_library.get(),
             &library::Library::replaceMedia);
+    connect(m_albums.get(), &library::Albums::selectionChanged, this, [this]() {
+        m_bulkAlbumEditor->setAlbums(m_albums->selectedAlbums());
+    });
+    connect(m_bulkAlbumEditor.get(),
+            &tag_editor::BulkAlbumEditor::albumsUpdated,
+            m_albums.get(),
+            &library::Albums::replaceAlbums);
 
     connect(m_uploader.get(), &uploader::Uploader::finished, m_library.get(), &library::Library::reload);
     // Uploads go on in the background, also while an album tab is shown; it reloads itself when shown.
@@ -401,6 +411,11 @@ settings::SidebarWidth* AppManager::settingsSidebarWidth() const
 tag_editor::BulkTagEditor* AppManager::bulkTagEditor() const
 {
     return m_bulkTagEditor.get();
+}
+
+tag_editor::BulkAlbumEditor* AppManager::bulkAlbumEditor() const
+{
+    return m_bulkAlbumEditor.get();
 }
 
 tag_editor::UploadTagEditor* AppManager::uploadTagEditor() const

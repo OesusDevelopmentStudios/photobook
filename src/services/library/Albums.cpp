@@ -120,6 +120,7 @@ void Albums::reload()
     if (client == nullptr)
     {
         setLoading(false);
+        stopSelecting();
         setAlbums({});
         return;
     }
@@ -194,7 +195,8 @@ void Albums::showTab(const QString& query, const QString& text, Sort sort)
     const QString searched = text.trimmed();
     const bool otherSearch = searched != m_searchText;
     const bool otherSort = sort != m_sort;
-    if (!otherSearch && !otherSort && query == m_tabQuery)
+    const bool otherTab = query != m_tabQuery;
+    if (!otherSearch && !otherSort && !otherTab)
     {
         return;
     }
@@ -203,6 +205,11 @@ void Albums::showTab(const QString& query, const QString& text, Sort sort)
     m_tabQuery = query;
     m_searchText = searched;
     m_sort = sort;
+    if (otherSearch || otherTab)
+    {
+        clearSelection();
+    }
+
     reload();
     if (otherSearch)
     {
@@ -230,6 +237,7 @@ void Albums::search(const QString& text)
     }
 
     m_searchText = searched;
+    clearSelection();
     reload();
     Q_EMIT searchTextChanged();
 }
@@ -290,6 +298,8 @@ QVariant Albums::data(const QModelIndex& index, int role) const
                                  : QUrl();
     case GroupRole:
         return groupOf(album);
+    case SelectedRole:
+        return m_selectedTags.contains(album.tag);
     default:
         return {};
     }
@@ -304,7 +314,148 @@ QHash<int, QByteArray> Albums::roleNames() const
         {CoverUrlRole, "coverUrl"},
         {LargeCoverUrlRole, "largeCoverUrl"},
         {GroupRole, "group"},
+        {SelectedRole, "selected"},
     };
+}
+
+void Albums::replaceAlbums(const QList<Album>& albums)
+{
+    for (const Album& album : albums)
+    {
+        const auto received = std::ranges::find(m_received, album.tag, &Album::tag);
+        if (received != m_received.end())
+        {
+            *received = album;
+        }
+    }
+
+    const QList<Album> shown = arranged(m_received);
+    if (!std::ranges::equal(shown, m_albums, {}, &Album::tag, &Album::tag))
+    {
+        showAlbums(shown);  // another category moved some
+        return;
+    }
+
+    if (shown != m_albums)
+    {
+        m_albums = shown;
+        Q_EMIT dataChanged(index(0), index(count() - 1));
+        if (!m_selectedTags.isEmpty())
+        {
+            Q_EMIT selectionChanged();
+        }
+    }
+}
+
+void Albums::startSelecting()
+{
+    setSelecting(true);
+}
+
+void Albums::stopSelecting()
+{
+    clearSelection();
+    setSelecting(false);
+}
+
+bool Albums::isSelecting() const
+{
+    return m_selecting;
+}
+
+void Albums::toggleSelected(int row)
+{
+    const std::optional<Album> album = albumAt(row);
+    if (!album.has_value())
+    {
+        return;
+    }
+
+    QSet<QString> selection = m_selectedTags;
+    if (!selection.remove(album->tag))
+    {
+        selection.insert(album->tag);
+    }
+
+    m_rangeStartTag = album->tag;
+    setSelecting(true);
+    setSelection(selection);
+}
+
+void Albums::selectRange(int row, bool addToSelection)
+{
+    if (row < 0 || row >= count())
+    {
+        return;
+    }
+
+    const int startRow = rowOf(m_rangeStartTag);
+    const int start = startRow >= 0 ? startRow : row;  // no start yet, or it is gone: this one alone
+    QSet<QString> selection = addToSelection ? m_selectedTags : QSet<QString>();
+    for (int rangeRow = std::min(start, row); rangeRow <= std::max(start, row); ++rangeRow)
+    {
+        selection.insert(m_albums.at(rangeRow).tag);
+    }
+
+    m_rangeStartTag = m_albums.at(start).tag;
+    setSelecting(true);
+    setSelection(selection);
+}
+
+void Albums::clearSelection()
+{
+    m_rangeStartTag.clear();
+    setSelection({});
+}
+
+QList<Album> Albums::selectedAlbums() const
+{
+    QList<Album> selected;
+    for (const Album& album : m_albums)
+    {
+        if (m_selectedTags.contains(album.tag))
+        {
+            selected.append(album);
+        }
+    }
+
+    return selected;
+}
+
+int Albums::selectedCount() const
+{
+    return static_cast<int>(m_selectedTags.size());
+}
+
+int Albums::rowOf(const QString& tag) const
+{
+    const auto found = std::ranges::find(m_albums, tag, &Album::tag);
+    return found != m_albums.end() ? static_cast<int>(found - m_albums.begin()) : -1;
+}
+
+void Albums::setSelection(const QSet<QString>& tags)
+{
+    if (tags == m_selectedTags)
+    {
+        return;
+    }
+
+    m_selectedTags = tags;
+    if (!m_albums.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0), index(count() - 1), {SelectedRole});
+    }
+
+    Q_EMIT selectionChanged();
+}
+
+void Albums::setSelecting(bool selecting)
+{
+    if (selecting != m_selecting)
+    {
+        m_selecting = selecting;
+        Q_EMIT selectingChanged();
+    }
 }
 
 // The same albums again leave the grid as it is, scrolled where it was.
@@ -312,15 +463,31 @@ void Albums::setAlbums(const QList<Album>& albums)
 {
     m_received = albums;
     const QList<Album> shown = arranged(albums);
-    if (shown == m_albums)
+    if (shown != m_albums)
     {
-        return;
+        showAlbums(shown);
+        Q_EMIT countChanged();
+    }
+}
+
+// In place of those before. Selected ones that are gone leave the selection.
+void Albums::showAlbums(const QList<Album>& albums)
+{
+    const bool hadSelection = !m_selectedTags.isEmpty();
+    beginResetModel();
+    m_albums = albums;
+    QSet<QString> stillSelected;
+    for (const Album& album : selectedAlbums())
+    {
+        stillSelected.insert(album.tag);
     }
 
-    beginResetModel();
-    m_albums = shown;
+    m_selectedTags = stillSelected;
     endResetModel();
-    Q_EMIT countChanged();
+    if (hadSelection)
+    {
+        Q_EMIT selectionChanged();
+    }
 }
 
 // Stable: within each category, as the server sorted them
@@ -349,9 +516,7 @@ void Albums::arrangeAgain()
     const QList<Album> shown = arranged(m_received);
     if (shown != m_albums)
     {
-        beginResetModel();
-        m_albums = shown;
-        endResetModel();
+        showAlbums(shown);
     }
     else if (!m_albums.isEmpty())
     {

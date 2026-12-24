@@ -10,6 +10,8 @@
 
 #include "AlbumEditor.hpp"
 #include "Albums.hpp"
+#include "BulkAlbumEditor.hpp"
+#include "BulkEditor.hpp"
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
@@ -153,6 +155,22 @@ struct ForeignBulkTagEditor
     Q_GADGET
     QML_FOREIGN(photobook::tag_editor::BulkTagEditor)
     QML_NAMED_ELEMENT(BulkTagEditor)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignBulkEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::BulkEditor)
+    QML_NAMED_ELEMENT(BulkEditor)
+    QML_UNCREATABLE("A base of the bulk editors")
+};
+
+struct ForeignBulkAlbumEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::BulkAlbumEditor)
+    QML_NAMED_ELEMENT(BulkAlbumEditor)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

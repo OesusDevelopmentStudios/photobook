@@ -177,6 +177,15 @@ QJsonObject tagChangesJson(const TagChanges& changes)
     };
 }
 
+// An album's, as AlbumChanges has it: without it the rating stays, null takes a chosen one off
+void addRating(QJsonObject& body, const std::optional<QString>& rating)
+{
+    if (rating.has_value())
+    {
+        body.insert(QStringLiteral("rating"), rating->isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(*rating));
+    }
+}
+
 QByteArray uploadMetadataJson(const MediaUpload& upload)
 {
     QJsonObject metadata{
@@ -361,14 +370,21 @@ QFuture<Result<Album>> ServerClient::changeAlbum(const QString& album, const Alb
         body.insert(QStringLiteral("name"), *changes.name);
     }
 
-    if (changes.rating.has_value())
-    {
-        body.insert(QStringLiteral("rating"),
-                    changes.rating->isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(*changes.rating));
-    }
+    addRating(body, changes.rating);
 
     return send("PATCH", albumPath(album), body).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, albumDetailsFrom);
+    });
+}
+
+QFuture<Result<QList<Album>>>
+ServerClient::changeAlbums(const QStringList& albums, const TagChanges& tags, const std::optional<QString>& rating)
+{
+    QJsonObject body = tagChangesJson(tags);
+    body.insert(QStringLiteral("albums"), QJsonArray::fromStringList(albums));
+    addRating(body, rating);
+    return send("POST", QStringLiteral("/albums/bulk-change"), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, albumsFrom);
     });
 }
 

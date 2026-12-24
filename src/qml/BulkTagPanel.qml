@@ -16,7 +16,7 @@ ColumnLayout {
     required property BulkTagEditor editor
     required property Library library
 
-    readonly property bool tooMany: editor.mediaCount > editor.maximumMediaCount
+    readonly property bool tooMany: editor.itemCount > editor.maximumItemCount
 
     signal newAlbumRequested(string typedName)  // from the album field, for editor
 
@@ -28,14 +28,14 @@ ColumnLayout {
         Kirigami.Heading {
             Layout.fillWidth: true
             level: 4
-            text: KI18n.i18ncp("@title:group", "%1 item selected", "%1 items selected", panel.editor.mediaCount)
+            text: KI18n.i18ncp("@title:group", "%1 item selected", "%1 items selected", panel.editor.itemCount)
             wrapMode: Text.Wrap
         }
 
         IconButton {
             icon.name: "edit-select-none"
             text: KI18n.i18nc("@action:button", "Clear Selection")
-            enabled: panel.editor.mediaCount > 0
+            enabled: panel.editor.itemCount > 0
             onClicked: panel.library.clearSelection()
         }
     }
@@ -76,7 +76,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: panel.tooMany
         text: KI18n.i18nc("@info %1 is the most items", "At most %1 items can be changed at once.",
-                          panel.editor.maximumMediaCount)
+                          panel.editor.maximumItemCount)
         wrapMode: Text.Wrap
         color: Kirigami.Theme.disabledTextColor
     }
@@ -87,9 +87,9 @@ ColumnLayout {
         Controls.Button {
             Layout.fillWidth: true
             icon.name: "dialog-ok-apply"
-            text: KI18n.i18ncp("@action:button", "Apply to %1 Item", "Apply to %1 Items", panel.editor.mediaCount)
+            text: KI18n.i18ncp("@action:button", "Apply to %1 Item", "Apply to %1 Items", panel.editor.itemCount)
             enabled: panel.editor.hasChanges && !panel.editor.busy && !panel.tooMany
-                     && panel.editor.mediaCount > 0
+                     && panel.editor.itemCount > 0
             onClicked: panel.editor.apply()
         }
 
