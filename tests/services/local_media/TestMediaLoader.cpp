@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QImageReader>
 #include <QImageWriter>
 #include <QMimeDatabase>
 #include <QTemporaryDir>
@@ -181,6 +182,11 @@ private Q_SLOTS:
     void detectsAnimation();
     void readsCaptureDate_data();
     void readsCaptureDate();
+    void readsTheCameraAndTheSoftware_data();
+    void readsTheCameraAndTheSoftware();
+    void ignoresACameraThatIsNoText();
+    void readsTheSoftwareFromAPngsText();
+    void ignoresTheTextOfOtherFormats();
     void tellsVideosFromTheirContent_data();
     void tellsVideosFromTheirContent();
     void readsTheRecordingTimeOfAVideo_data();
@@ -357,6 +363,96 @@ void TestMediaLoader::readsCaptureDate()
     QVERIFY(result.has_value());
     QCOMPARE(result->captureDate, expectedCaptureDate);
     QCOMPARE(m_mediaLoader->readCaptureDate(imagePath), expectedCaptureDate);
+}
+
+void TestMediaLoader::readsTheCameraAndTheSoftware_data()
+{
+    QTest::addColumn<QString>("written");
+    QTest::addColumn<QString>("read");
+
+    QTest::newRow("as written") << "Sample Model 6" << "Sample Model 6";
+    QTest::newRow("filled up with spaces") << "Sample   " << "Sample";
+    QTest::newRow("filled up with NULs") << QStringLiteral("Sample") + QChar::Null + QStringLiteral("rest") << "Sample";
+    QTest::newRow("several lines") << "Sample\r\nEditor\t2" << "Sample Editor 2";
+    QTest::newRow("a control character") << "Sample\aEditor" << "Sample Editor";
+    QTest::newRow("beyond ASCII") << QStringLiteral("Caf\u00e9 \U0001F3A8") << QStringLiteral("Caf\u00e9 \U0001F3A8");
+    QTest::newRow("endless, of wide characters")
+        << QStringLiteral("\U0001F3A8").repeated(300) << QStringLiteral("\U0001F3A8").repeated(200);
+    QTest::newRow("only spaces") << "    " << "";
+    QTest::newRow("endless") << QString(500, u'x') << QString(200, u'x');
+    QTest::newRow("nothing") << "" << "";
+}
+
+// Tidied as the library server does it, so a photo names the same on this computer as in the library
+void TestMediaLoader::readsTheCameraAndTheSoftware()
+{
+    QFETCH(const QString, written);
+    const QString imagePath = writeTestImage(QStringLiteral("camera.jpg"), "JPEG", QSize(10, 10));
+    writeExifTags(imagePath,
+                  {
+                      {QStringLiteral("Exif.Image.Make"), QStringLiteral("Sample Maker")},
+                      {QStringLiteral("Exif.Image.Model"), written},
+                      {QStringLiteral("Exif.Image.Software"), QStringLiteral("Sample Editor")},
+                  });
+
+    const auto result = m_mediaLoader->loadInfo(imagePath);
+
+    QVERIFY(result.has_value());
+    QCOMPARE(result->cameraMake, QStringLiteral("Sample Maker"));
+    QTEST(result->cameraModel, "read");
+    QCOMPARE(result->software, QStringLiteral("Sample Editor"));
+}
+
+void TestMediaLoader::ignoresACameraThatIsNoText()
+{
+    const QString imagePath = writeTestImage(QStringLiteral("camera.jpg"), "JPEG", QSize(10, 10));
+    const auto image = Exiv2::ImageFactory::open(imagePath.toStdString());
+    const Exiv2::DataValue bytes(reinterpret_cast<const Exiv2::byte*>("Sample"), 6);
+    image->exifData().add(Exiv2::ExifKey("Exif.Image.Model"), &bytes);
+    image->writeMetadata();
+
+    const auto result = m_mediaLoader->loadInfo(imagePath);
+
+    QVERIFY(result.has_value());
+    QCOMPARE(result->cameraModel, QString());
+}
+
+// Drawing programs write it there; EXIF comes first.
+void TestMediaLoader::readsTheSoftwareFromAPngsText()
+{
+    QImage drawing(QSize(10, 10), QImage::Format_RGB32);
+    drawing.fill(Qt::darkCyan);
+    drawing.setText(QStringLiteral("Software"), QStringLiteral("Sample\aStudio"));
+    const QString imagePath = pathInTemporaryFolder(QStringLiteral("drawing.png"));
+    QVERIFY(drawing.save(imagePath));
+
+    auto result = m_mediaLoader->loadInfo(imagePath);
+
+    QVERIFY(result.has_value());
+    QCOMPARE(result->software, QStringLiteral("Sample Studio"));
+    QCOMPARE(result->cameraModel, QString());
+
+    writeExifTags(imagePath, {{QStringLiteral("Exif.Image.Software"), QStringLiteral("Sample Editor")}});
+    result = m_mediaLoader->loadInfo(imagePath);
+
+    QVERIFY(result.has_value());
+    QCOMPARE(result->software, QStringLiteral("Sample Editor"));
+}
+
+// As in the library: Qt reads a JPEG's comment "Software: ..." as such a text.
+void TestMediaLoader::ignoresTheTextOfOtherFormats()
+{
+    QImage photo(QSize(10, 10), QImage::Format_RGB32);
+    photo.fill(Qt::darkCyan);
+    photo.setText(QStringLiteral("Software"), QStringLiteral("Sample Studio"));
+    const QString imagePath = pathInTemporaryFolder(QStringLiteral("photo.jpg"));
+    QVERIFY(photo.save(imagePath));
+    QCOMPARE(QImageReader(imagePath).text(QStringLiteral("Software")), QStringLiteral("Sample Studio"));
+
+    const auto result = m_mediaLoader->loadInfo(imagePath);
+
+    QVERIFY(result.has_value());
+    QCOMPARE(result->software, QString());
 }
 
 void TestMediaLoader::tellsVideosFromTheirContent_data()

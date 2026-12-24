@@ -370,6 +370,9 @@ void TestViewer::givesTheDetailsOfALocalFile()
 {
     MediaInfo photo = landscapePhoto();
     photo.captureDate = QDateTime(QDate(2025, 7, 14), QTime(18, 3));
+    photo.cameraMake = QStringLiteral("Sample");
+    photo.cameraModel = QStringLiteral("Model 6");
+    photo.software = QStringLiteral("Sample Editor 6.7");
     m_mediaLoader->nextResult = photo;
 
     m_viewer->openFile(QStringLiteral("/photos/beach.jpg"));
@@ -378,6 +381,8 @@ void TestViewer::givesTheDetailsOfALocalFile()
     QCOMPARE(m_viewer->mimeType(), QStringLiteral("image/jpeg"));
     QCOMPARE(m_viewer->takenAt(), photo.captureDate);
     QCOMPARE(m_viewer->takenAtSource(), Viewer::TakenAtSource::Taken);
+    QCOMPARE(m_viewer->camera(), QStringLiteral("Sample Model 6"));
+    QCOMPARE(m_viewer->software(), QStringLiteral("Sample Editor 6.7"));
     QVERIFY(!m_viewer->importedAt().isValid());
     QCOMPARE(m_viewer->location(), QStringLiteral("/photos"));
 }

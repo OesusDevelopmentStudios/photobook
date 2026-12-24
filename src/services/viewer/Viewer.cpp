@@ -31,6 +31,9 @@ Viewer::MediaDetails detailsOf(const photobook::local_media::MediaInfo& info)
     details.fileSize = file.size();
     details.takenAt = info.captureDate;
     details.takenAtSource = info.captureDate.isValid() ? Viewer::TakenAtSource::Taken : Viewer::TakenAtSource::Unknown;
+    details.cameraMake = info.cameraMake;
+    details.cameraModel = info.cameraModel;
+    details.software = info.software;
     details.location = file.path();
     details.video = info.video;
     return details;

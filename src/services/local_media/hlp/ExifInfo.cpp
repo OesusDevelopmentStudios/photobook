@@ -3,10 +3,12 @@
  * SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
  */
 
-#include "hlp/ExifCaptureDate.hpp"
+#include "hlp/ExifInfo.hpp"
 
+#include <algorithm>
 #include <array>
 #include <exception>
+#include <string>
 
 #include <QFile>
 
@@ -48,12 +50,23 @@ QDateTime findCaptureDate(const Exiv2::ExifData& exifData)
     return {};
 }
 
+QString findText(const Exiv2::ExifData& exifData, const char* key)
+{
+    const auto entry = exifData.findKey(Exiv2::ExifKey(key));
+    if (entry == exifData.end() || entry->typeId() != Exiv2::asciiString)
+    {
+        return {};
+    }
+
+    return photobook::local_media::tidiedText(QString::fromStdString(entry->toString()));
+}
+
 }  // namespace
 
 namespace photobook::local_media
 {
 
-QDateTime readExifCaptureDate(const QString& filePath)
+ExifInfo readExifInfo(const QString& filePath)
 {
     initializeExiv2Once();
 
@@ -61,12 +74,29 @@ QDateTime readExifCaptureDate(const QString& filePath)
     {
         const auto image = Exiv2::ImageFactory::open(QFile::encodeName(filePath).toStdString());
         image->readMetadata();
-        return findCaptureDate(image->exifData());
+        const Exiv2::ExifData& exifData = image->exifData();
+        return {
+            .captureDate = findCaptureDate(exifData),
+            .cameraMake = findText(exifData, "Exif.Image.Make"),
+            .cameraModel = findText(exifData, "Exif.Image.Model"),
+            .software = findText(exifData, "Exif.Image.Software"),
+        };
     }
     catch (const std::exception&)
     {
         return {};  // not a format exiv2 knows, or damaged metadata
     }
+}
+
+QString tidiedText(const QString& text)
+{
+    constexpr std::size_t maximumLength = 200;
+    // Whole characters: a QChar can be half of one, which is never printable.
+    std::u32string characters = text.toStdU32String();
+    std::ranges::replace_if(characters, [](char32_t character) { return !QChar::isPrint(character); }, U' ');
+
+    const QString line = QString::fromStdU32String(characters).simplified();
+    return QString::fromStdU32String(line.toStdU32String().substr(0, maximumLength));
 }
 
 }  // namespace photobook::local_media

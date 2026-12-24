@@ -23,6 +23,10 @@ struct MediaInfo
     QString mimeType;   // from the file content, not its name
     bool animated = false;
     QDateTime captureDate;  // invalid if the EXIF data, or a video's own recording time, does not say
+    // As an image's file names them; empty where it does not
+    QString cameraMake;
+    QString cameraModel;
+    QString software;
     // A video file: only filePath, mimeType and captureDate are read. The player learns its size once it has opened
     // it.
     bool video = false;
