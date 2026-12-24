@@ -77,6 +77,16 @@ public:
     std::optional<QStringList> foldedTagNamespaces(TagPane pane) const;
     void setFoldedTagNamespaces(TagPane pane, const QStringList& namespaceNames);
 
+    // The sidebars whose width is kept, in Kirigami grid units
+    enum class Sidebar
+    {
+        Library,       // of the media and the album tabs
+        TagPane,       // the viewer's and the Album Overview's
+        SettingsPage,  // its categories
+    };
+    std::optional<double> sidebarWidth(Sidebar sidebar) const;
+    void setSidebarWidth(Sidebar sidebar, double gridUnits);
+
     // The Albums tab's sort before each tab had its own, a word such as "name"; read once for the album tabs
     std::optional<QString> albumSort() const;
     void setAlbumSort(const QString& sort);

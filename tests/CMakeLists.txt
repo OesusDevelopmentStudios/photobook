@@ -68,7 +68,9 @@ ecm_add_tests(
 # Tests the layout in hlp/, which is the server's
 target_include_directories(TestPreviewLayout PRIVATE ${PROJECT_SOURCE_DIR}/src/services/video_player)
 
-ecm_add_test(services/settings/TestSettings.cpp
+ecm_add_tests(
+    services/settings/TestSettings.cpp
+    services/settings/TestSidebarWidth.cpp
     LINK_LIBRARIES photobook_settings Qt6::Test
 )
 

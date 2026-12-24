@@ -29,6 +29,7 @@ Item {
                 anchors.fill: parent
                 albums: TestServices.albums
                 libraryView: TestServices.libraryView
+                sidebarWidth: TestServices.librarySidebarWidth
                 searchSuggestions: TestServices.albumSearchSuggestions
             }
         }

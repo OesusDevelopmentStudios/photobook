@@ -214,6 +214,36 @@ Item {
             fuzzyCompare(grid.tileAt(15).y - grid.contentY, 0, grid.topMargin);
         }
 
+        // As while a sidebar beside it is dragged to and fro
+        function test_keepsTheTopTileThroughManyWidths() {
+            const grid = shownGrid({width: tile * 3.5});
+            grid.positionViewAtTile(15, TableView.AlignTop);
+            grid.forceLayout();
+
+            for (let round = 0; round < 3; ++round) {
+                for (const columns of [2, 1, 2, 3]) {
+                    grid.width = tile * (columns + 0.5);
+                    compare(grid.tileColumns, columns);
+                }
+            }
+
+            compare(grid.topTile(), 15);
+            fuzzyCompare(grid.tileAt(15).y - grid.contentY, 0, grid.topMargin);
+        }
+
+        // The tile kept before is out of sight by then.
+        function test_keepsTheTopTileScrolledToSinceTheLastWidth() {
+            const grid = shownGrid({width: tile * 3.5});
+            grid.positionViewAtTile(15, TableView.AlignTop);
+            grid.width = tile * 2.5;
+            grid.positionViewAtTile(4, TableView.AlignTop);
+            grid.forceLayout();
+
+            grid.width = tile * 1.5;
+
+            compare(grid.topTile(), 4);
+        }
+
         // Even if out of sight while it changes
         function test_tilesShowTheirItemsChanges() {
             const grid = shownGrid();

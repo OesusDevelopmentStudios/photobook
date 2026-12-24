@@ -25,6 +25,7 @@
 #include "Navigator.hpp"
 #include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
@@ -122,6 +123,12 @@ AppManager::AppManager(QObject* parent)
           std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Media))
     , m_albumTagPaneLayout(
           std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Album))
+    , m_librarySidebarWidth(
+          std::make_unique<settings::SidebarWidth>(m_settings.get(), settings::SidebarWidth::Sidebar::Library))
+    , m_tagPaneWidth(
+          std::make_unique<settings::SidebarWidth>(m_settings.get(), settings::SidebarWidth::Sidebar::TagPane))
+    , m_settingsSidebarWidth(
+          std::make_unique<settings::SidebarWidth>(m_settings.get(), settings::SidebarWidth::Sidebar::SettingsPage))
     , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploader(std::make_unique<uploader::Uploader>(
@@ -371,6 +378,21 @@ tag_editor::TagPaneLayout* AppManager::tagPaneLayout() const
 tag_editor::TagPaneLayout* AppManager::albumTagPaneLayout() const
 {
     return m_albumTagPaneLayout.get();
+}
+
+settings::SidebarWidth* AppManager::librarySidebarWidth() const
+{
+    return m_librarySidebarWidth.get();
+}
+
+settings::SidebarWidth* AppManager::tagPaneWidth() const
+{
+    return m_tagPaneWidth.get();
+}
+
+settings::SidebarWidth* AppManager::settingsSidebarWidth() const
+{
+    return m_settingsSidebarWidth.get();
 }
 
 tag_editor::BulkTagEditor* AppManager::bulkTagEditor() const

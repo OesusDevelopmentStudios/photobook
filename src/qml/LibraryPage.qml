@@ -15,6 +15,7 @@ Kirigami.Page {
     required property Library library
     required property Albums albums
     required property LibraryView libraryView
+    required property SidebarWidth sidebarWidth
     required property BulkTagEditor bulkTagEditor
     required property SearchSuggestions searchSuggestions
     required property SearchSuggestions albumSearchSuggestions
@@ -232,7 +233,7 @@ Kirigami.Page {
             id: sidebar
 
             Layout.fillHeight: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            Layout.preferredWidth: sidebarEdge.shownWidth
             // Also while selecting media: the panel for their tags is there.
             visible: page.libraryView.sidebarVisible || page.library.selecting
             library: page.library
@@ -246,7 +247,11 @@ Kirigami.Page {
             onNewAlbumRequested: typedName => page.newAlbumRequested(typedName)
         }
 
-        Kirigami.Separator {
+        SidebarEdge {
+            id: sidebarEdge
+
+            sidebarWidth: page.sidebarWidth
+            availableWidth: page.width
             Layout.fillHeight: true
             visible: sidebar.visible
         }
@@ -328,6 +333,7 @@ Kirigami.Page {
         visible: page.loggedIn && page.albumsTab
         albums: page.albums
         libraryView: page.libraryView
+        sidebarWidth: page.sidebarWidth
         searchSuggestions: page.albumSearchSuggestions
         onAlbumOverviewRequested: tag => page.albumOverviewRequested(tag)
         onAlbumViewerRequested: row => page.albumViewerRequested(row)

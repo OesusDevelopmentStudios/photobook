@@ -88,7 +88,8 @@ FocusScope {
             wrapMode: TextEdit.Wrap
             textFormat: TextEdit.PlainText
             leftPadding: searchIcon.width + Kirigami.Units.smallSpacing * 3
-            rightPadding: clearButton.width + Kirigami.Units.smallSpacing
+            // The placeholder has the clear button's room too: a narrow sidebar needs it, the style would wrap it.
+            rightPadding: (clearButton.visible ? clearButton.width : 0) + Kirigami.Units.smallSpacing
             inputMethodHints: Qt.ImhNoPredictiveText
             Kirigami.SpellCheck.enabled: false  // tags and names are not words of a language
             Accessible.name: KI18n.i18nc("@info:accessible", "Search")

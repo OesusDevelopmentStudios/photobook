@@ -26,6 +26,7 @@ Item {
                 anchors.fill: parent
                 connection: TestServices.accountConnection
                 libraryView: TestServices.libraryView
+                sidebarWidth: TestServices.settingsSidebarWidth
                 tabQuerySuggestions: TestServices.tabQuerySuggestions
                 albumSearchSuggestions: TestServices.albumSearchSuggestions
                 tabQueryCheck: TestServices.tabQueryCheck
@@ -46,6 +47,7 @@ Item {
                 font.pointSize: 11
                 connection: TestServices.accountConnection
                 libraryView: TestServices.libraryView
+                sidebarWidth: TestServices.settingsSidebarWidth
                 tabQuerySuggestions: TestServices.tabQuerySuggestions
                 albumSearchSuggestions: TestServices.albumSearchSuggestions
                 tabQueryCheck: TestServices.tabQueryCheck
@@ -64,6 +66,7 @@ Item {
                 anchors.fill: parent
                 connection: TestServices.localConnection
                 libraryView: TestServices.libraryView
+                sidebarWidth: TestServices.settingsSidebarWidth
                 tabQuerySuggestions: TestServices.tabQuerySuggestions
                 albumSearchSuggestions: TestServices.albumSearchSuggestions
                 tabQueryCheck: TestServices.tabQueryCheck

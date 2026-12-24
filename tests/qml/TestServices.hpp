@@ -34,6 +34,7 @@
 #include "ServerClient.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
@@ -101,6 +102,9 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* paneTagEditor READ paneTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* librarySidebarWidth READ librarySidebarWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* tagPaneWidth READ tagPaneWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* settingsSidebarWidth READ settingsSidebarWidth CONSTANT)
     Q_PROPERTY(photobook::tag_editor::NewAlbumForm* newAlbumForm READ newAlbumForm CONSTANT)  // of the account server
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* albumSearchSuggestions READ albumSearchSuggestions CONSTANT)
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
@@ -432,6 +436,21 @@ public:
     tag_editor::TagPaneLayout* tagPaneLayout() const
     {
         return m_tagPaneLayout.get();
+    }
+
+    settings::SidebarWidth* librarySidebarWidth() const
+    {
+        return m_librarySidebarWidth.get();
+    }
+
+    settings::SidebarWidth* tagPaneWidth() const
+    {
+        return m_tagPaneWidth.get();
+    }
+
+    settings::SidebarWidth* settingsSidebarWidth() const
+    {
+        return m_settingsSidebarWidth.get();
     }
 
     tag_editor::NewAlbumForm* newAlbumForm() const
@@ -779,6 +798,12 @@ private:
             std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
         m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get(),
                                                                       tag_editor::TagPaneLayout::Pane::Media);
+        m_librarySidebarWidth =
+            std::make_unique<settings::SidebarWidth>(m_accountSettings.get(), settings::SidebarWidth::Sidebar::Library);
+        m_tagPaneWidth =
+            std::make_unique<settings::SidebarWidth>(m_accountSettings.get(), settings::SidebarWidth::Sidebar::TagPane);
+        m_settingsSidebarWidth = std::make_unique<settings::SidebarWidth>(
+            m_accountSettings.get(), settings::SidebarWidth::Sidebar::SettingsPage);
         m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
             m_accountConnection.get(),
             m_accountSettings.get(),
@@ -827,6 +852,9 @@ private:
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_paneTagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
+    std::unique_ptr<settings::SidebarWidth> m_librarySidebarWidth;
+    std::unique_ptr<settings::SidebarWidth> m_tagPaneWidth;
+    std::unique_ptr<settings::SidebarWidth> m_settingsSidebarWidth;
     std::unique_ptr<tag_editor::Namespaces> m_accountAlbumNamespaces;
     std::unique_ptr<tag_editor::NewAlbumForm> m_newAlbumForm;
     std::unique_ptr<tag_editor::SearchSuggestions> m_albumSearchSuggestions;

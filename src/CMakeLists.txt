@@ -90,6 +90,7 @@ set(qmlFiles
     qml/SettingsPage.qml
     qml/SettingsSection.qml
     qml/SettingsSidebar.qml
+    qml/SidebarEdge.qml
     qml/SlideshowControls.qml
     qml/SlideshowVideo.qml
     qml/TagChip.qml
@@ -144,6 +145,7 @@ target_include_directories(photobook_ui PUBLIC
 
 target_link_libraries(photobook_ui PUBLIC
     photobook_utils
+    photobook_settings
     photobook_viewer
     photobook_connection
     photobook_library

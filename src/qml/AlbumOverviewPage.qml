@@ -19,6 +19,7 @@ Kirigami.Page {
     required property Library album
     required property AlbumEditor albumEditor
     required property TagPaneLayout tagPaneLayout
+    required property SidebarWidth tagPaneWidth
     required property LibraryView libraryView
     required property Connection connection
     required property MediaActions mediaActions
@@ -297,7 +298,7 @@ Kirigami.Page {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
-        width: Kirigami.Units.gridUnit * 14
+        width: sidebarEdge.shownWidth
         visible: page.albumEditor.editing || (page.tagPaneLayout.open && page.albumEditor.canEdit)
         tagEditor: page.albumEditor
         layout: page.tagPaneLayout
@@ -311,9 +312,11 @@ Kirigami.Page {
         onTagSearchRequested: text => page.albumSearchRequested(text)
     }
 
-    Kirigami.Separator {
-        id: sidebarSeparator
+    SidebarEdge {
+        id: sidebarEdge
 
+        sidebarWidth: page.tagPaneWidth
+        availableWidth: page.width
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: sidebar.right
@@ -327,7 +330,7 @@ Kirigami.Page {
         libraryView: page.libraryView
         edgesFade: false  // the details bar is there
         anchors.fill: parent
-        anchors.leftMargin: sidebar.visible ? sidebar.width + sidebarSeparator.width : 0
+        anchors.leftMargin: sidebar.visible ? sidebar.width + sidebarEdge.width : 0
         bottomMargin: Kirigami.Units.smallSpacing + detailsBar.height  // the last row above it
         model: page.album
         // Kept while dragged: a tile scrolled out of reach would end its drag.

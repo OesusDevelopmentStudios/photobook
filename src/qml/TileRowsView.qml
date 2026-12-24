@@ -89,12 +89,21 @@ TableView {
         positionViewAtTile(top, TableView.AlignTop);
     }
 
+    // The tile kept at the last new cell size while it is still in the top row, else that row's first: so the grid does
+    // not creep up while its width goes to and fro.
+    property int keptTile: -1
+
+    function tileToKeep(): int {
+        const top = topTile();
+        return keptTile >= 0 && tileRows.cellOf(keptTile).y === tileRows.cellOf(top).y ? keptTile : top;
+    }
+
     // After each new cell size, which comes with new columns too (read in its handler, it is up to date: in theirs,
     // it is not yet). No layout is forced while the grid is made (no top tile yet): the chooser has no tile then.
     function layOutCells() {
-        const top = topTile();
+        keptTile = tileToKeep();
         tileRows.columns = tileColumns;
-        positionViewAtTile(top, TableView.AlignTop);
+        positionViewAtTile(keptTile, TableView.AlignTop);
     }
 
     // E.g. after another order

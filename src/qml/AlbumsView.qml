@@ -15,6 +15,7 @@ RowLayout {
 
     required property Albums albums
     required property LibraryView libraryView
+    required property SidebarWidth sidebarWidth
     required property SearchSuggestions searchSuggestions
 
     signal albumOverviewRequested(string tag)
@@ -46,7 +47,7 @@ RowLayout {
         id: sidebar
 
         Layout.fillHeight: true
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+        Layout.preferredWidth: sidebarEdge.shownWidth
         visible: view.libraryView.sidebarVisible
         albums: view.albums
         libraryView: view.libraryView
@@ -55,7 +56,11 @@ RowLayout {
         onGroupingRequested: grouping => view.changeGrouping(grouping)
     }
 
-    Kirigami.Separator {
+    SidebarEdge {
+        id: sidebarEdge
+
+        sidebarWidth: view.sidebarWidth
+        availableWidth: view.width
         Layout.fillHeight: true
         visible: sidebar.visible
     }

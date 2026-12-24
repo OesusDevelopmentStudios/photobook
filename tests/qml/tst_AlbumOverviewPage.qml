@@ -32,6 +32,7 @@ Item {
             album: TestServices.albumMedia
             albumEditor: TestServices.albumEditor
             tagPaneLayout: TestServices.tagPaneLayout
+            tagPaneWidth: TestServices.tagPaneWidth
             libraryView: TestServices.libraryView
             connection: TestServices.deleterConnection
             mediaActions: TestServices.mediaActions

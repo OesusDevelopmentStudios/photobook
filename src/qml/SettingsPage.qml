@@ -18,6 +18,7 @@ Kirigami.Page {
 
     required property Connection connection
     required property LibraryView libraryView
+    required property SidebarWidth sidebarWidth
     required property SearchSuggestions tabQuerySuggestions
     required property SearchSuggestions albumSearchSuggestions
     required property TabQueryCheck tabQueryCheck
@@ -108,8 +109,7 @@ Kirigami.Page {
             id: sidebar
 
             Layout.fillHeight: true
-            // Room for the search's placeholder also with a wide font: the style's wraps it, and loops on its width.
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 13
+            Layout.preferredWidth: sidebarEdge.shownWidth
             categories: page.categories
             settings: page.searchableSettings.filter(setting => setting.shown !== false)
             currentKey: page.category
@@ -126,7 +126,11 @@ Kirigami.Page {
             onPageRequested: page.aboutRequested()
         }
 
-        Kirigami.Separator {
+        SidebarEdge {
+            id: sidebarEdge
+
+            sidebarWidth: page.sidebarWidth
+            availableWidth: page.width
             Layout.fillHeight: true
         }
 

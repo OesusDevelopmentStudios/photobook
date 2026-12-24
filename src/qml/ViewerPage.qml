@@ -21,6 +21,7 @@ Kirigami.Page {
     required property Connection connection
     required property TagEditor tagEditor
     required property TagPaneLayout tagPaneLayout
+    required property SidebarWidth tagPaneWidth
     required property Uploader uploader
     required property MediaActions mediaActions
     required property VideoPlayer videoPlayer
@@ -591,7 +592,7 @@ Kirigami.Page {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
-        width: Kirigami.Units.gridUnit * 14
+        width: tagPaneEdge.shownWidth
         visible: page.tagPaneLayout.open && page.tagEditor.canEdit && !page.immersive
         tagEditor: page.tagEditor
         layout: page.tagPaneLayout
@@ -601,9 +602,11 @@ Kirigami.Page {
         onAlbumOverviewRequested: albumName => page.albumOverviewRequested(albumName)
     }
 
-    Kirigami.Separator {
-        id: tagPaneSeparator
+    SidebarEdge {
+        id: tagPaneEdge
 
+        sidebarWidth: page.tagPaneWidth
+        availableWidth: page.width
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: tagPane.right
@@ -617,7 +620,7 @@ Kirigami.Page {
         objectName: "mediaArea"
 
         anchors.fill: parent
-        anchors.leftMargin: tagPane.visible ? tagPane.width + tagPaneSeparator.width : 0
+        anchors.leftMargin: tagPane.visible ? tagPane.width + tagPaneEdge.width : 0
         visible: page.viewer.hasMedia
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -814,7 +817,7 @@ Kirigami.Page {
     MediaDetailsZone {
         id: detailsZone
 
-        anchors.left: tagPane.visible ? tagPaneSeparator.right : parent.left
+        anchors.left: tagPane.visible ? tagPaneEdge.right : parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         visible: page.viewer.hasMedia && !page.immersive

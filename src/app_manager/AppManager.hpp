@@ -28,6 +28,7 @@
 #include "SearchSuggestions.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TabContent.hpp"
 #include "TabQueryCheck.hpp"
@@ -71,6 +72,10 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* albumSearchSuggestions READ albumSearchSuggestions CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* albumTagPaneLayout READ albumTagPaneLayout CONSTANT)
+    // Of the library's tabs, of the two tag panes, and of the Settings page
+    Q_PROPERTY(photobook::settings::SidebarWidth* librarySidebarWidth READ librarySidebarWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* tagPaneWidth READ tagPaneWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* settingsSidebarWidth READ settingsSidebarWidth CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
@@ -107,6 +112,9 @@ public:
     tag_editor::SearchSuggestions* albumSearchSuggestions() const;
     tag_editor::TagPaneLayout* tagPaneLayout() const;
     tag_editor::TagPaneLayout* albumTagPaneLayout() const;
+    settings::SidebarWidth* librarySidebarWidth() const;
+    settings::SidebarWidth* tagPaneWidth() const;
+    settings::SidebarWidth* settingsSidebarWidth() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
     tag_editor::UploadTagEditor* uploadTagEditor() const;
     tag_editor::SearchSuggestions* searchSuggestions() const;
@@ -193,6 +201,9 @@ private:
     std::unique_ptr<tag_editor::SearchSuggestions> m_albumSearchSuggestions;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
     std::unique_ptr<tag_editor::TagPaneLayout> m_albumTagPaneLayout;
+    std::unique_ptr<settings::SidebarWidth> m_librarySidebarWidth;
+    std::unique_ptr<settings::SidebarWidth> m_tagPaneWidth;
+    std::unique_ptr<settings::SidebarWidth> m_settingsSidebarWidth;
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
     std::unique_ptr<uploader::Uploader> m_uploader;

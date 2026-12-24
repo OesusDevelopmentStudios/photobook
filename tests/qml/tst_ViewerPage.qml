@@ -46,6 +46,7 @@ Item {
                     connection: testWindow.connection
                     tagEditor: TestServices.tagEditor
                     tagPaneLayout: TestServices.tagPaneLayout
+                    tagPaneWidth: TestServices.tagPaneWidth
                     uploader: TestServices.uploader
                     mediaActions: TestServices.mediaActions
                     videoPlayer: TestServices.videoPlayer

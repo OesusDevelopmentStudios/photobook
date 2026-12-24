@@ -58,6 +58,7 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->currentLibraryTab(), std::nullopt);
     QCOMPARE(settings->tagPaneOpen(Settings::TagPane::Media), std::nullopt);
     QCOMPARE(settings->foldedTagNamespaces(Settings::TagPane::Media), std::nullopt);
+    QCOMPARE(settings->sidebarWidth(Settings::Sidebar::Library), std::nullopt);
     QCOMPARE(settings->albumSort(), std::nullopt);
     QCOMPARE(settings->videoVolume(), std::nullopt);
     QCOMPARE(settings->videoSpeed(), std::nullopt);

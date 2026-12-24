@@ -299,6 +299,7 @@ Kirigami.ApplicationWindow {
             connection: root.appManager.connection
             tagEditor: root.appManager.tagEditor
             tagPaneLayout: root.appManager.tagPaneLayout
+            tagPaneWidth: root.appManager.tagPaneWidth
             onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.tagEditor, typedName)
             onTagSearchRequested: text => {
                 root.appManager.libraryView.tabs.showMedia();
@@ -365,6 +366,7 @@ Kirigami.ApplicationWindow {
             album: root.appManager.albumMedia
             albumEditor: root.appManager.albumEditor
             tagPaneLayout: root.appManager.albumTagPaneLayout
+            tagPaneWidth: root.appManager.tagPaneWidth
             libraryView: root.appManager.libraryView
             connection: root.appManager.connection
             mediaActions: root.appManager.mediaActions
@@ -396,6 +398,7 @@ Kirigami.ApplicationWindow {
             library: root.appManager.library
             albums: root.appManager.albums
             libraryView: root.appManager.libraryView
+            sidebarWidth: root.appManager.librarySidebarWidth
             bulkTagEditor: root.appManager.bulkTagEditor
             onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.bulkTagEditor, typedName)
             searchSuggestions: root.appManager.searchSuggestions
@@ -455,6 +458,7 @@ Kirigami.ApplicationWindow {
         SettingsPage {
             connection: root.appManager.connection
             libraryView: root.appManager.libraryView
+            sidebarWidth: root.appManager.settingsSidebarWidth
             tabQuerySuggestions: root.appManager.tabQuerySuggestions
             albumSearchSuggestions: root.appManager.albumSearchSuggestions
             tabQueryCheck: root.appManager.tabQueryCheck

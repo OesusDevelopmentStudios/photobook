@@ -35,6 +35,10 @@ const QString tagPaneGroupName = QStringLiteral("TagPane");
 const QString albumTagPaneGroupName = QStringLiteral("AlbumTagPane");
 constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
+const QString sidebarWidthsGroupName = QStringLiteral("SidebarWidths");
+constexpr const char* librarySidebarKey = "Library";
+constexpr const char* tagPaneSidebarKey = "TagPane";
+constexpr const char* settingsPageSidebarKey = "SettingsPage";
 const QString albumsGroupName = QStringLiteral("Albums");
 constexpr const char* sortKey = "Sort";
 constexpr const char* showWithHiddenMediaKey = "ShowWithHiddenMedia";
@@ -60,6 +64,22 @@ constexpr const char* lastServerNoticeKey = "LastServerNotice";
 QString groupNameOf(photobook::settings::Settings::TagPane pane)
 {
     return pane == photobook::settings::Settings::TagPane::Album ? albumTagPaneGroupName : tagPaneGroupName;
+}
+
+const char* keyOf(photobook::settings::Settings::Sidebar sidebar)
+{
+    using Sidebar = photobook::settings::Settings::Sidebar;
+    switch (sidebar)
+    {
+    case Sidebar::TagPane:
+        return tagPaneSidebarKey;
+    case Sidebar::SettingsPage:
+        return settingsPageSidebarKey;
+    case Sidebar::Library:
+        break;
+    }
+
+    return librarySidebarKey;
 }
 
 }  // namespace
@@ -226,6 +246,16 @@ std::optional<QStringList> Settings::foldedTagNamespaces(TagPane pane) const
 void Settings::setFoldedTagNamespaces(TagPane pane, const QStringList& namespaceNames)
 {
     write(groupNameOf(pane), foldedNamespacesKey, namespaceNames);
+}
+
+std::optional<double> Settings::sidebarWidth(Sidebar sidebar) const
+{
+    return read<double>(sidebarWidthsGroupName, keyOf(sidebar));
+}
+
+void Settings::setSidebarWidth(Sidebar sidebar, double gridUnits)
+{
+    write(sidebarWidthsGroupName, keyOf(sidebar), gridUnits);
 }
 
 std::optional<QString> Settings::albumSort() const

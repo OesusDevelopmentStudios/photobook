@@ -80,11 +80,13 @@ private Q_SLOTS:
     void eachTabShowsItsOwnSearch();
     void aClickOnAPhotoOpensItAndCtrlSelectsIt();
     void theSidebarGroupsTheMediaByYear();
+    void sidebarsThatBelongTogetherShareTheirWidth();
 
 private:
     QQuickItem* find(const QString& name) const;
     QQuickItem* currentPage() const;
     QString pageOnTop() const;
+    void dragSidebarEdge(int distance);
     void click(QQuickItem* item, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     QQuickItem* gridItem(const QString& gridName, int row) const;  // by the row of its item
     void goBack();
@@ -184,6 +186,17 @@ void TestEndToEndWindow::click(QQuickItem* item, Qt::KeyboardModifiers modifiers
     QVERIFY(item != nullptr);
     const QPointF centre = item->mapToScene({item->width() / 2, item->height() / 2});
     QTest::mouseClick(m_window, Qt::LeftButton, modifiers, centre.toPoint());
+}
+
+void TestEndToEndWindow::dragSidebarEdge(int distance)
+{
+    const QQuickItem* edge = find(QStringLiteral("sidebarEdge"));
+    QVERIFY(edge != nullptr);
+    const QPoint start = edge->mapToScene({edge->width() / 2, edge->height() / 2}).toPoint();
+    QTest::mousePress(m_window, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(m_window, start + QPoint(distance / 2, 0));
+    QTest::mouseMove(m_window, start + QPoint(distance, 0));
+    QTest::mouseRelease(m_window, Qt::LeftButton, Qt::NoModifier, start + QPoint(distance, 0));
 }
 
 // With the arrow at the left of the header, which is as high as the arrow is wide
@@ -384,6 +397,45 @@ void TestEndToEndWindow::theSidebarGroupsTheMediaByYear()
 
     m_app->library()->setOrder(library::Library::Order::NewestFirst);  // for the other tests
     m_app->library()->setGrouping(library::Library::Grouping::None);
+}
+
+// The library's tabs one width, the tag panes of an album and its photos another, Settings its own
+void TestEndToEndWindow::sidebarsThatBelongTogetherShareTheirWidth()
+{
+    m_window->resize(1400, m_window->height());  // room for wider ones
+    // Where the sidebar ends
+    const auto edgePlace = [this]() {
+        const QQuickItem* edge = find(QStringLiteral("sidebarEdge"));
+        return edge != nullptr ? edge->parentItem()->mapToScene({}).x() : -1;
+    };
+    QTRY_COMPARE(currentPage()->width(), 1400);
+    const qreal first = edgePlace();
+
+    dragSidebarEdge(40);
+
+    QTRY_COMPARE(edgePlace(), first + 40);
+    click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("mediaGrid"), 0) != nullptr, answerTimeout);
+    QTRY_COMPARE(edgePlace(), first + 40);
+
+    m_app->libraryView()->tabs()->setCurrent(1);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("albumGrid"), 0) != nullptr, answerTimeout);
+    click(gridItem(QStringLiteral("albumGrid"), 0));
+    waitForPage(overviewPage);
+    QTRY_COMPARE(edgePlace(), first);
+    dragSidebarEdge(70);
+    QTRY_COMPARE(edgePlace(), first + 70);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("albumGrid"), 0) != nullptr, answerTimeout);
+    click(gridItem(QStringLiteral("albumGrid"), 0));
+    waitForPage(viewerPage);
+    QTRY_COMPARE_WITH_TIMEOUT(edgePlace(), first + 70, answerTimeout);
+
+    QMetaObject::invokeMethod(m_window, "showServerPage");
+    waitForPage(QStringLiteral("SettingsPage"));
+    QTRY_VERIFY(edgePlace() > 0);
+    QVERIFY(edgePlace() < first);
+    goBack();
+    waitForPage(viewerPage);
 }
 
 }  // namespace photobook::e2e

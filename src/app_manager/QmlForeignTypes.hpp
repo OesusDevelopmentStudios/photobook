@@ -22,6 +22,7 @@
 #include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerUpdateNotice.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
@@ -103,6 +104,14 @@ struct ForeignLibraryView
     Q_GADGET
     QML_FOREIGN(photobook::library::LibraryView)
     QML_NAMED_ELEMENT(LibraryView)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignSidebarWidth
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::settings::SidebarWidth)
+    QML_NAMED_ELEMENT(SidebarWidth)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

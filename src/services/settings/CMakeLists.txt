@@ -3,7 +3,9 @@
 
 add_library(photobook_settings STATIC
     include/Settings.hpp
+    include/SidebarWidth.hpp
     Settings.cpp
+    SidebarWidth.cpp
 )
 
 target_include_directories(photobook_settings
@@ -16,3 +18,5 @@ target_link_libraries(photobook_settings
         Qt6::Core
         KF6::ConfigCore
 )
+
+qt_extract_metatypes(photobook_settings)
