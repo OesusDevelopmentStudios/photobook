@@ -69,6 +69,34 @@ Item {
             verify(!album.hasChanges);
         }
 
+        function test_asksAboutManyAlbums() {
+            const albums = TestServices.albums;
+            const bulk = TestServices.bulkAlbumEditor;
+            tryCompare(albums, "count", 2);
+            albums.toggleSelected(0);
+            albums.toggleSelected(1);
+            tryVerify(() => bulk.setSingleValue("rating", "private"));
+
+            dialog.settle(bulk, () => ++actionsRun);
+            tryCompare(dialog, "opened", true);
+            compare(dialog.title, "Changes Not Applied");
+            compare(dialog.subtitle, "Apply the changes to the 2 selected albums?");
+            dialog.applied();
+            tryCompare(this, "actionsRun", 1);  // once applied
+            verify(!bulk.hasChanges);
+
+            verify(bulk.setSingleValue("rating", "public"));
+            albums.clearSelection();
+            tryCompare(dialog, "visible", false);
+            dialog.settle(bulk, () => ++actionsRun);
+            tryCompare(dialog, "opened", true);
+            compare(dialog.subtitle, "No album is selected to apply the changes to.");
+            dialog.discarded();
+            compare(actionsRun, 2);
+            verify(!bulk.hasChanges);
+            albums.stopSelecting();
+        }
+
         // Refused again with the same message, so nothing changes that would say so: the action is forgotten anyway.
         function test_aRefusedSaveForgetsTheAction() {
             editor.setTypedName("general", "a,b");

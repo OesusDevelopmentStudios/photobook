@@ -84,6 +84,7 @@ private Q_SLOTS:
     void aClickOnAPhotoOpensItAndCtrlSelectsIt();
     void theSidebarGroupsTheMediaByYear();
     void sidebarsThatBelongTogetherShareTheirWidth();
+    void changesTheSelectedAlbumsAndAsksBeforeLeaving();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -466,6 +467,63 @@ void TestEndToEndWindow::sidebarsThatBelongTogetherShareTheirWidth()
     QVERIFY(edgePlace() < first);
     goBack();
     waitForPage(viewerPage);
+}
+
+// Ctrl+click selects; the changes are applied from the sidebar, or Escape asks about them first.
+void TestEndToEndWindow::changesTheSelectedAlbumsAndAsksBeforeLeaving()
+{
+    library::Albums& albums = *m_app->albums();
+    tag_editor::BulkAlbumEditor& editor = *m_app->bulkAlbumEditor();
+    const auto inWindow = [this](const QString& name) { return visibleItem(m_window->contentItem(), name); };
+    const auto tagsOfTheTrip = [&albums]() {
+        for (int row = 0; row < albums.count(); ++row)
+        {
+            if (albums.albumAt(row)->tag == albumTag)
+            {
+                return albums.albumAt(row)->tags;
+            }
+        }
+
+        return QStringList();
+    };
+    albums.search(albumTag);
+    QTRY_VERIFY_WITH_TIMEOUT(!albums.isLoading() && albums.count() == 1, answerTimeout);
+    QTRY_VERIFY(gridItem(QStringLiteral("albumGrid"), 0) != nullptr);
+
+    click(gridItem(QStringLiteral("albumGrid"), 0), Qt::ControlModifier);
+
+    QTRY_VERIFY(albums.isSelecting());
+    QCOMPARE(pageOnTop(), libraryPage);
+    QCOMPARE(editor.itemCount(), 1);
+    QVERIFY(!inWindow(QStringLiteral("tab_0"))->isEnabled());
+    QTRY_VERIFY_WITH_TIMEOUT(find(QStringLiteral("tagField_general")) != nullptr, answerTimeout);
+    QVERIFY(editor.addTag(QStringLiteral("general"), QStringLiteral("window sunny")));
+    QTRY_VERIFY(find(QStringLiteral("applyToAll"))->isEnabled());
+    click(find(QStringLiteral("applyToAll")));
+    QTRY_VERIFY_WITH_TIMEOUT(tagsOfTheTrip().contains(QStringLiteral("general:window_sunny")), answerTimeout);
+    QVERIFY(albums.isSelecting() && !editor.hasChanges());
+
+    // Not applied yet: Escape asks, and Discard goes on.
+    QVERIFY(editor.removeTag(QStringLiteral("general:window_sunny")));
+    QTest::keyClick(m_window, Qt::Key_Escape);
+    QObject* dialog = nullptr;
+    QTRY_VERIFY((dialog = m_window->findChild<QObject*>(QStringLiteral("unsavedChanges"))) != nullptr &&
+                dialog->property("opened").toBool());
+    QVERIFY(albums.isSelecting());
+    QMetaObject::invokeMethod(dialog, "discarded");
+    QTRY_VERIFY(!albums.isSelecting());
+    QVERIFY(!editor.hasChanges());
+    QCOMPARE(albums.selectedCount(), 0);
+    QVERIFY(tagsOfTheTrip().contains(QStringLiteral("general:window_sunny")));
+    QTRY_VERIFY(!dialog->property("visible").toBool());
+    QVERIFY(inWindow(QStringLiteral("tab_0"))->isEnabled());
+
+    // Nothing to ask about
+    click(gridItem(QStringLiteral("albumGrid"), 0), Qt::ControlModifier);
+    QTRY_VERIFY(albums.isSelecting());
+    QTest::keyClick(m_window, Qt::Key_Escape);
+    QTRY_VERIFY(!albums.isSelecting());
+    albums.search({});  // for the other tests
 }
 
 }  // namespace photobook::e2e

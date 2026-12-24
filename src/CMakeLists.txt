@@ -85,6 +85,7 @@ set(qmlFiles
     qml/PageStacks.js
     qml/SearchBar.qml
     qml/SearchHelpSheet.qml
+    qml/SelectionMark.qml
     qml/ServerUpdateBanner.qml
     qml/SettingsField.qml
     qml/SettingsPage.qml

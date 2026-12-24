@@ -30,6 +30,7 @@ Item {
                 albums: TestServices.albums
                 libraryView: TestServices.libraryView
                 sidebarWidth: TestServices.librarySidebarWidth
+                bulkAlbumEditor: TestServices.bulkAlbumEditor
                 searchSuggestions: TestServices.albumSearchSuggestions
             }
         }
@@ -58,6 +59,8 @@ Item {
 
         // The choices are remembered in the settings the tests share.
         function cleanup() {
+            TestServices.bulkAlbumEditor.clear();
+            albums.stopSelecting();
             albums.search("");
             albums.sort = Albums.Sort.RecentlyChanged;
             albums.grouping = Albums.Grouping.None;
@@ -255,6 +258,109 @@ Item {
             albums.sort = Albums.Sort.NewestFirst;
             verify(findChild(view, "groupByYear").checked);
             tryVerify(() => findChild(view, "albumGrid").itemAtCell(Qt.point(0, 0)).heading === "2015");
+        }
+
+        // As in the media tab: the button, then a click selects; the panel takes the place of sort and group.
+        function test_editTagsStartsSelecting() {
+            const view = shownView();
+            const overviews = createTemporaryObject(overviewSpyComponent, root, {target: view});
+            const viewers = createTemporaryObject(spyComponent, root, {target: view});
+            const mark = findChild(tileAt(view, 0), "selectionMark");
+            const button = findChild(view, "selectAlbums");
+            compare(button.text, "Edit Tags");
+            verify(!mark.visible);
+
+            mouseClick(button);
+
+            verify(albums.selecting && mark.visible && !mark.selected);
+            compare(button.text, "Done");
+            verify(!findChild(view, "sortByName").visible);
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton);
+            mouseClick(tileAt(view, 1), 10, 10, Qt.LeftButton, Qt.AltModifier);
+            mouseClick(tileAt(view, 1), 10, 10, Qt.RightButton);
+            verify(tileAt(view, 0).selected && mark.selected && !tileAt(view, 1).selected);
+            compare(overviews.count, 0);
+            compare(viewers.count, 0);
+            verify(!findChild(view, "albumMenu")._desktopMenuItem?.opened);
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton);
+            compare(albums.selectedCount, 0);
+        }
+
+        // The window stops it, after asking about unapplied changes.
+        function test_doneAsksTheWindow() {
+            const view = shownView();
+            const stops = createTemporaryObject(spyComponent, root,
+                                                {target: view, signalName: "stopSelectingRequested"});
+            albums.startSelecting();
+
+            mouseClick(findChild(view, "selectAlbums"));
+
+            compare(stops.count, 1);
+            verify(albums.selecting);
+        }
+
+        function test_selectsWithCtrlAndShift() {
+            const view = shownView();
+
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.ControlModifier);
+            verify(albums.selecting);
+            compare(albums.selectedCount, 1);
+            mouseClick(tileAt(view, 1), 10, 10, Qt.LeftButton, Qt.ShiftModifier);
+            compare(albums.selectedCount, 2);
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.ControlModifier);
+            compare(albums.selectedCount, 1);
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.ControlModifier);
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.ControlModifier | Qt.ShiftModifier);
+            compare(albums.selectedCount, 2);  // added to the other
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.ShiftModifier);
+            compare(albums.selectedCount, 1);  // in its place
+        }
+
+        function test_showsTheSidebarWhileSelecting() {
+            TestServices.libraryView.sidebarVisible = false;
+            const view = shownView();
+            const button = findChild(view, "selectAlbums");
+            verify(!button.visible);
+
+            mouseClick(tileAt(view, 0), 10, 10, Qt.LeftButton, Qt.ControlModifier);
+
+            verify(button.visible);
+        }
+
+        function test_appliesToTheSelectedAlbums() {
+            const editor = TestServices.bulkAlbumEditor;
+            const view = shownView();
+            const applies = createTemporaryObject(spyComponent, root, {target: editor, signalName: "applied"});
+            const apply = findChild(view, "applyToAll");
+            albums.toggleSelected(0);
+            compare(apply.text, "Apply to 1 Album");
+            albums.toggleSelected(1);
+            compare(apply.text, "Apply to 2 Albums");
+            verify(!apply.enabled);
+
+            tryVerify(() => editor.setSingleValue("rating", "private"));
+            tryCompare(apply, "enabled", true);
+            mouseClick(apply);
+
+            tryCompare(applies, "count", 1);
+            compare(albums.selectedCount, 2);  // for more changes
+            verify(!apply.enabled);
+        }
+
+        // Kept as is at first; "Automatic", not just "none", for that of each album's strictest photo or video
+        function test_offersAnAutomaticRating() {
+            const editor = TestServices.bulkAlbumEditor;
+            const view = shownView();
+            albums.toggleSelected(0);
+            tryVerify(() => findChild(view, "valueBox_rating")?.count === 4);
+            const box = findChild(view, "valueBox_rating");
+            compare(box.currentText, "Keep as is");
+            compare(box.textAt(2), "public");
+
+            box.activated(1);
+
+            compare(box.currentText, "Automatic");
+            verify(editor.hasChanges);
         }
 
         function test_hidesTheSidebarWithTheLibrarys() {

@@ -17,6 +17,7 @@ Kirigami.Page {
     required property LibraryView libraryView
     required property SidebarWidth sidebarWidth
     required property BulkTagEditor bulkTagEditor
+    required property BulkAlbumEditor bulkAlbumEditor
     required property SearchSuggestions searchSuggestions
     required property SearchSuggestions albumSearchSuggestions
     required property Navigator navigator
@@ -36,12 +37,13 @@ Kirigami.Page {
     signal mediaFolderRequested(int row)
     signal albumOverviewRequested(string tag)
     signal albumViewerRequested(int row)
-    signal stopSelectingRequested()  // the window asks first about unapplied tag changes
+    signal stopSelectingRequested()  // the window asks first about unapplied changes
     signal newAlbumRequested(string typedName)  // from the album field of the tag changes, for bulkTagEditor
 
     readonly property int connectionState: connection.state
     readonly property bool loggedIn: connectionState === Connection.State.LoggedIn
     readonly property bool albumsTab: libraryView.tabs.currentKind === LibraryTabList.Kind.Albums
+    readonly property bool selecting: albumsTab ? albums.selecting : library.selecting
     title: libraryView.tabs.currentName
     padding: 0
     // Above both tabs, also while not logged in
@@ -103,12 +105,12 @@ Kirigami.Page {
             maximumLineCount: 1
         }
 
-        // The tab stays while media are being selected in it.
+        // The tab stays while items are being selected in it.
         LibraryTabs {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: page.loggedIn
-            enabled: !page.library.selecting
+            enabled: !page.selecting
             libraryView: page.libraryView
             centreOf: page
         }
@@ -129,7 +131,7 @@ Kirigami.Page {
 
     Kirigami.Action {
         shortcut: "Escape"
-        enabled: page.loggedIn && page.isCurrentPage && !page.albumsTab && page.library.selecting
+        enabled: page.loggedIn && page.isCurrentPage && page.selecting
         onTriggered: page.stopSelectingRequested()
     }
 
@@ -334,9 +336,11 @@ Kirigami.Page {
         albums: page.albums
         libraryView: page.libraryView
         sidebarWidth: page.sidebarWidth
+        bulkAlbumEditor: page.bulkAlbumEditor
         searchSuggestions: page.albumSearchSuggestions
         onAlbumOverviewRequested: tag => page.albumOverviewRequested(tag)
         onAlbumViewerRequested: row => page.albumViewerRequested(row)
+        onStopSelectingRequested: page.stopSelectingRequested()
     }
 
     Kirigami.LoadingPlaceholder {

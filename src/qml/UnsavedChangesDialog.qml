@@ -7,7 +7,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// Before an action that would lose an editor's unsaved changes (an item's tags, an album, or bulk tag changes): Save, or
+// Before an action that would lose an editor's unsaved changes (an item's tags, an album, or bulk changes): Save, or
 // Apply for bulk changes, then the action; Discard, then the action; or Cancel. The action never waits for a later
 // save after a refused one.
 Kirigami.PromptDialog {
@@ -16,7 +16,8 @@ Kirigami.PromptDialog {
     property var editor: null
     property var action: null
 
-    readonly property bool bulk: editor instanceof BulkTagEditor
+    readonly property bool bulk: editor instanceof BulkEditor
+    readonly property bool forAlbums: editor instanceof BulkAlbumEditor
     readonly property bool forAlbum: editor instanceof AlbumEditor
     // With no item selected, bulk changes have nothing to apply to; with too many, the server would refuse them.
     readonly property int selectedCount: bulk ? editor.itemCount : 0
@@ -51,13 +52,25 @@ Kirigami.PromptDialog {
         }
     }
 
-    title: bulk ? KI18n.i18nc("@title:window", "Tag Changes Not Applied")
+    title: forAlbums ? KI18n.i18nc("@title:window", "Changes Not Applied")
+                : bulk ? KI18n.i18nc("@title:window", "Tag Changes Not Applied")
                 : forAlbum ? KI18n.i18nc("@title:window", "Unsaved Changes")
                            : KI18n.i18nc("@title:window", "Unsaved Tags")
     subtitle: {
         if (!bulk) {
             return forAlbum ? KI18n.i18nc("@info", "Save the changes to this album?")
                             : KI18n.i18nc("@info", "Save the changes to this item's tags?");
+        }
+
+        if (forAlbums) {
+            return canApply
+                ? KI18n.i18ncp("@info", "Apply the changes to the selected album?",
+                               "Apply the changes to the %1 selected albums?", selectedCount)
+                : selectedCount === 0
+                ? KI18n.i18nc("@info", "No album is selected to apply the changes to.")
+                : KI18n.i18nc("@info %1 is how many are selected, %2 the most",
+                              "%1 albums are selected, but at most %2 can be changed at once.",
+                              selectedCount, editor.maximumItemCount);
         }
 
         if (canApply) {
@@ -98,7 +111,7 @@ Kirigami.PromptDialog {
 
     Connections {
         target: dialog.editor
-        ignoreUnknownSignals: true  // the bulk tag editor applies; the others save
+        ignoreUnknownSignals: true  // the bulk editors apply; the others save
 
         function onSaved() {
             dialog.runAction();

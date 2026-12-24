@@ -141,39 +141,12 @@ Item {
         color: Qt.alpha(Kirigami.Theme.highlightColor, 0.25)
     }
 
-    // While selecting, an empty circle on every tile: a click fills it. White, with a dark line around it: one of them
-    // stands out from any picture.
-    Rectangle {
-        objectName: "selectionMark"
+    SelectionMark {
         anchors.top: frame.top
         anchors.left: frame.left
         anchors.margins: Kirigami.Units.smallSpacing
-        width: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
-        height: width
-        radius: width / 2
         visible: tile.selecting || tile.selected
-        color: tile.selected ? Kirigami.Theme.highlightColor : Qt.rgba(0, 0, 0, 0.15)
-        border.width: tile.selected ? 0 : 2
-        border.color: "white"
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -1
-            visible: !tile.selected
-            radius: width / 2
-            color: "transparent"
-            border.color: Qt.rgba(0, 0, 0, 0.6)
-        }
-
-        Kirigami.Icon {
-            objectName: "selectionCheck"
-            anchors.centerIn: parent
-            visible: tile.selected
-            width: Kirigami.Units.iconSizes.small
-            height: width
-            source: "checkmark"
-            color: Kirigami.Theme.highlightedTextColor
-        }
+        selected: tile.selected
     }
 
     // In the corner the hover details leave free; dark so it reads over any picture.

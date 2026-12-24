@@ -18,12 +18,16 @@ Item {
     required property string tag
     required property string name
     required property int mediaCount
+    required property bool selected
 
+    property bool selecting: false
     property real thumbnailSize: 0
     property bool useLargeThumbnail: false
 
     signal openRequested(string tag)
     signal viewerRequested(int row)  // Alt+click
+    signal selectionToggled(int row)
+    signal rangeSelected(int row, bool addToSelection)
     signal menuRequested(int row, string tag)
 
     HoverHandler {
@@ -33,26 +37,46 @@ Item {
     // Each handler takes only its modifiers.
     TapHandler {
         acceptedModifiers: Qt.NoModifier
-        onTapped: tile.openRequested(tile.tag)
+        onTapped: tile.selecting ? tile.selectionToggled(tile.sourceRow) : tile.openRequested(tile.tag)
     }
 
     TapHandler {
+        acceptedModifiers: Qt.ControlModifier
+        onTapped: tile.selectionToggled(tile.sourceRow)
+    }
+
+    TapHandler {
+        acceptedModifiers: Qt.ShiftModifier
+        onTapped: tile.rangeSelected(tile.sourceRow, false)
+    }
+
+    TapHandler {
+        acceptedModifiers: Qt.ControlModifier | Qt.ShiftModifier
+        onTapped: tile.rangeSelected(tile.sourceRow, true)
+    }
+
+    // While selecting, a click only selects. The menu has nothing to offer then: all in it opens the album.
+    TapHandler {
+        enabled: !tile.selecting
         acceptedModifiers: Qt.AltModifier
         onTapped: tile.viewerRequested(tile.sourceRow)
     }
 
     TapHandler {
+        enabled: !tile.selecting
         acceptedButtons: Qt.RightButton
         onTapped: tile.menuRequested(tile.sourceRow, tile.tag)
     }
 
+    // As a photo's
     Rectangle {
+        objectName: "tileFrame"
         anchors.fill: parent
-        visible: hover.hovered
+        visible: hover.hovered || tile.selected
         radius: Kirigami.Units.cornerRadius
-        color: Qt.alpha(Kirigami.Theme.hoverColor, 0.3)
-        border.color: Kirigami.Theme.hoverColor
-        border.width: 1
+        color: tile.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.5) : Qt.alpha(Kirigami.Theme.hoverColor, 0.3)
+        border.color: tile.selected ? Kirigami.Theme.highlightColor : Kirigami.Theme.hoverColor
+        border.width: tile.selected ? 2 : 1
     }
 
     ColumnLayout {
@@ -72,6 +96,20 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                visible: tile.selected
+                color: Qt.alpha(Kirigami.Theme.highlightColor, 0.25)
+            }
+
+            SelectionMark {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.margins: Kirigami.Units.smallSpacing
+                visible: tile.selecting || tile.selected
+                selected: tile.selected
             }
         }
 

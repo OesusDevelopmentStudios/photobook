@@ -24,6 +24,7 @@ GridLayout {
     required property bool fixedValues
     required property bool mandatory
     required property bool keepable
+    required property string noneText
     required property var options
     required property string value
     required property bool changed
@@ -58,6 +59,7 @@ GridLayout {
         TagValueBox {
             id: valueBox
 
+            objectName: "valueBox_" + row.namespaceName
             Layout.fillWidth: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 12
             visible: row.dropdown
@@ -69,6 +71,7 @@ GridLayout {
             fixedValues: row.fixedValues
             mandatory: row.mandatory
             keepable: row.keepable
+            noneText: row.noneText
         }
 
         Flow {

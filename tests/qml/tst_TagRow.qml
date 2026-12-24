@@ -29,6 +29,7 @@ Item {
                 fixedValues: false
                 mandatory: false
                 keepable: false
+                noneText: ""
                 options: []
                 value: ""
                 changed: false

@@ -16,10 +16,12 @@ RowLayout {
     required property Albums albums
     required property LibraryView libraryView
     required property SidebarWidth sidebarWidth
+    required property BulkAlbumEditor bulkAlbumEditor
     required property SearchSuggestions searchSuggestions
 
     signal albumOverviewRequested(string tag)
     signal albumViewerRequested(int row)  // its first item in the viewer, stepping through the album
+    signal stopSelectingRequested()  // the window asks first about unapplied changes
 
     function focusSearch() {
         libraryView.sidebarVisible = true;
@@ -48,12 +50,15 @@ RowLayout {
 
         Layout.fillHeight: true
         Layout.preferredWidth: sidebarEdge.shownWidth
-        visible: view.libraryView.sidebarVisible
+        // Also while selecting albums: the panel for their changes is there.
+        visible: view.libraryView.sidebarVisible || view.albums.selecting
         albums: view.albums
+        bulkAlbumEditor: view.bulkAlbumEditor
         libraryView: view.libraryView
         searchSuggestions: view.searchSuggestions
         onTileSizeRequested: gridUnits => view.resizeTiles(() => view.libraryView.tileSize = gridUnits)
         onGroupingRequested: grouping => view.changeGrouping(grouping)
+        onStopSelectingRequested: view.stopSelectingRequested()
     }
 
     SidebarEdge {
@@ -84,8 +89,11 @@ RowLayout {
             tile: AlbumTile {
                 thumbnailSize: grid.thumbnailSize
                 useLargeThumbnail: grid.largeThumbnails
+                selecting: view.albums.selecting
                 onOpenRequested: tag => view.albumOverviewRequested(tag)
                 onViewerRequested: row => view.albumViewerRequested(row)
+                onSelectionToggled: row => view.albums.toggleSelected(row)
+                onRangeSelected: (row, addToSelection) => view.albums.selectRange(row, addToSelection)
                 onMenuRequested: (row, tag) => {
                     albumMenu.row = row;
                     albumMenu.tag = tag;

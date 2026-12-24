@@ -74,14 +74,14 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // The action once the editor's unsaved changes (tags or bulk tags) are saved or discarded
+    // The action once the editor's unsaved changes (an item's, or many at once) are saved or discarded
     function afterChangesSettled(editor, action) {
         unsavedChangesDialog.settle(editor, action);
     }
 
     // The selection stays, for coming back.
     function leaveLibrary(action) {
-        afterChangesSettled(appManager.bulkTagEditor, action);
+        afterChangesSettled(appManager.bulkTagEditor, () => afterChangesSettled(appManager.bulkAlbumEditor, action));
     }
 
     function showWelcome() {
@@ -198,8 +198,8 @@ Kirigami.ApplicationWindow {
 
     // Settling an editor closes again, so this comes back here for the next editor or a running upload.
     onClosing: close => {
-        const unsaved = [appManager.tagEditor, appManager.bulkTagEditor, appManager.albumEditor].find(
-            editor => editor.hasChanges);
+        const unsaved = [appManager.tagEditor, appManager.bulkTagEditor, appManager.bulkAlbumEditor,
+                         appManager.albumEditor].find(editor => editor.hasChanges);
         if (unsaved) {
             close.accepted = false;
             afterChangesSettled(unsaved, () => root.close());
@@ -218,6 +218,7 @@ Kirigami.ApplicationWindow {
 
     UnsavedChangesDialog {
         id: unsavedChangesDialog
+        objectName: "unsavedChanges"
     }
 
     readonly property string imagePatterns: "*.jpg *.jpeg *.png *.webp *.gif *.avif *.heic *.heif *.jxl *.tif *.tiff *.bmp"
@@ -414,6 +415,7 @@ Kirigami.ApplicationWindow {
             libraryView: root.appManager.libraryView
             sidebarWidth: root.appManager.librarySidebarWidth
             bulkTagEditor: root.appManager.bulkTagEditor
+            bulkAlbumEditor: root.appManager.bulkAlbumEditor
             onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.bulkTagEditor, typedName)
             searchSuggestions: root.appManager.searchSuggestions
             albumSearchSuggestions: root.appManager.albumSearchSuggestions
@@ -439,8 +441,10 @@ Kirigami.ApplicationWindow {
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(root.appManager.library, row)
             onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.library.chosenCount(row),
                                                                 () => root.appManager.library.deleteChosenMedia(row))
-            onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
-                                                               () => root.appManager.library.stopSelecting())
+            onStopSelectingRequested: root.leaveLibrary(() => {  // one of the two is selecting
+                root.appManager.library.stopSelecting();
+                root.appManager.albums.stopSelecting();
+            })
             Component.onCompleted: root.addTransferStatus(this)
         }
     }

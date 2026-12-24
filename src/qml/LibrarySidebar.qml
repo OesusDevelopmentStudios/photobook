@@ -177,7 +177,7 @@ Rectangle {
             Layout.topMargin: Kirigami.Units.largeSpacing
             visible: sidebar.selecting
             editor: sidebar.bulkTagEditor
-            library: sidebar.library
+            onClearSelectionRequested: sidebar.library.clearSelection()
             onNewAlbumRequested: typedName => sidebar.newAlbumRequested(typedName)
         }
 

@@ -20,6 +20,7 @@
 
 #include "AlbumEditor.hpp"
 #include "Albums.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
 #include "Library.hpp"
@@ -97,6 +98,8 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::library::TabQueryCheck* tabQueryCheck READ tabQueryCheck CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* tabQuerySuggestions READ tabQuerySuggestions CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
+    // For the albums selected there; the server applies the tags it is sent, until they are loaded again
+    Q_PROPERTY(photobook::tag_editor::BulkAlbumEditor* bulkAlbumEditor READ bulkAlbumEditor CONSTANT)
     // Of the logged-in account, its folder remembered in the account's settings
     Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
@@ -434,6 +437,11 @@ public:
         return m_albums.get();
     }
 
+    tag_editor::BulkAlbumEditor* bulkAlbumEditor() const
+    {
+        return m_bulkAlbumEditor.get();
+    }
+
     library::LibraryView* libraryView() const
     {
         return m_libraryView.get();
@@ -669,18 +677,22 @@ private:
         const QString api = serverUrl + QStringLiteral("/api/v1");
         auto server = std::make_shared<fakes::FakeServer>();
         m_accountServer = server;
-        server->answer("GET",
-                       api + QStringLiteral("/namespaces"),
-                       fakes::jsonResponse(200,
-                                           {{QStringLiteral("items"),
-                                             QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true),
-                                                        fakes::namespaceJson(QStringLiteral("author"), false),
-                                                        fakes::namespaceJson(QStringLiteral("rating"), true),
-                                                        fakes::namespaceJson(QStringLiteral("album"), false),
-                                                        fakes::namespaceJson(QStringLiteral("character"), false),
-                                                        fakes::namespaceJson(QStringLiteral("meta"), false),
-                                                        fakes::namespaceJson(QStringLiteral("general"), false),
-                                                        fakes::namespaceJson(QStringLiteral("copyright"), false)}}}));
+        server->answer(
+            "GET",
+            api + QStringLiteral("/namespaces"),
+            fakes::jsonResponse(
+                200,
+                {{QStringLiteral("items"),
+                  QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true),
+                             fakes::namespaceJson(QStringLiteral("author"), false),
+                             fakes::namespaceJson(QStringLiteral("rating"),
+                                                  true,
+                                                  QJsonArray{QStringLiteral("public"), QStringLiteral("private")}),
+                             fakes::namespaceJson(QStringLiteral("album"), false),
+                             fakes::namespaceJson(QStringLiteral("character"), false),
+                             fakes::namespaceJson(QStringLiteral("meta"), false),
+                             fakes::namespaceJson(QStringLiteral("general"), false),
+                             fakes::namespaceJson(QStringLiteral("copyright"), false)}}}));
         // Whatever is typed: one tag; asked for owners: one owner
         server->answerWith("GET", api + QStringLiteral("/tags"), [](const server_client::HttpRequest& request) {
             const bool owners =
@@ -754,6 +766,19 @@ private:
             const QString tag = QJsonDocument::fromJson(request.body).object().value(QStringLiteral("tag")).toString();
             return fakes::jsonResponse(201, fakes::albumJson(tag, 0, 0, QStringLiteral("2026-11-01T10:00:00Z")));
         });
+        server->answerWith(
+            "POST", api + QStringLiteral("/albums/bulk-change"), [](const server_client::HttpRequest& request) {
+                const QJsonObject changes = QJsonDocument::fromJson(request.body).object();
+                QJsonArray changed;
+                for (const QJsonValue& tag : changes.value(QStringLiteral("albums")).toArray())
+                {
+                    QJsonObject album = fakes::albumJson(tag.toString(), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"));
+                    album.insert(QStringLiteral("tags"), changes.value(QStringLiteral("add_tags")));
+                    changed.append(album);
+                }
+
+                return fakes::jsonResponse(200, {{QStringLiteral("items"), changed}});
+            });
         server->answer("GET",
                        api + QStringLiteral("/album-namespaces"),
                        fakes::jsonResponse(200,
@@ -830,6 +855,11 @@ private:
             std::make_unique<tag_editor::Namespaces>(m_accountConnection.get(), tag_editor::Namespaces::Kind::Albums);
         m_newAlbumForm =
             std::make_unique<tag_editor::NewAlbumForm>(m_accountConnection.get(), m_accountAlbumNamespaces.get());
+        m_bulkAlbumEditor = std::make_unique<tag_editor::BulkAlbumEditor>(
+            m_accountConnection.get(), m_accountAlbumNamespaces.get(), m_accountNamespaces.get());
+        connect(m_albums.get(), &library::Albums::selectionChanged, this, [this]() {
+            m_bulkAlbumEditor->setAlbums(m_albums->selectedAlbums());
+        });
         m_albumSearchSuggestions =
             std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get(), m_accountAlbumNamespaces.get());
         m_accountUploadTagEditor =
@@ -894,6 +924,7 @@ private:
     std::unique_ptr<settings::SidebarWidth> m_tagPaneWidth;
     std::unique_ptr<settings::SidebarWidth> m_settingsSidebarWidth;
     std::unique_ptr<tag_editor::Namespaces> m_accountAlbumNamespaces;
+    std::unique_ptr<tag_editor::BulkAlbumEditor> m_bulkAlbumEditor;
     std::unique_ptr<tag_editor::NewAlbumForm> m_newAlbumForm;
     std::unique_ptr<tag_editor::SearchSuggestions> m_albumSearchSuggestions;
     std::unique_ptr<settings::Settings> m_updateSettings;
