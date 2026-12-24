@@ -91,9 +91,22 @@ Kirigami.Page {
         color: page.immersive ? "black" : Kirigami.Theme.backgroundColor
     }
 
+    // Previous and Next stand here rather than among the toolbar's actions, which take more or less room from item to
+    // item: they stay under the pointer while stepping. The position between them and the line keep Previous apart from
+    // Back, which looks the same.
     titleDelegate: RowLayout {
+        id: titleRow
+
+        readonly property bool showsSteps: page.hasOtherMedia && !page.immersive
+        readonly property real positionMargin: Kirigami.Units.mediumSpacing - spacing  // to either step
+        readonly property bool behindAButton: homeButton.visible || page.Kirigami.ColumnView.index > 0
+
         Layout.fillWidth: true
-        Layout.minimumWidth: homeButton.visible ? homeButton.implicitWidth : 0
+        // The buttons always; only the position gives way.
+        Layout.minimumWidth: (homeButton.visible ? homeButton.implicitWidth + spacing : 0)
+                             + (stepsSeparator.visible ? stepsSeparator.implicitWidth + 3 * spacing : 0)
+                             + (showsSteps ? previousButton.implicitWidth + nextButton.implicitWidth + 2 * spacing
+                                              + 2 * positionMargin : 0)
         Layout.maximumWidth: implicitWidth
         spacing: Kirigami.Units.smallSpacing
 
@@ -109,46 +122,58 @@ Kirigami.Page {
             Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "Go to the library")
         }
 
+        Kirigami.Separator {
+            id: stepsSeparator
+
+            objectName: "stepsSeparator"
+            visible: titleRow.showsSteps && titleRow.behindAButton
+            Layout.fillHeight: true
+            Layout.leftMargin: titleRow.spacing
+            Layout.rightMargin: titleRow.spacing
+        }
+
+        IconButton {
+            id: previousButton
+
+            objectName: "previousButton"
+            visible: titleRow.showsSteps
+            icon.name: previousAction.icon.name
+            text: previousAction.text
+            enabled: previousAction.enabled
+            onClicked: previousAction.trigger()
+        }
+
         Kirigami.Heading {
             objectName: "pageTitle"
             visible: !page.immersive
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            // Kirigami's distance from the edge, when neither Back nor Home is before it
-            Layout.leftMargin: !homeButton.visible && page.Kirigami.ColumnView.index === 0
-                               ? Kirigami.Units.gridUnit - Kirigami.Units.mediumSpacing : 0
+            // Kirigami's distance from the edge, when no button is before it
+            Layout.leftMargin: titleRow.showsSteps ? titleRow.positionMargin
+                               : !titleRow.behindAButton ? Kirigami.Units.gridUnit - Kirigami.Units.mediumSpacing : 0
+            Layout.rightMargin: titleRow.showsSteps ? titleRow.positionMargin : 0
+            font.features: {"tnum": 1}  // digits of one width: Next moves only when the number gets one more
             text: page.title
             maximumLineCount: 1
             elide: Text.ElideRight
             textFormat: Text.PlainText
+        }
+
+        IconButton {
+            id: nextButton
+
+            objectName: "nextButton"
+            visible: titleRow.showsSteps
+            icon.name: nextAction.icon.name
+            text: nextAction.text
+            enabled: nextAction.enabled
+            onClicked: nextAction.trigger()
         }
     }
 
     // Hidden: what the item shown can never do. Disabled: what it cannot do right now, e.g. step on from the last one,
     // so that the buttons stay where they are.
     actions: [
-        Kirigami.Action {
-            id: previousAction
-
-            icon.name: "go-previous"
-            text: KI18n.i18nc("@action:intoolbar Previous item in the folder or the library", "Previous")
-            displayHint: toolbarPriority.displayHint(previousAction)
-            shortcut: "Left"
-            visible: page.hasOtherMedia
-            enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToPrevious
-            onTriggered: page.navigator.goToPrevious()
-        },
-        Kirigami.Action {
-            id: nextAction
-
-            icon.name: "go-next"
-            text: KI18n.i18nc("@action:intoolbar Next item in the folder or the library", "Next")
-            displayHint: toolbarPriority.displayHint(nextAction)
-            shortcut: "Right"
-            visible: page.hasOtherMedia
-            enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToNext
-            onTriggered: page.navigator.goToNext()
-        },
         // Library media play in the library's order, so there is no order to choose.
         Kirigami.Action {
             id: librarySlideshowAction
@@ -371,7 +396,6 @@ Kirigami.Page {
         id: toolbarPriority
 
         groups: [
-            [{action: previousAction, labelled: false}, {action: nextAction, labelled: false}],
             [{action: rotateLeftAction, labelled: false}, {action: rotateRightAction, labelled: false}],
             [{action: saveRotationAction, labelled: true}],
             [{action: librarySlideshowAction, labelled: true}, {action: folderSlideshowAction, labelled: true}],
@@ -726,6 +750,26 @@ Kirigami.Page {
             deleteAction,
             trashAction
         ]
+    }
+
+    Kirigami.Action {
+        id: previousAction
+
+        icon.name: "go-previous"
+        text: KI18n.i18nc("@action:intoolbar Previous item in the folder or the library", "Previous")
+        shortcut: "Left"
+        enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToPrevious
+        onTriggered: page.navigator.goToPrevious()
+    }
+
+    Kirigami.Action {
+        id: nextAction
+
+        icon.name: "go-next"
+        text: KI18n.i18nc("@action:intoolbar Next item in the folder or the library", "Next")
+        shortcut: "Right"
+        enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToNext
+        onTriggered: page.navigator.goToNext()
     }
 
     // In the Share and right-click menus; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it

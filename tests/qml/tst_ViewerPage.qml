@@ -22,6 +22,7 @@ Item {
             required property Connection connection
             // Opened from another page, as from the library, rather than at the start: Back leads there.
             property bool behindAnotherPage: false
+            readonly property Component viewer: viewerPage
 
             visible: true
             width: 900
@@ -164,23 +165,82 @@ Item {
         // Nothing to step to: no steps and no slideshow. At the last of several, Next only waits, where it is.
         function test_stepsOnlyWhereThereIsMore() {
             window.width = 1600;  // room for every button
+            const previous = findChild(window, "previousButton");
+            const next = findChild(window, "nextButton");
             tryVerify(() => shownActions().includes("Zoom In"));
-            verify(!shownActions().includes("Previous"));
-            verify(!shownActions().includes("Next"));
+            verify(!previous.visible);
+            verify(!next.visible);
             verify(!shownActions().includes("Slideshow"));
 
-            TestServices.browseTwoPhotos();
+            TestServices.browsePhotos(2);
 
-            tryVerify(() => shownActions().includes("Next"));
-            verify(shownActions().includes("Previous"));
-            verify(!action("Previous").enabled);
+            tryVerify(() => next.visible && next.enabled);
+            verify(previous.visible);
+            verify(!previous.enabled);
             compare(shownActions().filter(text => text === "Slideshow").length, 1);
-            TestServices.navigator.goToNext();
-            tryVerify(() => action("Previous").enabled);
-            verify(shownActions().includes("Next"));
-            verify(!action("Next").enabled);
+            tryVerify(() => next.width > 0 && next.x > 0);  // laid out
+            mouseClick(next);
+            compare(TestServices.navigator.currentIndex, 1);
+            verify(previous.enabled);
+            verify(next.visible);
+            verify(!next.enabled);
+            mouseClick(previous);
+            compare(TestServices.navigator.currentIndex, 0);
             TestServices.stopBrowsing();
             window.width = 900;
+        }
+
+        function test_theArrowKeysStep() {
+            TestServices.browsePhotos(2);
+            tryVerify(() => TestServices.navigator.canGoToNext);
+            window.requestActivate();
+            tryVerify(() => window.active);
+
+            keyClick(Qt.Key_Right);
+            compare(TestServices.navigator.currentIndex, 1);
+            keyClick(Qt.Key_Left);
+            compare(TestServices.navigator.currentIndex, 0);
+            // Also without the header, as in a slideshow
+            window.pageStack.currentItem.videoFullScreen = true;
+            verify(!findChild(window, "nextButton").visible);
+            keyClick(Qt.Key_Right);
+            compare(TestServices.navigator.currentIndex, 1);
+            window.pageStack.currentItem.videoFullScreen = false;
+            TestServices.stopBrowsing();
+        }
+
+        // Clicked through a folder of photos and videos, whose toolbars differ
+        function test_theStepsStayInPlace() {
+            const next = findChild(window, "nextButton");
+            const previous = findChild(window, "previousButton");
+            const title = findChild(window, "pageTitle");
+            const place = item => item.mapToItem(window.contentItem, 0, 0).x;
+            TestServices.showSize(4000, 3000);
+            TestServices.browsePhotos(2);
+            tryVerify(() => next.visible);
+            wait(200);  // laid out
+            const previousBefore = place(previous);
+            const nextBefore = place(next);
+            // The position between them; nothing is before them to be kept apart from
+            verify(place(title) >= previousBefore + previous.width);
+            verify(nextBefore >= place(title) + title.width);
+            verify(!findChild(window, "stepsSeparator").visible);
+
+            TestServices.navigator.goToNext();
+            TestServices.showLibraryVideo();
+            tryVerify(() => !action("Rotate Left").visible);
+            wait(200);
+
+            compare(place(previous), previousBefore);
+            compare(place(next), nextBefore);
+            window.width = 100;  // far too narrow: the position gives way, not the steps
+            wait(200);
+            verify(place(next) < nextBefore);
+            const titleRow = title.parent;
+            verify(titleRow.width >= next.mapToItem(titleRow, next.width, 0).x);
+            window.width = 900;
+            TestServices.showLocalPhoto();
+            TestServices.stopBrowsing();
         }
 
         // One button, named after what it does next
@@ -289,6 +349,44 @@ Item {
 
             verify(home !== null);
             verify(!home.visible);
+        }
+
+        // Back looks like Previous: a line between them.
+        function test_aLineKeepsBackApartFromPrevious() {
+            const line = findChild(window, "stepsSeparator");
+            verify(!line.visible);
+
+            TestServices.browsePhotos(2);
+
+            tryVerify(() => line.visible && line.height > 0);
+            wait(200);  // laid out
+            const place = item => item.mapToItem(window.contentItem, 0, 0).x;
+            verify(place(line) + line.width < place(findChild(window, "previousButton")));
+            TestServices.stopBrowsing();
+        }
+
+        // From the first item on, also as the page opens on it, and however long the number gets
+        function test_thePositionIsAsFarFromBothSteps() {
+            TestServices.browsePhotos(10);
+            tryVerify(() => TestServices.navigator.canGoToNext);
+            window.pageStack.pop();
+            window.pageStack.push(window.viewer);
+            const page = window.pageStack.currentItem;
+            const place = item => item.mapToItem(window.contentItem, 0, 0).x;
+            tryVerify(() => findChild(page.globalToolBarItem, "nextButton")?.visible === true);
+            const previous = findChild(page.globalToolBarItem, "previousButton");
+            const title = findChild(page.globalToolBarItem, "pageTitle");
+            const next = findChild(page.globalToolBarItem, "nextButton");
+            for (let step = 1; step <= 10; ++step) {
+                compare(title.text, `${step} of 10`);
+                wait(100);  // laid out
+                const margin = Kirigami.Units.mediumSpacing;
+                verify(!title.truncated);
+                fuzzyCompare(place(title) - place(previous) - previous.width, margin, 1);
+                fuzzyCompare(place(next) - place(title) - title.contentWidth, margin, 1);
+                TestServices.navigator.goToNext();
+            }
+            TestServices.stopBrowsing();
         }
     }
 

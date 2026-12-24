@@ -277,15 +277,18 @@ public:
         m_viewTransform->showMedia(QSize(width, height));
     }
 
-    // The first of a folder's two photos, or of none to step between
-    Q_INVOKABLE void browseTwoPhotos()
+    // Shows the position in a folder of so many photos: the first
+    Q_INVOKABLE void browsePhotos(int count)
     {
-        const QDir folder(m_folder.filePath(QStringLiteral("two")));
+        const QDir folder(m_folder.filePath(QStringLiteral("photos%1").arg(count)));
         folder.mkpath(QStringLiteral("."));
         QImage image(QSize(4, 3), QImage::Format_RGB32);
         image.fill(Qt::darkCyan);
-        image.save(folder.filePath(QStringLiteral("a.jpg")));
-        image.save(folder.filePath(QStringLiteral("b.jpg")));
+        for (int number = 1; number <= count; ++number)
+        {
+            image.save(folder.filePath(QStringLiteral("%1.jpg").arg(number)));
+        }
+
         m_navigator->openFolder(folder.path());
     }
 
