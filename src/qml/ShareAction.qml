@@ -9,13 +9,13 @@ import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 import org.kde.purpose as Purpose
 
-// A menu of KDE's share targets that take a file of this type.
+// A menu of Copy and KDE's share targets that take a file of this type.
 Kirigami.Action {
     id: shareAction
 
+    required property Kirigami.Action copy
     property string mimeType
-    readonly property bool hasTargets: children.length > 0
-    // Copy has its own action; Imgur publishes at once, for everyone, without asking.
+    // Copy copies more than the clipboard target, which gives only the address; Imgur publishes at once, for everyone, without asking.
     readonly property list<string> leftOut: ["clipboardplugin", "imgurplugin"]
 
     signal targetChosen(string target)  // the name of its plugin
@@ -47,6 +47,12 @@ Kirigami.Action {
         onObjectRemoved: Qt.callLater(shareAction.listTargets)
     }
 
+    readonly property Kirigami.Action copySeparator: Kirigami.Action {
+        separator: true
+    }
+
+    Component.onCompleted: listTargets()  // Copy, even where KDE has no targets
+
     function listTargets() {
         const listed = [];
         for (let index = 0; index < targets.count; ++index) {
@@ -55,6 +61,7 @@ Kirigami.Action {
                 listed.push(target);
             }
         }
-        children = listed.sort((first, second) => first.text.localeCompare(second.text));
+        listed.sort((first, second) => first.text.localeCompare(second.text));
+        children = listed.length > 0 ? [copy, copySeparator, ...listed] : [copy];
     }
 }

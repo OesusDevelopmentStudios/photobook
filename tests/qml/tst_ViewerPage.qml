@@ -156,6 +156,8 @@ Item {
             const share = () => page.actions.find(action => action.text === "Share");
             tryVerify(() => share()?.visible && share().enabled);
             shareRequests.target = page;
+            tryVerify(() => share().children.length > 2);
+            verify(!page.actions.some(action => action.text === "Copy Image"));  // in the menu instead
 
             share().children.find(target => target.text === "Send via Email").trigger();
 
@@ -292,6 +294,15 @@ Item {
             compare(deleteRequests.count, 1);
         }
 
+        function test_ctrlCCopies() {
+            window.requestActivate();
+            tryVerify(() => window.active);
+
+            keyClick(Qt.Key_C, Qt.ControlModifier);
+
+            compare(copyRequests.count, 1);
+        }
+
         // Its keys are the viewer's only while it shows; else Delete would delete the item behind another page.
         function test_noKeysWhileAnotherPageCoversIt() {
             window.pageStack.push(coveringPage);
@@ -339,7 +350,6 @@ Item {
             TestServices.showLibraryVideo();
 
             tryVerify(() => window.pageStack.currentItem.showsVideo);
-            tryVerify(() => share.hasTargets);
             verify(!share.visible);
         }
 

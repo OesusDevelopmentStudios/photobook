@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import io.github.oesusdevelopmentstudios.photobook
 
 // With the targets KDE has here; which ones depends on the computer, but not these.
@@ -13,7 +14,11 @@ Item {
         Component {
             id: actionComponent
 
-            ShareAction {}
+            ShareAction {
+                copy: Kirigami.Action {
+                    text: "Copy Image"
+                }
+            }
         }
 
         SignalSpy {
@@ -22,13 +27,18 @@ Item {
             signalName: "targetChosen"
         }
 
+        // Those after Copy and the separator
+        function targetsOf(action: ShareAction): var {
+            return action.children.slice(2);
+        }
+
         function names(action: ShareAction): list<string> {
-            return action.children.map(target => target.text);
+            return targetsOf(action).map(target => target.text);
         }
 
         function test_listsTheTargetsOfAPhoto() {
             const action = createTemporaryObject(actionComponent, this, {mimeType: "image/jpeg"});
-            tryVerify(() => action.hasTargets);
+            tryVerify(() => targetsOf(action).length > 0);
 
             const names = this.names(action);
             verify(names.includes("Send via Email"));
@@ -39,9 +49,9 @@ Item {
         // Copy is there already, and Imgur would publish a private photo with one click.
         function test_leavesOutCopyAndImgur() {
             const action = createTemporaryObject(actionComponent, this, {mimeType: "image/jpeg"});
-            tryVerify(() => action.hasTargets);
+            tryVerify(() => targetsOf(action).length > 0);
 
-            const plugins = action.children.map(target => target.pluginId);
+            const plugins = targetsOf(action).map(target => target.pluginId);
             verify(!plugins.includes("clipboardplugin"));
             verify(!plugins.includes("imgurplugin"));
             // Known to KDE by these names, or leaving them out would do nothing
@@ -53,9 +63,27 @@ Item {
             verify(all.includes("imgurplugin"));
         }
 
+        function test_copyComesFirst() {
+            const action = createTemporaryObject(actionComponent, this, {mimeType: "image/jpeg"});
+            tryVerify(() => targetsOf(action).length > 0);
+
+            compare(action.children[0], action.copy);
+            verify(action.children[1].separator);
+        }
+
+        function test_onlyCopyWithoutTargets() {
+            const action = createTemporaryObject(actionComponent, this, {mimeType: "image/jpeg"});
+            tryVerify(() => targetsOf(action).length > 0);
+
+            action.targets.model = null;
+
+            tryVerify(() => action.children.length === 1);
+            compare(action.children[0], action.copy);
+        }
+
         function test_followsTheType() {
             const action = createTemporaryObject(actionComponent, this, {mimeType: "image/jpeg"});
-            tryVerify(() => action.hasTargets);
+            tryVerify(() => targetsOf(action).length > 0);
 
             action.mimeType = "video/mp4";
 
@@ -65,7 +93,7 @@ Item {
 
         function test_namesTheChosenTarget() {
             const action = createTemporaryObject(actionComponent, this, {mimeType: "image/jpeg"});
-            tryVerify(() => action.hasTargets);
+            tryVerify(() => targetsOf(action).length > 0);
             choices.target = action;
 
             action.children.find(target => target.text === "Send via Email").trigger();

@@ -56,6 +56,9 @@ Kirigami.Page {
     readonly property bool immersive: presenting || videoFullScreen
     readonly property bool showsVideo: viewer.video
     readonly property bool showsLocalVideo: showsVideo && !viewer.fromLibrary
+    // To copy or share. A library video only from a server on this computer: from another one it is downloaded instead.
+    readonly property bool fileObtainable: viewer.hasMedia
+                                           && (!showsVideo || !viewer.fromLibrary || connection.localLibraryDir.length > 0)
     // A file opened at the start, with nothing to go back to: Home leads to the library instead, while connected.
     readonly property bool showsHome: Kirigami.ColumnView.index === 0 && !viewer.fromLibrary
                                       && connection.state === Connection.State.LoggedIn
@@ -263,25 +266,10 @@ Kirigami.Page {
 
             displayHint: toolbarPriority.displayHint(shareAction)
             mimeType: page.viewer.mimeType
-            // A library video only from a server on this computer, as for Copy
-            visible: hasTargets && page.viewer.hasMedia
-                     && (!page.showsVideo || !page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
+            copy: copyAction
+            visible: page.fileObtainable
             enabled: page.isCurrentPage && !page.mediaActions.busy
             onTargetChosen: target => page.shareRequested(target)
-        },
-        // In the menu; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it first.
-        Kirigami.Action {
-            id: copyAction
-
-            icon.name: "edit-copy"
-            text: page.showsVideo ? KI18n.i18nc("@action:inmenu", "Copy Video")
-                                  : KI18n.i18nc("@action:inmenu", "Copy Image")
-            displayHint: Kirigami.DisplayHint.AlwaysHide
-            shortcut: StandardKey.Copy
-            // A library video only from a server on this computer: from another one it is downloaded instead.
-            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.mediaActions.busy
-                     && (!page.showsVideo || !page.viewer.fromLibrary || page.connection.localLibraryDir.length > 0)
-            onTriggered: page.copyRequested()
         },
         // A library video on another computer is downloaded instead of copied.
         Kirigami.Action {
@@ -724,6 +712,18 @@ Kirigami.Page {
             deleteAction,
             trashAction
         ]
+    }
+
+    // In the Share and right-click menus; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it first.
+    Kirigami.Action {
+        id: copyAction
+
+        icon.name: "edit-copy"
+        text: page.showsVideo ? KI18n.i18nc("@action:inmenu", "Copy Video")
+                              : KI18n.i18nc("@action:inmenu", "Copy Image")
+        shortcut: StandardKey.Copy
+        enabled: page.isCurrentPage && page.fileObtainable && !page.mediaActions.busy
+        onTriggered: page.copyRequested()
     }
 
     // The menu's separators; declared inside it, they would replace its actions.
