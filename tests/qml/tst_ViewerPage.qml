@@ -151,6 +151,80 @@ Item {
                     ["Copy Image", "Open Containing Folder", "Rotate Left", "Rotate Right", "Move to Trash"]);
         }
 
+        // The texts of the page's actions that show, but for the overflow menu's own
+        function shownActions(): list<string> {
+            const inToolbar = action => action.visible && action.displayHint !== Kirigami.DisplayHint.AlwaysHide;
+            return window.pageStack.currentItem.actions.filter(inToolbar).map(action => action.text);
+        }
+
+        function action(text: string): Kirigami.Action {
+            return window.pageStack.currentItem.actions.find(action => action.text === text);
+        }
+
+        // Nothing to step to: no steps and no slideshow. At the last of several, Next only waits, where it is.
+        function test_stepsOnlyWhereThereIsMore() {
+            window.width = 1600;  // room for every button
+            tryVerify(() => shownActions().includes("Zoom In"));
+            verify(!shownActions().includes("Previous"));
+            verify(!shownActions().includes("Next"));
+            verify(!shownActions().includes("Slideshow"));
+
+            TestServices.browseTwoPhotos();
+
+            tryVerify(() => shownActions().includes("Next"));
+            verify(shownActions().includes("Previous"));
+            verify(!action("Previous").enabled);
+            compare(shownActions().filter(text => text === "Slideshow").length, 1);
+            TestServices.navigator.goToNext();
+            tryVerify(() => action("Previous").enabled);
+            verify(shownActions().includes("Next"));
+            verify(!action("Next").enabled);
+            TestServices.stopBrowsing();
+            window.width = 900;
+        }
+
+        // One button, named after what it does next
+        function test_actualSizeTurnsIntoFit() {
+            window.width = 1600;
+            TestServices.showSize(4000, 3000);
+            tryVerify(() => shownActions().includes("Actual Size"));
+            verify(!shownActions().includes("Fit"));
+
+            action("Actual Size").trigger();
+
+            compare(TestServices.viewTransform.scale, 1);
+            tryVerify(() => shownActions().includes("Fit"));
+            verify(!shownActions().includes("Actual Size"));
+            action("Fit").trigger();
+            verify(TestServices.viewTransform.fitToWindow);
+            tryVerify(() => shownActions().includes("Actual Size"));
+            window.width = 900;
+        }
+
+        // Zoomed in by hand the button is Fit; the key still leads to the actual size.
+        function test_actualSizeByItsKeyFromAnyZoom() {
+            TestServices.showSize(4000, 3000);
+            TestServices.viewTransform.zoomIn();
+            verify(action("Fit").visible);
+            verify(!action("Actual Size").visible);
+            window.requestActivate();
+            tryVerify(() => window.active);
+
+            keyClick(Qt.Key_0, Qt.ControlModifier);
+
+            compare(TestServices.viewTransform.scale, 1);
+            TestServices.showSize(4000, 3000);
+        }
+
+        // It fits at its actual size already.
+        function test_neitherForASmallPhoto() {
+            TestServices.showSize(40, 30);
+
+            verify(!action("Fit").visible);
+            verify(!action("Actual Size").visible);
+            TestServices.showSize(4000, 3000);
+        }
+
         function test_offersToShare() {
             const page = window.pageStack.currentItem;
             const share = () => page.actions.find(action => action.text === "Share");
@@ -351,6 +425,24 @@ Item {
 
             tryVerify(() => window.pageStack.currentItem.showsVideo);
             verify(!share.visible);
+        }
+
+        // Neither greyed out nor there; no separator is left without its group either.
+        function test_aVideoIsNotOfferedWhatItCannotDo() {
+            TestServices.showLibraryVideo();
+            tryVerify(() => window.pageStack.currentItem.showsVideo);
+
+            compare(root.rightClickMenu(this, window), ["Download…", "Delete…"]);
+            const menu = root.openedMenu(this, window);
+            let separators = 0;
+            for (let index = 0; index < menu.count; ++index) {
+                separators += menu.itemAt(index).visible && !menu.itemAt(index).text ? 1 : 0;
+            }
+            compare(separators, 1);
+            const actions = window.pageStack.currentItem.actions;
+            for (const text of ["Rotate Left", "Rotate Right", "Fit", "Actual Size", "Save Rotation"]) {
+                verify(!actions.find(action => action.text === text).visible, text);
+            }
         }
 
         // Shown at the start only for a local file; a library item is shown after the library, with Back.

@@ -420,7 +420,9 @@ void TestEndToEndWindow::theSidebarGroupsTheMediaByYear()
     };
     QTRY_COMPARE(firstHeading(), year);
     QCOMPARE(m_app->libraryView()->tabs()->at(0).group, QStringLiteral("year"));
+    QVERIFY(find(QStringLiteral("shuffleAgain")) == nullptr);
     m_app->library()->setOrder(library::Library::Order::Random);
+    QTRY_VERIFY(find(QStringLiteral("shuffleAgain")) != nullptr);
     QTRY_VERIFY(find(QStringLiteral("groupByYear")) == nullptr);
 
     m_app->library()->setOrder(library::Library::Order::NewestFirst);  // for the other tests

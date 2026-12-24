@@ -271,6 +271,29 @@ public:
         m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/6/file")), details);
     }
 
+    // As the view shows a photo of this size, following the window
+    Q_INVOKABLE void showSize(int width, int height)
+    {
+        m_viewTransform->showMedia(QSize(width, height));
+    }
+
+    // The first of a folder's two photos, or of none to step between
+    Q_INVOKABLE void browseTwoPhotos()
+    {
+        const QDir folder(m_folder.filePath(QStringLiteral("two")));
+        folder.mkpath(QStringLiteral("."));
+        QImage image(QSize(4, 3), QImage::Format_RGB32);
+        image.fill(Qt::darkCyan);
+        image.save(folder.filePath(QStringLiteral("a.jpg")));
+        image.save(folder.filePath(QStringLiteral("b.jpg")));
+        m_navigator->openFolder(folder.path());
+    }
+
+    Q_INVOKABLE void stopBrowsing()
+    {
+        m_navigator->clear();
+    }
+
     library::Library* albumMedia() const
     {
         return m_albumMedia.get();

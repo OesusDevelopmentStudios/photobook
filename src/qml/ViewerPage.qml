@@ -58,7 +58,8 @@ Kirigami.Page {
     readonly property bool showsLocalVideo: showsVideo && !viewer.fromLibrary
     // To copy or share. A library video only from a server on this computer: from another one it is downloaded instead.
     readonly property bool fileObtainable: viewer.hasMedia
-                                           && (!showsVideo || !viewer.fromLibrary || connection.localLibraryDir.length > 0)
+                                           && (!showsVideo || !viewer.fromLibrary
+                                               || connection.localLibraryDir.length > 0)
     // A file opened at the start, with nothing to go back to: Home leads to the library instead, while connected.
     readonly property bool showsHome: Kirigami.ColumnView.index === 0 && !viewer.fromLibrary
                                       && connection.state === Connection.State.LoggedIn
@@ -76,8 +77,8 @@ Kirigami.Page {
         }
     }
 
-    readonly property bool canStartSlideshow: canStep && viewer.hasMedia
-                                              && (navigator.canGoToNext || navigator.canGoToPrevious)
+    readonly property bool hasOtherMedia: navigator.canGoToNext || navigator.canGoToPrevious
+    readonly property bool canStartSlideshow: canStep && viewer.hasMedia && hasOtherMedia
 
     // Only the position: a long file name would push the controls around; the name is in the footer and title.
     title: navigator.currentIndex < 0 || navigator.mediaCount < 1
@@ -123,6 +124,8 @@ Kirigami.Page {
         }
     }
 
+    // Hidden: what the item shown can never do. Disabled: what it cannot do right now, e.g. step on from the last one,
+    // so that the buttons stay where they are.
     actions: [
         Kirigami.Action {
             id: previousAction
@@ -131,6 +134,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Previous item in the folder or the library", "Previous")
             displayHint: toolbarPriority.displayHint(previousAction)
             shortcut: "Left"
+            visible: page.hasOtherMedia
             enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToPrevious
             onTriggered: page.navigator.goToPrevious()
         },
@@ -141,6 +145,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Next item in the folder or the library", "Next")
             displayHint: toolbarPriority.displayHint(nextAction)
             shortcut: "Right"
+            visible: page.hasOtherMedia
             enabled: page.isCurrentPage && page.canStep && page.navigator.canGoToNext
             onTriggered: page.navigator.goToNext()
         },
@@ -151,7 +156,7 @@ Kirigami.Page {
             icon.name: "media-playback-start"
             text: KI18n.i18nc("@action:intoolbar", "Slideshow")
             displayHint: toolbarPriority.displayHint(librarySlideshowAction)
-            visible: page.navigator.browsingLibrary
+            visible: page.navigator.browsingLibrary && page.viewer.hasMedia && page.hasOtherMedia
             enabled: page.canStartSlideshow
             onTriggered: page.slideshow.start(page.slideshow.order)
         },
@@ -161,7 +166,7 @@ Kirigami.Page {
             icon.name: "media-playback-start"
             text: KI18n.i18nc("@action:intoolbar", "Slideshow")
             displayHint: toolbarPriority.displayHint(folderSlideshowAction)
-            visible: !page.navigator.browsingLibrary
+            visible: !page.navigator.browsingLibrary && page.viewer.hasMedia && page.hasOtherMedia
             enabled: page.canStartSlideshow
 
             Kirigami.Action {
@@ -193,6 +198,7 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Zoom Out")
             displayHint: toolbarPriority.displayHint(zoomOutAction)
             shortcut: StandardKey.ZoomOut
+            visible: page.viewer.hasMedia
             enabled: page.isCurrentPage && page.viewTransform.canZoomOut
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.zoomOut())
         },
@@ -203,9 +209,12 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Zoom In")
             displayHint: toolbarPriority.displayHint(zoomInAction)
             shortcut: StandardKey.ZoomIn
+            visible: page.viewer.hasMedia
             enabled: page.isCurrentPage && page.viewTransform.canZoomIn
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.zoomIn())
         },
+        // One button to the user: Actual Size while the photo fits the window, else Fit. Neither for a small photo,
+        // which fits at its actual size, nor for a video, whose framing is chosen in its controls.
         Kirigami.Action {
             id: fitAction
 
@@ -213,19 +222,22 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar Zoom so that the whole photo is visible", "Fit")
             displayHint: toolbarPriority.displayHint(fitAction)
             shortcut: "F"
-            visible: !page.showsVideo  // a video's framing is chosen in its controls
-            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo && !page.viewTransform.fitToWindow
+            visible: page.viewer.hasMedia && !page.showsVideo && !page.viewTransform.fitToWindow
+            enabled: page.isCurrentPage && visible
             onTriggered: page.viewTransform.fitToWindow = true
         },
         Kirigami.Action {
             id: actualSizeAction
 
+            readonly property bool applicable: page.viewer.hasMedia && !page.showsVideo
+                                               && page.viewTransform.scale !== 1
+
             icon.name: "zoom-original"
             text: KI18n.i18nc("@action:intoolbar Zoom to 100 %", "Actual Size")
             displayHint: toolbarPriority.displayHint(actualSizeAction)
             shortcut: "Ctrl+0"
-            visible: !page.showsVideo
-            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo && page.viewTransform.scale !== 1
+            visible: applicable && page.viewTransform.fitToWindow
+            enabled: page.isCurrentPage && applicable  // its key also from another zoom, while the button is Fit
             onTriggered: page.zoomAroundCenter(() => page.viewTransform.showActualSize())
         },
         // Left of the rotate buttons, so they stay where they are when it appears.
@@ -248,7 +260,8 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Rotate Left")
             displayHint: toolbarPriority.displayHint(rotateLeftAction)
             shortcut: "Ctrl+L"
-            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo  // videos are not rotated
+            visible: page.viewer.hasMedia && !page.showsVideo  // videos are not rotated
+            enabled: page.isCurrentPage && visible
             onTriggered: page.viewTransform.rotateCounterclockwise()
         },
         Kirigami.Action {
@@ -258,7 +271,8 @@ Kirigami.Page {
             text: KI18n.i18nc("@action:intoolbar", "Rotate Right")
             displayHint: toolbarPriority.displayHint(rotateRightAction)
             shortcut: "Ctrl+R"
-            enabled: page.isCurrentPage && page.viewer.hasMedia && !page.showsVideo
+            visible: page.viewer.hasMedia && !page.showsVideo
+            enabled: page.isCurrentPage && visible
             onTriggered: page.viewTransform.rotateClockwise()
         },
         ShareAction {
@@ -363,8 +377,7 @@ Kirigami.Page {
             [{action: librarySlideshowAction, labelled: true}, {action: folderSlideshowAction, labelled: true}],
             [{action: shareAction, labelled: true}],
             [{action: zoomOutAction, labelled: false}, {action: zoomInAction, labelled: false}],
-            [{action: fitAction, labelled: true}],
-            [{action: actualSizeAction, labelled: true}],
+            [{action: fitAction, labelled: true}, {action: actualSizeAction, labelled: true}],
             [{action: importAction, labelled: true}]
         ]
         allActions: page.actions
@@ -682,6 +695,7 @@ Kirigami.Page {
 
         TapHandler {
             acceptedButtons: Qt.RightButton
+            enabled: page.viewer.hasMedia  // else the menu would be empty
             onTapped: mediaMenu.popup()
         }
 
@@ -714,7 +728,8 @@ Kirigami.Page {
         ]
     }
 
-    // In the Share and right-click menus; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it first.
+    // In the Share and right-click menus; Ctrl+C reaches it unless a text field, e.g. while editing tags, takes it
+    // first.
     Kirigami.Action {
         id: copyAction
 
@@ -722,7 +737,8 @@ Kirigami.Page {
         text: page.showsVideo ? KI18n.i18nc("@action:inmenu", "Copy Video")
                               : KI18n.i18nc("@action:inmenu", "Copy Image")
         shortcut: StandardKey.Copy
-        enabled: page.isCurrentPage && page.fileObtainable && !page.mediaActions.busy
+        visible: page.fileObtainable
+        enabled: page.isCurrentPage && visible && !page.mediaActions.busy
         onTriggered: page.copyRequested()
     }
 
@@ -731,6 +747,7 @@ Kirigami.Page {
         id: separatorAction
 
         separator: true
+        visible: rotateLeftAction.visible
     }
 
     Kirigami.Action {
