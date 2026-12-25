@@ -216,16 +216,29 @@ AppManager::AppManager(QObject* parent)
     for (const auto& [from, to] :
          {std::pair{m_library.get(), m_albumMedia.get()}, std::pair{m_albumMedia.get(), m_library.get()}})
     {
-        connect(from, &library::Library::mediaDeleted, this, [this, to](const QList<int>& mediaIds) {
-            to->removeMedia(mediaIds);
-            if (mediaIds.contains(currentLibraryMediaId()))
-            {
-                m_navigator->returnToRow();  // it was in no list, e.g. an unlinked variant the search does not find
-            }
+        connect(
+            from,
+            &library::Library::mediaDeleted,
+            this,
+            [this, to](const QList<int>& mediaIds, const QList<QList<int>>& variants) {
+                to->takeDeleted(mediaIds, variants);
+                if (mediaIds.contains(currentLibraryMediaId()))
+                {
+                    m_navigator->returnToRow();  // it was in no list, e.g. an unlinked variant the search does not find
+                }
 
-            reloadAlbums();
-        });
+                reloadAlbums();
+            });
         connect(from, &library::Library::deleteFailed, this, &AppManager::deleteFailed);
+        connect(from, &library::Library::linkFailed, this, &AppManager::linkFailed);
+        connect(
+            from, &library::Library::regrouped, this, [this](const QList<int>& mediaIds, const QList<int>& askWith) {
+                placeVariants(mediaIds, askWith);
+                if (mediaIds.contains(currentLibraryMediaId()))
+                {
+                    m_variants->reload();  // the viewer is under the page they were linked on
+                }
+            });
     }
 
     connect(m_navigator.get(), &viewer::Navigator::libraryMediaRequested, this, &AppManager::showLibraryMedia);
@@ -236,14 +249,7 @@ AppManager::AppManager(QObject* parent)
         m_navigator->continueFrom(media.id);
     });
     connect(m_variants.get(), &library::Variants::deleteFailed, this, &AppManager::deleteFailed);
-    connect(m_variants.get(),
-            &library::Variants::regrouped,
-            this,
-            [this](const QList<int>& mediaIds, const QList<int>& askWith) {
-                m_library->placeVariants(mediaIds, askWith);
-                m_albumMedia->placeVariants(mediaIds, askWith);
-                reloadAlbums();
-            });
+    connect(m_variants.get(), &library::Variants::regrouped, this, &AppManager::placeVariants);
     for (library::Library* list : {m_library.get(), m_albumMedia.get()})
     {
         connect(list, &library::Library::variantsPlaced, this, [this]() {
@@ -731,6 +737,13 @@ void AppManager::deleteCurrentMedia()
     {
         m_browsedLibrary->deleteItem(*m_libraryMediaOnScreen);
     }
+}
+
+void AppManager::placeVariants(const QList<int>& mediaIds, const QList<int>& askWith)
+{
+    m_library->placeVariants(mediaIds, askWith);
+    m_albumMedia->placeVariants(mediaIds, askWith);
+    reloadAlbums();
 }
 
 void AppManager::replaceInLists(const server_client::Media& media)

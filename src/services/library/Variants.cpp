@@ -46,6 +46,15 @@ void Variants::setMedia(const std::optional<server_client::Media>& media)
     }
 }
 
+void Variants::reload()
+{
+    if (m_currentId >= 0)
+    {
+        ++m_groupNumber;
+        load();
+    }
+}
+
 // Not shown if they cannot be loaded: the item itself is there all the same.
 void Variants::load()
 {

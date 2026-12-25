@@ -579,6 +579,10 @@ Kirigami.ApplicationWindow {
             root.showPassiveNotification(message, "long");
         }
 
+        function onLinkFailed(message: string) {
+            root.showPassiveNotification(message, "long");
+        }
+
         // The viewer's last item was deleted or moved to the trash: back to where it was opened from
         function onNothingLeftToShow() {
             const viewer = root.pageStack.currentItem as ViewerPage;

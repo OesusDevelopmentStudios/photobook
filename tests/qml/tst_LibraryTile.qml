@@ -33,6 +33,7 @@ Item {
                 selected: false
                 isVideo: false
                 durationText: ""
+                variantCount: 0
             }
         }
 
@@ -80,13 +81,27 @@ Item {
             const badge = videoBadge(tile);
             verify(badge.visible);
             compare(badge.Accessible.name, "Video, 3:42");
-            verify(badge.x + badge.width > tile.width / 2 && badge.y < tile.height / 2, "in the top-right corner");
+            const corner = badge.mapToItem(tile, badge.width, 0);
+            verify(corner.x > tile.width / 2 && corner.y < tile.height / 2, "in the top-right corner");
+        }
+
+        function test_showsHowManyVariantsThereAre() {
+            const tile = createTemporaryObject(tileComponent, root, {isVideo: true, durationText: "3:42",
+                                                                     variantCount: 3});
+
+            const badge = findChild(tile, "variantsBadge");
+            verify(badge.visible);
+            compare(badge.text, "3");
+            compare(badge.Accessible.name, "3 variants");
+            tryVerify(() => badge.mapToItem(tile, 0, 0).x
+                            >= videoBadge(tile).mapToItem(tile, videoBadge(tile).width, 0).x);
         }
 
         function test_aPhotoHasNoBadge() {
             const tile = createTemporaryObject(tileComponent, root);
 
             verify(!videoBadge(tile).visible);
+            verify(!findChild(tile, "variantsBadge").visible);
         }
 
         // An empty circle while selecting, filled with a check once selected

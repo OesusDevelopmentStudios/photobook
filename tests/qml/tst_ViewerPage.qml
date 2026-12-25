@@ -653,7 +653,7 @@ Item {
             verify(!findChild(inMenu("variant_0"), "videoBadge").visible);
             const badge = findChild(inMenu("variant_2"), "videoBadge");
             verify(badge.visible);
-            compare(badge.durationText, "1:02");
+            compare(badge.text, "1:02");
         }
 
         function test_choosesAndStaysOpen() {

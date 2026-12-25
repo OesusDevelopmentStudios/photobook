@@ -41,6 +41,8 @@ public:
 
     // The item on screen; none for a local file. One of these variants stays among them; another item's are loaded.
     void setMedia(const std::optional<server_client::Media>& media);
+    // The item on screen got or lost variants elsewhere, e.g. in the library
+    void reload();
     // Matched by id, e.g. after its tags or its file changed
     void replaceMedia(const server_client::Media& media);
 

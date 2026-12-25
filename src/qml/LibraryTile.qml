@@ -24,6 +24,7 @@ Item {
     required property bool selected
     required property bool isVideo
     required property string durationText
+    required property int variantCount  // itself included; 0: no other
     property bool selecting: false
     property bool highlighted: false  // e.g. the item the viewer showed: a border, not a selection
 
@@ -150,12 +151,28 @@ Item {
     }
 
     // In the corner the hover details leave free
-    VideoBadge {
+    Row {
         anchors.top: frame.top
         anchors.right: frame.right
         anchors.margins: Kirigami.Units.smallSpacing
-        visible: tile.isVideo
-        durationText: tile.durationText
+        spacing: Kirigami.Units.smallSpacing
+
+        ThumbnailBadge {
+            objectName: "videoBadge"
+            visible: tile.isVideo
+            iconName: "media-playback-start"
+            text: tile.durationText
+            Accessible.name: KI18n.i18nc("@info:tooltip %1 is a duration such as 3:42", "Video, %1", text)
+        }
+
+        ThumbnailBadge {
+            objectName: "variantsBadge"
+            visible: tile.variantCount > 0
+            iconName: "document-duplicate"
+            text: tile.variantCount
+            Accessible.name: KI18n.i18ncp("@info:tooltip Versions of the same photo or video", "%1 variant",
+                                          "%1 variants", tile.variantCount)
+        }
     }
 
     Loader {

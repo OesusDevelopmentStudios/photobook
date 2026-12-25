@@ -5,10 +5,12 @@
 
 #pragma once
 
+#include <functional>
 #include <optional>
 
 #include <QAbstractListModel>
 #include <QDateTime>
+#include <QFuture>
 #include <QList>
 #include <QSet>
 
@@ -33,6 +35,7 @@ class Library : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(bool selecting READ isSelecting NOTIFY selectingChanged)
     Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
+    Q_PROPERTY(bool linking READ isLinking NOTIFY linkingChanged)     // waiting for the server
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
     Q_PROPERTY(bool changingAlbum READ isChangingAlbum NOTIFY changingAlbumChanged)  // waiting for the server
     Q_PROPERTY(int movingMediaId READ movingMediaId NOTIFY movingChanged)            // the dragged item; -1 when none
@@ -82,6 +85,7 @@ public:
         SelectedRole,
         IsVideoRole,
         DurationTextRole,  // a video's length, e.g. "3:42"; empty for an image
+        VariantCountRole,  // those the user sees, itself included; 0: no other
         GroupRole,         // the heading of its group, e.g. "2024" or "March 2024"; empty when not grouped
     };
 
@@ -143,16 +147,23 @@ public:
 
     // On the server (it needs the user's delete permission): the chosen media, or one item, e.g. the viewer's, which
     // need not be in this list.
-    // Their rows go once the server has deleted them; mediaDeleted() then tells the app, for its other lists.
+    // Once the server has deleted them, their rows go, or show the next variant; mediaDeleted() then tells the app, for
+    // its other lists.
     Q_INVOKABLE void deleteChosenMedia(int row);
     void deleteItem(const server_client::Media& media);
     bool isDeleting() const;
     int selectedCount() const;
-    // Rows only, for media deleted from another list; the last ones first, so a viewer stepping through follows.
+    // The same for media deleted from another list, as its mediaDeleted() gives them
+    void takeDeleted(const QList<int>& mediaIds, const QList<QList<int>>& variants);
+    // The selected media become variants of each other, the first of them in this list the first; others they already
+    // had come along. The selection is empty then. regrouped() is as Variants::regrouped().
+    Q_INVOKABLE void linkSelected();
+    bool isLinking() const;
+    // Rows only; the last ones first, so a viewer stepping through follows.
     void removeMedia(const QList<int>& mediaIds);
     // After variants changed (Variants::regrouped()): what this list shows of mediaIds now takes the place of what it
     // showed, one beside the other. Nothing for a list that shows none of them; variantsPlaced() once it is done.
-    void placeVariants(const QList<int>& mediaIds, const QList<int>& askWith);
+    QFuture<void> placeVariants(const QList<int>& mediaIds, const QList<int>& askWith);
     int rowOf(int mediaId) const;  // -1 if it is not in the list
 
     // An album's own order (album content only), changed by dragging the item at row, or the selection if that item
@@ -193,7 +204,11 @@ Q_SIGNALS:
     void selectionChanged();
     void selectingChanged();
     void deletingChanged();
-    void mediaDeleted(const QList<int>& mediaIds);
+    // variants: of each deleted item that had others, all of them, itself included
+    void mediaDeleted(const QList<int>& mediaIds, const QList<QList<int>>& variants);
+    void linkingChanged();
+    void regrouped(const QList<int>& mediaIds, const QList<int>& askWith);
+    void linkFailed(const QString& message);
     void variantsPlaced();
     void deleteFailed(const QString& message);
     void changingAlbumChanged();
@@ -207,7 +222,11 @@ private:
     void setSelection(const QSet<int>& mediaIds);
     void setSelecting(bool selecting);
     void deleteMedia(const QList<server_client::Media>& media);
+    void deleteNow(const QList<int>& mediaIds, const QList<QList<int>>& variants);
+    void
+    dropDeleted(const QList<int>& mediaIds, const QList<QList<int>>& variants, const std::function<void()>& finished);
     void setDeleting(bool deleting);
+    void setLinking(bool linking);
     void setChangingAlbum(bool changing);
     void moveRowTo(int from, int to);
     void insertRows(int row, const QList<server_client::Media>& media);
@@ -240,6 +259,7 @@ private:
     int m_rangeStartRow = -1;  // none yet
     bool m_selecting = false;
     bool m_deleting = false;
+    bool m_linking = false;
     bool m_changingAlbum = false;
     QList<server_client::Media> m_moveStart;  // the list as it was before moving
     QList<server_client::Media> m_moving;     // in the list's order

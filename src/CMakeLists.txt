@@ -102,6 +102,7 @@ set(qmlFiles
     qml/TagRow.qml
     qml/TagSuggestionContent.qml
     qml/TagValueBox.qml
+    qml/ThumbnailBadge.qml
     qml/TileGrid.qml
     qml/TileRowsView.qml
     qml/TileSizeSlider.qml
@@ -112,7 +113,6 @@ set(qmlFiles
     qml/UpdateBanner.qml
     qml/UploadPage.qml
     qml/VariantsButton.qml
-    qml/VideoBadge.qml
     qml/VideoControls.qml
     qml/ViewerPage.qml
     qml/WelcomePage.qml

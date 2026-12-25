@@ -179,10 +179,12 @@ Q_SIGNALS:
     void albumNotOpened(const QString& message);
     void nothingLeftToShow();  // the viewer's item was deleted or trashed, and there is no other to show
     void deleteFailed(const QString& message);
+    void linkFailed(const QString& message);
 
 private:
     void showLibraryMedia(int row);
     void showLibraryItem(const std::optional<server_client::Media>& media);
+    void placeVariants(const QList<int>& mediaIds, const QList<int>& askWith);
     // An item changed on the server: the same in all lists
     void replaceInLists(const server_client::Media& media);
     // Its tags again, e.g. after an album it is in was renamed

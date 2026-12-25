@@ -7,7 +7,7 @@ import org.kde.kirigamiaddons.components as Components
 import org.kde.ki18n
 
 // The right-click menu of a library tile, in the library and in an album: one for the whole grid. Open and Copy act
-// on the clicked tile; Download, Remove from Album and Delete on the selection if there is one.
+// on the clicked tile; Download, Remove from Album and Delete on the selection if there is one; Link as Variants needs one.
 Components.ConvergentContextMenu {
     id: menu
 
@@ -19,7 +19,7 @@ Components.ConvergentContextMenu {
     property int row: -1
     property bool isVideo: false
     property int videoCount: 0  // what Download takes
-    property int chosenCount: 0  // what Remove from Album and Delete take
+    property int chosenCount: 0  // what Link as Variants, Remove from Album and Delete take
 
     signal openRequested(int row)
     signal copyRequested(int row)
@@ -68,6 +68,15 @@ Components.ConvergentContextMenu {
         text: KI18n.i18nc("@action:inmenu", "Open Containing Folder")
         visible: menu.connection.localLibraryDir.length > 0
         onTriggered: menu.folderRequested(menu.row)
+    }
+
+    // The first of them in the grid shows for all afterwards.
+    Kirigami.Action {
+        icon.name: "link"
+        text: KI18n.i18ncp("@action:inmenu", "Link %1 File as Variants", "Link %1 Files as Variants", menu.chosenCount)
+        visible: menu.chosenCount > 1
+        enabled: !menu.library.linking
+        onTriggered: menu.library.linkSelected()
     }
 
     Kirigami.Action {

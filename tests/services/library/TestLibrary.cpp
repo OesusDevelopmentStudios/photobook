@@ -100,6 +100,12 @@ private Q_SLOTS:
     void keepsEverythingWhenTheServerRefuses();
     void deletesOneThingAtATime();
     void removesWhatWasDeletedElsewhere();
+    void linksTheSelectionInTheOrderOfTheList();
+    void linksNothingWithoutTwo();
+    void keepsTheSelectionWhenNothingWasLinked();
+    void showsTheNextVariantForADeletedOne();
+    void dropsADeletedOneWhoseVariantsCannotBeAsked();
+    void showsTheNextVariantForOneDeletedElsewhere();
     void placesTheVariantThatShowsNow();
     void placesAnUnlinkedVariantBesideTheOther();
     void dropsVariantsTheSearchDoesNotFind();
@@ -131,6 +137,8 @@ private Q_SLOTS:
 private:
     // What the search finds of an item and its variants; the variants shown for an id without an entry: none
     void showForVariantsOf(const QHash<int, int>& shownIds);
+    // Image 1 with variants: the server lists them as 1, 31 and 32.
+    void giveTheFirstImageVariants();
     QList<HttpRequest> searches() const;
     std::unique_ptr<Library> openedAlbum(const QString& name, int count);
     static QList<int> idsIn(const Library& library);
@@ -719,6 +727,154 @@ void TestLibrary::showForVariantsOf(const QHash<int, int>& shownIds)
         const int asked = variantsOf.toInt();
         return mediaPageJson(shownIds.contains(asked) ? QList<int>{shownIds.value(asked)} : QList<int>{}, {}, 1);
     });
+}
+
+void TestLibrary::linksTheSelectionInTheOrderOfTheList()
+{
+    const QString url = mediaUrl + QStringLiteral("/variants");
+    m_server->answer(
+        "POST",
+        url,
+        jsonResponse(200, {{QStringLiteral("items"), QJsonArray{imageJson(1), imageJson(2), imageJson(8)}}}));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(1);
+    m_library->toggleSelected(0);
+    QSignalSpy regrouped(m_library.get(), &Library::regrouped);
+    m_server->holdAnswers = true;
+
+    m_library->linkSelected();
+    QVERIFY(m_library->isLinking());
+    m_library->linkSelected();  // a second time meanwhile
+    m_server->releaseAnswers();
+
+    QTRY_COMPARE(regrouped.size(), 1);
+    QVERIFY(!m_library->isLinking());
+    QCOMPARE(m_server->requestsTo("POST", url).size(), 1);
+    QCOMPARE(QJsonDocument::fromJson(m_server->requestsTo("POST", url).first().body)
+                 .object()
+                 .value(QStringLiteral("media_ids"))
+                 .toArray(),
+             QJsonArray({1, 2}));
+    QCOMPARE(regrouped.first().at(0).value<QList<int>>(), QList<int>({1, 2, 8}));  // 8 was a variant already
+    QCOMPARE(regrouped.first().at(1).value<QList<int>>(), QList<int>{1});
+    QCOMPARE(m_library->selectedCount(), 0);
+    QVERIFY(m_library->isSelecting());
+}
+
+void TestLibrary::linksNothingWithoutTwo()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype requests = m_server->requests.size();
+
+    m_library->linkSelected();
+    m_library->toggleSelected(0);
+    m_library->linkSelected();
+
+    QCOMPARE(m_server->requests.size(), requests);
+}
+
+void TestLibrary::keepsTheSelectionWhenNothingWasLinked()
+{
+    m_server->answer("POST", mediaUrl + QStringLiteral("/variants"), fakes::problem(404, "not_found"));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(0);
+    m_library->toggleSelected(1);
+    QSignalSpy failed(m_library.get(), &Library::linkFailed);
+    QSignalSpy regrouped(m_library.get(), &Library::regrouped);
+
+    m_library->linkSelected();
+
+    QTRY_COMPARE(failed.size(), 1);
+    QVERIFY(failed.first().first().toString().startsWith(QStringLiteral("Nothing was linked: ")));
+    QCOMPARE(regrouped.size(), 0);
+    QCOMPARE(m_library->selectedCount(), 2);
+    QVERIFY(!m_library->isLinking());
+}
+
+void TestLibrary::giveTheFirstImageVariants()
+{
+    const FakeServer::Handler otherSearches = m_mediaSearch;
+    m_mediaSearch = [otherSearches](const HttpRequest& request) {
+        server_client::HttpResponse answer = otherSearches(request);
+        QJsonObject page = QJsonDocument::fromJson(answer.body).object();
+        QJsonArray items = page.value(QStringLiteral("items")).toArray();
+        QJsonObject first = items.first().toObject();
+        if (first.value(QStringLiteral("id")).toInt() == 1)
+        {
+            first.insert(QStringLiteral("variant_count"), 3);
+            items.replace(0, first);
+            page.insert(QStringLiteral("items"), items);
+        }
+
+        return jsonResponse(200, page);
+    };
+    m_server->answerWith("GET", mediaUrl, m_mediaSearch);
+    m_server->answer(
+        "GET",
+        mediaUrl + QStringLiteral("/1/variants"),
+        jsonResponse(200, {{QStringLiteral("items"), QJsonArray{imageJson(1), imageJson(31), imageJson(32)}}}));
+    m_server->answer(
+        "POST", mediaUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 2}}));
+}
+
+// The other deleted one just goes.
+void TestLibrary::showsTheNextVariantForADeletedOne()
+{
+    giveTheFirstImageVariants();
+    showForVariantsOf({{31, 32}});  // the search does not find 31
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    QCOMPARE(m_library->index(0).data(Library::VariantCountRole).toInt(), 3);
+    QCOMPARE(m_library->index(1).data(Library::VariantCountRole).toInt(), 0);
+    QCOMPARE(m_library->roleNames().value(Library::VariantCountRole), QByteArray("variantCount"));
+    m_library->toggleSelected(0);
+    m_library->toggleSelected(1);
+    QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
+    QList<int> idsWhenDeleted;
+    connect(m_library.get(), &Library::mediaDeleted, this, [&]() { idsWhenDeleted = idsIn(*m_library); });
+
+    m_library->deleteChosenMedia(0);
+
+    QTRY_COMPARE(deleted.size(), 1);
+    QCOMPARE(idsWhenDeleted, QList<int>{32});  // done by then, for the viewer
+    QCOMPARE(m_library->totalCount(), 2);
+    QCOMPARE(m_library->selectedCount(), 0);
+    QVERIFY(!m_library->isDeleting());
+    QCOMPARE(deleted.first().at(0).value<QList<int>>(), QList<int>({1, 2}));
+    QCOMPARE(deleted.first().at(1).value<QList<QList<int>>>(), QList<QList<int>>({{1, 31, 32}}));
+}
+
+void TestLibrary::dropsADeletedOneWhoseVariantsCannotBeAsked()
+{
+    giveTheFirstImageVariants();
+    const FakeServer::Handler search = m_mediaSearch;
+    m_server->answerWith("GET", mediaUrl, [search](const HttpRequest& request) {
+        return fakes::queryValue(request, QStringLiteral("variants_of")).isEmpty() ? search(request)
+                                                                                   : fakes::problem(500, "internal");
+    });
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+
+    m_library->deleteChosenMedia(0);
+
+    QTRY_COMPARE(idsIn(*m_library), QList<int>{2});
+    QVERIFY(!m_library->isDeleting());
+}
+
+void TestLibrary::showsTheNextVariantForOneDeletedElsewhere()
+{
+    showForVariantsOf({{31, 31}, {32, 32}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+
+    m_library->takeDeleted({1, 2}, {{2, 32}, {1, 31}});
+
+    QTRY_COMPARE(idsIn(*m_library), QList<int>({31, 32}));  // each in its own place
+    m_library->takeDeleted({31}, {});
+    QCOMPARE(idsIn(*m_library), QList<int>{32});
 }
 
 // E.g. another one was put first. The list has 1 and 2 of 3 items.

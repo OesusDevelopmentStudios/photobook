@@ -45,21 +45,11 @@ Controls.AbstractButton {
     }
 
     contentItem: Item {
-        // Breeze's icon of it is too pale over a picture.
-        Row {
+        Kirigami.Icon {
             anchors.centerIn: parent
-            spacing: Kirigami.Units.smallSpacing
-
-            Repeater {
-                model: 3
-
-                Rectangle {
-                    width: Kirigami.Units.smallSpacing
-                    height: width
-                    radius: width / 2
-                    color: Kirigami.Theme.textColor
-                }
-            }
+            width: Kirigami.Units.iconSizes.smallMedium
+            height: width
+            source: "view-more-horizontal-symbolic"
         }
     }
 
@@ -168,12 +158,15 @@ Controls.AbstractButton {
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
 
-                                VideoBadge {
+                                ThumbnailBadge {
+                                    objectName: "videoBadge"
                                     anchors.top: parent.top
                                     anchors.right: parent.right
                                     anchors.margins: Kirigami.Units.smallSpacing
                                     visible: variant.isVideo
-                                    durationText: variant.durationText
+                                    iconName: "media-playback-start"
+                                    text: variant.durationText
+                                    Accessible.name: KI18n.i18nc("@info:tooltip %1 is a duration such as 3:42", "Video, %1", text)
                                 }
                             }
                         }

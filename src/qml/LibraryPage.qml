@@ -169,6 +169,7 @@ Kirigami.Page {
     MediaTileMenu {
         id: tileMenu
 
+        objectName: "tileMenu"
         library: page.library
         connection: page.connection
         mediaActions: page.mediaActions

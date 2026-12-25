@@ -83,6 +83,7 @@ private Q_SLOTS:
     void asksNothingForAnItemWithoutVariants();
     void staysAtAnotherVariantOfTheSameItem();
     void ignoresTheVariantsOfAnOlderItem();
+    void loadsAgainAfterAChangeElsewhere();
     void emptiesWhenLoggedOut();
     void replacesAVariantAfterItChanged();
     void asksForTheChosenOne();
@@ -199,6 +200,20 @@ void TestVariants::ignoresTheVariantsOfAnOlderItem()
     QCoreApplication::processEvents();
 
     QCOMPARE(namesIn(*m_variants), QStringList({QStringLiteral("photo_7.jpg"), QStringLiteral("photo_8.jpg")}));
+}
+
+// E.g. linked in an album while the viewer is under it
+void TestVariants::loadsAgainAfterAChangeElsewhere()
+{
+    const qsizetype requests = m_server->requests.size();
+    m_variants->reload();  // nothing on screen
+    m_variants->setMedia(item(2, 0));
+    QCOMPARE(m_server->requests.size(), requests);
+
+    m_variants->reload();
+
+    QTRY_COMPARE(m_variants->count(), 3);
+    QCOMPARE(m_variants->currentRow(), 1);
 }
 
 void TestVariants::emptiesWhenLoggedOut()

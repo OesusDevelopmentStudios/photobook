@@ -37,6 +37,17 @@ const QList<std::pair<photobook::library::Library::Order, QString>> orderWords{
     {photobook::library::Library::Order::Random, QStringLiteral("random")},
 };
 
+QList<int> idsOf(const QList<Media>& media)
+{
+    QList<int> ids;
+    for (const Media& item : media)
+    {
+        ids.append(item.id);
+    }
+
+    return ids;
+}
+
 }  // namespace
 
 namespace photobook::library
@@ -370,25 +381,135 @@ void Library::deleteMedia(const QList<server_client::Media>& media)
         return;
     }
 
-    QList<int> mediaIds;
-    for (const server_client::Media& item : media)
-    {
-        mediaIds.append(item.id);
-    }
+    const QList<int> mediaIds = idsOf(media);
 
     setDeleting(true);
-    client->deleteMedia(mediaIds).then(this, [this, mediaIds](const server_client::Result<int>& deleted) {
+    // Which variants take over is known only as long as the item is there.
+    QList<QFuture<Result<QList<server_client::Media>>>> answers;
+    for (const server_client::Media& item : media)
+    {
+        if (item.variantCount > 0)
+        {
+            answers.append(client->mediaVariants(item.id));
+        }
+    }
+
+    if (answers.isEmpty())
+    {
+        deleteNow(mediaIds, {});
+        return;
+    }
+
+    QtFuture::whenAll(answers.begin(), answers.end())
+        .then(this, [this, mediaIds](const QList<QFuture<Result<QList<server_client::Media>>>>& groups) {
+            QList<QList<int>> variants;
+            for (const auto& group : groups)
+            {
+                variants.append(idsOf(group.result().value_or(QList<server_client::Media>())));
+            }
+
+            deleteNow(mediaIds, variants);
+        });
+}
+
+void Library::deleteNow(const QList<int>& mediaIds, const QList<QList<int>>& variants)
+{
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
+    {
         setDeleting(false);
+        return;
+    }
+
+    client->deleteMedia(mediaIds).then(this, [this, mediaIds, variants](const Result<int>& deleted) {
         if (!deleted.has_value())
         {
+            setDeleting(false);
             Q_EMIT deleteFailed(i18nc(
                 "@info %1 is the reason", "Nothing was deleted: %1", server_client::describeError(deleted.error())));
             return;
         }
 
-        removeMedia(mediaIds);
-        Q_EMIT mediaDeleted(mediaIds);
+        dropDeleted(mediaIds, variants, [this, mediaIds, variants]() {
+            setDeleting(false);
+            Q_EMIT mediaDeleted(mediaIds, variants);
+        });
     });
+}
+
+void Library::takeDeleted(const QList<int>& mediaIds, const QList<QList<int>>& variants)
+{
+    dropDeleted(mediaIds, variants, []() {});
+}
+
+// The rows of those with variants stay until the next variant takes their place; one that could not be replaced goes
+// all the same.
+void Library::dropDeleted(const QList<int>& mediaIds,
+                          const QList<QList<int>>& variants,
+                          const std::function<void()>& finished)
+{
+    QList<QFuture<void>> placed;
+    for (const QList<int>& group : variants)
+    {
+        const auto left = std::ranges::find_if(group, [&mediaIds](int mediaId) { return !mediaIds.contains(mediaId); });
+        if (left != group.end())
+        {
+            placed.append(placeVariants(group, {*left}));
+        }
+    }
+
+    const auto dropRows = [this, mediaIds, finished]() {
+        removeMedia(mediaIds);
+        finished();
+    };
+    if (placed.isEmpty())
+    {
+        dropRows();
+        return;
+    }
+
+    QtFuture::whenAll(placed.begin(), placed.end()).then(this, [dropRows](const QList<QFuture<void>>&) { dropRows(); });
+}
+
+void Library::linkSelected()
+{
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    const QList<int> mediaIds = idsOf(selectedMedia());
+    if (m_linking || mediaIds.size() < 2 || client == nullptr)
+    {
+        return;
+    }
+
+    setLinking(true);
+    client->linkVariants(mediaIds).then(this, [this, mediaIds](const Result<QList<server_client::Media>>& variants) {
+        setLinking(false);
+        if (!variants.has_value())
+        {
+            Q_EMIT linkFailed(i18nc(
+                "@info %1 is the reason", "Nothing was linked: %1", server_client::describeError(variants.error())));
+            return;
+        }
+
+        clearSelection();  // else the next ones would be linked to these
+        QList<int> linked = idsOf(*variants);
+        std::ranges::copy_if(
+            mediaIds, std::back_inserter(linked), [&linked](int mediaId) { return !linked.contains(mediaId); });
+        Q_EMIT regrouped(linked, {mediaIds.first()});
+    });
+}
+
+bool Library::isLinking() const
+{
+    return m_linking;
+}
+
+void Library::setLinking(bool linking)
+{
+    if (linking != m_linking)
+    {
+        m_linking = linking;
+        Q_EMIT linkingChanged();
+    }
 }
 
 void Library::setDeleting(bool deleting)
@@ -455,12 +576,12 @@ void Library::removeMedia(const QList<int>& mediaIds)
 }
 
 // The list's own search, over these variants only, once per group.
-void Library::placeVariants(const QList<int>& mediaIds, const QList<int>& askWith)
+QFuture<void> Library::placeVariants(const QList<int>& mediaIds, const QList<int>& askWith)
 {
     server_client::ServerClient* client = m_connection->loggedInClient();
     if (client == nullptr || std::ranges::none_of(mediaIds, [this](int mediaId) { return rowOf(mediaId) >= 0; }))
     {
-        return;
+        return QtFuture::makeReadyVoidFuture();
     }
 
     QList<QFuture<Result<MediaPage>>> answers;
@@ -471,7 +592,7 @@ void Library::placeVariants(const QList<int>& mediaIds, const QList<int>& askWit
         answers.append(client->searchMedia(query));
     }
 
-    QtFuture::whenAll(answers.begin(), answers.end())
+    return QtFuture::whenAll(answers.begin(), answers.end())
         .then(this, [this, mediaIds, search = m_searchNumber](const QList<QFuture<Result<MediaPage>>>& pages) {
             if (search != m_searchNumber)
             {
@@ -631,11 +752,7 @@ void Library::finishMove()
         return;  // dropped where they were
     }
 
-    QList<int> mediaIds;
-    for (const server_client::Media& media : moving)
-    {
-        mediaIds.append(media.id);
-    }
+    const QList<int> mediaIds = idsOf(moving);
 
     setChangingAlbum(true);
     m_connection->loggedInClient()
@@ -732,11 +849,7 @@ void Library::removeChosenFromAlbum(int row)
         return;
     }
 
-    QList<int> mediaIds;
-    for (const server_client::Media& media : chosen)
-    {
-        mediaIds.append(media.id);
-    }
+    const QList<int> mediaIds = idsOf(chosen);
 
     setChangingAlbum(true);
     const server_client::TagChanges changes{{}, {QStringLiteral("album:") + m_albumName}};
@@ -950,6 +1063,8 @@ QVariant Library::data(const QModelIndex& index, int role) const
         return media.mediaKind == server_client::MediaKind::Video;
     case DurationTextRole:
         return media.mediaKind == server_client::MediaKind::Video ? utils::durationText(media.durationMs) : QString();
+    case VariantCountRole:
+        return media.variantCount;
     case GroupRole:
         return groupOf(media);
     default:
@@ -969,6 +1084,7 @@ QHash<int, QByteArray> Library::roleNames() const
         {SelectedRole, "selected"},
         {IsVideoRole, "isVideo"},
         {DurationTextRole, "durationText"},
+        {VariantCountRole, "variantCount"},
         {GroupRole, "group"},
     };
 }

@@ -87,6 +87,7 @@ private Q_SLOTS:
     void changesTheSelectedAlbumsAndAsksBeforeLeaving();
     void theViewerShowsVariantsWithoutLeavingItsPlace();
     void aVariantStaysOnScreenWhenItsTileGoes();
+    void linksTheSelectedPhotosFromTheMenu();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -653,6 +654,81 @@ void TestEndToEndWindow::aVariantStaysOnScreenWhenItsTileGoes()
     QCOMPARE(media.count(), 1);
     QTRY_COMPARE_WITH_TIMEOUT(m_app->viewer()->fileName(), QStringLiteral("t_unfound.png"), answerTimeout);
     QCOMPARE(pageOnTop(), viewerPage);
+    media.search({});  // for the other tests
+}
+
+// Two tiles become one; deleted, it shows the other photo.
+void TestEndToEndWindow::linksTheSelectedPhotosFromTheMenu()
+{
+    library::Library& media = *m_app->library();
+    AppSession session;
+    QVERIFY(session.logIn(*m_server, userName));
+    for (const QString& stem : {QStringLiteral("l_one"), QStringLiteral("l_two")})
+    {
+        const auto [state, message] = session.upload(
+            session.newSampleImage(stem),
+            {{QStringLiteral("general"), QStringLiteral("window_linked")}, {QStringLiteral("album"), albumTag}});
+        QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
+    }
+
+    click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
+    media.search(QStringLiteral("general:window_linked"));
+    QTRY_VERIFY_WITH_TIMEOUT(!media.isLoading() && media.count() == 2, answerTimeout);
+    const int firstId = media.mediaIdAt(0);
+    const int secondId = media.mediaIdAt(1);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("mediaGrid"), 1) != nullptr, answerTimeout);
+    // The album is open behind the library, and the viewer has shown the first photo.
+    library::Library& album = *m_app->albumMedia();
+    album.openAlbum(albumTag);
+    QTRY_VERIFY_WITH_TIMEOUT(album.rowOf(firstId) >= 0 && album.rowOf(secondId) >= 0, answerTimeout);
+    click(gridItem(QStringLiteral("mediaGrid"), 0));
+    waitForPage(viewerPage);
+    goBack();
+    waitForPage(libraryPage);
+    QTRY_VERIFY(gridItem(QStringLiteral("mediaGrid"), 1) != nullptr);
+    click(gridItem(QStringLiteral("mediaGrid"), 1), Qt::ControlModifier);
+    QTRY_VERIFY(media.isSelecting());
+    click(gridItem(QStringLiteral("mediaGrid"), 0), Qt::ControlModifier);
+    QTRY_COMPARE(media.selectedCount(), 2);
+
+    const QQuickItem* tile = gridItem(QStringLiteral("mediaGrid"), 1);
+    QTest::mouseClick(
+        m_window, Qt::RightButton, Qt::NoModifier, tile->mapToScene({tile->width() / 2, tile->height() / 2}).toPoint());
+    const auto linkEntry = [this]() -> QQuickItem* {
+        const QObject* tileMenu = currentPage()->findChild<QObject*>(QStringLiteral("tileMenu"));
+        QObject* menu = tileMenu->property("_desktopMenuItem").value<QObject*>();
+        for (int index = 0; menu != nullptr && index < menu->property("count").toInt(); ++index)
+        {
+            QQuickItem* entry = nullptr;
+            QMetaObject::invokeMethod(menu, "itemAt", Q_RETURN_ARG(QQuickItem*, entry), Q_ARG(int, index));
+            if (entry != nullptr && entry->isVisible() &&
+                entry->property("text").toString() == QLatin1String("Link 2 Files as Variants"))
+            {
+                return entry;
+            }
+        }
+
+        return nullptr;
+    };
+    QTRY_VERIFY(linkEntry() != nullptr);
+    click(linkEntry());
+
+    QTRY_COMPARE_WITH_TIMEOUT(media.count(), 1, answerTimeout);
+    QCOMPARE(media.mediaIdAt(0), firstId);
+    QCOMPARE(media.mediaAt(0)->variantCount, 2);
+    QCOMPARE(media.selectedCount(), 0);
+
+    QTRY_VERIFY_WITH_TIMEOUT(album.rowOf(secondId) < 0, answerTimeout);
+    QVERIFY(album.rowOf(firstId) >= 0);
+    QTRY_COMPARE_WITH_TIMEOUT(m_app->variants()->count(), 2, answerTimeout);
+
+    media.stopSelecting();
+    media.deleteChosenMedia(0);
+
+    QTRY_COMPARE_WITH_TIMEOUT(media.mediaIdAt(0), secondId, answerTimeout);
+    QCOMPARE(media.mediaAt(0)->variantCount, 0);
+    QTRY_VERIFY_WITH_TIMEOUT(album.rowOf(secondId) >= 0, answerTimeout);
+    QVERIFY(album.rowOf(firstId) < 0);
     media.search({});  // for the other tests
 }
 
