@@ -40,6 +40,7 @@ private Q_SLOTS:
     void initTestCase();
 
     void showsLinkedPhotosAsOneUntilUnlinked();
+    void linksTheFilesOfAnUpload();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -104,6 +105,32 @@ void TestEndToEndVariants::showsLinkedPhotosAsOneUntilUnlinked()
     QCOMPARE(list.count(), 2);
     QCOMPARE(list.mediaAt(0)->variantCount, 0);
     QCOMPARE(session.search(search).size(), 2);
+}
+
+// One of them is on the server already: it gets the upload's tag and is linked too.
+void TestEndToEndVariants::linksTheFilesOfAnUpload()
+{
+    const QString tag = QStringLiteral("e2e_uploaded_variant");
+    AppSession session;
+    QVERIFY(session.logIn(*m_server, userName));
+    const QString knownFile = session.newSampleImage(QStringLiteral("e2e_known"));
+    const auto [state, message] = session.upload(knownFile, {});
+    QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
+
+    uploader::Uploader& uploader = session.uploader();
+    uploader.addFiles(
+        {QUrl::fromLocalFile(session.newSampleImage(QStringLiteral("e2e_newer"))), QUrl::fromLocalFile(knownFile)});
+    QVERIFY(session.uploadTagEditor().addTag(QStringLiteral("general"), tag));
+    uploader.setLinkAsVariants(true);
+    QSignalSpy finished(&uploader, &uploader::Uploader::finished);
+    uploader.start();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, answerTimeout);
+
+    QCOMPARE(uploader.outcomeLinkProblem(), QString());
+    QCOMPARE(uploader.outcomeAlreadyThere(), 1);
+    const QList<server_client::Media> found = session.search(QStringLiteral("general:") + tag);
+    QCOMPARE(fileNamesOf(found), QStringList{QStringLiteral("e2e_newer.png")});  // the first in the list
+    QCOMPARE(found.first().variantCount, 2);
 }
 
 }  // namespace photobook::e2e

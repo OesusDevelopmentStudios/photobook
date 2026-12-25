@@ -104,9 +104,17 @@ Kirigami.Page {
                 objectName: "outcome"
                 Layout.fillWidth: true
                 visible: page.uploader.hasOutcome
-                type: page.uploader.outcomeFailed > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive
-                text: page.summaryText(page.uploader.outcomeUploaded, page.uploader.outcomeAlreadyThere,
-                                       page.uploader.outcomeFailed)
+                type: page.uploader.outcomeFailed > 0 || page.uploader.outcomeLinkProblem.length > 0
+                      ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive
+                text: {
+                    const summary = page.summaryText(page.uploader.outcomeUploaded, page.uploader.outcomeAlreadyThere,
+                                                     page.uploader.outcomeFailed);
+                    const problem = page.uploader.outcomeLinkProblem;
+                    return problem.length === 0
+                           ? summary
+                           : KI18n.i18nc("@info %1 tells how many files were uploaded, %2 is the reason",
+                                         "%1. Not linked as variants: %2", summary, problem);
+                }
                 actions: [
                     Kirigami.Action {
                         icon.name: "dialog-close"
@@ -332,6 +340,14 @@ Kirigami.Page {
                 checked: page.uploader.moveOriginalsToTrash
                 enabled: !page.uploader.running
                 onToggled: page.uploader.moveOriginalsToTrash = checked
+            }
+
+            Controls.CheckBox {
+                objectName: "linkAsVariants"
+                text: KI18n.i18nc("@option:check", "Link the files as variants of each other")
+                checked: page.uploader.linkAsVariants
+                enabled: !page.uploader.running
+                onToggled: page.uploader.linkAsVariants = checked
             }
 
             // By the bytes sent, so that a large file moves it too

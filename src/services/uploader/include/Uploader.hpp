@@ -28,6 +28,9 @@ namespace photobook::uploader
 // trash. Any other answer leaves the file as it is, with the reason, and the next file goes on. A video fails at
 // once, unsent, when the server does not take videos.
 //
+// If asked, the files of an upload are then linked as variants of each other, the first one in the list first; also
+// those the server already had. A file that failed or was not sent is linked to them once it makes it later.
+//
 // When the upload ends, the files that made it without a problem leave the list; failed ones stay to be sent
 // again, and so do files with a problem to tell (e.g. the trash failed) until the next upload. If none is left,
 // the tags and options start afresh too. How the upload went is kept for the page until it is dismissed. Files
@@ -52,11 +55,14 @@ class Uploader : public QAbstractListModel
     Q_PROPERTY(QString currentFileName READ currentFileName NOTIFY progressChanged)
     Q_PROPERTY(bool moveOriginalsToTrash READ movesOriginalsToTrash WRITE setMoveOriginalsToTrash NOTIFY
                    moveOriginalsToTrashChanged)  // off by default
+    Q_PROPERTY(
+        bool linkAsVariants READ linksAsVariants WRITE setLinkAsVariants NOTIFY linkAsVariantsChanged)  // the same
     // How the last upload went, after its files left the list
     Q_PROPERTY(bool hasOutcome READ hasOutcome NOTIFY outcomeChanged)
     Q_PROPERTY(int outcomeUploaded READ outcomeUploaded NOTIFY outcomeChanged)
     Q_PROPERTY(int outcomeAlreadyThere READ outcomeAlreadyThere NOTIFY outcomeChanged)
     Q_PROPERTY(int outcomeFailed READ outcomeFailed NOTIFY outcomeChanged)
+    Q_PROPERTY(QString outcomeLinkProblem READ outcomeLinkProblem NOTIFY outcomeChanged)  // why they are not linked
 
 public:
     enum class FileState
@@ -116,10 +122,13 @@ public:
     QString currentFileName() const;
     bool movesOriginalsToTrash() const;
     void setMoveOriginalsToTrash(bool move);
+    bool linksAsVariants() const;
+    void setLinkAsVariants(bool link);
     bool hasOutcome() const;
     int outcomeUploaded() const;
     int outcomeAlreadyThere() const;
     int outcomeFailed() const;
+    QString outcomeLinkProblem() const;
 
     int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
@@ -132,6 +141,7 @@ Q_SIGNALS:
     void progressChanged();
     void runProgressChanged();  // apart from progressChanged: it comes often while a file is sent
     void moveOriginalsToTrashChanged();
+    void linkAsVariantsChanged();
     void outcomeChanged();
     void finished();  // the files are done, or the rest was cancelled
 
@@ -142,7 +152,9 @@ private:
         QUrl webAddress;  // a dropped web address; empty for a file
         FileState state = FileState::Waiting;
         QString message;
-        bool inRun = false;  // sent by the upload that is running, or was the last
+        bool inRun = false;                // sent by the upload that is running, or was the last
+        std::optional<int> mediaId = {};   // on the server; none if the user may not see it
+        std::optional<int> linkWith = {};  // the first of its upload's variants, when it did not make it with them
     };
 
     struct Outcome
@@ -150,6 +162,7 @@ private:
         int uploaded = 0;
         int alreadyThere = 0;
         int failed = 0;
+        QString linkProblem = {};
     };
 
     void appendFiles(const QStringList& filePaths);
@@ -165,7 +178,9 @@ private:
     void fileIsOnTheServer(int row);
     void addMessage(int row, const QString& message);
     void fail(int row, const QString& message);
-    void finish();
+    QList<int> mediaToLink() const;
+    void linkThenFinish();
+    void finish(const QString& linkProblem = {});
     void removeFilesThatMadeIt(bool alsoThoseWithAMessage);
     void setOutcome(const std::optional<Outcome>& outcome);
     void setState(int row, FileState state, const QString& message = {});
@@ -188,6 +203,7 @@ private:
     qint64 m_currentFileBytes = 0;
     double m_currentFileShare = 0;  // 0 to 1
     bool m_moveOriginalsToTrash = false;
+    bool m_linkAsVariants = false;
     int m_foldersBeingListed = 0;
     std::optional<Outcome> m_outcome;
 };

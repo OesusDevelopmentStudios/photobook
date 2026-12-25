@@ -213,5 +213,17 @@ Item {
 
             verify(TestServices.uploader.moveOriginalsToTrash);
         }
+
+        function test_choosesToLinkTheFilesAsVariants() {
+            const page = shownPage();
+            const linkAsVariants = findChild(page, "linkAsVariants");
+            verify(!linkAsVariants.checked);
+
+            mouseClick(linkAsVariants);
+
+            verify(TestServices.uploader.linkAsVariants);
+            TestServices.uploader.linkAsVariants = false;
+            verify(!linkAsVariants.checked);
+        }
     }
 }

@@ -280,6 +280,20 @@ void Uploader::setMoveOriginalsToTrash(bool move)
     }
 }
 
+bool Uploader::linksAsVariants() const
+{
+    return m_linkAsVariants;
+}
+
+void Uploader::setLinkAsVariants(bool link)
+{
+    if (link != m_linkAsVariants)
+    {
+        m_linkAsVariants = link;
+        Q_EMIT linkAsVariantsChanged();
+    }
+}
+
 bool Uploader::hasOutcome() const
 {
     return m_outcome.has_value();
@@ -298,6 +312,11 @@ int Uploader::outcomeAlreadyThere() const
 int Uploader::outcomeFailed() const
 {
     return m_outcome.value_or(Outcome{}).failed;
+}
+
+QString Uploader::outcomeLinkProblem() const
+{
+    return m_outcome.value_or(Outcome{}).linkProblem;
 }
 
 int Uploader::rowCount(const QModelIndex& parent) const
@@ -409,7 +428,7 @@ void Uploader::uploadNext()
     if (m_cancelled || waiting == m_files.end())
     {
         Q_EMIT runProgressChanged();
-        finish();
+        linkThenFinish();
         return;
     }
 
@@ -489,6 +508,7 @@ void Uploader::send(int row, const QString& sha256)
         this, [this, row, sha256](const server_client::Result<server_client::Media>& answer) {
             if (answer.has_value())
             {
+                m_files[row].mediaId = answer->id;
                 setState(row, FileState::Uploaded);
                 fileIsOnTheServer(row);
                 return;
@@ -506,6 +526,11 @@ void Uploader::send(int row, const QString& sha256)
 
             // Without the item's id (the user may not see it) there is nothing to add the tags to.
             const QJsonValue mediaId = error.problem.value(QStringLiteral("existing_media_id"));
+            if (mediaId.isDouble())
+            {
+                m_files[row].mediaId = mediaId.toInt();
+            }
+
             if (mediaId.isDouble() && !m_tags.isEmpty())
             {
                 addTagsToDuplicate(row, mediaId.toInt());
@@ -595,11 +620,72 @@ void Uploader::deleteFetchedCopy(int row)
     }
 }
 
-void Uploader::finish()
+// The files that made it in this run, in the list's order. Before them, what the files left over from an earlier run
+// are to be linked with, even if those fail again: all files of the list belong together.
+QList<int> Uploader::mediaToLink() const
+{
+    QList<int> mediaIds;
+    const auto add = [&mediaIds](const std::optional<int>& mediaId) {
+        if (mediaId.has_value() && !mediaIds.contains(*mediaId))
+        {
+            mediaIds.append(*mediaId);
+        }
+    };
+    const auto addOf = [this, &add](std::optional<int> UploadFile::* id) {
+        for (const UploadFile& file : m_files)
+        {
+            if (file.inRun)
+            {
+                add(file.*id);
+            }
+        }
+    };
+    addOf(&UploadFile::linkWith);
+    addOf(&UploadFile::mediaId);
+    return mediaIds;
+}
+
+void Uploader::linkThenFinish()
+{
+    const QList<int> mediaIds = m_linkAsVariants ? mediaToLink() : QList<int>();
+    if (mediaIds.isEmpty())
+    {
+        finish();
+        return;
+    }
+
+    for (UploadFile& file : m_files)
+    {
+        if (file.inRun && (file.state == FileState::Failed || file.state == FileState::Waiting))
+        {
+            file.linkWith = mediaIds.first();
+        }
+    }
+
+    if (mediaIds.size() < 2)
+    {
+        finish();
+        return;
+    }
+
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
+    {
+        finish(i18nc("@info", "Not connected to the server."));
+        return;
+    }
+
+    client->linkVariants(mediaIds).then(this, [this](const server_client::Result<QList<server_client::Media>>& linked) {
+        finish(linked.has_value() ? QString() : server_client::describeError(linked.error()));
+    });
+}
+
+void Uploader::finish(const QString& linkProblem)
 {
     setOutcome(Outcome{.uploaded = countIn(FileState::Uploaded),
                        .alreadyThere = countIn(FileState::AlreadyThere),
-                       .failed = countIn(FileState::Failed)});
+                       .failed = countIn(FileState::Failed),
+                       .linkProblem = linkProblem});
     removeFilesThatMadeIt(false);
     m_cancelled = false;
     m_tagEditor->setBusy(false);
@@ -607,6 +693,7 @@ void Uploader::finish()
     {
         m_tagEditor->clear();
         setMoveOriginalsToTrash(false);
+        setLinkAsVariants(false);
     }
 
     setRunning(false);
