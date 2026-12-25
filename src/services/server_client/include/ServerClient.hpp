@@ -67,7 +67,7 @@ public:
     QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
 
     // Only with the delete permission (else 403 delete_not_allowed). All or nothing; gives how many were deleted. An
-    // admin can bring them back for 7 days.
+    // admin can bring them back for some days.
     QFuture<Result<int>> deleteMedia(const QList<int>& mediaIds);
 
     // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its tag without

@@ -41,14 +41,14 @@ Item {
             const dialog = openedDialog(1);
 
             compare(dialog.title, "Delete This File?");
-            compare(dialog.subtitle, "Nobody sees it any more. An admin can bring it back within 7 days.");
+            compare(dialog.subtitle, "Can be restored from admin view.");
         }
 
         function test_namesHowMany() {
             const dialog = openedDialog(3);
 
             compare(dialog.title, "Delete 3 Files?");
-            compare(dialog.subtitle, "Nobody sees them any more. An admin can bring them back within 7 days.");
+            compare(dialog.subtitle, "Can be restored from admin view.");
         }
 
         function test_deleteConfirmsAndCloses() {
