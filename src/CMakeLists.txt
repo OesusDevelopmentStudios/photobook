@@ -103,6 +103,7 @@ set(qmlFiles
     qml/TagSuggestionContent.qml
     qml/TagValueBox.qml
     qml/ThumbnailBadge.qml
+    qml/ThumbnailButton.qml
     qml/TileGrid.qml
     qml/TileRowsView.qml
     qml/TileSizeSlider.qml

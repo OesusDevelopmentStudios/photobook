@@ -647,13 +647,21 @@ Item {
             verify(button.visible);
         }
 
-        function test_marksOnlyVideos() {
+        function test_whatStandsOnAMiniature() {
             openMenu();
 
             verify(!findChild(inMenu("variant_0"), "videoBadge").visible);
             const badge = findChild(inMenu("variant_2"), "videoBadge");
             verify(badge.visible);
             compare(badge.text, "1:02");
+            // Unlink at the top left of the picture, the star at the top right, the length below
+            const miniature = inMenu("variant_2");
+            const inside = item => item.mapToItem(miniature, item.width / 2, item.height / 2);
+            const unlink = inside(inMenu("unlink_2"));
+            const star = inside(inMenu("putFirst_2"));
+            verify(unlink.x < miniature.width / 3 && unlink.y < miniature.height / 3);
+            verify(star.x > miniature.width * 2 / 3 && star.y < miniature.height / 3);
+            verify(inside(badge).y > miniature.height * 2 / 3);
         }
 
         function test_choosesAndStaysOpen() {
@@ -668,8 +676,8 @@ Item {
 
         function test_putsOneFirst() {
             openMenu();
-            compare(inMenu("putFirst_0").icon.name, "favorite-favorited");
-            compare(inMenu("putFirst_1").icon.name, "favorite");
+            compare(inMenu("putFirst_0").shape, ThumbnailButton.Shape.FullStar);
+            compare(inMenu("putFirst_1").shape, ThumbnailButton.Shape.EmptyStar);
 
             mouseClick(inMenu("putFirst_1"));
 
@@ -706,6 +714,7 @@ Item {
             mouseClick(inMenu("variant_1"));
 
             compare(TestServices.variants.currentRow, 0);
+            verify(inMenu("putFirst_1").enabled && inMenu("unlink_1").enabled);  // they lose nothing
             button.canChoose = Qt.binding(() => window.pageStack.currentItem.canStep);
         }
 

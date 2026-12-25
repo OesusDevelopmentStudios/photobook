@@ -38,7 +38,7 @@ Controls.AbstractButton {
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 
     background: Rectangle {
-        radius: height / 2
+        radius: Kirigami.Units.cornerRadius
         color: Qt.alpha(Kirigami.Theme.backgroundColor, button.hovered || menu.visible ? 0.95 : 0.7)
         border.color: button.visualFocus ? Kirigami.Theme.focusColor
                                          : Qt.alpha(Kirigami.Theme.textColor, 0.2)
@@ -114,7 +114,7 @@ Controls.AbstractButton {
 
                     model: button.variants
 
-                    ColumnLayout {
+                    Item {
                         id: variant
 
                         required property int index
@@ -125,14 +125,14 @@ Controls.AbstractButton {
                         readonly property bool current: index === button.variants.currentRow
                         readonly property bool first: index === 0
 
-                        spacing: 0
+                        implicitWidth: Kirigami.Units.gridUnit * 6
+                        implicitHeight: implicitWidth
 
                         Controls.AbstractButton {
                             id: miniature
 
                             objectName: "variant_" + variant.index
-                            implicitWidth: Kirigami.Units.gridUnit * 6
-                            implicitHeight: implicitWidth
+                            anchors.fill: parent
                             padding: Kirigami.Units.smallSpacing
                             enabled: button.canChoose || variant.current
                             opacity: enabled ? 1 : 0.5
@@ -160,39 +160,43 @@ Controls.AbstractButton {
 
                                 ThumbnailBadge {
                                     objectName: "videoBadge"
-                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
                                     anchors.right: parent.right
                                     anchors.margins: Kirigami.Units.smallSpacing
                                     visible: variant.isVideo
                                     iconName: "media-playback-start"
                                     text: variant.durationText
-                                    Accessible.name: KI18n.i18nc("@info:tooltip %1 is a duration such as 3:42", "Video, %1", text)
+                                    Accessible.name: KI18n.i18nc("@info:tooltip %1 is a duration such as 3:42",
+                                                                 "Video, %1", text)
                                 }
                             }
                         }
 
-                        RowLayout {
-                            Layout.alignment: Qt.AlignHCenter
-                            spacing: 0
+                        // Beside the miniature, not in it: they work also while another one cannot be chosen.
+                        ThumbnailButton {
+                            objectName: "unlink_" + variant.index
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.margins: Kirigami.Units.smallSpacing * 2
+                            enabled: !button.variants.changing
+                            shape: ThumbnailButton.Shape.Minus
+                            text: KI18n.i18nc("@action:button Make it a photo or video of its own", "Unlink")
+                            onClicked: button.variants.unlink(variant.index)
+                        }
 
-                            IconButton {
-                                objectName: "putFirst_" + variant.index
-                                enabled: variant.first || !button.variants.changing
-                                icon.name: variant.first ? "favorite-favorited" : "favorite"
-                                text: variant.first
-                                      ? KI18n.i18nc("@info:tooltip This variant stands for the others", "Shown in the library")
-                                      : KI18n.i18nc("@action:button Let this variant stand for the others",
-                                                    "Show in the Library")
-                                onClicked: button.variants.putFirst(variant.index)  // nothing for the first one
-                            }
-
-                            IconButton {
-                                objectName: "unlink_" + variant.index
-                                enabled: !button.variants.changing
-                                icon.name: "remove-link"
-                                text: KI18n.i18nc("@action:button Make it a photo or video of its own", "Unlink")
-                                onClicked: button.variants.unlink(variant.index)
-                            }
+                        ThumbnailButton {
+                            objectName: "putFirst_" + variant.index
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.margins: Kirigami.Units.smallSpacing * 2
+                            enabled: variant.first || !button.variants.changing
+                            shape: variant.first ? ThumbnailButton.Shape.FullStar : ThumbnailButton.Shape.EmptyStar
+                            text: variant.first
+                                  ? KI18n.i18nc("@info:tooltip This variant stands for the others",
+                                                "Shown in the library")
+                                  : KI18n.i18nc("@action:button Let this variant stand for the others",
+                                                "Show in the Library")
+                            onClicked: button.variants.putFirst(variant.index)  // nothing for the first one
                         }
                     }
                 }
