@@ -141,14 +141,19 @@ public:
     Q_INVOKABLE int chosenVideoCount(int row) const;
     Q_INVOKABLE int chosenCount(int row) const;  // e.g. for the question before deleting them
 
-    // On the server (it needs the user's delete permission): the chosen media, or the one at row, e.g. the viewer's.
+    // On the server (it needs the user's delete permission): the chosen media, or one item, e.g. the viewer's, which
+    // need not be in this list.
     // Their rows go once the server has deleted them; mediaDeleted() then tells the app, for its other lists.
     Q_INVOKABLE void deleteChosenMedia(int row);
-    Q_INVOKABLE void deleteMediaAt(int row);
+    void deleteItem(const server_client::Media& media);
     bool isDeleting() const;
     int selectedCount() const;
     // Rows only, for media deleted from another list; the last ones first, so a viewer stepping through follows.
     void removeMedia(const QList<int>& mediaIds);
+    // After variants changed (Variants::regrouped()): what this list shows of mediaIds now takes the place of what it
+    // showed, one beside the other. Nothing for a list that shows none of them; variantsPlaced() once it is done.
+    void placeVariants(const QList<int>& mediaIds, const QList<int>& askWith);
+    int rowOf(int mediaId) const;  // -1 if it is not in the list
 
     // An album's own order (album content only), changed by dragging the item at row, or the selection if that item
     // is in it. While moving, the dragged item stands in the list for the place where they will land, and the others
@@ -189,6 +194,7 @@ Q_SIGNALS:
     void selectingChanged();
     void deletingChanged();
     void mediaDeleted(const QList<int>& mediaIds);
+    void variantsPlaced();
     void deleteFailed(const QString& message);
     void changingAlbumChanged();
     void movingChanged();
@@ -207,7 +213,7 @@ private:
     void insertRows(int row, const QList<server_client::Media>& media);
     void stopMoving();
     void restoreOrder(const QList<server_client::Media>& media);
-    int rowOf(int mediaId) const;
+    void replaceRows(const QList<int>& mediaIds, const QList<server_client::Media>& shown);
     void addPage(const server_client::MediaPage& page);
     void clearMedia();
     void setLoading(bool loading);

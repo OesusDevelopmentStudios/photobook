@@ -116,6 +116,7 @@ struct Media
     QUrl thumbnailLink;    // likewise; ServerClient::thumbnailUrl() adds the size
     MediaKind mediaKind = MediaKind::Image;  // a video's thumbnails show its poster frame
     qint64 durationMs = 0;                   // videos only
+    int variantCount = 0;                    // those the user sees, itself included; 0: no other
 };
 
 enum class SortBy
@@ -134,8 +135,9 @@ enum class SortOrder
 
 struct MediaQuery
 {
-    QString text;   // the search syntax, e.g. "category:photo -rating:private"; empty: all media
-    QString album;  // an album's tag, without "album:": only its media; empty: any
+    QString text;                        // the search syntax, e.g. "category:photo -rating:private"; empty: all media
+    QString album;                       // an album's tag, without "album:": only its media; empty: any
+    std::optional<int> variantsOf = {};  // a media id: only this item and its variants, so what shows for them
     SortBy sortBy = SortBy::TakenAt;
     SortOrder order = SortOrder::Descending;  // ignored for random
     std::optional<qint64> seed;               // for random; without one the server picks it

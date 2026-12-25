@@ -24,6 +24,7 @@
 #include "HttpTransport.hpp"
 #include "ServerClient.hpp"
 #include "ServerClientFactory.hpp"
+#include "fakes/MediaJson.hpp"
 #include "fakes/WebServer.hpp"
 
 namespace photobook::server_client
@@ -110,7 +111,7 @@ QByteArray beachImageJson()
         "height":3000,"file_size":5000000000,"taken_at":"2025-07-14T18:03:12","taken_at_source":"exif",
         "camera_make":"Canon","camera_model":"Canon EOS 6D","software":null,
         "imported_at":"2026-11-15T19:22:03.724229Z","updated_at":"2026-11-15T19:22:04Z",
-        "tags":["category:photo","general:summer"],"auto_tags":[],"revision":0,"links":{"self":"/api/v1/media/5",
+        "tags":["category:photo","general:summer"],"auto_tags":[],"revision":0,"variant_count":0,"links":{"self":"/api/v1/media/5",
         "file":"/api/v1/media/5/file","thumbnail":"/api/v1/media/5/thumbnail"},"media_kind":"image"})";
 }
 
@@ -258,6 +259,7 @@ private Q_SLOTS:
     void downloadsTheFile();
     void deletesMedia();
     void reportsADeletionWithoutThePermission();
+    void readsAndChangesVariants();
     void movesWithinAnAlbum();
     void readsAnAlbumWithoutMedia();
     void changesOnlyWhatIsGivenOfAnAlbum();
@@ -640,6 +642,7 @@ void TestServerClient::searchesWithEveryParameter()
     query.sortBy = SortBy::Random;
     query.order = SortOrder::Ascending;
     query.seed = 7;
+    query.variantsOf = 12;
     query.limit = 50;
     query.cursor = QStringLiteral("eyJ0IjoiMjAyNSJ9+x");
 
@@ -653,6 +656,7 @@ void TestServerClient::searchesWithEveryParameter()
     QCOMPARE(serverSideValue(url, "sort"), QStringLiteral("random"));
     QCOMPARE(serverSideValue(url, "order"), QStringLiteral("asc"));
     QCOMPARE(serverSideValue(url, "seed"), QStringLiteral("7"));
+    QCOMPARE(serverSideValue(url, "variants_of"), QStringLiteral("12"));
     QCOMPARE(serverSideValue(url, "limit"), QStringLiteral("50"));
     QCOMPARE(serverSideValue(url, "cursor"), QStringLiteral("eyJ0IjoiMjAyNSJ9+x"));
 }
@@ -973,6 +977,44 @@ void TestServerClient::reportsADeletionWithoutThePermission()
 
     QVERIFY(!deleted.has_value());
     QCOMPARE(deleted.error().code, QStringLiteral("delete_not_allowed"));
+}
+
+void TestServerClient::readsAndChangesVariants()
+{
+    QJsonObject first = fakes::imageJson(9);
+    first.insert(QStringLiteral("variant_count"), 2);
+    const QByteArray variants =
+        QJsonDocument(QJsonObject{{QStringLiteral("items"), QJsonArray{first, fakes::imageJson(5)}}}).toJson();
+    m_transport->nextResponse = answer(200, variants);
+
+    const Result<QList<Media>> read = valueOf(m_client->mediaVariants(5));
+    const HttpRequest reading = m_transport->lastRequest();
+    const Result<QList<Media>> linked = valueOf(m_client->linkVariants({9, 5}));
+    const HttpRequest linking = m_transport->lastRequest();
+    const Result<QList<Media>> put = valueOf(m_client->putVariantFirst(9));
+    const HttpRequest putting = m_transport->lastRequest();
+    m_transport->nextResponse = answer(204);
+    const Result<void> unlinked = valueOf(m_client->unlinkVariant(5));
+    const HttpRequest unlinking = m_transport->lastRequest();
+
+    for (const Result<QList<Media>>& result : {read, linked, put})
+    {
+        QCOMPARE(result.value().size(), 2);
+        QCOMPARE(result->first().id, 9);
+        QCOMPARE(result->first().variantCount, 2);
+        QCOMPARE(result->last().variantCount, 0);
+    }
+
+    QVERIFY(unlinked.has_value());
+    QCOMPARE(reading.method, QByteArray("GET"));
+    QCOMPARE(reading.url.path(), QStringLiteral("/api/v1/media/5/variants"));
+    QCOMPARE(linking.method, QByteArray("POST"));
+    QCOMPARE(linking.url.path(), QStringLiteral("/api/v1/media/variants"));
+    QCOMPARE(jsonBodyOf(linking).value(QStringLiteral("media_ids")).toArray(), QJsonArray({9, 5}));
+    QCOMPARE(putting.method, QByteArray("POST"));
+    QCOMPARE(putting.url.path(), QStringLiteral("/api/v1/media/9/variants/first"));
+    QCOMPARE(unlinking.method, QByteArray("POST"));
+    QCOMPARE(unlinking.url.path(), QStringLiteral("/api/v1/media/5/variants/unlink"));
 }
 
 void TestServerClient::movesWithinAnAlbum()

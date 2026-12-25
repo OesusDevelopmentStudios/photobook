@@ -6,10 +6,12 @@
 #include "Library.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <utility>
 
 #include <KLocalizedString>
+#include <QFuture>
 #include <QLocale>
 #include <QRandomGenerator>
 
@@ -345,12 +347,9 @@ void Library::deleteChosenMedia(int row)
     deleteMedia(chosenMedia(row));
 }
 
-void Library::deleteMediaAt(int row)
+void Library::deleteItem(const server_client::Media& media)
 {
-    if (const std::optional<server_client::Media> media = mediaAt(row))
-    {
-        deleteMedia({*media});
-    }
+    deleteMedia({media});
 }
 
 int Library::selectedCount() const
@@ -453,6 +452,96 @@ void Library::removeMedia(const QList<int>& mediaIds)
     {
         Q_EMIT selectionChanged();
     }
+}
+
+// The list's own search, over these variants only, once per group.
+void Library::placeVariants(const QList<int>& mediaIds, const QList<int>& askWith)
+{
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr || std::ranges::none_of(mediaIds, [this](int mediaId) { return rowOf(mediaId) >= 0; }))
+    {
+        return;
+    }
+
+    QList<QFuture<Result<MediaPage>>> answers;
+    for (const int mediaId : askWith)
+    {
+        server_client::MediaQuery query = queryFor({});
+        query.variantsOf = mediaId;
+        answers.append(client->searchMedia(query));
+    }
+
+    QtFuture::whenAll(answers.begin(), answers.end())
+        .then(this, [this, mediaIds, search = m_searchNumber](const QList<QFuture<Result<MediaPage>>>& pages) {
+            if (search != m_searchNumber)
+            {
+                return;  // a newer search has them right already
+            }
+
+            QList<server_client::Media> shown;
+            for (const QFuture<Result<MediaPage>>& page : pages)
+            {
+                if (!page.result().has_value())
+                {
+                    return;  // the list stays as it is until its next search
+                }
+
+                shown.append(page.result()->items);
+            }
+
+            replaceRows(mediaIds, shown);
+            Q_EMIT variantsPlaced();
+        });
+}
+
+// The first row they had stays, with the item it showed if that still shows; the others stand beside it.
+void Library::replaceRows(const QList<int>& mediaIds, const QList<server_client::Media>& shown)
+{
+    const auto isOne = [&mediaIds](const server_client::Media& media) { return mediaIds.contains(media.id); };
+    const auto first = std::ranges::find_if(m_media, isOne);
+    if (first == m_media.end())
+    {
+        return;
+    }
+
+    const int row = static_cast<int>(std::distance(m_media.begin(), first));
+    QList<int> gone;
+    std::ranges::copy_if(mediaIds, std::back_inserter(gone), [this, row](int mediaId) { return rowOf(mediaId) > row; });
+    if (shown.isEmpty())
+    {
+        gone.append(m_media.at(row).id);
+    }
+
+    removeMedia(gone);
+    if (shown.isEmpty())
+    {
+        return;
+    }
+
+    QList<server_client::Media> inOrder = shown;
+    const auto same = std::ranges::find(inOrder, m_media.at(row).id, &server_client::Media::id);
+    if (same != inOrder.end())
+    {
+        std::rotate(inOrder.begin(), same, std::next(same));
+    }
+
+    const int previousId = std::exchange(m_media[row], inOrder.takeFirst()).id;
+    Q_EMIT dataChanged(index(row), index(row));
+    if (previousId != m_media.at(row).id && m_selectedMediaIds.remove(previousId))
+    {
+        Q_EMIT selectionChanged();
+    }
+
+    if (!inOrder.isEmpty())
+    {
+        insertRows(row + 1, inOrder);
+        if (m_totalCount >= 0)
+        {
+            setTotalCount(m_totalCount + static_cast<int>(inOrder.size()));
+        }
+    }
+
+    Q_EMIT countChanged();
 }
 
 bool Library::startMove(int row)
@@ -966,11 +1055,14 @@ void Library::addPage(const server_client::MediaPage& page)
         setErrorMessage(i18nc("@info", "The album has no photos or videos any more."));
     }
 
-    if (!page.items.isEmpty())
+    // Some may be here already: placeVariants() does not know their place in the order.
+    QList<server_client::Media> added;
+    std::ranges::copy_if(page.items, std::back_inserter(added), [this](const server_client::Media& media) {
+        return rowOf(media.id) < 0;
+    });
+    if (!added.isEmpty())
     {
-        beginInsertRows({}, count(), count() + static_cast<int>(page.items.size()) - 1);
-        m_media.append(page.items);
-        endInsertRows();
+        insertRows(count(), added);
         Q_EMIT countChanged();
     }
 }

@@ -35,6 +35,7 @@
 #include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
+#include "Variants.hpp"
 #include "VideoPlayer.hpp"
 #include "ViewTransform.hpp"
 #include "Viewer.hpp"
@@ -66,6 +67,14 @@ struct ForeignNavigator
     Q_GADGET
     QML_FOREIGN(photobook::viewer::Navigator)
     QML_NAMED_ELEMENT(Navigator)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignVariants
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::Variants)
+    QML_NAMED_ELEMENT(Variants)
     QML_UNCREATABLE("Provided by AppManager")
 };
 

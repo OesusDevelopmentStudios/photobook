@@ -85,6 +85,8 @@ private Q_SLOTS:
     void theSidebarGroupsTheMediaByYear();
     void sidebarsThatBelongTogetherShareTheirWidth();
     void changesTheSelectedAlbumsAndAsksBeforeLeaving();
+    void theViewerShowsVariantsWithoutLeavingItsPlace();
+    void aVariantStaysOnScreenWhenItsTileGoes();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -524,6 +526,125 @@ void TestEndToEndWindow::changesTheSelectedAlbumsAndAsksBeforeLeaving()
     QTest::keyClick(m_window, Qt::Key_Escape);
     QTRY_VERIFY(!albums.isSelecting());
     albums.search({});  // for the other tests
+}
+
+// Three linked photos in a search that finds two of them: one tile, which follows every change.
+void TestEndToEndWindow::theViewerShowsVariantsWithoutLeavingItsPlace()
+{
+    library::Library& media = *m_app->library();
+    library::Variants& variants = *m_app->variants();
+    const QString first = QStringLiteral("v_first.png");
+    const QString second = QStringLiteral("v_second.png");
+    const QString unfound = QStringLiteral("v_unfound.png");
+    AppSession session;
+    QVERIFY(session.logIn(*m_server, userName));
+    for (const QString& stem : {QStringLiteral("v_first"), QStringLiteral("v_second"), QStringLiteral("v_unfound")})
+    {
+        const QString tag =
+            stem == QLatin1String("v_unfound") ? QStringLiteral("window_other") : QStringLiteral("window_set");
+        const auto [state, message] = session.upload(session.newSampleImage(stem), {{QStringLiteral("general"), tag}});
+        QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
+    }
+
+    QHash<QString, int> ids;
+    for (const QString& tag : {QStringLiteral("general:window_set"), QStringLiteral("general:window_other")})
+    {
+        for (const server_client::Media& item : session.search(tag))
+        {
+            ids.insert(item.originalFilename, item.id);
+        }
+    }
+
+    auto linking = m_app->connection()->loggedInClient()->linkVariants({ids[first], ids[second], ids[unfound]});
+    QTRY_VERIFY_WITH_TIMEOUT(linking.isFinished(), answerTimeout);
+    QVERIFY(linking.result().has_value());
+
+    const auto tile = [&media]() { return media.count() == 1 ? media.mediaAt(0)->originalFilename : QString(); };
+    const auto shown = [this]() { return m_app->viewer()->fileName(); };
+    click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
+    media.search(QStringLiteral("general:window_set"));
+    QTRY_COMPARE_WITH_TIMEOUT(tile(), first, answerTimeout);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("mediaGrid"), 0) != nullptr, answerTimeout);
+    click(gridItem(QStringLiteral("mediaGrid"), 0));
+    waitForPage(viewerPage);
+    QTRY_COMPARE_WITH_TIMEOUT(variants.count(), 3, answerTimeout);
+    QCOMPARE(variants.currentRow(), 0);
+
+    variants.choose(2);
+    QTRY_COMPARE_WITH_TIMEOUT(shown(), unfound, answerTimeout);
+    QCOMPARE(variants.currentRow(), 2);
+    QCOMPARE(m_app->navigator()->currentIndex(), 0);
+
+    QSignalSpy placed(&media, &library::Library::variantsPlaced);
+    variants.putFirst(1);
+    QTRY_COMPARE_WITH_TIMEOUT(placed.size(), 1, answerTimeout);
+    QCOMPARE(tile(), second);
+    QCOMPARE(shown(), unfound);
+
+    // The first one goes, and with it its tile: the next that the search finds takes its place.
+    variants.choose(0);
+    QTRY_COMPARE_WITH_TIMEOUT(shown(), second, answerTimeout);
+    m_app->deleteCurrentMedia();
+    QTRY_COMPARE_WITH_TIMEOUT(placed.size(), 2, answerTimeout);
+    QCOMPARE(tile(), first);
+    QTRY_COMPARE_WITH_TIMEOUT(shown(), first, answerTimeout);
+
+    // On its own, the unfound one stays on screen; deleted, it leaves the tile's photo there.
+    QCOMPARE(variants.count(), 2);
+    variants.choose(1);
+    QTRY_COMPARE_WITH_TIMEOUT(shown(), unfound, answerTimeout);
+    variants.unlink(1);
+    QTRY_COMPARE_WITH_TIMEOUT(placed.size(), 3, answerTimeout);
+    QCOMPARE(tile(), first);
+    QCOMPARE(shown(), unfound);
+    m_app->deleteCurrentMedia();
+    QTRY_COMPARE_WITH_TIMEOUT(shown(), first, answerTimeout);
+    QCOMPARE(tile(), first);
+    QCOMPARE(pageOnTop(), viewerPage);
+
+    media.search({});  // for the other tests
+}
+
+// The search finds only one of the linked photos: deleted, it leaves the other on screen, not the next tile's.
+void TestEndToEndWindow::aVariantStaysOnScreenWhenItsTileGoes()
+{
+    library::Library& media = *m_app->library();
+    AppSession session;
+    QVERIFY(session.logIn(*m_server, userName));
+    QHash<QString, int> ids;
+    for (const QString& stem : {QStringLiteral("t_other"), QStringLiteral("t_found"), QStringLiteral("t_unfound")})
+    {
+        const QString tag =
+            stem == QLatin1String("t_unfound") ? QStringLiteral("window_untiled") : QStringLiteral("window_tiled");
+        const auto [state, message] = session.upload(session.newSampleImage(stem), {{QStringLiteral("general"), tag}});
+        QVERIFY2(state == uploader::Uploader::FileState::Uploaded, qPrintable(message));
+        for (const server_client::Media& item : session.search(QStringLiteral("general:") + tag))
+        {
+            ids.insert(item.originalFilename, item.id);
+        }
+    }
+
+    const int foundId = ids[QStringLiteral("t_found.png")];
+    auto linking = m_app->connection()->loggedInClient()->linkVariants({foundId, ids[QStringLiteral("t_unfound.png")]});
+    QTRY_VERIFY_WITH_TIMEOUT(linking.isFinished(), answerTimeout);
+    QVERIFY(linking.result().has_value());
+    click(visibleItem(m_window->contentItem(), QStringLiteral("tab_0")));
+    media.search(QStringLiteral("general:window_tiled"));
+    QTRY_VERIFY_WITH_TIMEOUT(media.count() == 2 && media.rowOf(foundId) >= 0, answerTimeout);
+    const int row = media.rowOf(foundId);
+    QTRY_VERIFY_WITH_TIMEOUT(gridItem(QStringLiteral("mediaGrid"), row) != nullptr, answerTimeout);
+    click(gridItem(QStringLiteral("mediaGrid"), row));
+    waitForPage(viewerPage);
+    QTRY_COMPARE_WITH_TIMEOUT(m_app->variants()->count(), 2, answerTimeout);
+    QSignalSpy placed(&media, &library::Library::variantsPlaced);
+
+    m_app->deleteCurrentMedia();
+
+    QTRY_COMPARE_WITH_TIMEOUT(placed.size(), 1, answerTimeout);
+    QCOMPARE(media.count(), 1);
+    QTRY_COMPARE_WITH_TIMEOUT(m_app->viewer()->fileName(), QStringLiteral("t_unfound.png"), answerTimeout);
+    QCOMPARE(pageOnTop(), viewerPage);
+    media.search({});  // for the other tests
 }
 
 }  // namespace photobook::e2e

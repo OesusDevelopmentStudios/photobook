@@ -58,6 +58,10 @@ private Q_SLOTS:
     void showsThePreviousOneAtTheEnd();
     void keepsTheItemWhenAnEarlierOneGoes();
     void saysWhenNothingIsLeft();
+    void keepsTheItemWhenOneAppearsBeforeIt();
+    void goesOnFromAnotherItemShown();
+    void keepsAnItemThatIsNotInTheList();
+    void returnsToTheRowFromAnotherItem();
 
 private:
     void logInAndWaitForTheFirstPage();
@@ -308,6 +312,87 @@ void TestLibraryNavigation::leavesTheLibraryForAFile()
     QTRY_COMPARE(m_library->count(), 6);
     QVERIFY(!m_navigator->isBrowsingLibrary());
     QCOMPARE(requested.count(), 0);  // the file stays on screen
+}
+
+// As placeVariants() does with an unlinked variant
+void TestLibraryNavigation::keepsTheItemWhenOneAppearsBeforeIt()
+{
+    logInAndWaitForTheFirstPage();
+    m_navigator->openLibraryMedia(m_library.get(), 2);
+    QTRY_COMPARE(m_library->count(), resultCount);
+    m_server->answerWith("GET", mediaUrl, [](const HttpRequest& request) {
+        return fakes::mediaPageJson({fakes::queryValue(request, QStringLiteral("variants_of")).toInt()}, {});
+    });
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+
+    m_library->placeVariants({1, 8}, {1, 8});
+
+    QTRY_COMPARE(m_library->count(), resultCount + 1);
+    QCOMPARE(m_navigator->currentIndex(), 3);
+    QCOMPARE(m_library->mediaAt(3)->id, 3);
+    QCOMPARE(requested.count(), 0);
+}
+
+// E.g. an unlinked variant that stands beside the other now
+void TestLibraryNavigation::goesOnFromAnotherItemShown()
+{
+    logInAndWaitForTheFirstPage();
+    m_navigator->openLibraryMedia(m_library.get(), 0);
+    QTRY_COMPARE(m_library->count(), resultCount);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+    QSignalSpy positionChanged(m_navigator.get(), &Navigator::positionChanged);
+
+    m_navigator->continueFrom(3);
+
+    QCOMPARE(requested.count(), 0);
+    QCOMPARE(positionChanged.count(), 1);
+    QCOMPARE(m_navigator->currentIndex(), 2);
+    m_navigator->goToNext();
+    QCOMPARE(requestedRows(requested), QList<int>{3});
+}
+
+// A variant the search does not find, shown from its row, which goes: next leads to what took the row's place.
+void TestLibraryNavigation::keepsAnItemThatIsNotInTheList()
+{
+    logInAndWaitForTheFirstPage();
+    loadAllResults();
+    m_navigator->openLibraryMedia(m_library.get(), 0);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+
+    m_navigator->continueFrom(99);
+    QCOMPARE(m_navigator->currentIndex(), 0);
+    m_library->removeMedia({1});
+
+    QCOMPARE(requested.count(), 0);
+    QVERIFY(m_navigator->canGoToNext());
+    m_navigator->goToNext();
+    QCOMPARE(requestedRows(requested), QList<int>{0});
+    QCOMPARE(m_library->mediaAt(0)->id, 2);
+
+    m_library->removeMedia({2});  // on screen by a step again: the next one follows as ever
+    QCOMPARE(requestedRows(requested), QList<int>({0, 0}));
+}
+
+void TestLibraryNavigation::returnsToTheRowFromAnotherItem()
+{
+    logInAndWaitForTheFirstPage();
+    loadAllResults();
+    m_navigator->openLibraryMedia(m_library.get(), 1);
+    QSignalSpy requested(m_navigator.get(), &Navigator::libraryMediaRequested);
+    QSignalSpy nothingLeft(m_navigator.get(), &Navigator::nothingLeftToShow);
+
+    m_navigator->returnToRow();  // it is on screen
+    QCOMPARE(requested.count(), 0);
+    m_navigator->continueFrom(99);
+    m_navigator->returnToRow();
+    QCOMPARE(requestedRows(requested), QList<int>{1});
+
+    m_navigator->continueFrom(99);
+    m_library->removeMedia({1, 2, 3, 4, 5, 6, 7});
+    QCOMPARE(nothingLeft.count(), 0);
+    m_navigator->returnToRow();
+    QCOMPARE(nothingLeft.count(), 1);
+    QCOMPARE(requested.count(), 1);
 }
 
 }  // namespace photobook::viewer

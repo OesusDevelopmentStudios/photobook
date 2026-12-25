@@ -70,6 +70,15 @@ public:
     // admin can bring them back for some days.
     QFuture<Result<int>> deleteMedia(const QList<int>& mediaIds);
 
+    // Variants of each other show as one: the first of those a search finds. Each call gives those the user sees, the
+    // first one first; none if there is no other. The order is the same for everyone.
+    QFuture<Result<QList<Media>>> mediaVariants(int mediaId);
+    // All or nothing. Items that have variants already bring them along; the first of mediaIds becomes the first.
+    QFuture<Result<QList<Media>>> linkVariants(const QList<int>& mediaIds);
+    QFuture<Result<QList<Media>>> putVariantFirst(int mediaId);
+    // Takes this one out; the others stay variants of each other.
+    QFuture<Result<void>> unlinkVariant(int mediaId);
+
     // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its tag without
     // "album:". Media the user cannot see keep their places.
     QFuture<Result<void>>

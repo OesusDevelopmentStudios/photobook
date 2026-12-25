@@ -5,6 +5,7 @@
 
 #include "Navigator.hpp"
 
+#include <algorithm>
 #include <optional>
 #include <utility>
 
@@ -180,7 +181,9 @@ void Navigator::openLibraryMedia(library::Library* library, int row)
     clearListing();
 
     m_library = library;
-    connect(m_library, &library::Library::rowsInserted, this, &Navigator::takeLibraryRows);
+    connect(m_library, &library::Library::rowsInserted, this, [this](const QModelIndex&, int first, int last) {
+        takeLibraryRows(first, last);
+    });
     connect(m_library, &library::Library::modelReset, this, [this]() {
         stopBrowsingLibrary();
         Q_EMIT positionChanged();
@@ -190,6 +193,34 @@ void Navigator::openLibraryMedia(library::Library* library, int row)
         followRemovedLibraryRows(first, last);
     });
     goToLibraryRow(row);
+}
+
+void Navigator::continueFrom(int mediaId)
+{
+    const int row = isBrowsingLibrary() ? m_library->rowOf(mediaId) : -1;
+    m_rowIsOnScreen = row >= 0;
+    if (row >= 0 && row != m_currentIndex)
+    {
+        m_waitingForRow = -1;
+        m_currentIndex = row;
+        Q_EMIT positionChanged();
+    }
+}
+
+void Navigator::returnToRow()
+{
+    if (!isBrowsingLibrary() || m_rowIsOnScreen)
+    {
+        return;
+    }
+
+    if (loadedLibraryRows() == 0)
+    {
+        Q_EMIT nothingLeftToShow();
+        return;
+    }
+
+    goToLibraryRow(std::clamp(m_currentIndex, 0, loadedLibraryRows() - 1));
 }
 
 void Navigator::setSorting(const local_media::Sorting& sorting)
@@ -376,6 +407,7 @@ void Navigator::stopBrowsingLibrary()
 void Navigator::goToLibraryRow(int row)
 {
     m_waitingForRow = -1;
+    m_rowIsOnScreen = true;
     m_currentIndex = row;
     Q_EMIT libraryMediaRequested(row);
     Q_EMIT positionChanged();
@@ -461,6 +493,13 @@ void Navigator::followRemovedLibraryRows(int first, int last)
         return;
     }
 
+    if (!m_rowIsOnScreen)
+    {
+        m_currentIndex = first - 1;  // the next one is what took the row's place
+        Q_EMIT positionChanged();
+        return;
+    }
+
     if (first < loadedLibraryRows())
     {
         goToLibraryRow(first);
@@ -481,8 +520,13 @@ void Navigator::followRemovedLibraryRows(int first, int last)
     }
 }
 
-void Navigator::takeLibraryRows()
+void Navigator::takeLibraryRows(int first, int last)
 {
+    if (first <= m_currentIndex)  // before the item shown, e.g. a variant unlinked from an earlier one
+    {
+        m_currentIndex += last - first + 1;
+    }
+
     if (m_waitingForRow >= 0 && m_waitingForRow < loadedLibraryRows())
     {
         goToLibraryRow(m_waitingForRow);

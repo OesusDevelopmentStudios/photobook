@@ -95,6 +95,7 @@ Media mediaFieldsFrom(JsonReader& reader)
     image.tags = reader.stringList(QStringLiteral("tags"));
     image.autoTags = reader.stringList(QStringLiteral("auto_tags"));
     image.revision = reader.integer(QStringLiteral("revision"));
+    image.variantCount = reader.integer(QStringLiteral("variant_count"));
     JsonReader linksReader(reader.object(QStringLiteral("links")), QStringLiteral("links"));
     image.fileLink = QUrl(linksReader.string(QStringLiteral("file")));
     image.thumbnailLink = QUrl(linksReader.string(QStringLiteral("thumbnail")));

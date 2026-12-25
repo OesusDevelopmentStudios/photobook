@@ -112,6 +112,7 @@ AppManager::AppManager(QObject* parent)
     , m_library(std::make_unique<library::Library>(m_connection.get()))
     , m_albums(std::make_unique<library::Albums>(m_connection.get(), m_settings.get()))
     , m_albumMedia(std::make_unique<library::Library>(m_connection.get(), library::Library::Content::Album))
+    , m_variants(std::make_unique<library::Variants>(m_connection.get()))
     , m_libraryView(std::make_unique<library::LibraryView>(m_settings.get()))
     , m_tabContent(std::make_unique<library::TabContent>(m_libraryView->tabs(), m_library.get(), m_albums.get()))
     , m_namespaces(std::make_unique<tag_editor::Namespaces>(m_connection.get()))
@@ -162,6 +163,7 @@ AppManager::AppManager(QObject* parent)
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, m_viewer.get(), &viewer::Viewer::openFile);
     connect(m_navigator.get(), &viewer::Navigator::webMediaLoading, this, [this](const QString& fileName) {
         m_tagEditor->setMedia(std::nullopt);
+        m_variants->setMedia(std::nullopt);
         m_libraryMediaOnScreen.reset();
         m_videoPlayer->close();
         m_viewer->showLoading(fileName);
@@ -216,6 +218,11 @@ AppManager::AppManager(QObject* parent)
     {
         connect(from, &library::Library::mediaDeleted, this, [this, to](const QList<int>& mediaIds) {
             to->removeMedia(mediaIds);
+            if (mediaIds.contains(currentLibraryMediaId()))
+            {
+                m_navigator->returnToRow();  // it was in no list, e.g. an unlinked variant the search does not find
+            }
+
             reloadAlbums();
         });
         connect(from, &library::Library::deleteFailed, this, &AppManager::deleteFailed);
@@ -223,9 +230,31 @@ AppManager::AppManager(QObject* parent)
 
     connect(m_navigator.get(), &viewer::Navigator::libraryMediaRequested, this, &AppManager::showLibraryMedia);
 
+    // A variant is shown without a step: it need not be in the list the viewer steps through.
+    connect(m_variants.get(), &library::Variants::chosen, this, [this](const server_client::Media& media) {
+        showLibraryItem(media);
+        m_navigator->continueFrom(media.id);
+    });
+    connect(m_variants.get(), &library::Variants::deleteFailed, this, &AppManager::deleteFailed);
+    connect(m_variants.get(),
+            &library::Variants::regrouped,
+            this,
+            [this](const QList<int>& mediaIds, const QList<int>& askWith) {
+                m_library->placeVariants(mediaIds, askWith);
+                m_albumMedia->placeVariants(mediaIds, askWith);
+                reloadAlbums();
+            });
+    for (library::Library* list : {m_library.get(), m_albumMedia.get()})
+    {
+        connect(list, &library::Library::variantsPlaced, this, [this]() {
+            m_navigator->continueFrom(currentLibraryMediaId());
+        });
+    }
+
     // Only library media have tags to edit. Runs after the viewer has opened the file, so it knows a video.
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, this, [this](const QString& filePath) {
         m_tagEditor->setMedia(std::nullopt);
+        m_variants->setMedia(std::nullopt);
         m_libraryMediaOnScreen.reset();
         if (m_viewer->isVideo())
         {
@@ -264,8 +293,7 @@ AppManager::AppManager(QObject* parent)
     connect(m_uploader.get(), &uploader::Uploader::finished, this, &AppManager::reloadAlbums);
 
     connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& media) {
-        m_library->replaceMedia(media);
-        m_albumMedia->replaceMedia(media);
+        replaceInLists(media);
         m_libraryMediaOnScreen = media;  // a tag that forms the path may have moved its file
         m_viewer->updateDetails(detailsOf(media));
         m_albumEditor->refresh();  // its rating may be the album's
@@ -281,8 +309,7 @@ AppManager::AppManager(QObject* parent)
             &media_actions::MediaActions::libraryRotationSaved,
             this,
             [this](const server_client::Media& media) {
-                m_library->replaceMedia(media);
-                m_albumMedia->replaceMedia(media);
+                replaceInLists(media);
                 const server_client::ServerClient* client = m_connection->loggedInClient();
                 if (m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == media.id && client != nullptr)
                 {
@@ -356,6 +383,11 @@ library::Albums* AppManager::albums() const
 library::Library* AppManager::albumMedia() const
 {
     return m_albumMedia.get();
+}
+
+library::Variants* AppManager::variants() const
+{
+    return m_variants.get();
 }
 
 library::LibraryView* AppManager::libraryView() const
@@ -691,10 +723,21 @@ void AppManager::downloadLibraryMedia(library::Library* list, int row, const QUr
 
 void AppManager::deleteCurrentMedia()
 {
-    if (m_navigator->isBrowsingLibrary() && m_browsedLibrary != nullptr)
+    if (m_variants->count() > 0)
     {
-        m_browsedLibrary->deleteMediaAt(m_navigator->currentIndex());
+        m_variants->deleteCurrent();
     }
+    else if (m_navigator->isBrowsingLibrary() && m_libraryMediaOnScreen.has_value())
+    {
+        m_browsedLibrary->deleteItem(*m_libraryMediaOnScreen);
+    }
+}
+
+void AppManager::replaceInLists(const server_client::Media& media)
+{
+    m_library->replaceMedia(media);
+    m_albumMedia->replaceMedia(media);
+    m_variants->replaceMedia(media);
 }
 
 void AppManager::trashCurrentFile()
@@ -716,9 +759,13 @@ void AppManager::openFolderOf(const server_client::Media& media)
 
 void AppManager::showLibraryMedia(int row)
 {
-    const std::optional<server_client::Media> media =
-        m_browsedLibrary != nullptr ? m_browsedLibrary->mediaAt(row) : std::nullopt;
+    showLibraryItem(m_browsedLibrary != nullptr ? m_browsedLibrary->mediaAt(row) : std::nullopt);
+}
+
+void AppManager::showLibraryItem(const std::optional<server_client::Media>& media)
+{
     m_tagEditor->setMedia(media);
+    m_variants->setMedia(media);
     m_libraryMediaOnScreen = media;
     const server_client::ServerClient* client = m_connection->loggedInClient();
     if (!media.has_value() || client == nullptr)

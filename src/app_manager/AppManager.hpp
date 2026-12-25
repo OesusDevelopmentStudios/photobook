@@ -38,6 +38,7 @@
 #include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
+#include "Variants.hpp"
 #include "VideoPlayer.hpp"
 #include "ViewTransform.hpp"
 #include "Viewer.hpp"
@@ -64,6 +65,8 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
     // One album's media in its order: for the viewer stepping through an album, and the Album Overview
     Q_PROPERTY(photobook::library::Library* albumMedia READ albumMedia CONSTANT)
+    // Of the library item in the viewer
+    Q_PROPERTY(photobook::library::Variants* variants READ variants CONSTANT)
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)  // of the Album Overview
@@ -107,6 +110,7 @@ public:
     library::Library* library() const;
     library::Albums* albums() const;
     library::Library* albumMedia() const;
+    library::Variants* variants() const;
     library::LibraryView* libraryView() const;
     tag_editor::TagEditor* tagEditor() const;
     tag_editor::AlbumEditor* albumEditor() const;
@@ -164,7 +168,8 @@ public:
     Q_INVOKABLE void downloadCurrentMedia(const QUrl& folder);
     // With a selection, its videos
     Q_INVOKABLE void downloadLibraryMedia(photobook::library::Library* list, int row, const QUrl& folder);
-    // The library item on screen, on the server; the viewer then shows the next one (nothingLeftToShow() if none)
+    // The library item on screen, on the server; the viewer then shows another variant of it, else the next item
+    // (nothingLeftToShow() if none)
     Q_INVOKABLE void deleteCurrentMedia();
     // The local file on screen; the viewer then shows the next one of the folder (nothingLeftToShow() if none)
     Q_INVOKABLE void trashCurrentFile();
@@ -177,6 +182,9 @@ Q_SIGNALS:
 
 private:
     void showLibraryMedia(int row);
+    void showLibraryItem(const std::optional<server_client::Media>& media);
+    // An item changed on the server: the same in all lists
+    void replaceInLists(const server_client::Media& media);
     // Its tags again, e.g. after an album it is in was renamed
     void reloadMediaOnScreen();
     void albumLoadSettled();
@@ -196,6 +204,7 @@ private:
     std::unique_ptr<library::Library> m_albumMedia;
     library::Library* m_browsedLibrary = nullptr;  // whose item the viewer shows: m_library or m_albumMedia
     bool m_openingAlbum = false;                   // until its first item is shown
+    std::unique_ptr<library::Variants> m_variants;
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<library::TabContent> m_tabContent;
     std::unique_ptr<tag_editor::Namespaces> m_namespaces;

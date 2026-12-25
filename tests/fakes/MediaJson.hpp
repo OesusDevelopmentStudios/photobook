@@ -57,6 +57,7 @@ inline QJsonObject imageJson(int mediaId)
         {QStringLiteral("revision"), 0},
         {QStringLiteral("links"), mediaLinksJson(mediaId)},
         {QStringLiteral("media_kind"), QStringLiteral("image")},
+        {QStringLiteral("variant_count"), 0},
     };
 }
 

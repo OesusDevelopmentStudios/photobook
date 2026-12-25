@@ -267,6 +267,11 @@ QFuture<Result<MediaPage>> ServerClient::searchMedia(const MediaQuery& query)
     QUrlQuery parameters;
     parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
     addAlbum(parameters, query);
+    if (query.variantsOf.has_value())
+    {
+        parameters.addQueryItem(QStringLiteral("variants_of"), QString::number(*query.variantsOf));
+    }
+
     parameters.addQueryItem(QStringLiteral("sort"), sortName(query.sortBy));
     parameters.addQueryItem(QStringLiteral("order"),
                             query.order == SortOrder::Ascending ? QStringLiteral("asc") : QStringLiteral("desc"));
@@ -408,6 +413,34 @@ QFuture<Result<int>> ServerClient::deleteMedia(const QList<int>& mediaIds)
     return send("POST", QStringLiteral("/media/bulk-delete"), body).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, deletedCountFrom);
     });
+}
+
+QFuture<Result<QList<Media>>> ServerClient::mediaVariants(int mediaId)
+{
+    return send("GET", QStringLiteral("/media/%1/variants").arg(mediaId)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaListFrom);
+    });
+}
+
+QFuture<Result<QList<Media>>> ServerClient::linkVariants(const QList<int>& mediaIds)
+{
+    const QJsonObject body{{QStringLiteral("media_ids"), idsJson(mediaIds)}};
+    return send("POST", QStringLiteral("/media/variants"), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaListFrom);
+    });
+}
+
+QFuture<Result<QList<Media>>> ServerClient::putVariantFirst(int mediaId)
+{
+    return send("POST", QStringLiteral("/media/%1/variants/first").arg(mediaId)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaListFrom);
+    });
+}
+
+QFuture<Result<void>> ServerClient::unlinkVariant(int mediaId)
+{
+    return send("POST", QStringLiteral("/media/%1/variants/unlink").arg(mediaId))
+        .then([](const HttpResponse& response) { return emptyAnswer(response, statusNoContent); });
 }
 
 QFuture<Result<QString>> ServerClient::download(const Media& media,

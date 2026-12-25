@@ -100,6 +100,7 @@ ecm_add_tests(
     services/library/TestLibraryTabs.cpp
     services/library/TestTabQueryCheck.cpp
     services/library/TestTabContent.cpp
+    services/library/TestVariants.cpp
     LINK_LIBRARIES photobook_library Qt6::Test KF6::I18n
 )
 
@@ -176,6 +177,7 @@ ecm_add_tests(
     e2e/TestEndToEndRotation.cpp
     e2e/TestEndToEndDelete.cpp
     e2e/TestEndToEndOwners.cpp
+    e2e/TestEndToEndVariants.cpp
     LINK_LIBRARIES photobook_uploader photobook_downloader photobook_library photobook_tag_editor
         photobook_media_actions photobook_connection photobook_local_media photobook_utils Qt6::Gui Qt6::Network Qt6::Test
         KF6::I18n
