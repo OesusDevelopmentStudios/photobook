@@ -17,6 +17,7 @@ Kirigami.Page {
     required property Viewer viewer
     required property ViewTransform viewTransform
     required property Navigator navigator
+    required property Variants variants
     required property Slideshow slideshow
     required property Connection connection
     required property TagEditor tagEditor
@@ -891,6 +892,7 @@ Kirigami.Page {
     MediaDetailsZone {
         id: detailsZone
 
+        objectName: "detailsZone"
         anchors.left: tagPane.visible ? tagPaneEdge.right : parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -917,11 +919,31 @@ Kirigami.Page {
     FloatingControls {
         id: immersiveControls
 
+        objectName: "immersiveControls"
         anchors.fill: parent
         visible: page.immersive
         controls: page.showsVideo ? videoControlsComponent : null
         topControls: page.presenting ? slideshowControlsComponent : null
         held: (page.videoFullScreen && !mediaPlayer.playing)
               || ((immersiveControls.controlsItem as VideoControls)?.menuOpen ?? false)
+              || variantsButton.hovered || variantsButton.menuOpen
+    }
+
+    // Above the footer's place, also while that is hidden: it must not move away when the footer opens under the
+    // pointer. In full screen it comes and goes with the video's controls.
+    VariantsButton {
+        id: variantsButton
+
+        objectName: "variantsButton"
+        anchors.horizontalCenter: detailsZone.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Kirigami.Units.smallSpacing
+                              + (page.immersive ? Kirigami.Units.gridUnit + (immersiveControls.controlsItem?.height ?? 0)
+                                                : detailsZone.contentHeight)
+        visible: page.isCurrentPage && hasVariants && !page.presenting && page.viewer.hasMedia
+                 && (!page.videoFullScreen || immersiveControls.shown)
+        variants: page.variants
+        canChoose: page.canStep
+        maximumMenuWidth: detailsZone.width - Kirigami.Units.gridUnit * 2
     }
 }

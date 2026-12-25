@@ -570,7 +570,16 @@ void TestEndToEndWindow::theViewerShowsVariantsWithoutLeavingItsPlace()
     QTRY_COMPARE_WITH_TIMEOUT(variants.count(), 3, answerTimeout);
     QCOMPARE(variants.currentRow(), 0);
 
-    variants.choose(2);
+    click(find(QStringLiteral("variantsButton")));
+    const auto inMenu = [this](const QString& name) { return visibleItem(m_window->contentItem(), name); };
+    QTRY_VERIFY(inMenu(QStringLiteral("variant_2")) != nullptr);
+    // Unsaved tags would be lost.
+    m_app->tagEditor()->startEditing();
+    QVERIFY(m_app->tagEditor()->addTag(QStringLiteral("general"), QStringLiteral("window_unsaved")));
+    click(inMenu(QStringLiteral("variant_2")));
+    QCOMPARE(variants.currentRow(), 0);
+    m_app->tagEditor()->cancel();
+    click(inMenu(QStringLiteral("variant_2")));
     QTRY_COMPARE_WITH_TIMEOUT(shown(), unfound, answerTimeout);
     QCOMPARE(variants.currentRow(), 2);
     QCOMPARE(m_app->navigator()->currentIndex(), 0);

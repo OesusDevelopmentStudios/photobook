@@ -43,6 +43,7 @@ Item {
                     viewer: TestServices.viewer
                     viewTransform: TestServices.viewTransform
                     navigator: TestServices.navigator
+                    variants: TestServices.variants
                     slideshow: TestServices.slideshow
                     connection: testWindow.connection
                     tagEditor: TestServices.tagEditor
@@ -565,6 +566,208 @@ Item {
             keyClick(Qt.Key_Delete);
             compare(deleteRequests.count, 0);
             compare(trashRequests.count, 1);
+        }
+    }
+
+    // A library photo with two variants
+    TestCase {
+        name: "ViewerPageVariants"
+        when: windowShown
+
+        property Kirigami.ApplicationWindow window: null
+        readonly property Item button: findChild(window, "variantsButton")
+        readonly property Controls.Popup menu: findChild(window, "variantsMenu")
+
+        SignalSpy {
+            id: regrouped
+
+            target: TestServices.variants
+            signalName: "regrouped"
+        }
+
+        function initTestCase() {
+            tryVerify(() => TestServices.deleterConnection.mayDeleteMedia);
+            TestServices.showLibraryPhoto();
+            window = windowComponent.createObject(root, {connection: TestServices.deleterConnection});
+            tryVerify(() => window.pageStack.currentItem.width > 0);
+        }
+
+        function cleanupTestCase() {
+            window.destroy();
+            TestServices.showLocalPhoto();
+        }
+
+        function init() {
+            TestServices.showLibraryPhoto();
+            TestServices.showVariants();
+            tryVerify(() => button.visible);
+            window.requestActivate();
+            tryVerify(() => window.active);
+            regrouped.clear();
+        }
+
+        function cleanup() {
+            window.pageStack.currentItem.videoFullScreen = false;
+            TestServices.showNoVariants();
+            tryVerify(() => !menu.visible);
+        }
+
+        function inMenu(name: string): Item {
+            return findChild(menu.contentItem, name);
+        }
+
+        function openMenu() {
+            mouseClick(button);
+            tryVerify(() => menu.opened && inMenu("variant_2") !== null);
+            tryVerify(() => inMenu("variant_2").width > 0 && inMenu("unlink_2").width > 0);
+        }
+
+        function test_onlyWithVariants() {
+            TestServices.showNoVariants();
+
+            verify(!button.visible);
+        }
+
+        function test_opensAndCloses() {
+            verify(!menu.visible);
+            openMenu();
+            compare(inMenu("variant_0").text, "photo_21.jpg");
+            verify(inMenu("variant_0").parent.current);
+            verify(!inMenu("variant_1").parent.current);
+
+            mouseClick(button);
+            tryVerify(() => !menu.visible);
+            openMenu();
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !menu.visible);
+            openMenu();
+            const mediaArea = findChild(window, "mediaArea");
+            mouseClick(mediaArea, 5, 5);
+            tryVerify(() => !menu.visible);
+            verify(button.visible);
+        }
+
+        function test_marksOnlyVideos() {
+            openMenu();
+
+            verify(!findChild(inMenu("variant_0"), "videoBadge").visible);
+            const badge = findChild(inMenu("variant_2"), "videoBadge");
+            verify(badge.visible);
+            compare(badge.durationText, "1:02");
+        }
+
+        function test_choosesAndStaysOpen() {
+            openMenu();
+
+            mouseClick(inMenu("variant_1"));
+
+            compare(TestServices.variants.currentRow, 1);
+            verify(menu.opened);
+            verify(inMenu("variant_1").parent.current);
+        }
+
+        function test_putsOneFirst() {
+            openMenu();
+            compare(inMenu("putFirst_0").icon.name, "favorite-favorited");
+            compare(inMenu("putFirst_1").icon.name, "favorite");
+
+            mouseClick(inMenu("putFirst_1"));
+
+            tryCompare(regrouped, "count", 1);
+            tryVerify(() => inMenu("variant_0")?.text === "photo_22.jpg");
+            verify(menu.opened);
+        }
+
+        function test_unlinksOne() {
+            openMenu();
+
+            mouseClick(inMenu("unlink_1"));
+
+            tryCompare(regrouped, "count", 1);
+            compare(TestServices.variants.count, 2);
+            verify(menu.opened);
+        }
+
+        // On its own, the one shown has no variants any more.
+        function test_closesWhenTheShownOneIsUnlinked() {
+            openMenu();
+
+            mouseClick(inMenu("unlink_0"));
+
+            tryVerify(() => !menu.visible);
+            verify(!button.visible);
+        }
+
+        // Another one would lose them, as a step would.
+        function test_unsavedTagsKeepTheShownOne() {
+            openMenu();
+            button.canChoose = false;
+
+            mouseClick(inMenu("variant_1"));
+
+            compare(TestServices.variants.currentRow, 0);
+            button.canChoose = Qt.binding(() => window.pageStack.currentItem.canStep);
+        }
+
+        // The footer opens as the pointer comes to the button: it must not go from under it.
+        function test_staysInPlaceWhenTheFooterOpens() {
+            const place = () => button.mapToItem(window.contentItem, 0, 0);
+            const before = place();
+            const mediaArea = findChild(window, "mediaArea");
+            mouseMove(mediaArea, mediaArea.width / 2, mediaArea.height - 5);
+            wait(300);  // the footer has slid in
+
+            compare(place(), before);
+            // Above it, in the middle of the photo's area
+            const footer = findChild(window, "detailsZone").footer;
+            verify(footer.visible);
+            verify(place().y + button.height <= footer.mapToItem(window.contentItem, 0, 0).y);
+            fuzzyCompare(place().x + button.width / 2, mediaArea.mapToItem(window.contentItem, mediaArea.width / 2, 0).x, 1);
+        }
+
+        // In full screen it goes with the controls, but not while its menu is open; Escape closes only the menu.
+        function test_aFullScreenVideo() {
+            const page = window.pageStack.currentItem;
+            TestServices.showLibraryVideo();
+            page.videoFullScreen = true;
+            const controls = findChild(window, "immersiveControls");
+            tryVerify(() => controls.shown && button.visible);
+            wait(100);  // laid out
+            const bar = controls.controlsItem;
+            verify(button.mapToItem(window.contentItem, 0, button.height).y <= bar.mapToItem(window.contentItem, 0, 0).y);
+
+            openMenu();
+            verify(controls.held);
+            keyClick(Qt.Key_Escape);
+
+            tryVerify(() => !menu.visible);
+            verify(page.videoFullScreen);
+            keyClick(Qt.Key_Escape);
+            verify(!page.videoFullScreen);
+        }
+
+        function test_goesWithThePage() {
+            openMenu();
+
+            window.pageStack.push(coveringPage);
+
+            tryVerify(() => !menu.visible);
+            window.pageStack.pop();
+            tryVerify(() => window.pageStack.currentItem instanceof ViewerPage);
+        }
+
+        function test_notDuringASlideshow() {
+            openMenu();
+            TestServices.browsePhotos(2);
+            tryVerify(() => TestServices.navigator.canGoToNext);
+
+            TestServices.slideshow.start(TestServices.slideshow.order);
+
+            tryVerify(() => TestServices.slideshow.running);
+            verify(!button.visible);
+            tryVerify(() => !menu.visible);
+            TestServices.slideshow.stop();
+            TestServices.stopBrowsing();
         }
     }
 }

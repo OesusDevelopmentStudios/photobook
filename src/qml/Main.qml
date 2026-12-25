@@ -309,6 +309,7 @@ Kirigami.ApplicationWindow {
             viewer: root.appManager.viewer
             viewTransform: root.appManager.viewTransform
             navigator: root.appManager.navigator
+            variants: root.appManager.variants
             slideshow: root.appManager.slideshow
             connection: root.appManager.connection
             tagEditor: root.appManager.tagEditor
@@ -496,6 +497,14 @@ Kirigami.ApplicationWindow {
 
         FormCard.AboutPage {
             Component.onCompleted: root.addTransferStatus(this)
+        }
+    }
+
+    Connections {
+        target: root.appManager.variants
+
+        function onChangeFailed(message: string) {
+            root.showPassiveNotification(message, "long");
         }
     }
 

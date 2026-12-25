@@ -43,6 +43,7 @@
 #include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
+#include "Variants.hpp"
 #include "VideoPlayer.hpp"
 #include "VideoPreview.hpp"
 #include "ViewTransform.hpp"
@@ -82,6 +83,9 @@ class TestServices : public QObject
     // The same album, "Our Trip": a comic, sunny, of 2015, rated public by its media. The server applies the name, tag
     // and rating it is sent; the tag "garden" is taken.
     Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)
+    // Of the deleter's server: 21, 22 and 23, a video of 1:02, once showVariants() has loaded them. The server puts 22
+    // first and unlinks each of them; a chosen one becomes the current one.
+    Q_PROPERTY(photobook::library::Variants* variants READ variants CONSTANT)
     Q_PROPERTY(photobook::video_player::VideoPlayer* videoPlayer READ videoPlayer CONSTANT)
     Q_PROPERTY(photobook::viewer::Slideshow* slideshow READ slideshow CONSTANT)
     // Logged in, with a video whose storyboard has 100 frames 2224 ms apart, 160×90, ten to a row: openSampleVideo()
@@ -159,6 +163,11 @@ public:
             m_deleterServer, m_deleterSettings.get(), QStringLiteral("https://photos.example.org"), {}, true);
         m_deleterConnection->restoreLogin();  // tests wait until it is logged in
         m_albumMedia = std::make_unique<library::Library>(m_deleterConnection.get(), library::Library::Content::Album);
+        answerWithVariants(api);
+        m_variants = std::make_unique<library::Variants>(m_deleterConnection.get());
+        connect(m_variants.get(), &library::Variants::chosen, this, [this](const server_client::Media& media) {
+            m_variants->setMedia(media);
+        });
         m_deleterNamespaces = std::make_unique<tag_editor::Namespaces>(m_deleterConnection.get());
         m_albumNamespaces =
             std::make_unique<tag_editor::Namespaces>(m_deleterConnection.get(), tag_editor::Namespaces::Kind::Albums);
@@ -341,6 +350,26 @@ public:
         }
 
         return moves;
+    }
+
+    library::Variants* variants() const
+    {
+        return m_variants.get();
+    }
+
+    // As when the viewer shows the first of them
+    Q_INVOKABLE void showVariants()
+    {
+        server_client::Media media;
+        media.id = 21;
+        media.variantCount = 3;
+        m_variants->setMedia(std::nullopt);
+        m_variants->setMedia(media);
+    }
+
+    Q_INVOKABLE void showNoVariants()
+    {
+        m_variants->setMedia(std::nullopt);
     }
 
     Q_INVOKABLE void showLocalPhoto()
@@ -556,6 +585,24 @@ public:
         trip[QStringLiteral("tags")] =
             QJsonArray{QStringLiteral("category:comic"), QStringLiteral("general:sunny"), QStringLiteral("meta:2015")};
         return trip;
+    }
+
+    void answerWithVariants(const QString& api)
+    {
+        const auto items = [](const QJsonArray& media) {
+            return fakes::jsonResponse(200, {{QStringLiteral("items"), media}});
+        };
+        const QJsonObject video = fakes::videoJson(23, 62000);
+        for (const int mediaId : {21, 22, 23})
+        {
+            const QString url = api + QStringLiteral("/media/%1/variants").arg(mediaId);
+            m_deleterServer->answer("GET", url, items({fakes::imageJson(21), fakes::imageJson(22), video}));
+            m_deleterServer->answer("POST", url + QStringLiteral("/unlink"), fakes::response(204, {}));
+        }
+
+        m_deleterServer->answer("POST",
+                                api + QStringLiteral("/media/22/variants/first"),
+                                items({fakes::imageJson(22), fakes::imageJson(21), video}));
     }
 
     void answerWithTheTrip(const QString& api)
@@ -901,6 +948,7 @@ private:
     std::unique_ptr<settings::Settings> m_deleterSettings;
     std::unique_ptr<connection::Connection> m_deleterConnection;
     std::unique_ptr<library::Library> m_albumMedia;
+    std::unique_ptr<library::Variants> m_variants;
     std::unique_ptr<tag_editor::Namespaces> m_deleterNamespaces;
     std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
     std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;

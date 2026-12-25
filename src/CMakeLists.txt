@@ -111,6 +111,8 @@ set(qmlFiles
     qml/UnsavedChangesDialog.qml
     qml/UpdateBanner.qml
     qml/UploadPage.qml
+    qml/VariantsButton.qml
+    qml/VideoBadge.qml
     qml/VideoControls.qml
     qml/ViewerPage.qml
     qml/WelcomePage.qml
