@@ -4,6 +4,7 @@
  */
 
 #include <memory>
+#include <numeric>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -120,6 +121,7 @@ private Q_SLOTS:
     void putsTheSelectionAroundTheDraggedItem();
     void sendsNothingWhenDroppedInPlace();
     void movesAnUnselectedItemAlone();
+    void movesNoMoreThanTheServerTakes();
     void cancelsAMove();
     void undoesAMoveTheServerRefuses();
     void leavesTheNextAlbumAloneWhenAMoveIsRefused();
@@ -167,6 +169,13 @@ void TestLibrary::init()
         if (album == QLatin1String("trip"))
         {
             return mediaPageJson({11, 12, 13, 14}, QString(), 4);
+        }
+
+        if (album == QLatin1String("crowd"))  // one more than the server changes at once
+        {
+            QList<int> mediaIds(1001);
+            std::iota(mediaIds.begin(), mediaIds.end(), 1);
+            return mediaPageJson(mediaIds, QString(), 1001);
         }
 
         if (album == QLatin1String("long_trip"))  // in two pages
@@ -1320,6 +1329,24 @@ void TestLibrary::sendsNothingWhenDroppedInPlace()
     QCOMPARE(idsIn(*album), QList<int>({11, 12, 13, 14}));
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).isEmpty());
     QVERIFY(!album->isChangingAlbum());
+}
+
+void TestLibrary::movesNoMoreThanTheServerTakes()
+{
+    const auto album = openedAlbum(QStringLiteral("crowd"), 1001);
+    album->toggleSelected(0);
+    album->selectRange(1000, false);
+    QSignalSpy failed(album.get(), &Library::albumChangeFailed);
+
+    QVERIFY(!album->startMove(5));
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(album->movingMediaId(), -1);
+    QCOMPARE(album->count(), 1001);
+
+    album->toggleSelected(1000);
+    QVERIFY(album->startMove(5));
+    QCOMPARE(album->movingCount(), 1000);
+    QCOMPARE(failed.size(), 1);
 }
 
 void TestLibrary::cancelsAMove()

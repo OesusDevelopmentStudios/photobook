@@ -20,6 +20,8 @@
 namespace photobook::server_client
 {
 
+constexpr int maximumChangedItems = 1000;  // the most the server changes at once: tags, order, variants, deleting
+
 // Error codes made by the client itself; every other code comes from the server.
 inline const QString networkErrorCode = QStringLiteral("network_error");        // no answer, e.g. offline
 inline const QString invalidResponseCode = QStringLiteral("invalid_response");  // not what the API promises

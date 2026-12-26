@@ -130,7 +130,7 @@ Kirigami.Page {
             icon.name: "list-remove"
             text: KI18n.i18nc("@action:intoolbar", "Remove from Album")
             visible: page.album.selecting
-            enabled: page.album.selectedCount > 0 && !page.album.changingAlbum
+            enabled: page.album.selectedCount > 0 && !page.album.tooManySelected && !page.album.changingAlbum
             onTriggered: page.askToRemove(-1)  // with a selection, the row does not matter
         },
         Kirigami.Action {

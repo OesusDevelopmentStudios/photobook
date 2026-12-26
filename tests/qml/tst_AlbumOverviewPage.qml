@@ -524,6 +524,50 @@ Item {
             compare(texts, ["Open", "Copy Image", "Remove from Album…", "Delete…"]);
         }
 
+        // The server refuses more than 1,000 at once.
+        function test_offersNoChangeOfTooMany() {
+            const album = TestServices.albumMedia;
+            TestServices.openSampleAlbum("crowd");
+            tryCompare(album, "count", 1001);
+            album.toggleSelected(0);
+            album.selectRange(1000, false);
+            compare(album.selectedCount, 1001);
+            tryVerify(() => grid.itemAtIndex(1) !== null);
+            const tile = grid.itemAtIndex(1);
+
+            mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton);
+
+            tryVerify(() => findChild(page, "tileMenu")._desktopMenuItem?.opened === true);
+            const menu = findChild(page, "tileMenu")._desktopMenuItem;
+            const usable = () => {
+                const texts = [];
+                for (let index = 0; index < menu.count; ++index) {
+                    if (menu.itemAt(index).visible && menu.itemAt(index).enabled && menu.itemAt(index).text) {
+                        texts.push(menu.itemAt(index).text);
+                    }
+                }
+
+                return texts;
+            };
+            const reason = () => {
+                for (let index = 0; index < menu.count; ++index) {
+                    if (menu.itemAt(index).visible && menu.itemAt(index).text === "At most 1,000 files at once") {
+                        return true;
+                    }
+                }
+
+                return false;
+            };
+            compare(usable(), ["Copy Image"]);  // of the clicked one
+            verify(reason());
+            verify(!action("Remove from Album").enabled);
+
+            album.toggleSelected(1000);
+            compare(usable().length, 4);  // Link, Remove and Delete too
+            verify(!reason());
+            verify(action("Remove from Album").enabled);
+        }
+
         function test_removingFromTheAlbumAsksFirst() {
             const tile = grid.itemAtIndex(1);
             mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton);

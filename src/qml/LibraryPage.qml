@@ -162,7 +162,7 @@ Kirigami.Page {
     Shortcut {
         sequences: [StandardKey.Delete]
         enabled: page.isCurrentPage && !page.albumsTab && page.connection.mayDeleteMedia
-                 && page.library.selectedCount > 0 && !page.library.deleting
+                 && page.library.selectedCount > 0 && !page.library.tooManySelected && !page.library.deleting
         onActivated: page.mediaDeleteRequested(-1)  // with a selection, the row does not matter
     }
 

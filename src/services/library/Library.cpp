@@ -368,6 +368,16 @@ int Library::selectedCount() const
     return static_cast<int>(m_selectedMediaIds.size());
 }
 
+bool Library::tooManySelected() const
+{
+    return selectedCount() > maximumChangedItems();
+}
+
+int Library::maximumChangedItems() const
+{
+    return server_client::maximumChangedItems;
+}
+
 bool Library::isDeleting() const
 {
     return m_deleting;
@@ -675,8 +685,16 @@ bool Library::startMove(int row)
         return false;
     }
 
+    const bool withSelection = m_selectedMediaIds.contains(dragged->id);
+    if (withSelection && tooManySelected())
+    {
+        Q_EMIT albumChangeFailed(
+            i18nc("@info %1 is the most files", "At most %1 files can be moved at once.", maximumChangedItems()));
+        return false;
+    }
+
     m_moveStart = m_media;
-    m_moving = m_selectedMediaIds.contains(dragged->id) ? selectedMedia() : QList{*dragged};
+    m_moving = withSelection ? selectedMedia() : QList{*dragged};
     m_movingMediaId = dragged->id;
     m_rangeStartRow = -1;
     for (const server_client::Media& media : std::as_const(m_moving))

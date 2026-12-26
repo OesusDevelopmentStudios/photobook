@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <numeric>
 
 #include <QDir>
 #include <QFile>
@@ -152,8 +153,18 @@ public:
         m_deleterSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("deleterrc")));
         m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
         const QString api = QStringLiteral("https://photos.example.org/api/v1");
-        m_deleterServer->answer(
-            "GET", api + QStringLiteral("/media"), fakes::mediaPageJson({11, 12, 13, 14, 15, 16}, {}, 6));
+        // The album "crowd" has one more than the server changes at once
+        m_deleterServer->answerWith(
+            "GET", api + QStringLiteral("/media"), [](const server_client::HttpRequest& request) {
+                QList<int> mediaIds{11, 12, 13, 14, 15, 16};
+                if (fakes::queryValue(request, QStringLiteral("album")) == QLatin1String("crowd"))
+                {
+                    mediaIds.resize(1001);
+                    std::iota(mediaIds.begin(), mediaIds.end(), 1);
+                }
+
+                return fakes::mediaPageJson(mediaIds, {}, static_cast<int>(mediaIds.size()));
+            });
         m_deleterServer->answer("POST", api + QStringLiteral("/albums/trip/order"), fakes::response(204, {}));
         m_deleterServer->answer("POST",
                                 api + QStringLiteral("/media/bulk-tags"),

@@ -37,6 +37,8 @@ class Library : public QAbstractListModel
     Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
     Q_PROPERTY(bool linking READ isLinking NOTIFY linkingChanged)     // waiting for the server
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    Q_PROPERTY(bool tooManySelected READ tooManySelected NOTIFY selectionChanged)  // to change at once
+    Q_PROPERTY(int maximumChangedItems READ maximumChangedItems CONSTANT)
     Q_PROPERTY(bool changingAlbum READ isChangingAlbum NOTIFY changingAlbumChanged)  // waiting for the server
     Q_PROPERTY(int movingMediaId READ movingMediaId NOTIFY movingChanged)            // the dragged item; -1 when none
     Q_PROPERTY(int movingCount READ movingCount NOTIFY movingChanged)                // it and those moved with it
@@ -153,6 +155,8 @@ public:
     void deleteItem(const server_client::Media& media);
     bool isDeleting() const;
     int selectedCount() const;
+    bool tooManySelected() const;
+    int maximumChangedItems() const;
     // The same for media deleted from another list, as its mediaDeleted() gives them
     void takeDeleted(const QList<int>& mediaIds, const QList<QList<int>>& variants);
     // The selected media become variants of each other, the first of them in this list the first; others they already
@@ -170,7 +174,8 @@ public:
     // is in it. While moving, the dragged item stands in the list for the place where they will land, and the others
     // leave the list. previewMove() moves that place to toRow; finishMove() puts them there in their order and tells
     // the server, going back if it refuses; cancelMove() puts everything back. Put at the end of an album not loaded
-    // to its end, they leave the list until their page comes. startMove() gives false if they cannot be moved now.
+    // to its end, they leave the list until their page comes. startMove() gives false if they cannot be moved now;
+    // albumChangeFailed() says so if they are too many.
     Q_INVOKABLE bool startMove(int row);
     Q_INVOKABLE void previewMove(int toRow);
     Q_INVOKABLE void finishMove();

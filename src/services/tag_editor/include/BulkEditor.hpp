@@ -28,7 +28,7 @@ class BulkEditor : public TagRowsEditor
     Q_PROPERTY(int maximumItemCount READ maximumItemCountForQml CONSTANT)
 
 public:
-    static constexpr int maximumItemCount = 1000;  // the most the server changes at once
+    static constexpr int maximumItemCount = server_client::maximumChangedItems;
 
     struct Item
     {

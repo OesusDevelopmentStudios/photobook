@@ -70,12 +70,21 @@ Components.ConvergentContextMenu {
         onTriggered: menu.folderRequested(menu.row)
     }
 
+    // Why the next ones are disabled
+    Kirigami.Action {
+        icon.name: "dialog-information"
+        text: KI18n.i18nc("@info:inmenu %1 is the most files", "At most %1 files at once",
+                          menu.library.maximumChangedItems)
+        visible: menu.library.tooManySelected
+        enabled: false
+    }
+
     // The first of them in the grid shows for all afterwards.
     Kirigami.Action {
         icon.name: "link"
         text: KI18n.i18ncp("@action:inmenu", "Link %1 File as Variants", "Link %1 Files as Variants", menu.chosenCount)
         visible: menu.chosenCount > 1
-        enabled: !menu.library.linking
+        enabled: !menu.library.linking && !menu.library.tooManySelected
         onTriggered: menu.library.linkSelected()
     }
 
@@ -86,7 +95,7 @@ Components.ConvergentContextMenu {
                              menu.chosenCount)
               : KI18n.i18nc("@action:inmenu", "Remove from Album…")
         visible: menu.inAlbum
-        enabled: !menu.library.changingAlbum
+        enabled: !menu.library.changingAlbum && !menu.library.tooManySelected
         onTriggered: menu.removeFromAlbumRequested(menu.row)
     }
 
@@ -102,7 +111,7 @@ Components.ConvergentContextMenu {
               ? KI18n.i18ncp("@action:inmenu", "Delete %1 File…", "Delete %1 Files…", menu.chosenCount)
               : KI18n.i18nc("@action:inmenu", "Delete…")
         visible: menu.connection.mayDeleteMedia
-        enabled: !menu.library.deleting
+        enabled: !menu.library.deleting && !menu.library.tooManySelected
         onTriggered: menu.deleteRequested(menu.row)
     }
 }
