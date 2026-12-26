@@ -100,12 +100,10 @@ LibraryTabs::LibraryTabs(settings::Settings* settings, QObject* parent)
         return;
     }
 
-    // The first start: both tabs, also one the old switches hid, the one used last current
+    // The first start
     m_tabs = {libraryTab(), albumsTab()};
-    m_current = m_settings->oldLibraryTab() == albumsWord ? 1 : 0;
     save();
     saveCurrent();
-    m_settings->removeOldLibraryTabSwitches();
 }
 
 int LibraryTabs::count() const

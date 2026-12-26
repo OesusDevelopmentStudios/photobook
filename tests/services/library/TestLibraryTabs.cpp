@@ -59,8 +59,6 @@ private Q_SLOTS:
     void init();
 
     void startsWithLibraryAndAlbums();
-    void makesTheTabsFromTheOldSwitches_data();
-    void makesTheTabsFromTheOldSwitches();
     void makesThemOnce();
     void remembersTheTabsAndTheCurrentOne();
     void refusesWhatBreaksTheRules();
@@ -114,58 +112,6 @@ void TestLibraryTabs::startsWithLibraryAndAlbums()
     QCOMPARE(m_tabs->current(), 0);
     QCOMPARE(m_tabs->currentName(), QStringLiteral("Library"));
     QCOMPARE(m_settings->libraryTabs()->size(), 2);  // saved at once
-}
-
-// Library and Albums, also a tab the old switches hid; the one used last current
-void TestLibraryTabs::makesTheTabsFromTheOldSwitches_data()
-{
-    QTest::addColumn<std::optional<bool>>("libraryShown");
-    QTest::addColumn<std::optional<bool>>("albumsShown");
-    QTest::addColumn<QString>("lastTab");
-    QTest::addColumn<int>("current");
-
-    QTest::newRow("both shown, albums last") << std::optional(true) << std::optional(true) << "albums" << 1;
-    QTest::newRow("albums hidden") << std::optional(true) << std::optional(false) << "library" << 0;
-    QTest::newRow("library hidden") << std::optional(false) << std::optional(true) << "albums" << 1;
-    QTest::newRow("both hidden, by hand") << std::optional(false) << std::optional(false) << "" << 0;
-    QTest::newRow("never set") << std::optional<bool>() << std::optional<bool>() << "" << 0;
-}
-
-void TestLibraryTabs::makesTheTabsFromTheOldSwitches()
-{
-    QFETCH(std::optional<bool>, libraryShown);
-    QFETCH(std::optional<bool>, albumsShown);
-    QFETCH(QString, lastTab);
-    QFETCH(int, current);
-    m_tabs.reset();
-    m_settings.reset();
-    m_folder = std::make_unique<QTemporaryDir>();  // a file of its own, as the app before the tabs wrote it
-    const QString file = m_folder->filePath(QStringLiteral("photobookrc"));
-    {
-        KConfig config(file, KConfig::SimpleConfig);
-        KConfigGroup library = config.group(QStringLiteral("Library"));
-        if (libraryShown.has_value())
-        {
-            library.writeEntry("ShowLibraryTab", *libraryShown);
-        }
-        if (albumsShown.has_value())
-        {
-            library.writeEntry("ShowAlbumsTab", *albumsShown);
-        }
-        if (!lastTab.isEmpty())
-        {
-            library.writeEntry("Tab", lastTab);
-        }
-    }
-    m_settings = std::make_unique<settings::Settings>(file);
-
-    recreateTabs();
-
-    QCOMPARE(namesOf(*m_tabs), QStringList({QStringLiteral("Library"), QStringLiteral("Albums")}));
-    QCOMPARE(m_tabs->current(), current);
-    QCOMPARE(m_settings->currentLibraryTab(), current);
-    const KConfig config(file, KConfig::SimpleConfig);
-    QCOMPARE(config.group(QStringLiteral("Library")).keyList(), QStringList{QStringLiteral("Tab")});  // switches gone
 }
 
 // Once the tabs are stored, they are the tabs: nothing is made again
@@ -288,7 +234,13 @@ void TestLibraryTabs::takesTheAlbumSortOfAnOlderVersion()
     m_settings->setLibraryTabs({{QStringLiteral("Library"), QStringLiteral("media"), {}},
                                 {QStringLiteral("Albums"), QStringLiteral("albums"), {}},
                                 {QStringLiteral("Comics"), QStringLiteral("albums"), {}, QStringLiteral("name")}});
-    m_settings->setAlbumSort(QStringLiteral("size"));
+    m_settings.reset();
+    const QString file = m_folder->filePath(QStringLiteral("photobookrc"));
+    {
+        KConfig config(file, KConfig::SimpleConfig);
+        config.group(QStringLiteral("Albums")).writeEntry("Sort", QStringLiteral("size"));
+    }
+    m_settings = std::make_unique<settings::Settings>(file);
 
     recreateTabs();
 

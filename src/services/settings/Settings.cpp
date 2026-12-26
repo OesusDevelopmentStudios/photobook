@@ -22,8 +22,6 @@ const QString libraryGroupName = QStringLiteral("Library");
 constexpr const char* sidebarVisibleKey = "SidebarVisible";
 constexpr const char* tileSizeKey = "TileSize";
 constexpr const char* tabKey = "Tab";
-constexpr const char* showLibraryTabKey = "ShowLibraryTab";
-constexpr const char* showAlbumsTabKey = "ShowAlbumsTab";
 const QString libraryTabsGroupName = QStringLiteral("LibraryTabs");
 constexpr const char* countKey = "Count";
 constexpr const char* nameKey = "Name";
@@ -205,27 +203,12 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
 
 std::optional<int> Settings::currentLibraryTab() const
 {
-    bool isNumber = false;
-    const int position = read<QString>(libraryGroupName, tabKey).value_or(QString()).toInt(&isNumber);
-    return isNumber ? std::optional<int>(position) : std::nullopt;
+    return read<int>(libraryGroupName, tabKey);
 }
 
 void Settings::setCurrentLibraryTab(int position)
 {
     write(libraryGroupName, tabKey, position);
-}
-
-std::optional<QString> Settings::oldLibraryTab() const
-{
-    return currentLibraryTab().has_value() ? std::nullopt : read<QString>(libraryGroupName, tabKey);
-}
-
-void Settings::removeOldLibraryTabSwitches()
-{
-    KConfigGroup group = m_config->group(libraryGroupName);
-    group.deleteEntry(showLibraryTabKey);
-    group.deleteEntry(showAlbumsTabKey);
-    m_config->sync();
 }
 
 std::optional<bool> Settings::tagPaneOpen(TagPane pane) const
@@ -261,11 +244,6 @@ void Settings::setSidebarWidth(Sidebar sidebar, double gridUnits)
 std::optional<QString> Settings::albumSort() const
 {
     return read<QString>(albumsGroupName, sortKey);
-}
-
-void Settings::setAlbumSort(const QString& sort)
-{
-    write(albumsGroupName, sortKey, sort);
 }
 
 void Settings::removeAlbumSort()

@@ -27,9 +27,8 @@ private Q_SLOTS:
     void returnsNothingForValuesNeverStored();
     void keepsValuesAfterRestart();
     void writesReadableConfigFile();
-    void readsAndRemovesTheOldTabSwitches();
     void forgetsTabsNoLongerThere();
-    void removesTheOldAlbumSort();
+    void readsAndRemovesTheOldAlbumSort();
     void removesTheOldHiddenAlbumsSwitch();
 
 private:
@@ -94,7 +93,6 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setCurrentLibraryTab(1);
         settings->setTagPaneOpen(Settings::TagPane::Media, false);
         settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general"), QStringLiteral("meta")});
-        settings->setAlbumSort(QStringLiteral("size"));
         settings->setVideoVolume(0.35);
         settings->setVideoSpeed(1.5);
         settings->setStartVideosMuted(true);
@@ -128,7 +126,6 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->tagPaneOpen(Settings::TagPane::Media), false);
     QCOMPARE(settingsAfterRestart->foldedTagNamespaces(Settings::TagPane::Media),
              QStringList({QStringLiteral("general"), QStringLiteral("meta")}));
-    QCOMPARE(settingsAfterRestart->albumSort(), QStringLiteral("size"));
     QCOMPARE(settingsAfterRestart->videoVolume(), 0.35);
     QCOMPARE(settingsAfterRestart->videoSpeed(), 1.5);
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
@@ -164,7 +161,6 @@ void TestSettings::writesReadableConfigFile()
     settings->setCurrentLibraryTab(0);
     settings->setTagPaneOpen(Settings::TagPane::Media, false);
     settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general")});
-    settings->setAlbumSort(QStringLiteral("name"));
     settings->setVideoVolume(0.5);
     settings->setVideoSpeed(2);
     settings->setStartVideosMuted(true);
@@ -184,7 +180,6 @@ void TestSettings::writesReadableConfigFile()
     const KConfigGroup libraryGroup = configFile.group(QStringLiteral("Library"));
     const KConfigGroup tabsGroup = configFile.group(QStringLiteral("LibraryTabs"));
     const KConfigGroup firstTab = tabsGroup.group(QStringLiteral("Tab0"));
-    const KConfigGroup albumsGroup = configFile.group(QStringLiteral("Albums"));
     const KConfigGroup tagPaneGroup = configFile.group(QStringLiteral("TagPane"));
     const KConfigGroup videoGroup = configFile.group(QStringLiteral("Video"));
     const KConfigGroup downloadGroup = configFile.group(QStringLiteral("Download"));
@@ -204,7 +199,6 @@ void TestSettings::writesReadableConfigFile()
              QStringLiteral("(character:*|author:sample_artist) -rating:private"));
     QCOMPARE(firstTab.readEntry("Sort", QString()), QStringLiteral("newest_first"));
     QCOMPARE(firstTab.readEntry("Group", QString()), QStringLiteral("year"));
-    QCOMPARE(albumsGroup.readEntry("Sort", QString()), QStringLiteral("name"));
     QCOMPARE(tagPaneGroup.readEntry("Open", QString()), QStringLiteral("false"));
     QCOMPARE(tagPaneGroup.readEntry("FoldedNamespaces", QString()), QStringLiteral("general"));
     QCOMPARE(videoGroup.readEntry("Volume", QString()), QStringLiteral("0.5"));
@@ -223,29 +217,6 @@ void TestSettings::writesReadableConfigFile()
     QVERIFY(!serverGroup.keyList().contains(QStringLiteral("Token")));  // the token belongs in the keyring
 }
 
-// Before the tabs: the tab used last as a word, and two switches. Read once, then the switches go.
-void TestSettings::readsAndRemovesTheOldTabSwitches()
-{
-    {
-        KConfig configFile(configFilePath(), KConfig::SimpleConfig);
-        KConfigGroup library = configFile.group(QStringLiteral("Library"));
-        library.writeEntry("Tab", QStringLiteral("albums"));
-        library.writeEntry("ShowLibraryTab", false);
-        library.writeEntry("ShowAlbumsTab", true);
-    }
-    const auto settings = std::make_unique<Settings>(configFilePath());
-
-    QCOMPARE(settings->oldLibraryTab(), QStringLiteral("albums"));
-    QCOMPARE(settings->currentLibraryTab(), std::nullopt);  // a word, not a position
-
-    settings->removeOldLibraryTabSwitches();
-    settings->setCurrentLibraryTab(1);
-
-    QCOMPARE(Settings(configFilePath()).oldLibraryTab(), std::nullopt);
-    const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
-    QCOMPARE(configFile.group(QStringLiteral("Library")).keyList(), QStringList{QStringLiteral("Tab")});
-}
-
 // The Albums tab's "Show albums with hidden items" of the app before the library tabs: removed, nothing else
 void TestSettings::removesTheOldHiddenAlbumsSwitch()
 {
@@ -262,9 +233,13 @@ void TestSettings::removesTheOldHiddenAlbumsSwitch()
     QCOMPARE(configFile.group(QStringLiteral("Albums")).keyList(), QStringList{QStringLiteral("Sort")});
 }
 
-void TestSettings::removesTheOldAlbumSort()
+void TestSettings::readsAndRemovesTheOldAlbumSort()
 {
-    Settings(configFilePath()).setAlbumSort(QStringLiteral("size"));
+    {
+        KConfig configFile(configFilePath(), KConfig::SimpleConfig);
+        configFile.group(QStringLiteral("Albums")).writeEntry("Sort", QStringLiteral("size"));
+    }
+    QCOMPARE(Settings(configFilePath()).albumSort(), QStringLiteral("size"));
 
     Settings(configFilePath()).removeAlbumSort();
 

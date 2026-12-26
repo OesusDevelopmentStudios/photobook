@@ -57,14 +57,9 @@ public:
     // In their order; nothing if never stored
     std::optional<QList<LibraryTab>> libraryTabs() const;
     void setLibraryTabs(const QList<LibraryTab>& tabs);
-    // The current tab's position among them; nothing if none is stored as a number
+    // The current tab's position among them
     std::optional<int> currentLibraryTab() const;
     void setCurrentLibraryTab(int position);
-
-    // Before the tabs: the tab used last, a word ("library" or "albums"); read once to make the tabs. The two switches
-    // that showed or hid them are removed then; the current tab's key stays, holding a position from now on.
-    std::optional<QString> oldLibraryTab() const;
-    void removeOldLibraryTabSwitches();
 
     // Each remembers on its own whether it is open and what is folded.
     enum class TagPane
@@ -89,7 +84,6 @@ public:
 
     // The Albums tab's sort before each tab had its own, a word such as "name"; read once for the album tabs
     std::optional<QString> albumSort() const;
-    void setAlbumSort(const QString& sort);
     void removeAlbumSort();
     // The Albums tab's switch "Show albums with hidden items" of the app before the library tabs
     void removeShowAlbumsWithHiddenMedia();
