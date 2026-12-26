@@ -88,6 +88,7 @@ private Q_SLOTS:
     void theViewerShowsVariantsWithoutLeavingItsPlace();
     void aVariantStaysOnScreenWhenItsTileGoes();
     void linksTheSelectedPhotosFromTheMenu();
+    void aPhotoTakenOutOfItsAlbumLosesTheTagInTheViewer();
 
 private:
     QQuickItem* find(const QString& name) const;
@@ -730,6 +731,33 @@ void TestEndToEndWindow::linksTheSelectedPhotosFromTheMenu()
     QTRY_VERIFY_WITH_TIMEOUT(album.rowOf(secondId) >= 0, answerTimeout);
     QVERIFY(album.rowOf(firstId) < 0);
     media.search({});  // for the other tests
+}
+
+// The viewer stays open under the album's overview, which its album tag leads to.
+void TestEndToEndWindow::aPhotoTakenOutOfItsAlbumLosesTheTagInTheViewer()
+{
+    library::Library& media = *m_app->library();
+    library::Library& album = *m_app->albumMedia();
+    const QString tag = QStringLiteral("tag_album:") + albumTag;
+    m_app->libraryView()->tabs()->setCurrent(0);
+    media.search(QStringLiteral("album:") + albumTag);
+    QTRY_VERIFY_WITH_TIMEOUT(!media.isLoading() && gridItem(QStringLiteral("mediaGrid"), 0) != nullptr, answerTimeout);
+    const int photoId = media.mediaIdAt(0);
+    click(gridItem(QStringLiteral("mediaGrid"), 0));
+    waitForPage(viewerPage);
+    QCOMPARE(m_app->currentLibraryMediaId(), photoId);
+    QTRY_VERIFY_WITH_TIMEOUT(find(tag) != nullptr, answerTimeout);
+    click(find(tag));
+    waitForPage(overviewPage);
+    QTRY_VERIFY_WITH_TIMEOUT(album.rowOf(photoId) >= 0, answerTimeout);
+
+    album.removeChosenFromAlbum(album.rowOf(photoId));
+
+    QTRY_VERIFY_WITH_TIMEOUT(album.rowOf(photoId) < 0, answerTimeout);
+    goBack();
+    waitForPage(viewerPage);
+    QCOMPARE(m_app->currentLibraryMediaId(), photoId);
+    QTRY_VERIFY_WITH_TIMEOUT(find(tag) == nullptr, answerTimeout);
 }
 
 }  // namespace photobook::e2e

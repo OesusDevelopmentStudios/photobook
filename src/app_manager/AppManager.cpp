@@ -188,7 +188,8 @@ AppManager::AppManager(QObject* parent)
             [this](const QList<server_client::Media>& media) {
                 for (const server_client::Media& item : media)
                 {
-                    m_library->replaceMedia(item);
+                    replaceInLists(item);
+                    updateMediaOnScreen(item);  // the viewer is under the overview its album tag led to
                 }
             });
 
@@ -584,15 +585,23 @@ void AppManager::reloadMediaOnScreen()
         return;
     }
 
-    const int mediaId = m_libraryMediaOnScreen->id;
-    client->media(mediaId).then(this, [this, mediaId](const server_client::Result<server_client::Media>& media) {
-        if (media.has_value() && m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == mediaId)
-        {
-            m_libraryMediaOnScreen = *media;
-            m_tagEditor->setMedia(*media);
-            m_viewer->updateDetails(detailsOf(*media));
-        }
-    });
+    client->media(m_libraryMediaOnScreen->id)
+        .then(this, [this](const server_client::Result<server_client::Media>& media) {
+            if (media.has_value())
+            {
+                updateMediaOnScreen(*media);
+            }
+        });
+}
+
+void AppManager::updateMediaOnScreen(const server_client::Media& media)
+{
+    if (media.id == currentLibraryMediaId())
+    {
+        m_libraryMediaOnScreen = media;
+        m_tagEditor->setMedia(media);
+        m_viewer->updateDetails(detailsOf(media));
+    }
 }
 
 int AppManager::currentLibraryMediaId() const

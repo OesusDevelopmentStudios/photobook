@@ -189,6 +189,7 @@ private:
     void replaceInLists(const server_client::Media& media);
     // Its tags again, e.g. after an album it is in was renamed
     void reloadMediaOnScreen();
+    void updateMediaOnScreen(const server_client::Media& media);  // does nothing if another item is on screen
     void albumLoadSettled();
     void reloadAlbums();  // the list, and the one in the Album Overview
     void openFolderOf(const server_client::Media& media);
