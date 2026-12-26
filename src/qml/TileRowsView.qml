@@ -18,7 +18,6 @@ TableView {
     property alias sourceModel: tileRows.sourceModel
     // Made for each item, with the source's roles and its row there as sourceRow
     required property Component tile
-    property bool edgesFade: true  // at the top and bottom while there is more to scroll to
     property bool loadingMore: false  // a busy indicator under the last row
     property real tileExtraHeight: 0  // below each tile's square, e.g. for a name
 
@@ -112,11 +111,6 @@ TableView {
         forceLayout();
     }
 
-    // As TileGrid's
-    function resizeTiles(resize) {
-        keepTopTile(resize);
-    }
-
     anchors.leftMargin: Kirigami.Units.smallSpacing
     anchors.rightMargin: Kirigami.Units.smallSpacing
     // Flickable margins at the top and bottom, not anchors, so the gap scrolls with the tiles.
@@ -172,12 +166,8 @@ TableView {
         z: 1  // over the pinned heading
     }
 
-    // Accepts touchpads too: some mice report themselves as touchpads.
-    WheelHandler {
-        target: null
-        acceptedModifiers: Qt.ControlModifier
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: event => grid.libraryView.resizeTilesBySteps(event.angleDelta.y / 120)  // 120: one notch
+    TileSizeWheel {
+        libraryView: grid.libraryView
     }
 
     // In the content, which scrolls: below the last row
@@ -225,7 +215,6 @@ TableView {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.rightMargin: scrollBar.width  // the scroll bar stays sharp
-        visible: grid.edgesFade
         shown: !grid.atYBeginning && !pinnedHeading.visible
     }
 
@@ -235,7 +224,6 @@ TableView {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.rightMargin: scrollBar.width
-        visible: grid.edgesFade
         shown: !grid.atYEnd
         rotation: 180  // opaque at the bottom
     }

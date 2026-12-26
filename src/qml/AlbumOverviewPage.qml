@@ -328,7 +328,6 @@ Kirigami.Page {
 
         objectName: "albumGrid"
         libraryView: page.libraryView
-        edgesFade: false  // the details bar is there
         anchors.fill: parent
         anchors.leftMargin: sidebar.visible ? sidebar.width + sidebarEdge.width : 0
         bottomMargin: Kirigami.Units.smallSpacing + detailsBar.height  // the last row above it

@@ -28,10 +28,6 @@ RowLayout {
         sidebar.focusSearch();
     }
 
-    function resizeTiles(resize) {
-        grid.resizeTiles(resize);
-    }
-
     // To or from categories, the albums come in another order, shown from the top; otherwise the top tile stays.
     function changeGrouping(grouping: int) {
         const reorders = grouping === Albums.Grouping.Category || albums.shownGrouping === Albums.Grouping.Category;
@@ -56,7 +52,6 @@ RowLayout {
         bulkAlbumEditor: view.bulkAlbumEditor
         libraryView: view.libraryView
         searchSuggestions: view.searchSuggestions
-        onTileSizeRequested: gridUnits => view.resizeTiles(() => view.libraryView.tileSize = gridUnits)
         onGroupingRequested: grouping => view.changeGrouping(grouping)
         onStopSelectingRequested: view.stopSelectingRequested()
     }

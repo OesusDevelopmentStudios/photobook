@@ -107,6 +107,7 @@ set(qmlFiles
     qml/TileGrid.qml
     qml/TileRowsView.qml
     qml/TileSizeSlider.qml
+    qml/TileSizeWheel.qml
     qml/ToolbarPriority.qml
     qml/TransferIndicator.qml
     qml/TransferQuitPrompts.qml

@@ -78,16 +78,6 @@ Kirigami.Page {
         }
     }
 
-    // The grid on show keeps its top tile in view.
-    function resizeTiles(resize) {
-        if (albumsTab) {
-            albumsView.resizeTiles(resize);
-            return;
-        }
-
-        grid.resizeTiles(resize);
-    }
-
     // The sidebar's toggle sits at the left, next to the sidebar it shows.
     titleDelegate: RowLayout {
         spacing: Kirigami.Units.smallSpacing
@@ -188,7 +178,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             visible: page.loggedIn
             enabled: page.isCurrentPage && page.libraryView.tileSize < page.libraryView.maximumTileSize
-            onTriggered: page.resizeTiles(() => page.libraryView.resizeTilesBySteps(1))
+            onTriggered: page.libraryView.resizeTilesBySteps(1)
         },
         Kirigami.Action {
             icon.name: "zoom-out"
@@ -197,7 +187,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             visible: page.loggedIn
             enabled: page.isCurrentPage && page.libraryView.tileSize > page.libraryView.minimumTileSize
-            onTriggered: page.resizeTiles(() => page.libraryView.resizeTilesBySteps(-1))
+            onTriggered: page.libraryView.resizeTilesBySteps(-1)
         },
         Kirigami.Action {
             icon.name: "cloud-upload"
@@ -243,7 +233,6 @@ Kirigami.Page {
             libraryView: page.libraryView
             bulkTagEditor: page.bulkTagEditor
             searchSuggestions: page.searchSuggestions
-            onTileSizeRequested: gridUnits => page.resizeTiles(() => page.libraryView.tileSize = gridUnits)
             onGroupingRequested: grouping => grid.keepTopTile(() => page.library.grouping = grouping)
             onStopSelectingRequested: page.stopSelectingRequested()
             onSearchHelpRequested: searchHelp.open()

@@ -19,9 +19,7 @@ Rectangle {
 
     readonly property bool selecting: albums.selecting
 
-    // A request: the view resizes the tiles and keeps its place in the grid.
-    signal tileSizeRequested(int gridUnits)
-    signal groupingRequested(int grouping)  // likewise: the view knows whether it keeps its place
+    signal groupingRequested(int grouping)  // the view does it, and keeps its place if it can
     signal stopSelectingRequested()  // the window asks first about unapplied changes
 
     function focusSearch() {
@@ -140,7 +138,6 @@ Rectangle {
             TileSizeSlider {
                 Layout.fillWidth: true
                 libraryView: sidebar.libraryView
-                onSizeRequested: gridUnits => sidebar.tileSizeRequested(gridUnits)
             }
         }
 

@@ -453,9 +453,5 @@ Item {
             verify(!top.shown);
             compare(edgeFades(shownGrid()).length, 2);
         }
-
-        function test_fadesOnlyIfWanted() {
-            compare(edgeFades(shownGrid({edgesFade: false})).length, 0);
-        }
     }
 }

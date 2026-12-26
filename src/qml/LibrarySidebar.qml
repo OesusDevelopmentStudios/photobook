@@ -19,9 +19,7 @@ Rectangle {
 
     readonly property bool selecting: library.selecting
 
-    // A request: the page resizes the tiles and keeps its place in the grid.
-    signal tileSizeRequested(int gridUnits)
-    signal groupingRequested(int grouping)  // likewise: the grid keeps its place
+    signal groupingRequested(int grouping)  // the page does it, and the grid keeps its place
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
     signal searchHelpRequested()
     signal newAlbumRequested(string typedName)  // from the album field of the tag changes, for bulkTagEditor
@@ -167,7 +165,6 @@ Rectangle {
             TileSizeSlider {
                 Layout.fillWidth: true
                 libraryView: sidebar.libraryView
-                onSizeRequested: gridUnits => sidebar.tileSizeRequested(gridUnits)
             }
         }
 
