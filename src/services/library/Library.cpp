@@ -162,7 +162,7 @@ void Library::reload()
         return;
     }
 
-    m_complete = false;
+    setAllLoaded(false);
     if (m_order == Order::Random)
     {
         m_randomSeed = QRandomGenerator::global()->bounded(Q_INT64_C(1), std::numeric_limits<qint64>::max());
@@ -249,7 +249,7 @@ int Library::totalCount() const
 
 bool Library::hasMoreToLoad() const
 {
-    return !m_complete;
+    return !m_allLoaded;
 }
 
 void Library::replaceMedia(const server_client::Media& media)
@@ -731,7 +731,7 @@ void Library::finishMove()
     const auto dragged = std::ranges::find(moving, draggedId, &server_client::Media::id);
     insertRows(place + 1, QList(std::next(dragged), moving.end()));
     insertRows(place, QList(moving.begin(), dragged));
-    if (!beforeMediaId.has_value() && !m_complete)
+    if (!beforeMediaId.has_value() && !m_allLoaded)
     {
         // The album's end is not loaded yet: they show again with its last page.
         const int first = rowOf(moving.first().id);
@@ -869,10 +869,9 @@ void Library::removeChosenFromAlbum(int row)
         });
 }
 
-// A last page always has media (the server gives a cursor only when more follow), so countChanged() tells of it.
 bool Library::allLoaded() const
 {
-    return m_complete;
+    return m_allLoaded;
 }
 
 int Library::imageCount() const
@@ -1111,7 +1110,7 @@ QString Library::groupOf(const server_client::Media& media) const
 // After an error the grid stops asking; a new search or reload() tries again.
 bool Library::canFetchMore(const QModelIndex& parent) const
 {
-    return !parent.isValid() && !m_complete && !m_loading && m_errorMessage.isEmpty() &&
+    return !parent.isValid() && !m_allLoaded && !m_loading && m_errorMessage.isEmpty() &&
            m_connection->loggedInClient() != nullptr;
 }
 
@@ -1164,7 +1163,7 @@ void Library::setTotalCount(int totalCount)
 void Library::addPage(const server_client::MediaPage& page)
 {
     m_nextCursor = page.nextCursor;
-    m_complete = page.nextCursor.isEmpty();
+    setAllLoaded(page.nextCursor.isEmpty());
     setLoading(false);
     if (m_content == Content::Album && m_media.isEmpty() && page.items.isEmpty())
     {
@@ -1189,7 +1188,7 @@ void Library::clearMedia()
 {
     stopMoving();
     m_nextCursor.clear();
-    m_complete = true;
+    setAllLoaded(true);
     const bool hadSelection = !m_selectedMediaIds.isEmpty();
     m_selectedMediaIds.clear();
     m_rangeStartRow = -1;
@@ -1204,6 +1203,15 @@ void Library::clearMedia()
     if (hadSelection)
     {
         Q_EMIT selectionChanged();
+    }
+}
+
+void Library::setAllLoaded(bool allLoaded)
+{
+    if (allLoaded != m_allLoaded)
+    {
+        m_allLoaded = allLoaded;
+        Q_EMIT allLoadedChanged();
     }
 }
 

@@ -41,7 +41,7 @@ class Library : public QAbstractListModel
     Q_PROPERTY(int movingMediaId READ movingMediaId NOTIFY movingChanged)            // the dragged item; -1 when none
     Q_PROPERTY(int movingCount READ movingCount NOTIFY movingChanged)                // it and those moved with it
     // Over the media loaded so far, e.g. an album's details once allLoaded
-    Q_PROPERTY(bool allLoaded READ allLoaded NOTIFY countChanged)
+    Q_PROPERTY(bool allLoaded READ allLoaded NOTIFY allLoadedChanged)
     Q_PROPERTY(int imageCount READ imageCount NOTIFY countChanged)
     Q_PROPERTY(int videoCount READ videoCount NOTIFY countChanged)
     Q_PROPERTY(QDateTime firstTakenAt READ firstTakenAt NOTIFY countChanged)  // invalid without media
@@ -200,6 +200,7 @@ Q_SIGNALS:
     void loadingChanged();
     void errorMessageChanged();
     void countChanged();
+    void allLoadedChanged();
     void totalCountChanged();
     void selectionChanged();
     void selectingChanged();
@@ -219,6 +220,7 @@ Q_SIGNALS:
 private:
     void loadPage(const QString& cursor);
     void setTotalCount(int totalCount);
+    void setAllLoaded(bool allLoaded);
     void setSelection(const QSet<int>& mediaIds);
     void setSelecting(bool selecting);
     void deleteMedia(const QList<server_client::Media>& media);
@@ -250,7 +252,7 @@ private:
     Grouping m_grouping = Grouping::None;
     qint64 m_randomSeed = 0;  // a random order stays the same while paging
     QString m_nextCursor;
-    bool m_complete = true;  // no more pages to load
+    bool m_allLoaded = true;  // no more pages to load
     bool m_loading = false;
     int m_searchNumber = 0;  // answers to an older search are ignored
     QString m_errorMessage;

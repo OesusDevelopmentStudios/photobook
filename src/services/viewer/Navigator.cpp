@@ -189,6 +189,7 @@ void Navigator::openLibraryMedia(library::Library* library, int row)
         Q_EMIT positionChanged();
     });
     connect(m_library, &library::Library::totalCountChanged, this, &Navigator::positionChanged);
+    connect(m_library, &library::Library::allLoadedChanged, this, &Navigator::positionChanged);
     connect(m_library, &library::Library::rowsRemoved, this, [this](const QModelIndex&, int first, int last) {
         followRemovedLibraryRows(first, last);
     });

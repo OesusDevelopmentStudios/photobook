@@ -50,6 +50,7 @@ private Q_SLOTS:
     void loadsTheNextPageAhead();
     void waitsForThePageWhenSteppingPastTheLoadedResults();
     void stopsAtTheLastResult();
+    void hasNoNextOneWhenTheLastPageAddsNothing();
     void wrapsAroundAtTheEndOfAllResults();
     void wrapsBackOnlyWhenAllResultsAreLoaded();
     void stopsWhenTheResultsChange();
@@ -250,6 +251,34 @@ void TestLibraryNavigation::stopsAtTheLastResult()
 
     QVERIFY(!m_navigator->canGoToNext());
     QVERIFY(m_navigator->canGoToPrevious());
+}
+
+// The last page holds only an unlinked variant, which stands beside the other already.
+void TestLibraryNavigation::hasNoNextOneWhenTheLastPageAddsNothing()
+{
+    m_server->answerWith("GET", mediaUrl, [](const HttpRequest& request) {
+        const QString variantsOf = fakes::queryValue(request, QStringLiteral("variants_of"));
+        if (!variantsOf.isEmpty())
+        {
+            return fakes::mediaPageJson({variantsOf.toInt()}, {});
+        }
+
+        const bool lastPage = !fakes::queryValue(request, QStringLiteral("cursor")).isEmpty();
+        return lastPage ? fakes::mediaPageJson({8}, {}) : fakes::mediaPageJson({1, 2}, QStringLiteral("after_2"));
+    });
+    m_connection->restoreLogin();
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->placeVariants({1, 8}, {1, 8});
+    QTRY_COMPARE(m_library->count(), 3);
+    m_server->holdAnswers = true;
+    m_navigator->openLibraryMedia(m_library.get(), 2);
+    QVERIFY(m_navigator->canGoToNext());
+    QSignalSpy positionChanged(m_navigator.get(), &Navigator::positionChanged);
+
+    m_server->releaseAnswers();
+
+    QTRY_VERIFY(!m_navigator->canGoToNext());
+    QCOMPARE(positionChanged.count(), 1);
 }
 
 // As a slideshow does

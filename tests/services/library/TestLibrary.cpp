@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
+#include <QMetaProperty>
 #include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -108,6 +109,7 @@ private Q_SLOTS:
     void showsTheNextVariantForOneDeletedElsewhere();
     void placesTheVariantThatShowsNow();
     void placesAnUnlinkedVariantBesideTheOther();
+    void saysThatAllIsLoadedWhenTheLastPageAddsNothing();
     void dropsVariantsTheSearchDoesNotFind();
     void leavesVariantsItDoesNotShow();
     void ignoresVariantsPlacedForAnOlderSearch();
@@ -926,6 +928,25 @@ void TestLibrary::placesAnUnlinkedVariantBesideTheOther()
     m_library->loadMore();
     QTRY_VERIFY(!m_library->hasMoreToLoad());
     QCOMPARE(idsIn(*m_library), QList<int>({1, 3, 2}));
+}
+
+// The last page holds only what stands beside its variant already.
+void TestLibrary::saysThatAllIsLoadedWhenTheLastPageAddsNothing()
+{
+    showForVariantsOf({{3, 3}, {1, 1}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->placeVariants({1, 3}, {3, 1});
+    QTRY_COMPARE(m_library->count(), 3);
+    const QMetaObject* library = m_library->metaObject();
+    // The signal that the pages of the app follow
+    QSignalSpy changed(m_library.get(), library->property(library->indexOfProperty("allLoaded")).notifySignal());
+
+    m_library->loadMore();
+
+    QTRY_VERIFY(m_library->allLoaded());
+    QCOMPARE(m_library->count(), 3);
+    QCOMPARE(changed.size(), 1);
 }
 
 void TestLibrary::dropsVariantsTheSearchDoesNotFind()
