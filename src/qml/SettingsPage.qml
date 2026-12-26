@@ -277,10 +277,10 @@ Kirigami.Page {
                                     elide: Text.ElideMiddle
                                 }
 
-                                Controls.Button {
+                                IconButton {
                                     objectName: "chooseDownloadFolder"
                                     icon.name: "folder-open"
-                                    text: KI18n.i18nc("@action:button", "Choose…")
+                                    text: KI18n.i18nc("@action:button", "Choose a Folder…")
                                     onClicked: {
                                         downloadFolderDialog.currentFolder = page.downloader.folder;
                                         downloadFolderDialog.open();

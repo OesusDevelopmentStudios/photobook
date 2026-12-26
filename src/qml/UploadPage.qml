@@ -129,21 +129,21 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
-                Controls.Button {
+                IconButton {
                     icon.name: "list-add"
                     text: KI18n.i18nc("@action:button", "Add Files…")
                     enabled: !page.uploader.running
                     onClicked: filesDialog.open()
                 }
 
-                Controls.Button {
+                IconButton {
                     icon.name: "folder-add"
                     text: KI18n.i18nc("@action:button", "Add Folder…")
                     enabled: !page.uploader.running
                     onClicked: folderDialog.open()
                 }
 
-                Controls.Button {
+                IconButton {
                     objectName: "clearList"
                     icon.name: "edit-clear-list"
                     text: KI18n.i18nc("@action:button", "Clear List")

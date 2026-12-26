@@ -109,16 +109,11 @@ ColumnLayout {
             running: panel.editor.busy
         }
 
-        Controls.Button {
+        IconButton {
             icon.name: "edit-clear"
-            text: KI18n.i18nc("@action:button Drop the tag changes", "Clear")
-            display: Controls.AbstractButton.IconOnly
+            text: KI18n.i18nc("@action:button", "Drop These Changes")
             enabled: panel.editor.hasChanges && !panel.editor.busy
             onClicked: panel.editor.clear()
-
-            Controls.ToolTip.text: KI18n.i18nc("@info:tooltip", "Drop these changes")
-            Controls.ToolTip.visible: hovered
-            Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
     }
 }

@@ -65,7 +65,7 @@ Kirigami.ScrollablePage {
                 font.family: "monospace"
             }
 
-            Controls.Button {
+            IconButton {
                 objectName: "copyCommand"
                 icon.name: "edit-copy"
                 text: KI18n.i18nc("@action:button", "Copy")
