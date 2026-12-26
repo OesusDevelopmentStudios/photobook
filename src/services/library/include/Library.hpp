@@ -8,21 +8,20 @@
 #include <functional>
 #include <optional>
 
-#include <QAbstractListModel>
 #include <QDateTime>
 #include <QFuture>
 #include <QList>
-#include <QSet>
 
 #include "ApiTypes.hpp"
 #include "Connection.hpp"
+#include "SelectableList.hpp"
 
 namespace photobook::library
 {
 
 // Loads at login, empties at logout. A library made for albums shows one album at a time, and nothing until
 // openAlbum().
-class Library : public QAbstractListModel
+class Library : public SelectableList
 {
     Q_OBJECT
 
@@ -33,10 +32,8 @@ class Library : public QAbstractListModel
     Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
-    Q_PROPERTY(bool selecting READ isSelecting NOTIFY selectingChanged)
-    Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)  // waiting for the server
-    Q_PROPERTY(bool linking READ isLinking NOTIFY linkingChanged)     // waiting for the server
-    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    Q_PROPERTY(bool deleting READ isDeleting NOTIFY deletingChanged)               // waiting for the server
+    Q_PROPERTY(bool linking READ isLinking NOTIFY linkingChanged)                  // waiting for the server
     Q_PROPERTY(bool tooManySelected READ tooManySelected NOTIFY selectionChanged)  // to change at once
     Q_PROPERTY(int maximumChangedItems READ maximumChangedItems CONSTANT)
     Q_PROPERTY(bool changingAlbum READ isChangingAlbum NOTIFY changingAlbumChanged)  // waiting for the server
@@ -129,16 +126,8 @@ public:
     // Matched by id, e.g. after its tags changed on the server.
     void replaceMedia(const server_client::Media& media);
 
-    // Selecting media for changing their tags at once. There is a selection only while selecting: selecting an
-    // item starts it, stopping empties the selection, and so does logging out. The selection is kept by id,
-    // so it stays while pages load; a new search empties it and goes on selecting.
-    Q_INVOKABLE void startSelecting();
-    Q_INVOKABLE void stopSelecting();
-    bool isSelecting() const;
-    Q_INVOKABLE void toggleSelected(int row);  // also where a range starts
-    // Shift+click: from where the last range started to this row
-    Q_INVOKABLE void selectRange(int row, bool addToSelection);
-    Q_INVOKABLE void clearSelection();
+    // The selection (SelectableList) stays while pages load; a new search empties it and goes on selecting. Logging out
+    // ends it.
     QList<server_client::Media> selectedMedia() const;  // in the order of the results
     Q_INVOKABLE int mediaIdAt(int row) const;           // -1 for a row that is not there
     // What an action from a tile's menu acts on: the selection if there is one, else the tile's own item.
@@ -154,7 +143,6 @@ public:
     Q_INVOKABLE void deleteChosenMedia(int row);
     void deleteItem(const server_client::Media& media);
     bool isDeleting() const;
-    int selectedCount() const;
     bool tooManySelected() const;
     int maximumChangedItems() const;
     // The same for media deleted from another list, as its mediaDeleted() gives them
@@ -193,7 +181,6 @@ public:
     QDateTime firstTakenAt() const;
     QDateTime lastTakenAt() const;
 
-    int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
     bool canFetchMore(const QModelIndex& parent) const override;
@@ -207,8 +194,6 @@ Q_SIGNALS:
     void countChanged();
     void allLoadedChanged();
     void totalCountChanged();
-    void selectionChanged();
-    void selectingChanged();
     void deletingChanged();
     // variants: of each deleted item that had others, all of them, itself included
     void mediaDeleted(const QList<int>& mediaIds, const QList<QList<int>>& variants);
@@ -222,12 +207,14 @@ Q_SIGNALS:
     void removedFromAlbum(const QList<server_client::Media>& media);
     void albumChangeFailed(const QString& message);
 
+protected:
+    int itemCount() const override;
+    QString keyAt(int row) const override;
+
 private:
     void loadPage(const QString& cursor);
     void setTotalCount(int totalCount);
     void setAllLoaded(bool allLoaded);
-    void setSelection(const QSet<int>& mediaIds);
-    void setSelecting(bool selecting);
     void deleteMedia(const QList<server_client::Media>& media);
     void deleteNow(const QList<int>& mediaIds, const QList<QList<int>>& variants);
     void
@@ -262,9 +249,6 @@ private:
     int m_searchNumber = 0;  // answers to an older search are ignored
     QString m_errorMessage;
     int m_totalCount = -1;
-    QSet<int> m_selectedMediaIds;
-    int m_rangeStartRow = -1;  // none yet
-    bool m_selecting = false;
     bool m_deleting = false;
     bool m_linking = false;
     bool m_changingAlbum = false;

@@ -130,6 +130,7 @@ private Q_SLOTS:
     void countsImagesVideosAndDates();
     void addsARangeToTheSelection();
     void startsARangeAtTheClickedItem();
+    void startsARangeAtTheItemWhereverItIsNow();
     void keepsTheSelectionWhilePagesLoad();
     void emptiesTheSelectionForANewSearch();
     void tellsTheTilesWhoseSelectionChanged();
@@ -1058,6 +1059,21 @@ void TestLibrary::startsARangeAtTheClickedItem()
     m_library->selectRange(1, false);  // no range started yet
 
     QCOMPARE(selectedIds(*m_library), QList<int>{2});
+}
+
+// An unlinked variant came to stand before it.
+void TestLibrary::startsARangeAtTheItemWhereverItIsNow()
+{
+    showForVariantsOf({{3, 3}, {1, 1}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(1);
+    m_library->placeVariants({1, 3}, {3, 1});
+    QTRY_COMPARE(idsIn(*m_library), QList<int>({1, 3, 2}));
+
+    m_library->selectRange(1, false);
+
+    QCOMPARE(selectedIds(*m_library), QList<int>({3, 2}));
 }
 
 void TestLibrary::keepsTheSelectionWhilePagesLoad()

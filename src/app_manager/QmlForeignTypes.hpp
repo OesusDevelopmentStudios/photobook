@@ -23,6 +23,7 @@
 #include "Navigator.hpp"
 #include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
+#include "SelectableList.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
@@ -100,6 +101,14 @@ struct ForeignConnection
     QML_FOREIGN(photobook::connection::Connection)
     QML_NAMED_ELEMENT(Connection)
     QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignSelectableList
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::SelectableList)
+    QML_NAMED_ELEMENT(SelectableList)
+    QML_UNCREATABLE("A base of the grids' lists")
 };
 
 struct ForeignLibrary
