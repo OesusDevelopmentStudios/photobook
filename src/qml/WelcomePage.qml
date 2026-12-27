@@ -71,6 +71,7 @@ Kirigami.Page {
                             ? page.connection.errorMessage
                             : KI18n.i18nc("@info %1 is a server address", "%1 does not answer right now.",
                                           page.connection.serverAddress)
+                    textFormat: Text.PlainText
                 }
 
                 Item {

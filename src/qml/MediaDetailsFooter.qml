@@ -111,6 +111,7 @@ Rectangle {
             Controls.Label {
                 Layout.fillWidth: true
                 text: footer.viewer.fileName
+                textFormat: Text.PlainText
                 elide: Text.ElideMiddle  // keeps the file's extension in view
                 font.bold: true
             }
@@ -246,6 +247,7 @@ Rectangle {
                     Kirigami.SelectableLabel {
                         Layout.fillWidth: true
                         text: footer.viewer.location
+                        textFormat: TextEdit.PlainText
                         wrapMode: Text.WrapAnywhere
                     }
                 }

@@ -276,7 +276,7 @@ Kirigami.Page {
         property int count: 0
 
         title: KI18n.i18ncp("@title:window %2 is an album's name", "Remove %1 File from “%2”?",
-                            "Remove %1 Files from “%2”?", count, page.title)
+                            "Remove %1 Files from “%2”?", count, PlainText.shown(page.title))
         subtitle: KI18n.i18ncp("@info", "It stays in the library.", "They stay in the library.", count)
         standardButtons: Kirigami.Dialog.Cancel
         customFooterActions: [
@@ -539,7 +539,7 @@ Kirigami.Page {
         anchors.centerIn: grid
         width: grid.width - Kirigami.Units.gridUnit * 4
         visible: grid.count === 0 && !page.album.loading
-        text: page.album.errorMessage.length > 0 ? page.album.errorMessage
+        text: page.album.errorMessage.length > 0 ? PlainText.shown(page.album.errorMessage)
                                                   : KI18n.i18nc("@info", "This album is empty.")
     }
 

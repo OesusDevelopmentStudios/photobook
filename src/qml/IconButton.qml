@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 Controls.ToolButton {
     display: Controls.AbstractButton.IconOnly
 
-    Controls.ToolTip.text: text
+    Controls.ToolTip.text: PlainText.shown(text)
     Controls.ToolTip.visible: hovered
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 }

@@ -108,7 +108,7 @@ Kirigami.Dialog {
             Layout.topMargin: Kirigami.Units.smallSpacing
             visible: text.length > 0
             type: Kirigami.MessageType.Error
-            text: dialog.form.errorMessage
+            text: PlainText.shown(dialog.form.errorMessage)
         }
     }
 }

@@ -14,6 +14,7 @@ RowLayout {
     Kirigami.Heading {
         id: name
 
+        textFormat: Text.PlainText
         level: 3
         type: Kirigami.Heading.Type.Primary
     }

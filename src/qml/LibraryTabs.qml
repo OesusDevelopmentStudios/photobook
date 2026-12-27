@@ -42,6 +42,7 @@ Item {
             Controls.Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.text
+                textFormat: Text.PlainText
             }
         }
 

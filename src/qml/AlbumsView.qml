@@ -125,7 +125,7 @@ RowLayout {
             anchors.margins: Kirigami.Units.smallSpacing
             visible: view.albums.errorMessage.length > 0
             type: Kirigami.MessageType.Error
-            text: view.albums.errorMessage
+            text: PlainText.shown(view.albums.errorMessage)
             actions: [
                 Kirigami.Action {
                     icon.name: "view-refresh"
@@ -149,7 +149,7 @@ RowLayout {
             icon.name: "folder-pictures"
             text: view.albums.searchText.length > 0 ? KI18n.i18nc("@info:placeholder", "No album matches")
                                                     : KI18n.i18nc("@info:placeholder", "No albums yet")
-            explanation: view.albums.searchText
+            explanation: PlainText.shown(view.albums.searchText)
         }
     }
 }

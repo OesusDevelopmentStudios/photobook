@@ -72,7 +72,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: text.length > 0
         type: Kirigami.MessageType.Error
-        text: panel.editor.errorMessage
+        text: PlainText.shown(panel.editor.errorMessage)
     }
 
     Controls.Label {

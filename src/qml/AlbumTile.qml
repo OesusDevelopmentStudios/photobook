@@ -117,6 +117,7 @@ Item {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing
             text: tile.name
+            textFormat: Text.PlainText
             elide: Text.ElideRight
         }
 

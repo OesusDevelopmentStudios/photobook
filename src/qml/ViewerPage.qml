@@ -865,8 +865,9 @@ Kirigami.Page {
         visible: page.showsVideo && page.videoPlayer.errorMessage.length > 0
 
         icon.name: "data-error"
-        text: KI18n.i18nc("@info:placeholder %1 is a file name", "Cannot play %1", page.viewer.fileName)
-        explanation: page.videoPlayer.errorMessage
+        text: KI18n.i18nc("@info:placeholder %1 is a file name", "Cannot play %1",
+                          PlainText.shown(page.viewer.fileName))
+        explanation: PlainText.shown(page.videoPlayer.errorMessage)
     }
 
     Kirigami.PlaceholderMessage {
@@ -885,8 +886,9 @@ Kirigami.Page {
         visible: page.viewer.errorMessage.length > 0 || (mediaLoader.item as Image)?.status === Image.Error
 
         icon.name: "data-error"
-        text: KI18n.i18nc("@info:placeholder %1 is a file name", "Cannot open %1", page.viewer.fileName)
-        explanation: page.viewer.errorMessage
+        text: KI18n.i18nc("@info:placeholder %1 is a file name", "Cannot open %1",
+                          PlainText.shown(page.viewer.fileName))
+        explanation: PlainText.shown(page.viewer.errorMessage)
     }
 
     MediaDetailsZone {

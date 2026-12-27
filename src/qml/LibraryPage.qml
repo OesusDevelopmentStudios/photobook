@@ -91,6 +91,7 @@ Kirigami.Page {
             Layout.fillWidth: true
             visible: !page.loggedIn  // logged in, the tabs say where the page is
             text: page.title
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             maximumLineCount: 1
         }
@@ -294,7 +295,7 @@ Kirigami.Page {
                 anchors.margins: Kirigami.Units.smallSpacing
                 visible: page.library.errorMessage.length > 0
                 type: Kirigami.MessageType.Error
-                text: page.library.errorMessage
+                text: PlainText.shown(page.library.errorMessage)
                 actions: [
                     Kirigami.Action {
                         icon.name: "view-refresh"
@@ -313,7 +314,7 @@ Kirigami.Page {
                 text: page.library.searchText.length > 0
                       ? KI18n.i18nc("@info:placeholder", "Nothing matches")
                       : KI18n.i18nc("@info:placeholder", "No photos or videos in the library yet")
-                explanation: page.library.searchText  // as typed: the tab's filter stays out of sight
+                explanation: PlainText.shown(page.library.searchText)  // as typed: the tab's filter stays out of sight
             }
         }
     }
@@ -336,7 +337,8 @@ Kirigami.Page {
     Kirigami.LoadingPlaceholder {
         anchors.centerIn: parent
         visible: page.connectionState === Connection.State.RestoringLogin
-        text: KI18n.i18nc("@info:placeholder", "Connecting to %1…", page.connection.serverAddress)
+        text: KI18n.i18nc("@info:placeholder", "Connecting to %1…",
+                          PlainText.shown(page.connection.serverAddress))
     }
 
     Kirigami.PlaceholderMessage {
@@ -347,10 +349,10 @@ Kirigami.Page {
         icon.name: page.connectionState === Connection.State.Offline ? "network-disconnect" : "dialog-warning"
         text: page.connectionState === Connection.State.Offline
               ? KI18n.i18nc("@info:placeholder %1 is a server address", "%1 does not answer",
-                            page.connection.serverAddress)
+                            PlainText.shown(page.connection.serverAddress))
               : KI18n.i18nc("@info:placeholder %1 is a server address", "%1 cannot be used",
-                            page.connection.serverAddress)
-        explanation: page.connection.errorMessage
+                            PlainText.shown(page.connection.serverAddress))
+        explanation: PlainText.shown(page.connection.errorMessage)
         helpfulAction: Kirigami.Action {
             icon.name: "view-refresh"
             text: KI18n.i18nc("@action:button", "Try Again")
@@ -366,7 +368,7 @@ Kirigami.Page {
                  && page.connectionState !== Connection.State.ServerUnusable
         icon.name: "network-server"
         text: KI18n.i18nc("@info:placeholder", "Not logged in")
-        explanation: page.connection.errorMessage
+        explanation: PlainText.shown(page.connection.errorMessage)
         helpfulAction: Kirigami.Action {
             icon.name: "go-next"
             text: KI18n.i18nc("@action:button", "Log In…")

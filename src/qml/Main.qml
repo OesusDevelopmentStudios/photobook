@@ -272,7 +272,8 @@ Kirigami.ApplicationWindow {
 
         ShareDialog {
             onFailed: message => root.showPassiveNotification(
-                          KI18n.i18nc("@info %1 is the reason", "It was not shared: %1", message))
+                          KI18n.i18nc("@info %1 is the reason", "It was not shared: %1",
+                                      PlainText.shown(message)))
             onUploaded: link => root.showPassiveNotification(
                             KI18n.i18nc("@info", "Shared"), "long", KI18n.i18nc("@action:button", "Open Link"),
                             () => Qt.openUrlExternally(link))
@@ -504,7 +505,7 @@ Kirigami.ApplicationWindow {
         target: root.appManager.variants
 
         function onChangeFailed(message: string) {
-            root.showPassiveNotification(message, "long");
+            root.showPassiveNotification(PlainText.shown(message), "long");
         }
     }
 
@@ -529,7 +530,7 @@ Kirigami.ApplicationWindow {
         }
 
         function onFailed(message: string) {
-            root.showPassiveNotification(message);
+            root.showPassiveNotification(PlainText.shown(message));
         }
     }
 
@@ -537,7 +538,7 @@ Kirigami.ApplicationWindow {
         target: root.appManager.albumMedia
 
         function onAlbumChangeFailed(message: string) {
-            root.showPassiveNotification(message, "long");
+            root.showPassiveNotification(PlainText.shown(message), "long");
         }
     }
 
@@ -556,7 +557,7 @@ Kirigami.ApplicationWindow {
             if (failures.length > 0) {
                 root.showPassiveNotification(
                     KI18n.i18nc("@info %1 is a list of files with the reasons", "Not downloaded: %1",
-                                failures.join("; ")), "long");
+                                PlainText.shown(failures.join("; "))), "long");
             }
         }
     }
@@ -572,15 +573,15 @@ Kirigami.ApplicationWindow {
         }
 
         function onAlbumNotOpened(message: string) {
-            root.showPassiveNotification(message);
+            root.showPassiveNotification(PlainText.shown(message));
         }
 
         function onDeleteFailed(message: string) {
-            root.showPassiveNotification(message, "long");
+            root.showPassiveNotification(PlainText.shown(message), "long");
         }
 
         function onLinkFailed(message: string) {
-            root.showPassiveNotification(message, "long");
+            root.showPassiveNotification(PlainText.shown(message), "long");
         }
 
         // The viewer's last item was deleted or moved to the trash: back to where it was opened from
@@ -594,7 +595,8 @@ Kirigami.ApplicationWindow {
         target: root.appManager.navigator
 
         function onFolderHasNoMedia(folderPath: string) {
-            root.showPassiveNotification(KI18n.i18nc("@info %1 is a folder", "No photos or videos in %1", folderPath));
+            root.showPassiveNotification(KI18n.i18nc("@info %1 is a folder", "No photos or videos in %1",
+                                                     PlainText.shown(folderPath)));
         }
     }
 

@@ -139,7 +139,7 @@ Controls.AbstractButton {
                             text: variant.fileName
                             onClicked: button.variants.choose(variant.index)
 
-                            Controls.ToolTip.text: text
+                            Controls.ToolTip.text: PlainText.shown(text)
                             Controls.ToolTip.visible: hovered
                             Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 

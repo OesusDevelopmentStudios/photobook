@@ -85,6 +85,7 @@ set(qmlFiles
     qml/MediaTileMenu.qml
     qml/NewAlbumDialog.qml
     qml/PageStacks.js
+    qml/PlainText.js
     qml/SearchBar.qml
     qml/SearchHelpSheet.qml
     qml/SelectionMark.qml

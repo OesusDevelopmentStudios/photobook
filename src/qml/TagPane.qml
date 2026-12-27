@@ -277,6 +277,7 @@ Rectangle {
                                             - (automaticMark.visible ? automaticMark.width + tagLine.spacing : 0)
                                             - tagLine.spacing * 3)
                             text: tagLine.modelData.name.replace(/_/g, " ")
+                            textFormat: Text.PlainText
                             color: pane.tagColor(section.namespaceName)
                             font.strikeout: tagLine.isRemoved
                             font.underline: nameHover.hovered
@@ -310,6 +311,7 @@ Rectangle {
                             anchors.baseline: name.baseline
                             visible: text !== ""
                             text: tagLine.modelData.owner ? "(" + tagLine.modelData.owner.replace(/_/g, " ") + ")" : ""
+                            textFormat: Text.PlainText
                             color: Kirigami.Theme.disabledTextColor
                             font.strikeout: tagLine.isRemoved
                             opacity: name.opacity
@@ -396,7 +398,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: pane.editing && pane.tagEditor.errorMessage.length > 0
             type: Kirigami.MessageType.Error
-            text: pane.tagEditor.errorMessage
+            text: PlainText.shown(pane.tagEditor.errorMessage)
         }
 
         // At the end of the pane, also when its sections scroll

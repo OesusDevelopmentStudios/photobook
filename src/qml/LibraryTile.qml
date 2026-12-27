@@ -229,6 +229,7 @@ Item {
                 Controls.Label {
                     Layout.fillWidth: true
                     text: tile.fileName
+                    textFormat: Text.PlainText
                     elide: Text.ElideMiddle  // keeps the file's extension in view
                 }
 

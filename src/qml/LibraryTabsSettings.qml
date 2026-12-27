@@ -297,6 +297,7 @@ ColumnLayout {
                             Layout.preferredHeight: removeButton.implicitHeight  // as tall with or without ×
                             verticalAlignment: Text.AlignVCenter
                             text: element.name
+                            textFormat: Text.PlainText
                         }
 
                         // Only where a tab may go: not the last of its kind
@@ -373,6 +374,7 @@ ColumnLayout {
 
                 anchors.centerIn: parent
                 text: settings.moving ? settings.tabs.tabAt(settings.tabs.movingRow).name : ""
+                textFormat: Text.PlainText
                 color: Kirigami.Theme.highlightedTextColor
             }
         }
@@ -442,7 +444,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: settings.queryCheck.errorMessage.length > 0
             type: Kirigami.MessageType.Error
-            text: settings.refusalText()
+            text: PlainText.shown(settings.refusalText())
         }
 
         RowLayout {
@@ -516,7 +518,8 @@ ColumnLayout {
         property string name
 
         title: KI18n.i18nc("@title:window", "Remove Tab")
-        subtitle: KI18n.i18nc("@info %1 is a tab's name", "Remove the tab “%1” and its search query?", name)
+        subtitle: KI18n.i18nc("@info %1 is a tab's name", "Remove the tab “%1” and its search query?",
+                              PlainText.shown(name))
         standardButtons: Kirigami.Dialog.Cancel
         customFooterActions: [
             Kirigami.Action {

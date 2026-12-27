@@ -238,12 +238,14 @@ Kirigami.Page {
                                 Controls.Label {
                                     Layout.fillWidth: true
                                     text: fileRow.fileName
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                 }
 
                                 Controls.Label {
                                     Layout.fillWidth: true
                                     text: fileRow.folder
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                     font: Kirigami.Theme.smallFont
                                     color: Kirigami.Theme.disabledTextColor
@@ -253,6 +255,7 @@ Kirigami.Page {
                                     Layout.fillWidth: true
                                     visible: text.length > 0
                                     text: fileRow.message
+                                    textFormat: Text.PlainText
                                     wrapMode: Text.Wrap
                                     font: Kirigami.Theme.smallFont
                                     color: fileRow.fileState === Uploader.FileState.Failed
@@ -331,7 +334,7 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 type: Kirigami.MessageType.Error
-                text: page.tagEditor.errorMessage
+                text: PlainText.shown(page.tagEditor.errorMessage)
             }
 
             Controls.CheckBox {
@@ -362,6 +365,7 @@ Kirigami.Page {
                     text: KI18n.i18nc("@info %1 and %2 are numbers, %3 a file name", "Uploading %1 of %2 · %3",
                                       Math.min(page.uploader.filesDoneInRun + 1, page.uploader.filesInRun),
                                       page.uploader.filesInRun, page.uploader.currentFileName)
+                    textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                 }
 

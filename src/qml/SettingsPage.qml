@@ -181,6 +181,7 @@ Kirigami.Page {
                         Controls.Label {
                             Layout.fillWidth: true
                             text: page.connection.username
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                         }
                     }
@@ -210,6 +211,7 @@ Kirigami.Page {
                             objectName: "serverAddress"
                             Layout.fillWidth: true
                             text: page.connection.serverAddress
+                            textFormat: Text.PlainText
                             elide: Text.ElideMiddle
                         }
                     }
@@ -226,11 +228,11 @@ Kirigami.Page {
                         text: page.connection.serverUpdateSameLine
                               ? KI18n.i18nc("@info %1 is a version number",
                                             "photobook-db %1 is available for the server.",
-                                            page.connection.serverUpdateVersion)
+                                            PlainText.shown(page.connection.serverUpdateVersion))
                               : KI18n.i18nc("@info %1 is a version number",
                                             "photobook-db %1 is available for the server. It starts a new line: "
                                             + "once the server has it, this Photobook needs updating too before it "
-                                            + "can connect.", page.connection.serverUpdateVersion)
+                                            + "can connect.", PlainText.shown(page.connection.serverUpdateVersion))
                         actions: [
                             Kirigami.Action {
                                 icon.name: "network-server"
@@ -274,6 +276,7 @@ Kirigami.Page {
                                     objectName: "downloadFolder"
                                     Layout.fillWidth: true
                                     text: page.downloader.folderPath
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                 }
 

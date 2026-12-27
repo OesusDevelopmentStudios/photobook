@@ -25,7 +25,7 @@ TransferIndicator {
         Controls.MenuItem {
             enabled: false
             text: KI18n.i18nc("@info %1 is a file name; %2 of %3 counts the files", "%1, %2 of %3",
-                              downloadIndicator.fileName,
+                              PlainText.shown(downloadIndicator.fileName),
                               Math.min(downloadIndicator.filesDone + 1, downloadIndicator.filesInRun),
                               downloadIndicator.filesInRun)
         }
