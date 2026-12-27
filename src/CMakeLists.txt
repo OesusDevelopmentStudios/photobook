@@ -61,11 +61,13 @@ set(qmlFiles
     qml/AlbumTile.qml
     qml/AutomaticMark.qml
     qml/BulkTagPanel.qml
+    qml/ChoiceList.qml
     qml/ConnectPage.qml
     qml/DeleteDialog.qml
     qml/DownloadIndicator.qml
     qml/DropOverlay.qml
     qml/EdgeFade.qml
+    qml/EditTagsButton.qml
     qml/FieldFrame.qml
     qml/FloatingControls.qml
     qml/GroupHeading.qml

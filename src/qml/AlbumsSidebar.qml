@@ -4,7 +4,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
@@ -18,6 +17,8 @@ Rectangle {
     required property SearchSuggestions searchSuggestions
 
     readonly property bool selecting: albums.selecting
+    readonly property bool sortedByDate: albums.sort === Albums.Sort.NewestFirst
+                                         || albums.sort === Albums.Sort.OldestFirst
 
     signal groupingRequested(int grouping)  // the view does it, and keeps its place if it can
     signal stopSelectingRequested()  // the window asks first about unapplied changes
@@ -30,14 +31,6 @@ Rectangle {
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     Kirigami.Theme.inherit: false
     color: Kirigami.Theme.backgroundColor
-
-    Controls.ButtonGroup {
-        id: sortGroup
-    }
-
-    Controls.ButtonGroup {
-        id: groupingGroup
-    }
 
     // Each tab its own search
     Connections {
@@ -70,69 +63,42 @@ Rectangle {
             visible: !sidebar.selecting
             spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.Heading {
-                Layout.topMargin: Kirigami.Units.largeSpacing
-                level: 4
-                text: KI18n.i18nc("@title:group", "Sort")
-            }
-
-            Repeater {
-                model: [
-                    {sort: Albums.Sort.RecentlyChanged, name: "sortByChange",
+            ChoiceList {
+                Layout.fillWidth: true
+                title: KI18n.i18nc("@title:group", "Sort")
+                choices: [
+                    {value: Albums.Sort.RecentlyChanged, name: "sortByChange",
                      text: KI18n.i18nc("@option:radio Sort order of albums", "Recently changed")},
-                    {sort: Albums.Sort.NewestFirst, name: "sortByNewest",
+                    {value: Albums.Sort.NewestFirst, name: "sortByNewest",
                      text: KI18n.i18nc("@option:radio Sort order of albums", "Newest first")},
-                    {sort: Albums.Sort.OldestFirst, name: "sortByOldest",
+                    {value: Albums.Sort.OldestFirst, name: "sortByOldest",
                      text: KI18n.i18nc("@option:radio Sort order of albums", "Oldest first")},
-                    {sort: Albums.Sort.LargestFirst, name: "sortByLargest",
+                    {value: Albums.Sort.LargestFirst, name: "sortByLargest",
                      text: KI18n.i18nc("@option:radio Sort order of albums", "Largest first")},
-                    {sort: Albums.Sort.SmallestFirst, name: "sortBySmallest",
+                    {value: Albums.Sort.SmallestFirst, name: "sortBySmallest",
                      text: KI18n.i18nc("@option:radio Sort order of albums", "Smallest first")},
-                    {sort: Albums.Sort.Name, name: "sortByName",
+                    {value: Albums.Sort.Name, name: "sortByName",
                      text: KI18n.i18nc("@option:radio Sort order of albums", "Name")},
                 ]
-
-                delegate: Controls.RadioButton {
-                    id: sortButton
-
-                    required property var modelData
-
-                    objectName: modelData.name
-                    text: modelData.text
-                    checked: sidebar.albums.sort === modelData.sort
-                    Controls.ButtonGroup.group: sortGroup
-                    onToggled: sidebar.albums.sort = sortButton.modelData.sort
-                }
-            }
-
-            Kirigami.Heading {
-                Layout.topMargin: Kirigami.Units.largeSpacing
-                level: 4
-                text: KI18n.i18nc("@title:group", "Group")
+                current: sidebar.albums.sort
+                onChosen: sort => sidebar.albums.sort = sort
             }
 
             // Years only for a sort by date; the choice shown is the grouping shown.
-            Repeater {
-                model: [
-                    {grouping: Albums.Grouping.None, name: "groupNone", byDate: false,
+            ChoiceList {
+                Layout.fillWidth: true
+                title: KI18n.i18nc("@title:group", "Group")
+                choices: [
+                    {value: Albums.Grouping.None, name: "groupNone",
                      text: KI18n.i18nc("@option:radio No groups", "None")},
-                    {grouping: Albums.Grouping.Year, name: "groupByYear", byDate: true,
+                    {value: Albums.Grouping.Year, name: "groupByYear",
                      text: KI18n.i18nc("@option:radio Group by", "Year")},
-                    {grouping: Albums.Grouping.Category, name: "groupByCategory", byDate: false,
+                    {value: Albums.Grouping.Category, name: "groupByCategory",
                      text: KI18n.i18nc("@option:radio Group albums by", "Category")},
                 ]
-
-                delegate: Controls.RadioButton {
-                    required property var modelData
-
-                    objectName: modelData.name
-                    text: modelData.text
-                    visible: !modelData.byDate || sidebar.albums.sort === Albums.Sort.NewestFirst
-                             || sidebar.albums.sort === Albums.Sort.OldestFirst
-                    checked: sidebar.albums.shownGrouping === modelData.grouping
-                    Controls.ButtonGroup.group: groupingGroup
-                    onToggled: sidebar.groupingRequested(modelData.grouping)
-                }
+                hiddenValues: sidebar.sortedByDate ? [] : [Albums.Grouping.Year]
+                current: sidebar.albums.shownGrouping
+                onChosen: grouping => sidebar.groupingRequested(grouping)
             }
 
             TileSizeSlider {
@@ -155,14 +121,12 @@ Rectangle {
             visible: !sidebar.selecting
         }
 
-        Controls.Button {
+        EditTagsButton {
             objectName: "selectAlbums"
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.largeSpacing
-            icon.name: sidebar.selecting ? "dialog-ok" : "tag-edit"
-            text: sidebar.selecting ? KI18n.i18nc("@action:button Stop selecting items for their tags", "Done")
-                                    : KI18n.i18nc("@action:button", "Edit Tags")
-            onClicked: sidebar.selecting ? sidebar.stopSelectingRequested() : sidebar.albums.startSelecting()
+            items: sidebar.albums
+            onStopRequested: sidebar.stopSelectingRequested()
         }
     }
 }
