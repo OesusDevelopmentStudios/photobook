@@ -99,6 +99,7 @@ private Q_SLOTS:
 
     void showsOnlyTheTagsAllImagesShare();
     void showsTheValueAllImagesShare();
+    void restoresOnlyWhatIsToBeRemoved();
     void showsTheOwnersOfSharedTags();
     void marksATagAutomaticOnEverySelectedItem();
     void aCopyrightTagGoesWhereNoTagOfItsOwnerHoldsIt();
@@ -113,11 +114,13 @@ private Q_SLOTS:
     void showsTheTagsOfALargeSelectionQuickly();
     void keepsTheChangesWhenTheSelectionChanges();
     void clearDropsTheChanges();
+    void changesNothingWhileSending();
     void appliesTypedNamesToo();
     void keepsTheChangesWhenTheServerRefuses();
 
     void addsOnlyAnAlbumThatExists();
     void addsAnAlbumSomeImagesAreInWithoutAsking();
+    void knowsAnAlbumOfTheSelectionBefore();
     void appliesATypedAlbumOnceItIsKnown();
     void makesANewAlbumBeforeTheChange();
     void makesNoAlbumWhoseTagWentAgain();
@@ -315,6 +318,26 @@ void TestBulkTagEditor::aCopyrightTagGoesWhereNoTagOfItsOwnerHoldsIt()
     QCOMPARE(tagsShown(*m_editor).value(copyright), TagEditor::Change::Removed);
 }
 
+void TestBulkTagEditor::restoresOnlyWhatIsToBeRemoved()
+{
+    selectImages(threeImages().mid(0, 2));
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("category"), QStringLiteral("scan")));
+
+    QVERIFY(!m_editor->restoreTag(QStringLiteral("category:scan")));  // an added one, which no image has
+
+    QCOMPARE(tagsShown(*m_editor).value(QStringLiteral("category:scan")), TagEditor::Change::Added);
+
+    QVERIFY(m_editor->removeTag(QStringLiteral("general:beach")));
+    m_editor->setMedia({});
+    QVERIFY(!m_editor->restoreTag(QStringLiteral("general:beach")));  // nothing is selected
+    selectImages({threeImages().at(2)});                              // without beach, whose removal stays
+
+    QVERIFY(m_editor->restoreTag(QStringLiteral("general:beach")));
+
+    QVERIFY(m_editor->restoreTag(QStringLiteral("category:artwork")));  // the image's own, replaced by scan
+    QVERIFY(!m_editor->hasChanges());
+}
+
 void TestBulkTagEditor::showsTheOwnersOfSharedTags()
 {
     const QStringList tags{QStringLiteral("category:screenshot@sample_studio"),
@@ -500,6 +523,25 @@ void TestBulkTagEditor::clearDropsTheChanges()
     QVERIFY(m_editor->typedName(QStringLiteral("general")).isEmpty());
 }
 
+void TestBulkTagEditor::changesNothingWhileSending()
+{
+    selectImages(threeImages().mid(0, 2));
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset")));
+    m_server->holdAnswers = true;
+    m_editor->apply();
+    QVERIFY(m_editor->isBusy());
+
+    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("rain")));
+    QVERIFY(!m_editor->removeTag(QStringLiteral("general:beach")));
+    QVERIFY(!m_editor->setSingleValue(QStringLiteral("category"), {}));
+
+    QCOMPARE(tagsShown(*m_editor),
+             (QHash<QString, TagEditor::Change>{{QStringLiteral("general:beach"), TagEditor::Change::Kept},
+                                                {QStringLiteral("general:sunset"), TagEditor::Change::Added},
+                                                {QStringLiteral("category:photo"), TagEditor::Change::Kept}}));
+    m_server->releaseAnswers();
+}
+
 void TestBulkTagEditor::appliesTypedNamesToo()
 {
     selectThreeImages();
@@ -547,6 +589,27 @@ void TestBulkTagEditor::addsAnAlbumSomeImagesAreInWithoutAsking()
     QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));
 
     QCOMPARE(tagsShown(*m_editor).value(QStringLiteral("album:garden")), TagEditor::Change::Added);
+    QVERIFY(m_server->requestsTo("GET", albumsUrl + QStringLiteral("/garden")).isEmpty());
+}
+
+void TestBulkTagEditor::knowsAnAlbumOfTheSelectionBefore()
+{
+    useServerWithAlbums();
+    const QList<Media> without = threeImages();
+    QList<Media> images = without;
+    images[0].tags.append(QStringLiteral("album:garden"));
+
+    QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));  // to the other two
+    m_editor->setMedia(without);
+    QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));  // added already
+
+    m_editor->clear();
+    m_editor->setMedia(images);
+    QVERIFY(m_editor->removeTag(QStringLiteral("album:garden")));
+    m_editor->setMedia(without);
+    QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));  // not removed after all
+
+    QVERIFY(!m_editor->hasChanges());
     QVERIFY(m_server->requestsTo("GET", albumsUrl + QStringLiteral("/garden")).isEmpty());
 }
 

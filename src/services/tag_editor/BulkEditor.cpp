@@ -52,7 +52,7 @@ BulkEditor::BulkEditor(connection::Connection* connection,
                        Namespaces* namespaces,
                        TagSuggestions::Purpose purpose,
                        QObject* parent)
-    : TagRowsEditor(connection, namespaces, parent, purpose)
+    : TagChangesEditor(connection, namespaces, parent, purpose)
     , m_connection(connection)
 {}
 
@@ -68,57 +68,29 @@ void BulkEditor::setItems(const QList<Item>& items)
     updateRows();
 }
 
-bool BulkEditor::addTag(const QString& namespaceName, const QString& typedName)
+bool BulkEditor::addCheckedTag(const TagName& tag)
 {
-    if (isBusy() || m_items.isEmpty())
+    const QString text = tag.text();
+    if (removals().contains(text))
     {
-        return false;
+        return restoreTag(text);
     }
 
-    const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
-    if (!tag.has_value())
+    if (additions().contains(text) || countWith(text) == itemCount())
     {
-        return false;
-    }
-
-    bool added = false;
-    const QString text = tag->text();
-    // An album some of the items are in exists.
-    if (!m_removals.contains(text) && !m_additions.contains(text) && countWith(text) == 0 &&
-        !mayAddNow(*tag, typedName))
-    {
-        return false;
-    }
-
-    if (m_removals.contains(text))
-    {
-        added = restoreTag(text);
-    }
-    else if (m_additions.contains(text) || countWith(text) == itemCount())
-    {
-        setErrorMessage({});
-        added = true;  // every item has it already
+        setErrorMessage({});  // every item has it already
     }
     else
     {
-        // In a single-value namespace the newest addition wins, as on the server.
-        const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-        const QStringList others = singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions;
-        applyChanges(others + QStringList{text}, m_removals);
-        added = true;
+        addNewTag(tag);
     }
 
-    if (added)
-    {
-        forgetTypedName(namespaceName);
-    }
-
-    return added;
+    return true;
 }
 
 bool BulkEditor::setSingleValue(const QString& namespaceName, const QString& typedName)
 {
-    if (isBusy() || m_items.isEmpty())
+    if (!mayChange())
     {
         return false;
     }
@@ -126,19 +98,19 @@ bool BulkEditor::setSingleValue(const QString& namespaceName, const QString& typ
     // None for any item: every tag of the namespace goes.
     if (typedName.trimmed().isEmpty())
     {
-        QStringList removals = withoutNamespace(namespaceName, m_removals);
+        QStringList removed = withoutNamespace(namespaceName, removals());
         for (const Item& item : std::as_const(m_items))
         {
             for (const QString& tag : item.tags)
             {
-                if (tagFromServer(tag).namespaceName == namespaceName && !removals.contains(tag))
+                if (tagFromServer(tag).namespaceName == namespaceName && !removed.contains(tag))
                 {
-                    removals.append(tag);
+                    removed.append(tag);
                 }
             }
         }
 
-        applyChanges(withoutNamespace(namespaceName, m_additions), removals);
+        applyChanges(withoutNamespace(namespaceName, additions()), removed);
         return true;
     }
 
@@ -149,68 +121,19 @@ bool BulkEditor::setSingleValue(const QString& namespaceName, const QString& typ
     }
 
     // The same for every item; one that has it already keeps it.
-    QStringList additions = withoutNamespace(namespaceName, m_additions);
+    QStringList added = withoutNamespace(namespaceName, additions());
     if (countWith(tag->text()) < itemCount())
     {
-        additions.append(tag->text());
+        added.append(tag->text());
     }
 
-    applyChanges(additions, withoutNamespace(namespaceName, m_removals));
-    return true;
-}
-
-void BulkEditor::keepValue(const QString& namespaceName)
-{
-    if (!isBusy())
-    {
-        applyChanges(withoutNamespace(namespaceName, m_additions), withoutNamespace(namespaceName, m_removals));
-    }
-}
-
-bool BulkEditor::removeTag(const QString& tag)
-{
-    if (isBusy())
-    {
-        return false;
-    }
-
-    if (m_additions.contains(tag))
-    {
-        QStringList additions = m_additions;
-        additions.removeAll(tag);
-        applyChanges(additions, m_removals);
-        return true;
-    }
-
-    if (countWith(tag) > 0 && !m_removals.contains(tag) && !isHeldOnAll(tag))
-    {
-        applyChanges(m_additions, m_removals + QStringList{tag});
-        return true;
-    }
-
-    return false;
-}
-
-bool BulkEditor::restoreTag(const QString& tag)
-{
-    if (isBusy())
-    {
-        return false;
-    }
-
-    QStringList removals = m_removals;
-    removals.removeAll(tag);
-
-    // A tag replaced by an addition in a single-value namespace stays when that addition goes.
-    const QString namespaceName = tagFromServer(tag).namespaceName;
-    const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    applyChanges(singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions, removals);
+    applyChanges(added, withoutNamespace(namespaceName, removals()));
     return true;
 }
 
 void BulkEditor::apply()
 {
-    if (isBusy() || m_items.isEmpty())
+    if (!mayChange())
     {
         return;
     }
@@ -240,7 +163,7 @@ void BulkEditor::apply()
     // The new albums first: the server would make one for a new album tag by itself, without its name and category.
     setErrorMessage({});
     setBusy(true);
-    createNewAlbums(m_additions).then(this, [this](const server_client::Result<void>& made) {
+    createNewAlbums(additions()).then(this, [this](const server_client::Result<void>& made) {
         if (!made.has_value())
         {
             setBusy(false);
@@ -262,7 +185,7 @@ void BulkEditor::sendChanges()
         return;
     }
 
-    send(*client, server_client::TagChanges{m_additions, m_removals});
+    send(*client, server_client::TagChanges{additions(), removals()});
 }
 
 void BulkEditor::finishRefused(const server_client::ApiError& error)
@@ -275,7 +198,7 @@ void BulkEditor::finishApplied(const QList<Item>& items)
 {
     setBusy(false);
     m_items = items;
-    dropChanges();
+    startOver();
     Q_EMIT applied();
 }
 
@@ -283,18 +206,13 @@ void BulkEditor::clear()
 {
     if (!isBusy())
     {
-        dropChanges();
+        startOver();
     }
 }
 
 int BulkEditor::itemCount() const
 {
     return static_cast<int>(m_items.size());
-}
-
-bool BulkEditor::hasChanges() const
-{
-    return !m_additions.isEmpty() || !m_removals.isEmpty() || hasTypedNames();
 }
 
 int BulkEditor::maximumItemCountForQml() const
@@ -307,16 +225,14 @@ QList<NamespaceRow> BulkEditor::firstRows() const
     return {};
 }
 
-void BulkEditor::changesDropped() {}
-
-void BulkEditor::applyChanges(const QStringList& additions, const QStringList& removals)
+bool BulkEditor::mayChange() const
 {
-    m_additions = additions;
-    m_removals = removals;
-    forgetNewAlbumsNotIn(additions);
-    setErrorMessage({});
-    updateRows();
-    announceHasChanges();
+    return !isBusy() && !m_items.isEmpty();
+}
+
+bool BulkEditor::hasTag(const QString& tag) const
+{
+    return countWith(tag) > 0;
 }
 
 int BulkEditor::countWith(const QString& tag) const
@@ -324,7 +240,7 @@ int BulkEditor::countWith(const QString& tag) const
     return static_cast<int>(std::ranges::count_if(m_items, [&](const Item& item) { return item.tags.contains(tag); }));
 }
 
-bool BulkEditor::isHeldOnAll(const QString& tag) const
+bool BulkEditor::isHeld(const QString& tag) const
 {
     const TagName name = tagFromServer(tag);
     if (name.namespaceName != copyrightNamespace)
@@ -332,11 +248,11 @@ bool BulkEditor::isHeldOnAll(const QString& tag) const
         return false;
     }
 
-    const QList<TagName> additions = tagNamesOf(m_additions);
-    const QList<TagName> removals = tagNamesOf(m_removals);
+    const QList<TagName> added = tagNamesOf(additions());
+    const QList<TagName> removed = tagNamesOf(removals());
     const QSet<QString> singleValue = namespaces().singleValueNames();
     return std::ranges::all_of(m_items, [&](const Item& item) {
-        return isHeldByOwner(name, tagsAfterChange(tagNamesOf(item.tags), additions, removals, singleValue));
+        return isHeldByOwner(name, tagsAfterChange(tagNamesOf(item.tags), added, removed, singleValue));
     });
 }
 
@@ -361,17 +277,17 @@ void BulkEditor::updateRows()
         // The tags all selected items share in the namespace, those to be removed, and those to be added, by
         // name. A tag only some have is not shown, unless its removal is pending, e.g. from an earlier selection.
         // In a single-value namespace an added tag replaces the others.
-        const bool addingHere = withoutNamespace(info.name, m_additions).size() < m_additions.size();
+        const bool addingHere = withoutNamespace(info.name, additions()).size() < additions().size();
         const bool replacing = addingHere && singleValue.contains(info.name);
         std::map<QString, Change> changes;
         QStringList presentNames;  // of any selected item, for the dropdown
         for (const auto& [text, count] : tagCounts.value(info.name).asKeyValueRange())
         {
             presentNames.append(tagFromServer(text).nameWithOwner());
-            if (count == itemCount() || m_removals.contains(text))
+            if (count == itemCount() || removals().contains(text))
             {
-                const bool replaced = replacing && !m_additions.contains(text);
-                const bool goes = (m_removals.contains(text) || replaced) && !isHeldOnAll(text);
+                const bool replaced = replacing && !additions().contains(text);
+                const bool goes = (removals().contains(text) || replaced) && !isHeld(text);
                 changes[text] = goes ? Change::Removed : Change::Kept;
             }
         }
@@ -379,7 +295,7 @@ void BulkEditor::updateRows()
         presentNames.sort();
 
         QString addedValue;
-        for (const QString& text : m_additions)
+        for (const QString& text : additions())
         {
             if (tagFromServer(text).namespaceName == info.name)
             {
@@ -396,7 +312,7 @@ void BulkEditor::updateRows()
         for (const auto& [text, change] : changes)
         {
             const TagName tag = tagFromServer(text);
-            const bool removable = change == Change::Added || !isHeldOnAll(text);
+            const bool removable = change == Change::Added || !isHeld(text);
             row.tags.append(tagEntry(tag, change, -1, isAutomaticOnAll(text), false, removable));
             if (change == Change::Kept)
             {
@@ -428,13 +344,9 @@ void BulkEditor::updateRows()
     rowsModel().setRows(rows);
 }
 
-void BulkEditor::dropChanges()
+void BulkEditor::startOver()
 {
-    m_additions.clear();
-    m_removals.clear();
-    changesDropped();
-    forgetAlbums();
-    clearTypedNames();
+    dropChanges();
     setErrorMessage({});
     updateRows();
     announceHasChanges();

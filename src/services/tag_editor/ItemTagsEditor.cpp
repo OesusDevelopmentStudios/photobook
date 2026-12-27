@@ -20,7 +20,7 @@ ItemTagsEditor::ItemTagsEditor(connection::Connection* connection,
                                Namespaces* namespaces,
                                TagSuggestions::Purpose purpose,
                                QObject* parent)
-    : TagRowsEditor(connection, namespaces, parent, purpose)
+    : TagChangesEditor(connection, namespaces, parent, purpose)
     , m_connection(connection)
 {}
 
@@ -38,59 +38,35 @@ void ItemTagsEditor::startEditing()
     updateRows();
 }
 
-bool ItemTagsEditor::addTag(const QString& namespaceName, const QString& typedName)
+bool ItemTagsEditor::addCheckedTag(const TagName& tag)
 {
-    if (!m_editing || isBusy())
+    const QString text = tag.text();
+    const bool singleValue = namespaces().singleValueNames().contains(tag.namespaceName);
+    if ((removals().contains(text) && !isAutomaticOnItem(text)) || (singleValue && hasTag(text)))
     {
-        return false;
+        return restoreTag(text);  // the item's own tag back; an automatic value chosen again stays automatic
     }
 
-    const std::optional<TagName> tag = checkedTag(namespaceName, typedName);
-    if (!tag.has_value())
+    if (isAutomaticOnItem(text))
     {
-        return false;
+        return setKept(text, true);  // typed again: the user's now
     }
 
-    bool added = false;
-    const QString text = tag->text();
-    if (!m_tags->contains(text) && !m_additions.contains(text) && !mayAddNow(*tag, typedName))
+    if (hasTag(text) || additions().contains(text))
     {
-        return false;
-    }
-
-    const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    if ((m_removals.contains(text) && !isAutomaticOnItem(text)) || (singleValue && m_tags->contains(text)))
-    {
-        added = restoreTag(text);  // the item's own tag back; an automatic value chosen again stays automatic
-    }
-    else if (isAutomaticOnItem(text))
-    {
-        added = setKept(text, true);  // typed again: the user's now
-    }
-    else if (m_tags->contains(text) || m_additions.contains(text))
-    {
-        setErrorMessage({});
-        added = true;  // the item has it already
+        setErrorMessage({});  // the item has it already
     }
     else
     {
-        // In a single-value namespace the newest addition wins, as on the server.
-        const QStringList others = singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions;
-        applyChanges(others + QStringList{text}, m_removals);
-        added = true;
+        addNewTag(tag);
     }
 
-    if (added)
-    {
-        forgetTypedName(namespaceName);
-    }
-
-    return added;
+    return true;
 }
 
 bool ItemTagsEditor::setSingleValue(const QString& namespaceName, const QString& typedName)
 {
-    if (!m_editing || isBusy())
+    if (!mayChange())
     {
         return false;
     }
@@ -101,59 +77,8 @@ bool ItemTagsEditor::setSingleValue(const QString& namespaceName, const QString&
     }
 
     // None: the item's tag in the namespace goes, and any added one.
-    applyChanges(withoutNamespace(namespaceName, m_additions),
-                 withoutNamespace(namespaceName, m_removals) + textsOf(tagsIn(namespaceName, *m_tags)));
-    return true;
-}
-
-void ItemTagsEditor::keepValue(const QString& namespaceName)
-{
-    if (!m_editing || isBusy())
-    {
-        return;
-    }
-
-    applyChanges(withoutNamespace(namespaceName, m_additions), withoutNamespace(namespaceName, m_removals));
-}
-
-bool ItemTagsEditor::removeTag(const QString& tag)
-{
-    if (!m_editing || isBusy())
-    {
-        return false;
-    }
-
-    if (m_additions.contains(tag))
-    {
-        QStringList additions = m_additions;
-        additions.removeAll(tag);
-        applyChanges(additions, m_removals);
-        return true;
-    }
-
-    if (m_tags->contains(tag) && !m_removals.contains(tag) && !isHeld(tag))
-    {
-        applyChanges(m_additions, m_removals + QStringList{tag});
-        return true;
-    }
-
-    return false;
-}
-
-bool ItemTagsEditor::restoreTag(const QString& tag)
-{
-    if (!m_editing || isBusy() || !m_tags->contains(tag))
-    {
-        return false;
-    }
-
-    QStringList removals = m_removals;
-    removals.removeAll(tag);
-
-    // A tag replaced by an addition in a single-value namespace comes back when that addition goes.
-    const QString namespaceName = tagFromServer(tag).namespaceName;
-    const bool singleValue = namespaces().singleValueNames().contains(namespaceName);
-    applyChanges(singleValue ? withoutNamespace(namespaceName, m_additions) : m_additions, removals);
+    applyChanges(withoutNamespace(namespaceName, additions()),
+                 withoutNamespace(namespaceName, removals()) + textsOf(tagsIn(namespaceName, *m_tags)));
     return true;
 }
 
@@ -175,33 +100,30 @@ bool ItemTagsEditor::isEditing() const
     return m_editing;
 }
 
-bool ItemTagsEditor::hasChanges() const
+bool ItemTagsEditor::mayChange() const
 {
-    return !m_additions.isEmpty() || !m_removals.isEmpty() || hasTypedNames();
+    return m_editing && !isBusy();
 }
 
-void ItemTagsEditor::applyChanges(const QStringList& additions, const QStringList& removals)
+bool ItemTagsEditor::hasTag(const QString& tag) const
 {
-    m_additions = additions;
-    m_removals = removals;
-    forgetNewAlbumsNotIn(additions);
-    const QStringList after = tagsAfter(additions, removals);
-    changesMade(after);
-    suggestions()->setExcludedTags(after);
-    setErrorMessage({});
-    updateRows();
-    announceHasChanges();
+    return m_tags->contains(tag);
 }
 
-QStringList ItemTagsEditor::tagsAfter(const QStringList& additions, const QStringList& removals) const
+void ItemTagsEditor::changesMade()
+{
+    suggestions()->setExcludedTags(tagsAfter());
+}
+
+QStringList ItemTagsEditor::tagsAfter() const
 {
     return textsOf(tagsAfterChange(
-        tagNamesOf(*m_tags), tagNamesOf(additions), tagNamesOf(removals), namespaces().singleValueNames()));
+        tagNamesOf(*m_tags), tagNamesOf(additions()), tagNamesOf(removals()), namespaces().singleValueNames()));
 }
 
 bool ItemTagsEditor::isHeld(const QString& tag) const
 {
-    return isHeldByOwner(tagFromServer(tag), tagNamesOf(tagsAfter(m_additions, m_removals)));
+    return isHeldByOwner(tagFromServer(tag), tagNamesOf(tagsAfter()));
 }
 
 void ItemTagsEditor::updateRows()
@@ -218,14 +140,14 @@ void ItemTagsEditor::updateRows()
         return;
     }
 
-    const QStringList after = tagsAfter(m_additions, m_removals);
+    const QStringList after = tagsAfter();
     QList<NamespaceRows::Row> rows = firstRows();
     for (const Namespaces::Info& info : namespaces().editable())
     {
         QList<QPair<TagName, Change>> entries;
         QString valueBefore;
         QString valueAfter;
-        for (const QString& text : *m_tags + m_additions)
+        for (const QString& text : *m_tags + additions())
         {
             const TagName tag = tagFromServer(text);
             if (tag.namespaceName != info.name)
@@ -340,11 +262,7 @@ void ItemTagsEditor::showItemTags()
 void ItemTagsEditor::endEditing()
 {
     m_editing = false;
-    m_additions.clear();
-    m_removals.clear();
-    changesDropped();
-    forgetAlbums();
-    clearTypedNames();
+    dropChanges();
     suggestions()->setNamespaceName({});
     setErrorMessage({});
     Q_EMIT editingChanged();
@@ -367,7 +285,7 @@ void ItemTagsEditor::setItemTags(const std::optional<QStringList>& tags)
 server_client::ServerClient* ItemTagsEditor::startSaving()
 {
     // Typed, not added yet: added now, as the user expects it saved. Refused: nothing is saved.
-    if (!m_editing || isBusy())
+    if (!mayChange())
     {
         return nullptr;
     }
@@ -428,20 +346,6 @@ bool ItemTagsEditor::isAutomatic(const QString& /*tag*/) const
 bool ItemTagsEditor::isBeingKept(const QString& /*tag*/) const
 {
     return false;
-}
-
-void ItemTagsEditor::changesMade(const QStringList& /*tagsAfter*/) {}
-
-void ItemTagsEditor::changesDropped() {}
-
-const QStringList& ItemTagsEditor::additions() const
-{
-    return m_additions;
-}
-
-const QStringList& ItemTagsEditor::removals() const
-{
-    return m_removals;
 }
 
 }  // namespace photobook::tag_editor

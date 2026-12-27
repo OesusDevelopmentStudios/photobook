@@ -28,6 +28,7 @@
 #include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TabQueryCheck.hpp"
+#include "TagChangesEditor.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
 #include "TagRowsEditor.hpp"
@@ -246,6 +247,14 @@ struct ForeignTagRowsEditor
     Q_GADGET
     QML_FOREIGN(photobook::tag_editor::TagRowsEditor)
     QML_NAMED_ELEMENT(TagRowsEditor)
+    QML_UNCREATABLE("A base of the tag editors")
+};
+
+struct ForeignTagChangesEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::TagChangesEditor)
+    QML_NAMED_ELEMENT(TagChangesEditor)
     QML_UNCREATABLE("A base of the tag editors")
 };
 

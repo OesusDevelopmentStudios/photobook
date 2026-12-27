@@ -45,7 +45,7 @@ private:
     bool isAutomaticOnItem(const QString& tag) const override;
     bool isAutomatic(const QString& tag) const override;  // not once kept
     bool isBeingKept(const QString& tag) const override;
-    void changesMade(const QStringList& tagsAfter) override;  // a kept tag they take off goes
+    void changesMade() override;  // a kept tag they take off goes
     void changesDropped() override;
     void loadCounts(int mediaId);
 

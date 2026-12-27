@@ -163,6 +163,10 @@ private Q_SLOTS:
     void asksAgainForTheNextLogin();
     void givesACustomNamespaceNoDropdown();
 
+    void changesNothingOutsideEditingOrWhileSaving();
+    void removesOnlyATagThatIsThere();
+    void keepsTheValueAfterChoosingNone();
+    void suggestsNoTagTheItemHasAfterTheChanges();
     void countsATypedNameAsAChange();
     void savesTheTypedNamesToo();
     void doesNotSaveARefusedTypedName();
@@ -1019,6 +1023,75 @@ void TestTagEditor::givesACustomNamespaceNoDropdown()
     {
         QVERIFY(QUrlQuery(request.url).queryItemValue(QStringLiteral("namespace")) != QLatin1String("weather"));
     }
+}
+
+void TestTagEditor::changesNothingOutsideEditingOrWhileSaving()
+{
+    const QString general = QStringLiteral("general");
+    m_editor->setMedia(beachPhoto());
+    QVERIFY(!m_editor->addTag(general, QStringLiteral("sunset")));
+    QVERIFY(!m_editor->removeTag(summer));
+    QVERIFY(!m_editor->hasChanges());
+
+    startEditingTheBeachPhoto();
+    QVERIFY(m_editor->addTag(general, QStringLiteral("sunset")));
+    m_server->holdAnswers = true;
+    m_editor->save();
+    QVERIFY(m_editor->isBusy());
+
+    QVERIFY(!m_editor->addTag(general, QStringLiteral("rain")));
+    QVERIFY(!m_editor->removeTag(summer));
+    m_editor->keepValue(general);
+
+    QCOMPARE(changesShown(*m_editor).value(QStringLiteral("general:sunset")), TagEditor::Change::Added);
+    QCOMPARE(changesShown(*m_editor).value(summer), TagEditor::Change::Kept);
+    m_server->releaseAnswers();
+}
+
+void TestTagEditor::removesOnlyATagThatIsThere()
+{
+    startEditingTheBeachPhoto();
+
+    QVERIFY(!m_editor->removeTag(QStringLiteral("general:sunset")));
+    QVERIFY(!m_editor->hasChanges());
+    QVERIFY(m_editor->removeTag(summer));
+    QVERIFY(!m_editor->removeTag(summer));  // removed already
+}
+
+void TestTagEditor::keepsTheValueAfterChoosingNone()
+{
+    startEditingTheBeachPhoto();
+    QSignalSpy hasChanges(m_editor.get(), &TagEditor::hasChangesChanged);
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("category"), {}));
+    QCOMPARE(changesShown(*m_editor).value(QStringLiteral("category:photo")), TagEditor::Change::Removed);
+    QCOMPARE(hasChanges.count(), 1);
+
+    m_editor->keepValue(QStringLiteral("category"));
+
+    QCOMPARE(changesShown(*m_editor).value(QStringLiteral("category:photo")), TagEditor::Change::Kept);
+    QVERIFY(!m_editor->hasChanges());
+    QCOMPARE(hasChanges.count(), 2);
+}
+
+void TestTagEditor::suggestsNoTagTheItemHasAfterTheChanges()
+{
+    m_server->answerWith("GET", serverUrl + QStringLiteral("/api/v1/tags"), [](const HttpRequest&) {
+        const QJsonArray items{
+            QJsonObject{{QStringLiteral("tag"), summer}, {QStringLiteral("media_count"), 9}},
+            QJsonObject{{QStringLiteral("tag"), QStringLiteral("general:sunset")}, {QStringLiteral("media_count"), 4}}};
+        return fakes::jsonResponse(200, {{QStringLiteral("items"), items}});
+    });
+    startEditingTheBeachPhoto();
+    m_editor->setTypedName(QStringLiteral("general"), QStringLiteral("su"));
+    QTRY_COMPARE(m_editor->suggestions()->count(), 1);
+    QCOMPARE(m_editor->suggestions()->tagAt(0), QStringLiteral("general:sunset"));
+
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset")));
+    QVERIFY(m_editor->removeTag(summer));
+    m_editor->setTypedName(QStringLiteral("general"), QStringLiteral("sum"));
+
+    QTRY_COMPARE(m_editor->suggestions()->tagAt(0), summer);
+    QCOMPARE(m_editor->suggestions()->count(), 1);
 }
 
 // Typed, not added yet: going on would lose it as well.

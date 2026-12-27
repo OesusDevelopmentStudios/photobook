@@ -148,9 +148,11 @@ bool TagEditor::isBeingKept(const QString& tag) const
     return m_kept.contains(tag);
 }
 
-void TagEditor::changesMade(const QStringList& tagsAfter)
+void TagEditor::changesMade()
 {
-    m_kept.removeIf([&tagsAfter](const QString& tag) { return !tagsAfter.contains(tag); });  // removed, or replaced
+    ItemTagsEditor::changesMade();
+    const QStringList after = tagsAfter();
+    m_kept.removeIf([&after](const QString& tag) { return !after.contains(tag); });  // removed, or replaced
 }
 
 void TagEditor::changesDropped()

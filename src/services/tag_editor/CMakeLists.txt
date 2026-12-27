@@ -11,6 +11,7 @@ add_library(photobook_tag_editor STATIC
     include/Namespaces.hpp
     include/NewAlbumForm.hpp
     include/SearchSuggestions.hpp
+    include/TagChangesEditor.hpp
     include/TagEditor.hpp
     include/TagRowsEditor.hpp
     include/TagSuggestions.hpp
@@ -30,6 +31,7 @@ add_library(photobook_tag_editor STATIC
     Namespaces.cpp
     NewAlbumForm.cpp
     SearchSuggestions.cpp
+    TagChangesEditor.cpp
     TagEditor.cpp
     TagRowsEditor.cpp
     TagSuggestions.cpp
