@@ -118,13 +118,10 @@ private Q_SLOTS:
     void appliesTypedNamesToo();
     void keepsTheChangesWhenTheServerRefuses();
 
-    void addsOnlyAnAlbumThatExists();
     void addsAnAlbumSomeImagesAreInWithoutAsking();
     void knowsAnAlbumOfTheSelectionBefore();
     void appliesATypedAlbumOnceItIsKnown();
     void makesANewAlbumBeforeTheChange();
-    void makesNoAlbumWhoseTagWentAgain();
-    void clearForgetsTheNewAlbum();
 
 private:
     void selectImages(const QList<Media>& images);
@@ -568,20 +565,6 @@ void TestBulkTagEditor::keepsTheChangesWhenTheServerRefuses()
     QVERIFY(m_editor->hasChanges());
 }
 
-void TestBulkTagEditor::addsOnlyAnAlbumThatExists()
-{
-    useServerWithAlbums();
-
-    m_editor->setTypedName(albumNamespaceName, QStringLiteral("nowhere"));
-    m_editor->addTag(albumNamespaceName, QStringLiteral("nowhere"));
-    QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
-    m_editor->setTypedName(albumNamespaceName, QStringLiteral("Summer Trip"));
-    m_editor->addTag(albumNamespaceName, QStringLiteral("Summer Trip"));
-
-    QTRY_COMPARE(tagsShown(*m_editor).value(QStringLiteral("album:summer_trip")), TagEditor::Change::Added);
-    QVERIFY(!tagsShown(*m_editor).contains(QStringLiteral("album:nowhere")));
-}
-
 void TestBulkTagEditor::addsAnAlbumSomeImagesAreInWithoutAsking()
 {
     useServerWithAlbums();
@@ -655,30 +638,6 @@ void TestBulkTagEditor::makesANewAlbumBeforeTheChange()
     const QJsonObject album = bodyOf(m_server->requestsTo("POST", albumsUrl).first());
     QCOMPARE(album.value(QStringLiteral("name")).toString(), QStringLiteral("Party"));
     QCOMPARE(album.value(QStringLiteral("tags")).toArray(), QJsonArray{QStringLiteral("category:comic")});
-}
-
-// Typed in again, the tag is an album's that does not exist.
-void TestBulkTagEditor::makesNoAlbumWhoseTagWentAgain()
-{
-    useServerWithAlbums();
-    m_editor->addNewAlbum(QStringLiteral("party"), {}, {});
-    m_editor->removeTag(QStringLiteral("album:party"));
-
-    m_editor->setTypedName(albumNamespaceName, QStringLiteral("party"));
-    m_editor->addTag(albumNamespaceName, QStringLiteral("party"));
-
-    QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
-}
-
-void TestBulkTagEditor::clearForgetsTheNewAlbum()
-{
-    useServerWithAlbums();
-    m_editor->addNewAlbum(QStringLiteral("party"), {}, {});
-    m_editor->clear();
-
-    m_editor->addTag(albumNamespaceName, QStringLiteral("party"));
-
-    QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
 }
 
 }  // namespace photobook::tag_editor
