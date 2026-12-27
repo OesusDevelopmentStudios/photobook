@@ -180,6 +180,7 @@ private Q_SLOTS:
 
     void addsAnAlbumThatExists();
     void refusesAnAlbumThatDoesNotExist();
+    void asksAgainForAnUnknownAlbum();
     void dropsTheAnswerOnceTheUserTypedOn();
     void savesATypedAlbumOnceItIsKnown();
     void savesNothingWithATypedAlbumThatDoesNotExist();
@@ -1262,6 +1263,19 @@ void TestTagEditor::refusesAnAlbumThatDoesNotExist()
     QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
     QVERIFY(!changesShown(*m_editor).contains(QStringLiteral("album:garden")));
     QCOMPARE(m_editor->typedName(albumNamespaceName), QStringLiteral("garden"));
+}
+
+// Added a second time, it is still unknown, unless it was made elsewhere since.
+void TestTagEditor::asksAgainForAnUnknownAlbum()
+{
+    useServerWithAlbums();
+    m_editor->addTag(albumNamespaceName, QStringLiteral("garden"));
+    QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
+
+    QVERIFY(!m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));
+
+    QTRY_COMPARE(m_server->requestsTo("GET", albumsUrl + QStringLiteral("/garden")).size(), 2);
+    QVERIFY(!changesShown(*m_editor).contains(QStringLiteral("album:garden")));
 }
 
 // A suggestion chosen, then more typed before the answer: what is typed now is what the user wants.
