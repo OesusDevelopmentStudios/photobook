@@ -193,6 +193,7 @@ private:
     void albumLoadSettled();
     void reloadAlbums();  // the list, and the one in the Album Overview
     void openFolderOf(const server_client::Media& media);
+    void checkCurrentRotation();  // whether it can be saved, once the image on screen is turned
 
     // Each service after those it uses: created after them, destroyed before them
     std::unique_ptr<settings::Settings> m_settings;

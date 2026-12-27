@@ -498,6 +498,13 @@ QFuture<Result<Media>> ServerClient::rotateImage(int mediaId, int clockwiseDegre
     });
 }
 
+QFuture<Result<bool>> ServerClient::canRotateImage(int mediaId)
+{
+    return send("GET", QStringLiteral("/media/%1/rotation").arg(mediaId)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, rotationSupportFrom);
+    });
+}
+
 QUrl ServerClient::fileUrl(const Media& media) const
 {
     return absoluteApiUrl(m_serverUrl, media.fileLink);

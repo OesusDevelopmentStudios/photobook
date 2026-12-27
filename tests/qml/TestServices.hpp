@@ -268,6 +268,13 @@ public:
         return m_mediaActions.get();
     }
 
+    // As the app does once the shown image is turned
+    Q_INVOKABLE void checkRotation(const QString& fileName)
+    {
+        m_mediaActions->forgetRotationCheck();
+        m_mediaActions->checkLocalRotation(QStringLiteral("/photos/") + fileName);
+    }
+
     connection::Connection* deleterConnection() const
     {
         return m_deleterConnection.get();

@@ -210,9 +210,50 @@ void MediaActions::openContainingFolder(const QString& filePath)
     });
 }
 
-bool MediaActions::canSaveRotation(const QString& mimeType) const
+void MediaActions::checkLocalRotation(const QString& filePath)
 {
-    return rotationSavingFor(mimeType) != RotationSaving::NotPossible;
+    if (!m_rotationChecked)
+    {
+        m_rotationChecked = true;
+        setRotationSavable(canSaveRotation(filePath, QMimeDatabase().mimeTypeForFile(filePath).name()));
+    }
+}
+
+void MediaActions::checkLibraryRotation(const server_client::Media& image)
+{
+    if (m_rotationChecked)
+    {
+        return;
+    }
+
+    m_rotationChecked = true;
+    const RotationSaving saving = rotationSavingFor(image.mimeType);
+    if (saving != RotationSaving::Pixels)
+    {
+        setRotationSavable(saving == RotationSaving::OrientationTag);  // nothing gets lost: no need to ask
+        return;
+    }
+
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
+    {
+        return;
+    }
+
+    client->canRotateImage(image.id).then(
+        this, [this, check = m_rotationCheck](const server_client::Result<bool>& supported) {
+            if (check == m_rotationCheck)
+            {
+                setRotationSavable(supported.value_or(false));  // a server too old to tell might damage the file
+            }
+        });
+}
+
+void MediaActions::forgetRotationCheck()
+{
+    ++m_rotationCheck;
+    m_rotationChecked = false;
+    setRotationSavable(false);
 }
 
 void MediaActions::saveLocalRotation(const QString& filePath, int clockwiseDegrees)
@@ -265,6 +306,11 @@ bool MediaActions::isBusy() const
     return m_busy;
 }
 
+bool MediaActions::isRotationSavable() const
+{
+    return m_rotationSavable;
+}
+
 bool MediaActions::copyToClipboard(const QByteArray& file, const QString& mimeType, const QString& filePath)
 {
     QBuffer buffer;
@@ -296,6 +342,15 @@ void MediaActions::setBusy(bool busy)
     {
         m_busy = busy;
         Q_EMIT busyChanged();
+    }
+}
+
+void MediaActions::setRotationSavable(bool savable)
+{
+    if (savable != m_rotationSavable)
+    {
+        m_rotationSavable = savable;
+        Q_EMIT rotationSavableChanged();
     }
 }
 

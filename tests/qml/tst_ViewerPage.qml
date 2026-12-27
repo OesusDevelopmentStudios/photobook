@@ -300,11 +300,20 @@ Item {
             compare(shareRequests.signalArguments[0][0], "emailplugin");
         }
 
-        // As in the toolbar: only once the photo is turned
+        // As in the toolbar: only once the photo is turned, and only if nothing in the file gets lost
         function test_offersToSaveARotation() {
-            TestServices.viewTransform.rotateClockwise();
+            TestServices.checkRotation("beach.jpg");
+            verify(!root.rightClickMenu(this, window).includes("Save Rotation"));
+            root.closeMenu(this, window);
 
+            TestServices.viewTransform.rotateClockwise();
             verify(root.rightClickMenu(this, window).includes("Save Rotation"));
+            root.closeMenu(this, window);
+
+            TestServices.checkRotation("beach.webp");
+            const shown = root.rightClickMenu(this, window);
+            verify(!shown.includes("Save Rotation"));
+            verify(shown.includes("Rotate Left"));  // the view still turns
         }
 
         // A dropped web image: a spinner while it loads, the reason if it cannot be shown

@@ -8,7 +8,10 @@
 #include <array>
 #include <cstdint>
 #include <exception>
+#include <optional>
 
+#include <QBuffer>
+#include <QByteArray>
 #include <QFile>
 #include <QImage>
 #include <QImageReader>
@@ -20,6 +23,7 @@
 #include <exiv2/exiv2.hpp>
 
 #include "Exiv2Setup.hpp"
+#include "hlp/PngChunks.hpp"
 
 namespace
 {
@@ -83,10 +87,54 @@ std::expected<void, QString> turnOrientationTag(const QString& filePath, int clo
     }
 }
 
-// Read as stored, turned and written again in the same format; replaced only once completely written.
-std::expected<void, QString> turnPixels(const QString& filePath, int clockwiseDegrees)
+// Whether Qt reads the file and writes it again as it was, but for what withInformationOf() brings back
+bool isKeptWhenTurned(const QByteArray& content, const QString& mimeType)
 {
-    QImageReader reader(filePath);
+    if (mimeType == QLatin1String("image/png"))
+    {
+        return photobook::media_actions::isKeptByQt(content);
+    }
+
+    // Qt writes a BMP without its transparency.
+    QBuffer buffer;
+    buffer.setData(content);
+    const QImage::Format format = QImageReader(&buffer, "bmp").imageFormat();
+    return format != QImage::Format_Invalid && format != QImage::Format_ARGB32;
+}
+
+std::expected<QByteArray, QString> contentOf(const QString& filePath)
+{
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        return std::unexpected(file.errorString());
+    }
+
+    return file.readAll();
+}
+
+QString notWithoutLoss()
+{
+    return i18nc("@info", "The rotation of this image cannot be saved without losing a part of it.");
+}
+
+// Read as stored, turned and written again in the same format; replaced only once completely written.
+std::expected<void, QString> turnPixels(const QString& filePath, const QString& mimeType, int clockwiseDegrees)
+{
+    const std::expected<QByteArray, QString> original = contentOf(filePath);
+    if (!original.has_value())
+    {
+        return std::unexpected(original.error());
+    }
+
+    if (!isKeptWhenTurned(*original, mimeType))
+    {
+        return std::unexpected(notWithoutLoss());
+    }
+
+    QBuffer buffer;
+    buffer.setData(*original);
+    QImageReader reader(&buffer);
     reader.setAutoTransform(false);
     const QByteArray format = reader.format();
     const QImage image = reader.read();
@@ -95,20 +143,36 @@ std::expected<void, QString> turnPixels(const QString& filePath, int clockwiseDe
         return std::unexpected(reader.errorString());
     }
 
-    QSaveFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly))
+    const bool sidesSwapped = clockwiseDegrees != 180;
+    QImage turned = image.transformed(QTransform().rotate(clockwiseDegrees));
+    if (sidesSwapped)
     {
-        return std::unexpected(file.errorString());
+        turned.setDotsPerMeterX(image.dotsPerMeterY());
+        turned.setDotsPerMeterY(image.dotsPerMeterX());
     }
 
-    QImageWriter writer(&file, format);
-    if (!writer.write(image.transformed(QTransform().rotate(clockwiseDegrees))))
+    QByteArray content;
+    QBuffer output(&content);
+    QImageWriter writer(&output, format);
+    if (!writer.write(turned))
     {
-        file.cancelWriting();
         return std::unexpected(writer.errorString());
     }
 
-    if (!file.commit())
+    if (mimeType == QLatin1String("image/png"))
+    {
+        const std::optional<QByteArray> complete =
+            photobook::media_actions::withInformationOf(*original, content, sidesSwapped);
+        if (!complete.has_value())
+        {
+            return std::unexpected(notWithoutLoss());
+        }
+
+        content = *complete;
+    }
+
+    QSaveFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly) || file.write(content) != content.size() || !file.commit())
     {
         return std::unexpected(file.errorString());
     }
@@ -136,6 +200,24 @@ RotationSaving rotationSavingFor(const QString& mimeType)
     return RotationSaving::NotPossible;
 }
 
+bool canSaveRotation(const QString& filePath, const QString& mimeType)
+{
+    switch (rotationSavingFor(mimeType))
+    {
+    case RotationSaving::OrientationTag:
+        return true;
+    case RotationSaving::Pixels:
+    {
+        const std::expected<QByteArray, QString> content = contentOf(filePath);
+        return content.has_value() && isKeptWhenTurned(*content, mimeType);
+    }
+    case RotationSaving::NotPossible:
+        break;
+    }
+
+    return false;
+}
+
 std::expected<void, QString> saveRotation(const QString& filePath, const QString& mimeType, int clockwiseDegrees)
 {
     if (clockwiseDegrees != 90 && clockwiseDegrees != 180 && clockwiseDegrees != 270)
@@ -148,7 +230,7 @@ std::expected<void, QString> saveRotation(const QString& filePath, const QString
     case RotationSaving::OrientationTag:
         return turnOrientationTag(filePath, clockwiseDegrees);
     case RotationSaving::Pixels:
-        return turnPixels(filePath, clockwiseDegrees);
+        return turnPixels(filePath, mimeType, clockwiseDegrees);
     case RotationSaving::NotPossible:
         break;
     }

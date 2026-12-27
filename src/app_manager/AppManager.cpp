@@ -306,6 +306,13 @@ AppManager::AppManager(QObject* parent)
         m_albumEditor->refresh();  // its rating may be the album's
     });
 
+    // Before the view shows the new image, unturned
+    connect(m_viewer.get(),
+            &viewer::Viewer::currentMediaChanged,
+            m_mediaActions.get(),
+            &media_actions::MediaActions::forgetRotationCheck);
+    connect(m_viewTransform.get(), &viewer::ViewTransform::transformChanged, this, &AppManager::checkCurrentRotation);
+
     // The rotation is saved into the file, so the view must stop turning it
     connect(m_mediaActions.get(),
             &media_actions::MediaActions::rotationSaved,
@@ -682,6 +689,24 @@ void AppManager::openCurrentMediaFolder()
     else if (m_libraryMediaOnScreen.has_value())
     {
         openFolderOf(*m_libraryMediaOnScreen);
+    }
+}
+
+void AppManager::checkCurrentRotation()
+{
+    if (m_viewTransform->rotationAngle() == 0)
+    {
+        return;
+    }
+
+    const QUrl source = m_viewer->mediaSource();
+    if (source.isLocalFile())
+    {
+        m_mediaActions->checkLocalRotation(source.toLocalFile());
+    }
+    else if (m_libraryMediaOnScreen.has_value())
+    {
+        m_mediaActions->checkLibraryRotation(*m_libraryMediaOnScreen);
     }
 }
 

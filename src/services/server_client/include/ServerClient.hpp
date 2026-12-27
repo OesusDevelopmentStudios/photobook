@@ -62,9 +62,10 @@ public:
     // All or nothing; gives every item as it is then, in the order of mediaIds.
     QFuture<Result<QList<Media>>> changeMediaTags(const QList<int>& mediaIds, const TagChanges& changes);
 
-    // clockwiseDegrees: 90, 180 or 270, saved into the file; gives the image with its next revision. A type that cannot
-    // be turned without losing quality gives rotation_not_supported.
+    // clockwiseDegrees: 90, 180 or 270, saved into the file; gives the image with its next revision. A file that cannot
+    // be turned without losing something gives rotation_not_supported, which canRotateImage() tells beforehand.
     QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
+    QFuture<Result<bool>> canRotateImage(int mediaId);
 
     // Only with the delete permission (else 403 delete_not_allowed). All or nothing; gives how many were deleted. An
     // admin can bring them back for some days.

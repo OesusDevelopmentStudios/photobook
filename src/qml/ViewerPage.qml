@@ -275,7 +275,7 @@ Kirigami.Page {
             displayHint: toolbarPriority.displayHint(saveRotationAction)
             shortcut: StandardKey.Save
             visible: page.viewer.hasMedia && !page.showsVideo && page.viewTransform.rotationAngle !== 0
-                     && page.mediaActions.canSaveRotation(page.viewer.mimeType)
+                     && page.mediaActions.rotationSavable
             enabled: page.isCurrentPage && !page.mediaActions.busy
             onTriggered: page.saveRotationRequested()
         },

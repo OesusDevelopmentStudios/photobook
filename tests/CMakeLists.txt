@@ -146,6 +146,8 @@ ecm_add_test(services/updates/TestServerUpdateNotice.cpp
 ecm_add_test(services/media_actions/TestMediaActions.cpp
     LINK_LIBRARIES photobook_media_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )
+# hlp/PngChunks.hpp, to make the test files
+target_include_directories(TestMediaActions PRIVATE ${PROJECT_SOURCE_DIR}/src/services/media_actions)
 kde_target_enable_exceptions(TestMediaActions PRIVATE)  # exiv2, to give the test files an orientation
 # The clipboard needs a GUI platform; offscreen keeps it in the process.
 set_tests_properties(TestMediaActions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

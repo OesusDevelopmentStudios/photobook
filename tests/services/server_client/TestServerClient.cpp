@@ -273,6 +273,7 @@ private Q_SLOTS:
     void leavesNothingAfterAnErrorAnswer();
     void reportsAFolderItCannotWriteTo();
     void rotatesAnImage();
+    void asksWhetherAnImageCanBeRotated();
     void givesAChangedFileANewAddress();
 
     void suggestsTags();
@@ -925,6 +926,22 @@ void TestServerClient::rotatesAnImage()
     QCOMPARE(jsonBodyOf(request), QJsonObject({{QStringLiteral("degrees"), 90}}));
     QVERIFY(image.has_value());
     QCOMPARE(image->revision, 1);
+}
+
+void TestServerClient::asksWhetherAnImageCanBeRotated()
+{
+    m_transport->nextResponse = answer(200, R"({"supported":true})");
+    const Result<bool> supported = valueOf(m_client->canRotateImage(5));
+
+    QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
+    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5/rotation"));
+    QCOMPARE(supported.value_or(false), true);
+
+    m_transport->nextResponse = answer(200, R"({"supported":false})");
+    QCOMPARE(valueOf(m_client->canRotateImage(5)).value_or(true), false);
+
+    m_transport->nextResponse = answer(405, "{}");  // an older server
+    QVERIFY(!valueOf(m_client->canRotateImage(5)).has_value());
 }
 
 // The server's links carry the revision, so a changed file has a new address and no cache shows it as it was

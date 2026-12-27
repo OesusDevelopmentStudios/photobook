@@ -8,6 +8,7 @@
 #include <KLocalizedString>
 #include <QBuffer>
 #include <QClipboard>
+#include <QDataStream>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -33,6 +34,7 @@
 #include "fakes/FakeTrash.hpp"
 #include "fakes/KeptLogin.hpp"
 #include "fakes/MediaJson.hpp"
+#include "hlp/PngChunks.hpp"
 
 namespace photobook::media_actions
 {
@@ -45,6 +47,7 @@ using fakes::FakeServer;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString fileUrl = serverUrl + QStringLiteral("/api/v1/media/7/file");
+const QString rotationUrl = serverUrl + QStringLiteral("/api/v1/media/7/rotation");
 
 server_client::Media libraryMedia(server_client::MediaKind kind, const QString& mimeType)
 {
@@ -56,6 +59,7 @@ server_client::Media libraryMedia(server_client::MediaKind kind, const QString& 
 }
 
 const server_client::Media libraryJpeg = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/jpeg"));
+const server_client::Media libraryPng = libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/png"));
 
 QByteArray encodedImage(const char* format, const QSize& size = QSize(4, 3))
 {
@@ -107,6 +111,55 @@ QImage storedImage(const QString& filePath)
     QImageReader reader(filePath);
     reader.setAutoTransform(false);
     return reader.read().convertToFormat(QImage::Format_RGB32);
+}
+
+QByteArray contentOf(const QString& filePath)
+{
+    QFile file(filePath);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// The file with one more chunk, before the first of the type `before`
+QByteArray withChunk(const QByteArray& png, const PngChunk& chunk, const char* before = "IDAT")
+{
+    QList<PngChunk> chunks = pngChunks(png).value();
+    chunks.insert(std::ranges::find(chunks, QByteArray(before), &PngChunk::type), chunk);
+    return pngFile(chunks);
+}
+
+QByteArray chunkData(const QByteArray& png, const char* type)
+{
+    for (const PngChunk& chunk : pngChunks(png).value())
+    {
+        if (chunk.type == type)
+        {
+            return chunk.data;
+        }
+    }
+
+    return {};
+}
+
+// 2 × 2 black pixels of a colour type Qt does not write
+QByteArray smallPng(char colourType, char bitDepth, int samples)
+{
+    const QByteArray size("\0\0\0\x02", 4);
+    const QByteArray rows((1 + (2 * samples * bitDepth + 7) / 8) * 2, '\0');
+    return pngFile({{"IHDR", size + size + bitDepth + colourType + QByteArray(3, '\0')},
+                    {"IDAT", qCompress(rows).sliced(4)},  // without Qt's own length
+                    {"IEND", {}}});
+}
+
+QByteArray bmpWithTransparency()
+{
+    QByteArray file;
+    QDataStream stream(&file, QIODevice::WriteOnly);
+    stream.setByteOrder(QDataStream::LittleEndian);
+    stream << quint8('B') << quint8('M') << quint32(138) << quint32(0) << quint32(122);      // the file, its pixels
+    stream << quint32(108) << qint32(2) << qint32(2) << quint16(1) << quint16(32);           // 2 × 2, 32 bits
+    stream << quint32(3) << quint32(16) << qint32(2835) << qint32(2835) << quint64(0);       // with the masks below
+    stream << quint32(0xFF0000) << quint32(0xFF00) << quint32(0xFF) << quint32(0xFF000000);  // red, green, blue, alpha
+    return file + "BGRs" + QByteArray(48, '\0') + QByteArray("\x01\x02\x03\x80").repeated(4);
 }
 
 QImage turned(const QImage& image, int clockwiseDegrees)
@@ -162,7 +215,19 @@ private Q_SLOTS:
     void savesARotationInTheOrientationTag_data();
     void savesARotationInTheOrientationTag();
     void savesARotationOfAPngInItsPixels();
-    void savesNoRotationOfAWebp();
+    void keepsWhatAPngSaysBesideItsPixels();
+    void keepsThe16BitsOfAPng();
+    void keepsTheResolutionOfABmp();
+    void findsAnAnimatedPngByItsContent();
+    void savesNoRotationThatWouldLoseSomething_data();
+    void savesNoRotationThatWouldLoseSomething();
+    void tellsWhichLocalFilesCanBeTurned_data();
+    void tellsWhichLocalFilesCanBeTurned();
+    void asksTheServerOnlyAboutPixels();
+    void offersNoRotationTheServerDoesNotAllow_data();
+    void offersNoRotationTheServerDoesNotAllow();
+    void checksEachImageOnce();
+    void ignoresAnAnswerAboutAnEarlierImage();
     void savesTheRotationOfALibraryImageOnTheServer();
     void reportsARotationTheServerRefuses();
     void asksForNothingAfterALogout();
@@ -653,29 +718,207 @@ void TestMediaActions::savesARotationOfAPngInItsPixels()
     QCOMPARE(QImageReader(filePath).format(), QByteArray("png"));
 }
 
-// Qt ignores a WebP's orientation tag, and WebP is usually lossy: the file stays as it is.
-void TestMediaActions::savesNoRotationOfAWebp()
+void TestMediaActions::keepsWhatAPngSaysBesideItsPixels()
 {
-    const QString filePath = writtenFile(QStringLiteral("beach.webp"), encodedImage("WEBP"));
-    QFile file(filePath);
-    QVERIFY(file.open(QIODevice::ReadOnly));
-    const QByteArray content = file.readAll();
-    file.close();
-    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
+    const QByteArray resolution("\0\0\0\x64\0\0\0\xc8\0", 9);  // 100 across, 200 down
+    QByteArray content = withChunk(encodedImage("PNG"), {"gAMA", QByteArray("\0\0\xb1\x8f", 4)});
+    content = withChunk(content, {"eXIf", QByteArray("MM\0*\0\0\0\x08\0\0\0\0\0\0", 14)});
+    content = withChunk(content, {"iDOT", QByteArray(28, '\0')});  // where the old pixels were
+    content = withChunk(content, {"tEXt", QByteArray("Title\0Beach", 11)}, "IEND");
+    QList<PngChunk> chunks = pngChunks(content).value();
+    chunks.removeIf([](const PngChunk& chunk) { return chunk.type == "pHYs"; });
+    content = withChunk(pngFile(chunks), {"pHYs", resolution});
+    const QString filePath = writtenFile(QStringLiteral("beach.png"), content);
 
-    QVERIFY(!m_actions->canSaveRotation(QStringLiteral("image/webp")));
+    m_actions->saveLocalRotation(filePath, 180);
+    QCOMPARE(chunkData(contentOf(filePath), "pHYs"), resolution);
+
     m_actions->saveLocalRotation(filePath, 90);
 
+    const QByteArray saved = contentOf(filePath);
+    QCOMPARE(storedImage(filePath).size(), QSize(3, 4));
+    for (const char* type : {"gAMA", "eXIf", "tEXt"})
+    {
+        QCOMPARE(chunkData(saved, type), chunkData(content, type));
+    }
+
+    QCOMPARE(chunkData(saved, "pHYs"), QByteArray("\0\0\0\xc8\0\0\0\x64\0", 9));
+    QVERIFY(chunkData(saved, "iDOT").isEmpty());
+}
+
+void TestMediaActions::keepsThe16BitsOfAPng()
+{
+    QImage image(QSize(3, 2), QImage::Format_RGBA64);
+    image.fill(QColor::fromRgba64(12345, 23456, 34567, 45678));
+    image.setPixelColor(0, 0, QColor::fromRgba64(1, 2, 3, 65535));
+    const QString filePath = m_folder->filePath(QStringLiteral("deep.png"));
+    QVERIFY(image.save(filePath));
+
+    m_actions->saveLocalRotation(filePath, 90);
+
+    QCOMPARE(QImage(filePath).convertToFormat(QImage::Format_RGBA64), turned(image, 90));
+}
+
+void TestMediaActions::keepsTheResolutionOfABmp()
+{
+    QImage image = quarteredImage();
+    image.setDotsPerMeterX(1000);
+    image.setDotsPerMeterY(2000);
+    const QString filePath = m_folder->filePath(QStringLiteral("beach.bmp"));
+    QVERIFY(image.save(filePath));
+
+    m_actions->saveLocalRotation(filePath, 90);
+
+    const QImage saved(filePath);
+    QCOMPARE(storedImage(filePath), turned(quarteredImage(), 90));
+    QCOMPARE(saved.dotsPerMeterX(), 2000);
+    QCOMPARE(saved.dotsPerMeterY(), 1000);
+}
+
+// Newer systems tell it by a MIME type of its own, image/apng, older ones do not.
+void TestMediaActions::findsAnAnimatedPngByItsContent()
+{
+    QVERIFY(isKeptByQt(encodedImage("PNG")));
+    QVERIFY(!isKeptByQt(withChunk(encodedImage("PNG"), {"acTL", QByteArray(8, '\0')})));
+}
+
+// Qt ignores a WebP's orientation tag, and WebP is usually lossy. The file stays as it is.
+void TestMediaActions::savesNoRotationThatWouldLoseSomething_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QByteArray>("content");
+
+    const PngChunk animation{"acTL", QByteArray(8, '\0')};
+    const PngChunk profile{"iCCP", "grey"};
+    QTest::newRow("WebP") << QStringLiteral("beach.webp") << encodedImage("WEBP");
+    QTest::newRow("animated PNG") << QStringLiteral("beach.png") << withChunk(encodedImage("PNG"), animation);
+    QTest::newRow("grey with alpha and a profile")
+        << QStringLiteral("beach.png") << withChunk(smallPng(4, 8, 2), profile);
+    QTest::newRow("few greys with a profile") << QStringLiteral("beach.png") << withChunk(smallPng(0, 4, 1), profile);
+    QTest::newRow("cut off PNG") << QStringLiteral("beach.png") << encodedImage("PNG").chopped(20);
+    QTest::newRow("BMP with transparency") << QStringLiteral("beach.bmp") << bmpWithTransparency();
+}
+
+void TestMediaActions::savesNoRotationThatWouldLoseSomething()
+{
+    QFETCH(QString, name);
+    QFETCH(QByteArray, content);
+    const QString filePath = writtenFile(name, content);
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
+
+    m_actions->checkLocalRotation(filePath);
+    m_actions->saveLocalRotation(filePath, 90);
+
+    QVERIFY(!m_actions->isRotationSavable());
     QCOMPARE(failed.size(), 1);
-    QVERIFY(file.open(QIODevice::ReadOnly));
-    QCOMPARE(file.readAll(), content);
-    QVERIFY(m_actions->canSaveRotation(QStringLiteral("image/jpeg")));
-    QVERIFY(m_actions->canSaveRotation(QStringLiteral("image/png")));
+    QCOMPARE(contentOf(filePath), content);
+}
+
+void TestMediaActions::tellsWhichLocalFilesCanBeTurned_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QByteArray>("content");
+
+    QTest::newRow("JPEG") << QStringLiteral("beach.jpg") << encodedImage("JPEG");
+    QTest::newRow("PNG") << QStringLiteral("beach.png") << encodedImage("PNG");
+    QTest::newRow("PNG with a profile") << QStringLiteral("beach.png")
+                                        << withChunk(encodedImage("PNG"), {"iCCP", "colours"});
+    QTest::newRow("grey PNG with alpha") << QStringLiteral("beach.png") << smallPng(4, 8, 2);
+    QTest::newRow("grey PNG of 16 bits with a profile")
+        << QStringLiteral("beach.png") << withChunk(smallPng(0, 16, 1), {"iCCP", "grey"});
+    QTest::newRow("BMP") << QStringLiteral("beach.bmp") << encodedImage("BMP");
+}
+
+void TestMediaActions::tellsWhichLocalFilesCanBeTurned()
+{
+    QFETCH(QString, name);
+    QFETCH(QByteArray, content);
+    const QString filePath = writtenFile(name, content);
+    QSignalSpy saved(m_actions.get(), &MediaActions::rotationSaved);
+
+    m_actions->checkLocalRotation(filePath);
+
+    QVERIFY(m_actions->isRotationSavable());
+    QCOMPARE(contentOf(filePath), content);  // only looked at
+    m_actions->saveLocalRotation(filePath, 90);
+    QCOMPARE(saved.size(), 1);
+
+    m_actions->forgetRotationCheck();
+    QVERIFY(!m_actions->isRotationSavable());
+}
+
+// A JPEG's orientation tag changes nothing else, and a WebP is never turned.
+void TestMediaActions::asksTheServerOnlyAboutPixels()
+{
+    m_server->answer("GET", rotationUrl, fakes::jsonResponse(200, {{QStringLiteral("supported"), true}}));
+
+    m_actions->checkLibraryRotation(libraryJpeg);
+    QVERIFY(m_actions->isRotationSavable());
+
+    m_actions->forgetRotationCheck();
+    m_actions->checkLibraryRotation(libraryMedia(server_client::MediaKind::Image, QStringLiteral("image/webp")));
+    QVERIFY(!m_actions->isRotationSavable());
+    QVERIFY(m_server->requestsTo("GET", rotationUrl).isEmpty());
+
+    m_actions->forgetRotationCheck();
+    m_actions->checkLibraryRotation(libraryPng);
+    QTRY_VERIFY(m_actions->isRotationSavable());
+    QCOMPARE(m_server->requestsTo("GET", rotationUrl).size(), 1);
+}
+
+void TestMediaActions::offersNoRotationTheServerDoesNotAllow_data()
+{
+    QTest::addColumn<int>("status");
+    QTest::addColumn<QByteArray>("body");
+
+    QTest::newRow("not without loss") << 200 << QByteArray(R"({"supported":false})");
+    QTest::newRow("a server too old to tell") << 405 << QByteArray("{}");
+}
+
+void TestMediaActions::offersNoRotationTheServerDoesNotAllow()
+{
+    QFETCH(int, status);
+    QFETCH(QByteArray, body);
+    m_server->answer("GET", rotationUrl, fakes::response(status, body));
+    QSignalSpy failed(m_actions.get(), &MediaActions::failed);
+
+    m_actions->checkLibraryRotation(libraryPng);
+
+    QTRY_COMPARE(m_server->requestsTo("GET", rotationUrl).size(), 1);
+    QTest::qWait(50);
+    QVERIFY(!m_actions->isRotationSavable());
+    QCOMPARE(failed.size(), 0);
+}
+
+// The view tells each step of a zoom.
+void TestMediaActions::checksEachImageOnce()
+{
+    m_server->answer("GET", rotationUrl, fakes::jsonResponse(200, {{QStringLiteral("supported"), true}}));
+
+    m_actions->checkLibraryRotation(libraryPng);
+    m_actions->checkLibraryRotation(libraryPng);
+    QTRY_VERIFY(m_actions->isRotationSavable());
+    m_actions->checkLibraryRotation(libraryPng);
+    QTest::qWait(50);
+    QCOMPARE(m_server->requestsTo("GET", rotationUrl).size(), 1);
+}
+
+void TestMediaActions::ignoresAnAnswerAboutAnEarlierImage()
+{
+    m_server->answer("GET", rotationUrl, fakes::jsonResponse(200, {{QStringLiteral("supported"), true}}));
+    m_server->holdAnswers = true;
+    m_actions->checkLibraryRotation(libraryPng);
+    QTRY_COMPARE(m_server->requestsTo("GET", rotationUrl).size(), 1);
+
+    m_actions->forgetRotationCheck();
+    m_server->releaseAnswers();
+    QTest::qWait(50);
+
+    QVERIFY(!m_actions->isRotationSavable());
 }
 
 void TestMediaActions::savesTheRotationOfALibraryImageOnTheServer()
 {
-    const QString rotationUrl = serverUrl + QStringLiteral("/api/v1/media/7/rotation");
     QJsonObject turned = fakes::imageJson(7);
     turned.insert(QStringLiteral("revision"), 1);
     turned.insert(QStringLiteral("links"), fakes::mediaLinksJson(7, 1));

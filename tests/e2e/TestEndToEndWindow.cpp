@@ -76,6 +76,7 @@ private Q_SLOTS:
 
     void aClickOnAnAlbumOpensItsOverviewEachTime();
     void altClickOnAnAlbumOpensItsFirstPhoto();
+    void offersToSaveARotationOnceTheServerAllowsIt();
     void sharingAPhotoAsksWhatTheTargetNeeds();
     void anAlbumTagLeadsBackToTheOpenOverview();
     void theTagPanesOfAPhotoAndAnAlbumAreApart();
@@ -251,6 +252,28 @@ void TestEndToEndWindow::altClickOnAnAlbumOpensItsFirstPhoto()
     waitForPage(viewerPage);
     QTRY_COMPARE(m_app->viewer()->fileName(), QStringLiteral("w_first.png"));
     QCOMPARE(m_app->viewer()->software(), QStringLiteral("Sample Studio"));
+    goBack();
+    waitForPage(libraryPage);
+}
+
+// The PNG of the album: only the server knows whether its pixels can be turned without loss.
+void TestEndToEndWindow::offersToSaveARotationOnceTheServerAllowsIt()
+{
+    const media_actions::MediaActions& actions = *m_app->mediaActions();
+    click(gridItem(QStringLiteral("albumGrid"), 0), Qt::AltModifier);
+    waitForPage(viewerPage);
+    QTRY_COMPARE(m_app->viewer()->fileName(), QStringLiteral("w_first.png"));
+    QVERIFY(!actions.isRotationSavable());
+
+    m_app->viewTransform()->rotateClockwise();
+    QTRY_VERIFY_WITH_TIMEOUT(actions.isRotationSavable(), answerTimeout);
+
+    m_app->saveCurrentRotation();
+    QTRY_COMPARE_WITH_TIMEOUT(m_app->viewTransform()->rotationAngle(), 0, answerTimeout);
+    QVERIFY(!actions.isRotationSavable());  // the changed file is another one to ask about
+
+    m_app->viewTransform()->rotateCounterclockwise();
+    QTRY_VERIFY_WITH_TIMEOUT(actions.isRotationSavable(), answerTimeout);
     goBack();
     waitForPage(libraryPage);
 }

@@ -19,6 +19,7 @@ Result<ServerInfo> serverInfoFrom(const QJsonValue& json);
 Result<LocalLibrary> localLibraryFrom(const QJsonValue& json);
 Result<StreamUrl> streamUrlFrom(const QJsonValue& json);    // url as the server sends it, relative
 Result<Storyboard> storyboardFrom(const QJsonValue& json);  // sprite as the server sends it, relative
+Result<bool> rotationSupportFrom(const QJsonValue& json);
 Result<Login> loginFrom(const QJsonValue& json);
 Result<int> deletedCountFrom(const QJsonValue& json);
 Result<UserSummary> currentUserFrom(const QJsonValue& json);

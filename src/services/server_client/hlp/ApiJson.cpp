@@ -308,6 +308,13 @@ Result<LocalLibrary> localLibraryFrom(const QJsonValue& json)
     return checked(reader, library);
 }
 
+Result<bool> rotationSupportFrom(const QJsonValue& json)
+{
+    JsonReader reader(json.toObject());
+    const bool supported = reader.boolean(QStringLiteral("supported"));
+    return checked(reader, supported);
+}
+
 Result<StreamUrl> streamUrlFrom(const QJsonValue& json)
 {
     JsonReader reader(json.toObject());
