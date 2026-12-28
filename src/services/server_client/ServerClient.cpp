@@ -135,6 +135,29 @@ QString mediaFilePath(int mediaId)
     return QStringLiteral("/media/%1/file").arg(mediaId);
 }
 
+// Set decoded: QUrl encodes the tag's spaces, "#" and "?".
+QString albumSortName(AlbumSortBy sortBy)
+{
+    switch (sortBy)
+    {
+    case AlbumSortBy::TakenAt:
+        return QStringLiteral("taken_at");
+    case AlbumSortBy::MediaCount:
+        return QStringLiteral("media_count");
+    case AlbumSortBy::Name:
+        return QStringLiteral("name");
+    case AlbumSortBy::LastChanged:
+        break;
+    }
+
+    return QStringLiteral("last_changed");
+}
+
+QString albumPath(const QString& tag)
+{
+    return QStringLiteral("/albums/%1").arg(tag);
+}
+
 QJsonArray idsJson(const QList<int>& ids)
 {
     QJsonArray array;
@@ -152,6 +175,15 @@ QJsonObject tagChangesJson(const TagChanges& changes)
         {QStringLiteral("add_tags"), QJsonArray::fromStringList(changes.addTags)},
         {QStringLiteral("remove_tags"), QJsonArray::fromStringList(changes.removeTags)},
     };
+}
+
+// An album's, as AlbumChanges has it: without it the rating stays, null takes a chosen one off
+void addRating(QJsonObject& body, const std::optional<QString>& rating)
+{
+    if (rating.has_value())
+    {
+        body.insert(QStringLiteral("rating"), rating->isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(*rating));
+    }
 }
 
 QByteArray uploadMetadataJson(const MediaUpload& upload)
@@ -235,6 +267,11 @@ QFuture<Result<MediaPage>> ServerClient::searchMedia(const MediaQuery& query)
     QUrlQuery parameters;
     parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
     addAlbum(parameters, query);
+    if (query.variantsOf.has_value())
+    {
+        parameters.addQueryItem(QStringLiteral("variants_of"), QString::number(*query.variantsOf));
+    }
+
     parameters.addQueryItem(QStringLiteral("sort"), sortName(query.sortBy));
     parameters.addQueryItem(QStringLiteral("order"),
                             query.order == SortOrder::Ascending ? QStringLiteral("asc") : QStringLiteral("desc"));
@@ -249,7 +286,6 @@ QFuture<Result<MediaPage>> ServerClient::searchMedia(const MediaQuery& query)
         parameters.addQueryItem(QStringLiteral("cursor"), queryValue(query.cursor));
     }
 
-    parameters.addQueryItem(QStringLiteral("include_hidden"), QStringLiteral("true"));
     return send("GET", QStringLiteral("/media"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, mediaPageFrom);
     });
@@ -321,17 +357,53 @@ ServerClient::moveInAlbum(const QString& album, const QList<int>& mediaIds, std:
     const QJsonObject body{{QStringLiteral("media_ids"), idsJson(mediaIds)},
                            {QStringLiteral("before_media_id"),
                             beforeMediaId.has_value() ? QJsonValue(*beforeMediaId) : QJsonValue(QJsonValue::Null)}};
-    // The path is set decoded: QUrl encodes the name's spaces, "#" and "?".
-    return send("POST", QStringLiteral("/albums/%1/order").arg(album), body).then([](const HttpResponse& response) {
+    return send("POST", albumPath(album) + QStringLiteral("/order"), body).then([](const HttpResponse& response) {
         return emptyAnswer(response, statusNoContent);
     });
 }
 
-QFuture<Result<QString>> ServerClient::renameAlbum(const QString& album, const QString& newName)
+QFuture<Result<Album>> ServerClient::changeAlbum(const QString& album, const AlbumChanges& changes)
 {
-    const QJsonObject body{{QStringLiteral("name"), newName}};
-    return send("POST", QStringLiteral("/albums/%1/rename").arg(album), body).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, albumNameFrom);
+    QJsonObject body = tagChangesJson(changes.tags);
+    if (changes.tag.has_value())
+    {
+        body.insert(QStringLiteral("tag"), *changes.tag);
+    }
+
+    if (changes.name.has_value())
+    {
+        body.insert(QStringLiteral("name"), *changes.name);
+    }
+
+    addRating(body, changes.rating);
+
+    return send("PATCH", albumPath(album), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, albumDetailsFrom);
+    });
+}
+
+QFuture<Result<QList<Album>>>
+ServerClient::changeAlbums(const QStringList& albums, const TagChanges& tags, const std::optional<QString>& rating)
+{
+    QJsonObject body = tagChangesJson(tags);
+    body.insert(QStringLiteral("albums"), QJsonArray::fromStringList(albums));
+    addRating(body, rating);
+    return send("POST", QStringLiteral("/albums/bulk-change"), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, albumsFrom);
+    });
+}
+
+QFuture<Result<Album>> ServerClient::createAlbum(const NewAlbum& album)
+{
+    QJsonObject body{{QStringLiteral("tag"), album.tag},
+                     {QStringLiteral("tags"), QJsonArray::fromStringList(album.tags)}};
+    if (!album.name.isEmpty())
+    {
+        body.insert(QStringLiteral("name"), album.name);
+    }
+
+    return send("POST", QStringLiteral("/albums"), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusCreated, albumDetailsFrom);
     });
 }
 
@@ -341,6 +413,34 @@ QFuture<Result<int>> ServerClient::deleteMedia(const QList<int>& mediaIds)
     return send("POST", QStringLiteral("/media/bulk-delete"), body).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, deletedCountFrom);
     });
+}
+
+QFuture<Result<QList<Media>>> ServerClient::mediaVariants(int mediaId)
+{
+    return send("GET", QStringLiteral("/media/%1/variants").arg(mediaId)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaListFrom);
+    });
+}
+
+QFuture<Result<QList<Media>>> ServerClient::linkVariants(const QList<int>& mediaIds)
+{
+    const QJsonObject body{{QStringLiteral("media_ids"), idsJson(mediaIds)}};
+    return send("POST", QStringLiteral("/media/variants"), body).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaListFrom);
+    });
+}
+
+QFuture<Result<QList<Media>>> ServerClient::putVariantFirst(int mediaId)
+{
+    return send("POST", QStringLiteral("/media/%1/variants/first").arg(mediaId)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, mediaListFrom);
+    });
+}
+
+QFuture<Result<void>> ServerClient::unlinkVariant(int mediaId)
+{
+    return send("POST", QStringLiteral("/media/%1/variants/unlink").arg(mediaId))
+        .then([](const HttpResponse& response) { return emptyAnswer(response, statusNoContent); });
 }
 
 QFuture<Result<QString>> ServerClient::download(const Media& media,
@@ -395,6 +495,13 @@ QFuture<Result<Media>> ServerClient::rotateImage(int mediaId, int clockwiseDegre
     const QJsonObject body{{QStringLiteral("degrees"), clockwiseDegrees}};
     return send("POST", QStringLiteral("/media/%1/rotation").arg(mediaId), body).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, mediaFrom);
+    });
+}
+
+QFuture<Result<bool>> ServerClient::canRotateImage(int mediaId)
+{
+    return send("GET", QStringLiteral("/media/%1/rotation").arg(mediaId)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, rotationSupportFrom);
     });
 }
 
@@ -462,12 +569,39 @@ QFuture<Result<Storyboard>> ServerClient::storyboard(int mediaId)
         });
 }
 
-QFuture<Result<QList<Album>>> ServerClient::albums()
+QFuture<Result<QList<Album>>> ServerClient::albums(const AlbumQuery& query)
 {
     QUrlQuery parameters;
-    parameters.addQueryItem(QStringLiteral("include_hidden"), QStringLiteral("true"));
+    parameters.addQueryItem(QStringLiteral("q"), queryValue(query.text));
+    parameters.addQueryItem(QStringLiteral("sort"), albumSortName(query.sortBy));
+    parameters.addQueryItem(QStringLiteral("order"),
+                            query.order == SortOrder::Ascending ? QStringLiteral("asc") : QStringLiteral("desc"));
     return send("GET", QStringLiteral("/albums"), std::nullopt, parameters).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, albumsFrom);
+    });
+}
+
+QFuture<Result<Album>> ServerClient::album(const QString& tag)
+{
+    return send("GET", albumPath(tag)).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, albumDetailsFrom);
+    });
+}
+
+QFuture<Result<QList<TagCount>>> ServerClient::albumTags(const QString& prefix, const QString& namespaceName, int limit)
+{
+    QUrlQuery parameters;
+    parameters.addQueryItem(QStringLiteral("prefix"), queryValue(namespaceName + QLatin1Char(':') + prefix));
+    parameters.addQueryItem(QStringLiteral("limit"), QString::number(limit));
+    return send("GET", QStringLiteral("/album-tags"), std::nullopt, parameters).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, albumTagCountsFrom);
+    });
+}
+
+QFuture<Result<QList<Namespace>>> ServerClient::albumNamespaces()
+{
+    return send("GET", QStringLiteral("/album-namespaces")).then([](const HttpResponse& response) {
+        return jsonAnswer(response, statusOk, namespacesFrom);
     });
 }
 
@@ -475,13 +609,6 @@ QFuture<Result<QList<Namespace>>> ServerClient::namespaces()
 {
     return send("GET", QStringLiteral("/namespaces")).then([](const HttpResponse& response) {
         return jsonAnswer(response, statusOk, namespacesFrom);
-    });
-}
-
-QFuture<Result<Preferences>> ServerClient::preferences()
-{
-    return send("GET", QStringLiteral("/preferences")).then([](const HttpResponse& response) {
-        return jsonAnswer(response, statusOk, preferencesFrom);
     });
 }
 

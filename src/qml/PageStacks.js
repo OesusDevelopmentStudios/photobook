@@ -3,10 +3,11 @@
 
 .pragma library
 
-// Back to the open page isWanted(page) picks: the pages above it close. Null if none is open.
+// Back to the open page isWanted(page) picks: the pages above it close. Null if none is open. A page left with Back is
+// still in the row, after the current one, but not open.
 function returnToPage(pageStack, isWanted) {
     const pages = pageStack.items;
-    for (let index = pages.length - 1; index >= 0; --index) {
+    for (let index = pageStack.currentIndex; index >= 0; --index) {
         const page = pages[index];
         if (isWanted(page)) {
             pageStack.pop(page);

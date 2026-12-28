@@ -22,17 +22,21 @@ const QString libraryGroupName = QStringLiteral("Library");
 constexpr const char* sidebarVisibleKey = "SidebarVisible";
 constexpr const char* tileSizeKey = "TileSize";
 constexpr const char* tabKey = "Tab";
-constexpr const char* showLibraryTabKey = "ShowLibraryTab";
-constexpr const char* showAlbumsTabKey = "ShowAlbumsTab";
 const QString libraryTabsGroupName = QStringLiteral("LibraryTabs");
 constexpr const char* countKey = "Count";
 constexpr const char* nameKey = "Name";
 constexpr const char* kindKey = "Kind";
 constexpr const char* queryKey = "Query";
-constexpr const char* hiddenFiltersCarriedOverKey = "HiddenFiltersCarriedOver";
+constexpr const char* tabSortKey = "Sort";
+constexpr const char* tabGroupKey = "Group";
 const QString tagPaneGroupName = QStringLiteral("TagPane");
+const QString albumTagPaneGroupName = QStringLiteral("AlbumTagPane");
 constexpr const char* openKey = "Open";
 constexpr const char* foldedNamespacesKey = "FoldedNamespaces";
+const QString sidebarWidthsGroupName = QStringLiteral("SidebarWidths");
+constexpr const char* librarySidebarKey = "Library";
+constexpr const char* tagPaneSidebarKey = "TagPane";
+constexpr const char* settingsPageSidebarKey = "SettingsPage";
 const QString albumsGroupName = QStringLiteral("Albums");
 constexpr const char* sortKey = "Sort";
 constexpr const char* showWithHiddenMediaKey = "ShowWithHiddenMedia";
@@ -54,6 +58,27 @@ constexpr const char* dismissedVersionKey = "DismissedVersion";
 constexpr const char* lastNoticeKey = "LastNotice";
 constexpr const char* serverDismissedVersionKey = "ServerDismissedVersion";
 constexpr const char* lastServerNoticeKey = "LastServerNotice";
+
+QString groupNameOf(photobook::settings::Settings::TagPane pane)
+{
+    return pane == photobook::settings::Settings::TagPane::Album ? albumTagPaneGroupName : tagPaneGroupName;
+}
+
+const char* keyOf(photobook::settings::Settings::Sidebar sidebar)
+{
+    using Sidebar = photobook::settings::Settings::Sidebar;
+    switch (sidebar)
+    {
+    case Sidebar::TagPane:
+        return tagPaneSidebarKey;
+    case Sidebar::SettingsPage:
+        return settingsPageSidebarKey;
+    case Sidebar::Library:
+        break;
+    }
+
+    return librarySidebarKey;
+}
 
 }  // namespace
 
@@ -129,7 +154,7 @@ void Settings::setLibraryTileSize(int gridUnits)
     write(libraryGroupName, tileSizeKey, gridUnits);
 }
 
-// [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, Query=…
+// [LibraryTabs] Count=2, then a group per tab: [LibraryTabs][Tab0] Name=…, Kind=…, Query=…, Sort=…, Group=…
 std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
 {
     const KConfigGroup group = m_config->group(libraryTabsGroupName);
@@ -143,8 +168,11 @@ std::optional<QList<Settings::LibraryTab>> Settings::libraryTabs() const
     for (int position = 0; position < count; ++position)
     {
         const KConfigGroup tab = group.group(QStringLiteral("Tab%1").arg(position));
-        tabs.append(
-            {tab.readEntry(nameKey, QString()), tab.readEntry(kindKey, QString()), tab.readEntry(queryKey, QString())});
+        tabs.append({tab.readEntry(nameKey, QString()),
+                     tab.readEntry(kindKey, QString()),
+                     tab.readEntry(queryKey, QString()),
+                     tab.readEntry(tabSortKey, QString()),
+                     tab.readEntry(tabGroupKey, QString())});
     }
 
     return tabs;
@@ -161,6 +189,8 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
         tab.writeEntry(nameKey, tabs.at(position).name);
         tab.writeEntry(kindKey, tabs.at(position).kind);
         tab.writeEntry(queryKey, tabs.at(position).query);
+        tab.writeEntry(tabSortKey, tabs.at(position).sort);
+        tab.writeEntry(tabGroupKey, tabs.at(position).group);
     }
 
     for (int position = static_cast<int>(tabs.size()); position < countBefore; ++position)
@@ -171,22 +201,9 @@ void Settings::setLibraryTabs(const QList<LibraryTab>& tabs)
     m_config->sync();
 }
 
-// [LibraryTabs] HiddenFiltersCarriedOver=true; the tabs' own keys leave it be
-bool Settings::hiddenFiltersCarriedOver() const
-{
-    return read<bool>(libraryTabsGroupName, hiddenFiltersCarriedOverKey).value_or(false);
-}
-
-void Settings::setHiddenFiltersCarriedOver()
-{
-    write(libraryTabsGroupName, hiddenFiltersCarriedOverKey, true);
-}
-
 std::optional<int> Settings::currentLibraryTab() const
 {
-    bool isNumber = false;
-    const int position = read<QString>(libraryGroupName, tabKey).value_or(QString()).toInt(&isNumber);
-    return isNumber ? std::optional<int>(position) : std::nullopt;
+    return read<int>(libraryGroupName, tabKey);
 }
 
 void Settings::setCurrentLibraryTab(int position)
@@ -194,37 +211,34 @@ void Settings::setCurrentLibraryTab(int position)
     write(libraryGroupName, tabKey, position);
 }
 
-std::optional<QString> Settings::oldLibraryTab() const
+std::optional<bool> Settings::tagPaneOpen(TagPane pane) const
 {
-    return currentLibraryTab().has_value() ? std::nullopt : read<QString>(libraryGroupName, tabKey);
+    return read<bool>(groupNameOf(pane), openKey);
 }
 
-void Settings::removeOldLibraryTabSwitches()
+void Settings::setTagPaneOpen(TagPane pane, bool open)
 {
-    KConfigGroup group = m_config->group(libraryGroupName);
-    group.deleteEntry(showLibraryTabKey);
-    group.deleteEntry(showAlbumsTabKey);
-    m_config->sync();
+    write(groupNameOf(pane), openKey, open);
 }
 
-std::optional<bool> Settings::tagPaneOpen() const
+std::optional<QStringList> Settings::foldedTagNamespaces(TagPane pane) const
 {
-    return read<bool>(tagPaneGroupName, openKey);
+    return read<QStringList>(groupNameOf(pane), foldedNamespacesKey);
 }
 
-void Settings::setTagPaneOpen(bool open)
+void Settings::setFoldedTagNamespaces(TagPane pane, const QStringList& namespaceNames)
 {
-    write(tagPaneGroupName, openKey, open);
+    write(groupNameOf(pane), foldedNamespacesKey, namespaceNames);
 }
 
-std::optional<QStringList> Settings::foldedTagNamespaces() const
+std::optional<double> Settings::sidebarWidth(Sidebar sidebar) const
 {
-    return read<QStringList>(tagPaneGroupName, foldedNamespacesKey);
+    return read<double>(sidebarWidthsGroupName, keyOf(sidebar));
 }
 
-void Settings::setFoldedTagNamespaces(const QStringList& namespaceNames)
+void Settings::setSidebarWidth(Sidebar sidebar, double gridUnits)
 {
-    write(tagPaneGroupName, foldedNamespacesKey, namespaceNames);
+    write(sidebarWidthsGroupName, keyOf(sidebar), gridUnits);
 }
 
 std::optional<QString> Settings::albumSort() const
@@ -232,9 +246,14 @@ std::optional<QString> Settings::albumSort() const
     return read<QString>(albumsGroupName, sortKey);
 }
 
-void Settings::setAlbumSort(const QString& sort)
+void Settings::removeAlbumSort()
 {
-    write(albumsGroupName, sortKey, sort);
+    KConfigGroup group = m_config->group(albumsGroupName);
+    if (group.hasKey(sortKey))
+    {
+        group.deleteEntry(sortKey);
+        m_config->sync();
+    }
 }
 
 void Settings::removeShowAlbumsWithHiddenMedia()

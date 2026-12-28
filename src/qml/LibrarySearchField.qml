@@ -26,6 +26,7 @@ FocusScope {
     property alias text: bar.text
     property alias cursorPosition: bar.cursorPosition
     property alias helpText: helpLink.text
+    property bool offersHelp: true  // the link to the search help under the field
 
     signal searchRequested(string text)
     signal helpRequested()
@@ -42,6 +43,12 @@ FocusScope {
         typing = true;
         typedCursorPosition = bar.cursorPosition;
         searchSuggestions.setTypedSearch(bar.text, bar.cursorPosition);
+    }
+
+    // What the grid shows, also over text typed without searching it
+    function showSearchedText() {
+        typing = false;
+        setText(searchedText, searchedText.length);
     }
 
     function search() {
@@ -88,13 +95,12 @@ FocusScope {
     }
 
     implicitWidth: bar.implicitWidth
-    implicitHeight: bar.height + Kirigami.Units.smallSpacing + helpLink.implicitHeight
+    implicitHeight: bar.height + (offersHelp ? Kirigami.Units.smallSpacing + helpLink.implicitHeight : 0)
 
     // A search started elsewhere, e.g. a tag clicked in the viewer, shows here.
     onSearchedTextChanged: {
         if (bar.text.trim() !== searchedText) {
-            typing = false;
-            setText(searchedText, searchedText.length);
+            showSearchedText();
         }
     }
 
@@ -113,6 +119,7 @@ FocusScope {
         anchors.top: parent.top
         focus: true
         placeholderText: KI18n.i18nc("@info:placeholder", "Search tags…")
+        takesEscape: field.suggesting
         onTextEdited: {
             field.followTyping();
             if (bar.text.length === 0 && field.searchedText.length > 0) {
@@ -131,6 +138,7 @@ FocusScope {
         anchors.right: parent.right
         anchors.top: bar.bottom
         anchors.topMargin: Kirigami.Units.smallSpacing
+        visible: field.offersHelp
         text: KI18n.i18nc("@action:button", "Search help")
         onClicked: field.helpRequested()
     }

@@ -186,6 +186,27 @@ Item {
             verify(zone.footer.summary.includes("360 × 640"), zone.footer.summary);
         }
 
+        function test_namesTheCameraAndTheSoftwareTheFileNames() {
+            TestServices.showLibraryPhoto("Canon EOS 6D", "<b>Sample</b> Editor");
+            const zone = shownZone();
+            zone.footer.expanded = true;
+            const shownText = name => {
+                const row = findChild(zone, name);
+                return row.visible ? row.content[0].text : "(hidden)";
+            };
+            compare(shownText("cameraRow"), "Canon EOS 6D");
+            compare(shownText("softwareRow"), "<b>Sample</b> Editor");
+            compare(findChild(zone, "softwareRow").content[0].textFormat, Text.PlainText);
+
+            TestServices.showLibraryPhoto("", "Sample Studio");
+            compare(shownText("cameraRow"), "(hidden)");
+            compare(shownText("softwareRow"), "Sample Studio");
+
+            TestServices.showLibraryPhoto("Canon EOS 6D", "");
+            compare(shownText("cameraRow"), "Canon EOS 6D");
+            compare(shownText("softwareRow"), "(hidden)");
+        }
+
         function test_hidesWhenThePointerLeaves() {
             const zone = shownZone();
 

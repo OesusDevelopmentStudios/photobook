@@ -23,6 +23,7 @@ FocusScope {
     // The bottom of the cursor's line, as shown: for a popup under the line being typed
     readonly property real cursorLineBottom: area.cursorRectangle.y + area.cursorRectangle.height
                                              - (scrollView.contentItem as Flickable).contentY
+    property bool takesEscape: false  // Escape comes to keyPressed(), before any shortcut of the page
     property bool settingText: false  // the text is changed here, not typed
     // TextArea also reports a text change when only the cursor moves
     property string lastText: ""
@@ -87,7 +88,8 @@ FocusScope {
             wrapMode: TextEdit.Wrap
             textFormat: TextEdit.PlainText
             leftPadding: searchIcon.width + Kirigami.Units.smallSpacing * 3
-            rightPadding: clearButton.width + Kirigami.Units.smallSpacing
+            // The placeholder has the clear button's room too: a narrow sidebar needs it, the style would wrap it.
+            rightPadding: (clearButton.visible ? clearButton.width : 0) + Kirigami.Units.smallSpacing
             inputMethodHints: Qt.ImhNoPredictiveText
             Kirigami.SpellCheck.enabled: false  // tags and names are not words of a language
             Accessible.name: KI18n.i18nc("@info:accessible", "Search")
@@ -100,6 +102,7 @@ FocusScope {
                 }
             }
 
+            Keys.onShortcutOverride: event => event.accepted = bar.takesEscape && event.key === Qt.Key_Escape
             Keys.onPressed: event => {
                 bar.keyPressed(event);
                 if (event.accepted) {

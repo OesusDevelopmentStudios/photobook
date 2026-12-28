@@ -88,10 +88,14 @@ Media mediaFieldsFrom(JsonReader& reader)
     image.fileSize = reader.integer64(QStringLiteral("file_size"));
     image.takenAt = reader.wallClockTime(QStringLiteral("taken_at"));
     image.takenAtSource = takenAtSourceFrom(reader);
+    image.cameraMake = reader.optionalString(QStringLiteral("camera_make"));
+    image.cameraModel = reader.optionalString(QStringLiteral("camera_model"));
+    image.software = reader.optionalString(QStringLiteral("software"));
     image.importedAt = reader.dateTime(QStringLiteral("imported_at"));
     image.tags = reader.stringList(QStringLiteral("tags"));
-    image.autoTags = reader.stringListIfSent(QStringLiteral("auto_tags"));
+    image.autoTags = reader.stringList(QStringLiteral("auto_tags"));
     image.revision = reader.integer(QStringLiteral("revision"));
+    image.variantCount = reader.integer(QStringLiteral("variant_count"));
     JsonReader linksReader(reader.object(QStringLiteral("links")), QStringLiteral("links"));
     image.fileLink = QUrl(linksReader.string(QStringLiteral("file")));
     image.thumbnailLink = QUrl(linksReader.string(QStringLiteral("thumbnail")));
@@ -122,19 +126,39 @@ TagCount tagCountFrom(JsonReader& reader)
     return tagCount;
 }
 
+TagCount albumTagCountFrom(JsonReader& reader)
+{
+    TagCount tagCount;
+    tagCount.tag = reader.string(QStringLiteral("tag"));
+    tagCount.mediaCount = reader.integer(QStringLiteral("album_count"));
+    return tagCount;
+}
+
 Album albumFrom(JsonReader& reader)
 {
     Album album;
+    album.tag = reader.string(QStringLiteral("tag"));
     album.name = reader.string(QStringLiteral("name"));
     album.mediaCount = reader.integer(QStringLiteral("media_count"));
-    JsonReader coverReader(reader.object(QStringLiteral("cover")));
-    album.coverThumbnailLink = QUrl(coverReader.string(QStringLiteral("thumbnail")));
-    if (!coverReader.isValid())
+    album.rating = reader.optionalString(QStringLiteral("rating"));
+    album.ratingIsChosen = reader.boolean(QStringLiteral("rating_is_chosen"));
+    album.tags = reader.stringList(QStringLiteral("tags"));
+    if (!reader.isNull(QStringLiteral("cover")))
     {
-        reader.reject(QStringLiteral("cover"), coverReader.error());
+        JsonReader coverReader(reader.object(QStringLiteral("cover")));
+        album.coverThumbnailLink = QUrl(coverReader.string(QStringLiteral("thumbnail")));
+        if (!coverReader.isValid())
+        {
+            reader.reject(QStringLiteral("cover"), coverReader.error());
+        }
     }
 
     album.lastChangedAt = reader.dateTime(QStringLiteral("last_changed_at"));
+    if (!reader.isNull(QStringLiteral("taken_from")))
+    {
+        album.takenFrom = reader.wallClockTime(QStringLiteral("taken_from"));
+    }
+
     return album;
 }
 
@@ -248,13 +272,6 @@ Result<int> deletedCountFrom(const QJsonValue& json)
     return checked(reader, deleted);
 }
 
-Result<QString> albumNameFrom(const QJsonValue& json)
-{
-    JsonReader reader(json.toObject());
-    const QString name = reader.string(QStringLiteral("name"));
-    return checked(reader, name);
-}
-
 Result<QList<DeviceToken>> devicesFrom(const QJsonValue& json)
 {
     return itemsFrom(json, deviceTokenFrom);
@@ -289,6 +306,13 @@ Result<LocalLibrary> localLibraryFrom(const QJsonValue& json)
     LocalLibrary library;
     library.libraryDir = reader.string(QStringLiteral("library_dir"));
     return checked(reader, library);
+}
+
+Result<bool> rotationSupportFrom(const QJsonValue& json)
+{
+    JsonReader reader(json.toObject());
+    const bool supported = reader.boolean(QStringLiteral("supported"));
+    return checked(reader, supported);
 }
 
 Result<StreamUrl> streamUrlFrom(const QJsonValue& json)
@@ -327,6 +351,18 @@ Result<QList<TagCount>> tagCountsFrom(const QJsonValue& json)
     return itemsFrom(json, tagCountFrom);
 }
 
+Result<QList<TagCount>> albumTagCountsFrom(const QJsonValue& json)
+{
+    return itemsFrom(json, albumTagCountFrom);
+}
+
+Result<Album> albumDetailsFrom(const QJsonValue& json)
+{
+    JsonReader reader(json.toObject());
+    const Album album = albumFrom(reader);
+    return checked(reader, album);
+}
+
 Result<QList<Album>> albumsFrom(const QJsonValue& json)
 {
     return itemsFrom(json, albumFrom);
@@ -335,14 +371,6 @@ Result<QList<Album>> albumsFrom(const QJsonValue& json)
 Result<QList<Namespace>> namespacesFrom(const QJsonValue& json)
 {
     return itemsFrom(json, namespaceFrom);
-}
-
-Result<Preferences> preferencesFrom(const QJsonValue& json)
-{
-    JsonReader reader(json.toObject());
-    Preferences preferences;
-    preferences.hiddenFilters = reader.stringList(QStringLiteral("hidden_filters"));
-    return checked(reader, preferences);
 }
 
 }  // namespace photobook::server_client

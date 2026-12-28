@@ -54,14 +54,18 @@ Kirigami.ApplicationWindow {
     }
 
     function showLibrary() {
-        afterChangesSettled(appManager.tagEditor, showLibraryNow);
+        afterChangesSettled(appManager.tagEditor, () => afterChangesSettled(appManager.albumEditor, showLibraryNow));
     }
 
-    // Pushed, so Back returns where it was opened from; the album's media load meanwhile.
+    // Pushed, so Back returns where it was opened from; one open already, e.g. below the viewer, shows it instead. The
+    // album's media load meanwhile.
     // highlightMediaId: an item to show highlighted in it, e.g. the viewer's; -1 for none
     function showAlbumOverview(albumName: string, highlightMediaId: int) {
-        appManager.openAlbumOverview(albumName);
-        pageStack.push(albumOverviewPage, {highlightMediaId: highlightMediaId});
+        afterChangesSettled(appManager.albumEditor, () => {
+            appManager.openAlbumOverview(albumName);
+            PageStacks.showPage(pageStack, albumOverviewPage, page => page instanceof AlbumOverviewPage,
+                                {highlightMediaId: highlightMediaId, highlightShown: false});
+        });
     }
 
     function showLibraryNow() {
@@ -70,14 +74,14 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // The action once the editor's unsaved changes (tags or bulk tags) are saved or discarded
+    // The action once the editor's unsaved changes (an item's, or many at once) are saved or discarded
     function afterChangesSettled(editor, action) {
         unsavedChangesDialog.settle(editor, action);
     }
 
     // The selection stays, for coming back.
     function leaveLibrary(action) {
-        afterChangesSettled(appManager.bulkTagEditor, action);
+        afterChangesSettled(appManager.bulkTagEditor, () => afterChangesSettled(appManager.bulkAlbumEditor, action));
     }
 
     function showWelcome() {
@@ -194,8 +198,8 @@ Kirigami.ApplicationWindow {
 
     // Settling an editor closes again, so this comes back here for the next editor or a running upload.
     onClosing: close => {
-        const unsaved = [appManager.tagEditor, appManager.bulkTagEditor].find(
-            editor => editor.hasChanges);
+        const unsaved = [appManager.tagEditor, appManager.bulkTagEditor, appManager.bulkAlbumEditor,
+                         appManager.albumEditor].find(editor => editor.hasChanges);
         if (unsaved) {
             close.accepted = false;
             afterChangesSettled(unsaved, () => root.close());
@@ -214,6 +218,7 @@ Kirigami.ApplicationWindow {
 
     UnsavedChangesDialog {
         id: unsavedChangesDialog
+        objectName: "unsavedChanges"
     }
 
     readonly property string imagePatterns: "*.jpg *.jpeg *.png *.webp *.gif *.avif *.heic *.heif *.jxl *.tif *.tiff *.bmp"
@@ -247,6 +252,12 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    NewAlbumDialog {
+        id: newAlbumDialog
+
+        form: root.appManager.newAlbumForm
+    }
+
     DeleteDialog {
         id: deleteDialog
 
@@ -255,10 +266,18 @@ Kirigami.ApplicationWindow {
         onDeleteConfirmed: deletion()
     }
 
-    RenameAlbumDialog {
-        id: renameAlbumDialog
+    // One for each file shared, until it is sent
+    Component {
+        id: shareDialog
 
-        albums: root.appManager.albums
+        ShareDialog {
+            onFailed: message => root.showPassiveNotification(
+                          KI18n.i18nc("@info %1 is the reason", "It was not shared: %1",
+                                      PlainText.shown(message)))
+            onUploaded: link => root.showPassiveNotification(
+                            KI18n.i18nc("@info", "Shared"), "long", KI18n.i18nc("@action:button", "Open Link"),
+                            () => Qt.openUrlExternally(link))
+        }
     }
 
     // Deleting on the server: asked first, naming how many.
@@ -291,10 +310,13 @@ Kirigami.ApplicationWindow {
             viewer: root.appManager.viewer
             viewTransform: root.appManager.viewTransform
             navigator: root.appManager.navigator
+            variants: root.appManager.variants
             slideshow: root.appManager.slideshow
             connection: root.appManager.connection
             tagEditor: root.appManager.tagEditor
             tagPaneLayout: root.appManager.tagPaneLayout
+            tagPaneWidth: root.appManager.tagPaneWidth
+            onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.tagEditor, typedName)
             onTagSearchRequested: text => {
                 root.appManager.libraryView.tabs.showMedia();
                 root.appManager.library.search(text);
@@ -310,6 +332,7 @@ Kirigami.ApplicationWindow {
                 root.showUploadPage();
             }
             onCopyRequested: root.appManager.copyCurrentMedia()
+            onShareRequested: target => root.appManager.shareCurrentMedia(target)
             onDownloadRequested: root.chooseDownloadFolder(folder => root.appManager.downloadCurrentMedia(folder))
             onAlbumOverviewRequested: albumName => root.afterChangesSettled(
                                           root.appManager.tagEditor,
@@ -358,6 +381,9 @@ Kirigami.ApplicationWindow {
 
         AlbumOverviewPage {
             album: root.appManager.albumMedia
+            albumEditor: root.appManager.albumEditor
+            tagPaneLayout: root.appManager.albumTagPaneLayout
+            tagPaneWidth: root.appManager.tagPaneWidth
             libraryView: root.appManager.libraryView
             connection: root.appManager.connection
             mediaActions: root.appManager.mediaActions
@@ -372,7 +398,12 @@ Kirigami.ApplicationWindow {
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(root.appManager.albumMedia, row)
             onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.albumMedia.chosenCount(row),
                                                                 () => root.appManager.albumMedia.deleteChosenMedia(row))
-            onRenameRequested: renameAlbumDialog.openFor(root.appManager.albumMedia.albumName)
+            onLeaveRequested: root.afterChangesSettled(root.appManager.albumEditor, () => root.pageStack.pop())
+            onAlbumSearchRequested: text => {
+                root.appManager.libraryView.tabs.showAlbums();
+                root.appManager.albums.search(text);
+                root.showLibrary();
+            }
             Component.onCompleted: root.addTransferStatus(this)
         }
     }
@@ -384,8 +415,12 @@ Kirigami.ApplicationWindow {
             library: root.appManager.library
             albums: root.appManager.albums
             libraryView: root.appManager.libraryView
+            sidebarWidth: root.appManager.librarySidebarWidth
             bulkTagEditor: root.appManager.bulkTagEditor
+            bulkAlbumEditor: root.appManager.bulkAlbumEditor
+            onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.bulkTagEditor, typedName)
             searchSuggestions: root.appManager.searchSuggestions
+            albumSearchSuggestions: root.appManager.albumSearchSuggestions
             navigator: root.appManager.navigator
             connection: root.appManager.connection
             mediaActions: root.appManager.mediaActions
@@ -399,8 +434,8 @@ Kirigami.ApplicationWindow {
                 root.appManager.openLibraryMedia(row);
                 root.showViewer();
             }
-            onAlbumOpenRequested: row => root.appManager.openAlbum(row)  // the viewer once its first item is there
-            onAlbumOverviewRequested: name => root.leaveLibrary(() => root.showAlbumOverview(name, -1))
+            onAlbumViewerRequested: row => root.appManager.openAlbum(row)  // the viewer once its first item is there
+            onAlbumOverviewRequested: tag => root.leaveLibrary(() => root.showAlbumOverview(tag, -1))
             onMediaCopyRequested: row => root.appManager.copyLibraryMedia(root.appManager.library, row)
             onMediaDownloadRequested: row => root.chooseDownloadFolder(
                                           folder => root.appManager.downloadLibraryMedia(root.appManager.library, row,
@@ -408,8 +443,10 @@ Kirigami.ApplicationWindow {
             onMediaFolderRequested: row => root.appManager.openLibraryMediaFolder(root.appManager.library, row)
             onMediaDeleteRequested: row => root.confirmDeletion(root.appManager.library.chosenCount(row),
                                                                 () => root.appManager.library.deleteChosenMedia(row))
-            onStopSelectingRequested: root.afterChangesSettled(root.appManager.bulkTagEditor,
-                                                               () => root.appManager.library.stopSelecting())
+            onStopSelectingRequested: root.leaveLibrary(() => {  // one of the two is selecting
+                root.appManager.library.stopSelecting();
+                root.appManager.albums.stopSelecting();
+            })
             Component.onCompleted: root.addTransferStatus(this)
         }
     }
@@ -422,6 +459,7 @@ Kirigami.ApplicationWindow {
             tagEditor: root.appManager.uploadTagEditor
             mediaNameFilters: root.mediaNameFilters
             onDroppedItemsUnreadable: count => root.reportUnreadableDrops(count)
+            onNewAlbumRequested: typedName => newAlbumDialog.openFor(root.appManager.uploadTagEditor, typedName)
         }
     }
 
@@ -440,7 +478,9 @@ Kirigami.ApplicationWindow {
         SettingsPage {
             connection: root.appManager.connection
             libraryView: root.appManager.libraryView
+            sidebarWidth: root.appManager.settingsSidebarWidth
             tabQuerySuggestions: root.appManager.tabQuerySuggestions
+            albumSearchSuggestions: root.appManager.albumSearchSuggestions
             tabQueryCheck: root.appManager.tabQueryCheck
             videoPlayer: root.appManager.videoPlayer
             downloader: root.appManager.downloader
@@ -462,11 +502,23 @@ Kirigami.ApplicationWindow {
     }
 
     Connections {
+        target: root.appManager.variants
+
+        function onChangeFailed(message: string) {
+            root.showPassiveNotification(PlainText.shown(message), "long");
+        }
+    }
+
+    Connections {
         target: root.appManager.mediaActions
 
         function onCopied(video: bool) {
             root.showPassiveNotification(video ? KI18n.i18nc("@info", "Video copied")
                                                : KI18n.i18nc("@info", "Image copied"));
+        }
+
+        function onShareReady(target: string, file: url, mimeType: string) {
+            shareDialog.createObject(root, {target: target, file: file, mimeType: mimeType});
         }
 
         function onRotationSaved() {
@@ -478,7 +530,7 @@ Kirigami.ApplicationWindow {
         }
 
         function onFailed(message: string) {
-            root.showPassiveNotification(message);
+            root.showPassiveNotification(PlainText.shown(message));
         }
     }
 
@@ -486,7 +538,7 @@ Kirigami.ApplicationWindow {
         target: root.appManager.albumMedia
 
         function onAlbumChangeFailed(message: string) {
-            root.showPassiveNotification(message, "long");
+            root.showPassiveNotification(PlainText.shown(message), "long");
         }
     }
 
@@ -505,7 +557,7 @@ Kirigami.ApplicationWindow {
             if (failures.length > 0) {
                 root.showPassiveNotification(
                     KI18n.i18nc("@info %1 is a list of files with the reasons", "Not downloaded: %1",
-                                failures.join("; ")), "long");
+                                PlainText.shown(failures.join("; "))), "long");
             }
         }
     }
@@ -521,19 +573,15 @@ Kirigami.ApplicationWindow {
         }
 
         function onAlbumNotOpened(message: string) {
-            root.showPassiveNotification(message);
+            root.showPassiveNotification(PlainText.shown(message));
         }
 
         function onDeleteFailed(message: string) {
-            root.showPassiveNotification(message, "long");
+            root.showPassiveNotification(PlainText.shown(message), "long");
         }
 
-        function onHiddenFiltersCarriedOver(tabName: string) {
-            root.showPassiveNotification(
-                KI18n.i18nc("@info %1 is a tab's name", "Your hidden filters are now part of the “%1” tab's filter.",
-                            tabName), "long", KI18n.i18nc("@action:button", "Show"),
-                () => PageStacks.showPage(root.pageStack, settingsPage, page => page instanceof SettingsPage,
-                                          {category: "library"}));
+        function onLinkFailed(message: string) {
+            root.showPassiveNotification(PlainText.shown(message), "long");
         }
 
         // The viewer's last item was deleted or moved to the trash: back to where it was opened from
@@ -547,7 +595,8 @@ Kirigami.ApplicationWindow {
         target: root.appManager.navigator
 
         function onFolderHasNoMedia(folderPath: string) {
-            root.showPassiveNotification(KI18n.i18nc("@info %1 is a folder", "No photos or videos in %1", folderPath));
+            root.showPassiveNotification(KI18n.i18nc("@info %1 is a folder", "No photos or videos in %1",
+                                                     PlainText.shown(folderPath)));
         }
     }
 

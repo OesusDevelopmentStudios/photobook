@@ -23,9 +23,8 @@ namespace photobook::e2e
 {
 
 // The accounts tests/e2e/run_end_to_end_tests.py creates, all with the same password
-inline const QString userName = QStringLiteral("sample_user");  // may delete
-inline const QString restrictedUserName =
-    QStringLiteral("restrictedUser");  // restricted from rating:private; may not delete
+inline const QString userName = QStringLiteral("sample_user");               // may delete
+inline const QString restrictedUserName = QStringLiteral("restrictedUser");  // sees up to rating:public; may not delete
 inline const QString ownerRestrictedUserName =
     QStringLiteral("ownerRestrictedUser");  // restricted from character:owned_villain; may not delete
 

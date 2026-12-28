@@ -27,11 +27,21 @@ Item {
                 namespaceName: "general"
                 dropdown: false
                 fixedValues: false
+                mandatory: false
                 keepable: false
+                noneText: ""
                 options: []
                 value: ""
                 changed: false
                 tags: []
+            }
+        }
+
+        Component {
+            id: newAlbumSpyComponent
+
+            SignalSpy {
+                signalName: "newAlbumRequested"
             }
         }
 
@@ -71,6 +81,26 @@ Item {
             compare(parts(row, TagChip).length, 1);
             compare(parts(row, TagNameField).length, 1);
             compare(parts(row, TagValueBox).length, 0);
+        }
+
+        // Only in the album row, and only where the page offers it; with what is typed
+        function test_offersANewAlbumBesideTheAlbumField() {
+            const general = shownRow({offersNewAlbum: true});
+            const plain = shownRow({namespaceName: "album"});
+            const album = shownRow({namespaceName: "album", offersNewAlbum: true});
+            const requests = createTemporaryObject(newAlbumSpyComponent, root, {target: album});
+            const field = findChild(album, "tagField_album");
+            const button = findChild(album, "newAlbum_album");
+
+            verify(!findChild(general, "newAlbum_general").visible);
+            verify(!findChild(plain, "newAlbum_album").visible);
+            verify(button.visible);
+            verify(positionOf(album, button).x > positionOf(album, field).x + field.width - 1, "at the field's end");
+            field.text = "Garden Party";
+            mouseClick(button);
+
+            compare(requests.count, 1);
+            compare(requests.signalArguments[0][0], "Garden Party");
         }
 
         function test_showsADropdownInstead() {

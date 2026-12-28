@@ -35,7 +35,7 @@ template <typename T> server_client::Result<T> answerTo(QFuture<server_client::R
 
 }  // namespace
 
-// restrictedUser is restricted from rating:private. sample_user, who is not, uploads a night sky rated private and a
+// restrictedUser sees only rating:public. sample_user, who is not, uploads a night sky rated private and a
 // meadow rated public.
 class TestEndToEndRestrictions : public QObject
 {
@@ -47,6 +47,7 @@ private Q_SLOTS:
 
     void refusesUploadingARestrictedTag();
     void refusesTaggingAnImageWithARestrictedTag();
+    void everyItemHasARating();
     void neverShowsARestrictedImage();
 
 private:
@@ -85,16 +86,24 @@ void TestEndToEndRestrictions::init()
     m_restrictedUser = std::make_unique<AppSession>();
     QVERIFY2(m_restrictedUser->logIn(*m_server, restrictedUserName),
              qPrintable(m_restrictedUser->connection().errorMessage()));
+    // The ratings this user may give arrive a moment after the login; only then does the app know them.
+    QVERIFY(QTest::qWaitFor(
+        [this]() {
+            const tag_editor::Namespaces::Info* rating = m_restrictedUser->namespaces().find(QStringLiteral("rating"));
+            return rating != nullptr && rating->allowedValues.has_value();
+        },
+        answerTimeout));
 }
 
-// As for a malformed tag: nothing tells the user that the tag is restricted
+// The app knows only the ratings this user may give; nothing tells the user that the tag is restricted. The server's
+// own refusal: refusesTaggingAnImageWithARestrictedTag.
 void TestEndToEndRestrictions::refusesUploadingARestrictedTag()
 {
     const auto [state, message] = m_restrictedUser->upload(m_restrictedUser->newSampleImage(QStringLiteral("stars")),
                                                            {{QStringLiteral("rating"), QStringLiteral("private")}});
 
     QCOMPARE(state, FileState::Failed);
-    QVERIFY2(message.contains(QStringLiteral("Invalid tag")), qPrintable(message));
+    QCOMPARE(message, QStringLiteral("A rating tag can only be one of: public"));
     QVERIFY2(!message.contains(QStringLiteral("restrict")), qPrintable(message));
 }
 
@@ -108,10 +117,34 @@ void TestEndToEndRestrictions::refusesTaggingAnImageWithARestrictedTag()
             return editor.setSingleValue(QStringLiteral("rating"), QStringLiteral("private"));
         });
 
+    // The app knows only the ratings this user may give
     QVERIFY(!saved.has_value());
-    QVERIFY2(m_restrictedUser->tagEditorError().contains(QStringLiteral("Invalid tag")),
-             qPrintable(m_restrictedUser->tagEditorError()));
+    QCOMPARE(m_restrictedUser->tagEditorError(), QStringLiteral("A rating tag can only be one of: public"));
+
+    // The server refuses it too, as it does a malformed tag
+    const auto refused = answerTo(m_restrictedUser->connection().loggedInClient()->changeMediaTags(
+        {meadow.first().id}, server_client::TagChanges{{QStringLiteral("rating:private")}, {}}));
+    QVERIFY(!refused.has_value());
+    QCOMPARE(refused.error().code, QStringLiteral("invalid_tag"));
     QCOMPARE(m_restrictedUser->search(QStringLiteral("general:meadow")).first().tags, meadow.first().tags);
+}
+
+// Uploaded without a rating, an item is as open as can be; taking the rating off leaves it.
+void TestEndToEndRestrictions::everyItemHasARating()
+{
+    const QString rating = QStringLiteral("rating:public");
+    const auto [state, message] = m_restrictedUser->upload(m_restrictedUser->newSampleImage(QStringLiteral("unrated")),
+                                                           {{QStringLiteral("general"), QStringLiteral("unrated")}});
+    QVERIFY2(state == FileState::Uploaded, qPrintable(message));
+    const QList<server_client::Media> found = m_restrictedUser->search(QStringLiteral("general:unrated"));
+    QCOMPARE(found.size(), 1);
+    QVERIFY(found.first().tags.contains(rating));
+
+    const auto changed = answerTo(m_restrictedUser->connection().loggedInClient()->changeMediaTags(
+        {found.first().id}, server_client::TagChanges{{}, {rating}}));
+
+    QVERIFY(changed.has_value());
+    QVERIFY(changed->first().tags.contains(rating));
 }
 
 void TestEndToEndRestrictions::neverShowsARestrictedImage()

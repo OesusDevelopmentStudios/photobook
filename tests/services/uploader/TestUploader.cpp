@@ -37,13 +37,15 @@ using FileState = Uploader::FileState;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString mediaUrl = serverUrl + QStringLiteral("/api/v1/media");
+const QString variantsUrl = mediaUrl + QStringLiteral("/variants");
 const QString serverInfoUrl = serverUrl + QStringLiteral("/api/v1/server/info");
+const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
 
 server_client::HttpResponse serverInfo(bool videoSupport)
 {
     return fakes::jsonResponse(200,
                                {{QStringLiteral("name"), QStringLiteral("photobook-db")},
-                                {QStringLiteral("version"), QStringLiteral("0.3.0")},
+                                {QStringLiteral("version"), QStringLiteral("0.4.0")},
                                 {QStringLiteral("api_version"), 1},
                                 {QStringLiteral("setup_required"), false},
                                 {QStringLiteral("video_support"), videoSupport}});
@@ -95,6 +97,11 @@ server_client::HttpResponse answerFor(const HttpRequest& request)
         return duplicate(QString(64, QLatin1Char('f')), 6);
     }
 
+    if (fileName.startsWith(QLatin1String("new_")))  // e.g. new_12.jpg becomes item 12
+    {
+        return fakes::jsonResponse(201, fakes::imageJson(fileName.sliced(4).section(QLatin1Char('.'), 0, 0).toInt()));
+    }
+
     return fakes::jsonResponse(201, fakes::imageJson(1));
 }
 
@@ -128,6 +135,9 @@ private Q_SLOTS:
     void sendsNothingMoreAfterALogout();
     void stopsAfterTheCurrentFileWhenCancelled();
     void sendsNothingWhenATagIsRefused();
+    void makesTheNewAlbumBeforeTheFiles();
+    void sendsNothingWhenTheAlbumIsRefused();
+    void startsNothingIfTheFilesWentMeanwhile();
     void keepsTheTagsWhileSending();
     void keepsTheListWhileSending();
     void keepsFilesAddedWhileSendingForTheNextUpload();
@@ -140,6 +150,14 @@ private Q_SLOTS:
     void sendsTheFailedFilesAgain();
     void dropsTheFilesWithAProblemOnTheNextUpload();
     void keepsTheOutcomeUntilDismissed();
+    void linksTheFilesInTheOrderOfTheList();
+    void linksNothingUnasked();
+    void linksNothingToASingleFile();
+    void linksNothingToTheSameItem();
+    void linksAFailedFileOnceItMakesIt();
+    void linksNewFilesWithThoseOfAFailedFile();
+    void linksWhatIsSentAfterACancel();
+    void tellsWhyTheFilesAreNotLinked();
 
 private:
     void useWebFetcher();
@@ -148,6 +166,8 @@ private:
     QString pathOf(const QString& relativePath) const;
     QList<FileState> states() const;
     void uploadAndWait();
+    // The media ids of each request to link, one list per request
+    QList<QJsonArray> links() const;
 
     std::unique_ptr<fakes::WebServer> m_web;
     std::unique_ptr<QTemporaryDir> m_droppedFolder;
@@ -182,6 +202,9 @@ void TestUploader::init()
     m_server->answer("POST",
                      mediaUrl + QStringLiteral("/bulk-tags"),
                      fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{fakes::imageJson(5)}}}));
+
+    m_server->answer(
+        "POST", variantsUrl, fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{fakes::imageJson(5)}}}));
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
@@ -603,6 +626,71 @@ void TestUploader::sendsNothingWhenATagIsRefused()
     QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
 }
 
+void TestUploader::makesTheNewAlbumBeforeTheFiles()
+{
+    m_server->answerWith("POST", albumsUrl, [](const HttpRequest&) {
+        return fakes::jsonResponse(
+            201, fakes::albumJson(QStringLiteral("party"), 0, 0, QStringLiteral("2026-11-20T18:03:11Z")));
+    });
+    m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});
+    QVERIFY(m_tagEditor->addNewAlbum(QStringLiteral("party"), QStringLiteral("Party"), {}));
+    QSignalSpy finished(m_uploader.get(), &Uploader::finished);
+
+    m_uploader->start();
+
+    QTRY_COMPARE(finished.count(), 1);
+    QStringList posts;
+    for (const HttpRequest& request : m_server->requests)
+    {
+        if (request.method == "POST")
+        {
+            posts.append(request.url.path());
+        }
+    }
+
+    QCOMPARE(posts, QStringList({QStringLiteral("/api/v1/albums"), QStringLiteral("/api/v1/media")}));
+}
+
+void TestUploader::sendsNothingWhenTheAlbumIsRefused()
+{
+    m_server->answerWith("POST", albumsUrl, [](const HttpRequest&) { return fakes::problem(409, "album_exists"); });
+    m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});
+    m_tagEditor->addNewAlbum(QStringLiteral("party"), {}, {});
+
+    m_uploader->start();
+
+    QTRY_VERIFY(!m_tagEditor->errorMessage().isEmpty());
+    QVERIFY(!m_uploader->isRunning());
+    QTest::qWait(50);
+    QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
+    QCOMPARE(states(), QList<FileState>{FileState::Waiting});
+}
+
+// Removed while the album was made
+void TestUploader::startsNothingIfTheFilesWentMeanwhile()
+{
+    m_server->answerWith("POST", albumsUrl, [](const HttpRequest&) {
+        return fakes::jsonResponse(
+            201, fakes::albumJson(QStringLiteral("party"), 0, 0, QStringLiteral("2026-11-20T18:03:11Z")));
+    });
+    m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});
+    m_tagEditor->addNewAlbum(QStringLiteral("party"), {}, {});
+    QSignalSpy finished(m_uploader.get(), &Uploader::finished);
+    m_server->holdAnswers = true;
+    m_uploader->start();
+    QTRY_COMPARE(m_server->requestsTo("POST", albumsUrl).size(), 1);
+
+    m_uploader->removeFile(0);
+    m_server->releaseAnswers();
+
+    QTRY_VERIFY(!m_tagEditor->isBusy());
+    QTest::qWait(50);
+    QCOMPARE(finished.count(), 0);  // no upload of nothing, which would also take the tags away
+    QCOMPARE(m_tagEditor->tagsToUpload(),
+             QStringList({QStringLiteral("general:beach"), QStringLiteral("album:party")}));
+    QVERIFY(m_server->requestsTo("POST", mediaUrl).isEmpty());
+}
+
 void TestUploader::keepsTheTagsWhileSending()
 {
     m_uploader->addFiles({fileNamed(QStringLiteral("beach.jpg"))});
@@ -800,6 +888,139 @@ void TestUploader::keepsTheOutcomeUntilDismissed()
 
     QVERIFY(!m_uploader->hasOutcome());
     QCOMPARE(m_uploader->outcomeFailed(), 0);
+}
+
+QList<QJsonArray> TestUploader::links() const
+{
+    QList<QJsonArray> links;
+    for (const HttpRequest& request : m_server->requestsTo("POST", variantsUrl))
+    {
+        links.append(QJsonDocument::fromJson(request.body).object().value(QStringLiteral("media_ids")).toArray());
+    }
+
+    return links;
+}
+
+// The server's copy too, but not one the user may not see.
+void TestUploader::linksTheFilesInTheOrderOfTheList()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("copy.jpg")),
+                          fileNamed(QStringLiteral("hidden_copy.jpg")),
+                          fileNamed(QStringLiteral("new_12.jpg")),
+                          fileNamed(QStringLiteral("new_11.jpg"))});
+    m_uploader->setLinkAsVariants(true);
+    bool runningWhenFinished = true;
+    qsizetype linksWhenFinished = 0;
+    connect(m_uploader.get(), &Uploader::finished, this, [&]() {
+        runningWhenFinished = m_uploader->isRunning();
+        linksWhenFinished = links().size();
+    });
+
+    uploadAndWait();
+
+    QCOMPARE(links(), QList<QJsonArray>{QJsonArray({5, 12, 11})});
+    QCOMPARE(linksWhenFinished, 1);  // the library loads again then
+    QVERIFY(!runningWhenFinished);
+    QCOMPARE(m_uploader->outcomeLinkProblem(), QString());
+    QVERIFY(!m_uploader->linksAsVariants());  // afresh for the next upload
+}
+
+void TestUploader::linksNothingUnasked()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("new_11.jpg")), fileNamed(QStringLiteral("new_12.jpg"))});
+
+    uploadAndWait();
+
+    QCOMPARE(links().size(), 0);
+}
+
+void TestUploader::linksNothingToASingleFile()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("new_11.jpg"))});
+    m_uploader->setLinkAsVariants(true);
+
+    uploadAndWait();
+
+    QCOMPARE(links().size(), 0);
+    QCOMPARE(m_uploader->outcomeLinkProblem(), QString());
+}
+
+// Two files with the same content are one item on the server.
+void TestUploader::linksNothingToTheSameItem()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("new_11.jpg")), fileNamed(QStringLiteral("new_11.copy.jpg"))});
+    m_uploader->setLinkAsVariants(true);
+
+    uploadAndWait();
+
+    QCOMPARE(m_uploader->outcomeUploaded(), 2);
+    QCOMPARE(links().size(), 0);
+    QCOMPARE(m_uploader->outcomeLinkProblem(), QString());
+}
+
+// To the first of those that made it before
+void TestUploader::linksAFailedFileOnceItMakesIt()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("notes.png")),
+                          fileNamed(QStringLiteral("new_12.jpg")),
+                          fileNamed(QStringLiteral("new_11.jpg"))});
+    m_uploader->setLinkAsVariants(true);
+    uploadAndWait();
+    QVERIFY(m_uploader->linksAsVariants());
+    uploadAndWait();  // it fails again
+    QCOMPARE(links(), QList<QJsonArray>{QJsonArray({12, 11})});
+    m_server->answerWith(
+        "POST", mediaUrl, [](const HttpRequest&) { return fakes::jsonResponse(201, fakes::imageJson(13)); });
+
+    uploadAndWait();
+
+    QCOMPARE(links().size(), 2);
+    QCOMPARE(links().last(), QJsonArray({12, 13}));
+}
+
+// Also while that one fails again
+void TestUploader::linksNewFilesWithThoseOfAFailedFile()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("notes.png")), fileNamed(QStringLiteral("new_12.jpg"))});
+    m_uploader->setLinkAsVariants(true);
+    uploadAndWait();
+    QCOMPARE(links().size(), 0);
+    m_uploader->addFiles({fileNamed(QStringLiteral("new_11.jpg"))});
+
+    uploadAndWait();
+
+    QCOMPARE(links(), QList<QJsonArray>{QJsonArray({12, 11})});
+}
+
+void TestUploader::linksWhatIsSentAfterACancel()
+{
+    m_uploader->addFiles({fileNamed(QStringLiteral("new_11.jpg")), fileNamed(QStringLiteral("new_12.jpg"))});
+    m_uploader->setLinkAsVariants(true);
+    QSignalSpy finished(m_uploader.get(), &Uploader::finished);
+    m_uploader->start();
+    m_uploader->cancel();
+    QTRY_COMPARE(finished.count(), 1);
+    QCOMPARE(m_uploader->count(), 1);
+    QCOMPARE(links().size(), 0);
+
+    uploadAndWait();
+
+    QCOMPARE(links(), QList<QJsonArray>{QJsonArray({11, 12})});
+}
+
+void TestUploader::tellsWhyTheFilesAreNotLinked()
+{
+    m_server->answer("POST", variantsUrl, fakes::problem(404, "not_found"));
+    m_uploader->addFiles({fileNamed(QStringLiteral("new_11.jpg")), fileNamed(QStringLiteral("new_12.jpg"))});
+    m_uploader->setLinkAsVariants(true);
+
+    uploadAndWait();
+
+    QVERIFY(!m_uploader->outcomeLinkProblem().isEmpty());
+    QCOMPARE(m_uploader->outcomeUploaded(), 2);
+    QCOMPARE(m_uploader->count(), 0);
+    m_uploader->dismissOutcome();
+    QCOMPARE(m_uploader->outcomeLinkProblem(), QString());
 }
 
 }  // namespace photobook::uploader

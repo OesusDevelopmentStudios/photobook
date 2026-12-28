@@ -52,6 +52,13 @@ Item {
             compare(chip.editor.calls, ["removeTag general:beach"]);
         }
 
+        function test_hasNoRemoveButtonForATagThatWouldComeBack() {
+            const tag = {tag: "copyright:sample_studio", name: "sample_studio", owner: "", removable: false,
+                         change: TagRowsEditor.Change.Kept};
+
+            verify(!chipWith(tag).indicator.visible);
+        }
+
         function test_dropsAnAddedTag() {
             const chip = chipFor(TagRowsEditor.Change.Added);
             verify(chip.isAdded);

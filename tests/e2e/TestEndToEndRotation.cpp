@@ -56,6 +56,8 @@ private Q_SLOTS:
     void savesAQuarterTurnIntoTheFile();
     void staysTheSameImage();
     void showsTheTurnedThumbnailWhereTheOldOneIsCached();
+    void theServerTellsWhatCanBeTurned_data();
+    void theServerTellsWhatCanBeTurned();
 
 private:
     // A new landscape JPEG in the session's folder
@@ -171,6 +173,32 @@ void TestEndToEndRotation::showsTheTurnedThumbnailWhereTheOldOneIsCached()
     const QImage after = thumbnail(*turned);
     QVERIFY(!after.isNull());
     QCOMPARE(after.size(), before.size().transposed());
+}
+
+void TestEndToEndRotation::theServerTellsWhatCanBeTurned_data()
+{
+    QTest::addColumn<QImage::Format>("format");
+    QTest::addColumn<bool>("canBeTurned");
+
+    QTest::newRow("butte") << QImage::Format_RGB32 << true;
+    QTest::newRow("spire") << QImage::Format_RGBX64 << false;  // 16-bit colours
+}
+
+void TestEndToEndRotation::theServerTellsWhatCanBeTurned()
+{
+    QFETCH(QImage::Format, format);
+    QFETCH(bool, canBeTurned);
+    const QString stem = QString::fromLatin1(QTest::currentDataTag());
+    const QString filePath = m_session->newSampleImage(stem, QStringLiteral("png"), landscape);
+    QVERIFY(QImage(filePath).convertToFormat(format).save(filePath));
+    const std::optional<server_client::Media> image = upload(filePath, stem);
+    QVERIFY(image.has_value());
+
+    const auto answer = m_session->connection().loggedInClient()->canRotateImage(image->id);
+
+    QTRY_VERIFY_WITH_TIMEOUT(answer.isFinished(), answerTimeout);
+    QVERIFY(answer.result().has_value());
+    QCOMPARE(*answer.result(), canBeTurned);
 }
 
 QString TestEndToEndRotation::newPhoto(const QString& stem)

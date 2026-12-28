@@ -19,7 +19,8 @@ namespace photobook::tag_editor
 class Namespaces;
 
 // Tags for the library's search field: suggestions for the tag under the cursor, e.g. ratings for the "p" of
-// "rating:private|p", and the search with a chosen one in its place. Dates ("year:20") get none.
+// "rating:private|p", and the search with a chosen one in its place. Dates ("year:20") get none. With the albums'
+// namespaces, for searching albums: their own tags.
 class SearchSuggestions : public QObject
 {
     Q_OBJECT

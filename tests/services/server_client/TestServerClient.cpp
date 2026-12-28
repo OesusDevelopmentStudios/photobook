@@ -24,6 +24,7 @@
 #include "HttpTransport.hpp"
 #include "ServerClient.hpp"
 #include "ServerClientFactory.hpp"
+#include "fakes/MediaJson.hpp"
 #include "fakes/WebServer.hpp"
 
 namespace photobook::server_client
@@ -108,8 +109,9 @@ QByteArray beachImageJson()
     return R"({"id":5,"sha256":)" + ('"' + beachSha256 + '"') + R"(,"original_filename":"beach.jpg",
         "storage_path":"photo/sample_artist/2025/beach_aaaaaaaa.jpg","mime_type":"image/jpeg","width":4000,
         "height":3000,"file_size":5000000000,"taken_at":"2025-07-14T18:03:12","taken_at_source":"exif",
+        "camera_make":"Canon","camera_model":"Canon EOS 6D","software":null,
         "imported_at":"2026-11-15T19:22:03.724229Z","updated_at":"2026-11-15T19:22:04Z",
-        "tags":["category:photo","general:summer"],"revision":0,"links":{"self":"/api/v1/media/5",
+        "tags":["category:photo","general:summer"],"auto_tags":[],"revision":0,"variant_count":0,"links":{"self":"/api/v1/media/5",
         "file":"/api/v1/media/5/file","thumbnail":"/api/v1/media/5/thumbnail"},"media_kind":"image"})";
 }
 
@@ -257,27 +259,33 @@ private Q_SLOTS:
     void downloadsTheFile();
     void deletesMedia();
     void reportsADeletionWithoutThePermission();
+    void readsAndChangesVariants();
     void movesWithinAnAlbum();
-    void renamesAnAlbum();
-    void reportsAnAlbumNameThatIsTaken();
+    void readsAnAlbumWithoutMedia();
+    void changesOnlyWhatIsGivenOfAnAlbum();
+    void changesManyAlbumsAtOnce();
+    void reportsAnAlbumTagThatIsTaken();
+    void createsAnEmptyAlbum();
+    void asksForTheAlbumsOwnTags();
     void downloadsAFileUnderItsName();
     void numbersANameThatIsTaken();
     void keepsADownloadInsideTheFolder();
     void leavesNothingAfterAnErrorAnswer();
     void reportsAFolderItCannotWriteTo();
     void rotatesAnImage();
+    void asksWhetherAnImageCanBeRotated();
     void givesAChangedFileANewAddress();
 
     void suggestsTags();
     void countsTheMediaOfAnItemsTags();
     void readsTheAlbums();
+    void searchesAndSortsTheAlbums();
     void asksForAStreamUrl();
     void keepsTheServersPathInAStreamUrl();
     void readsAStoryboard();
     void refusesAStoryboardWithoutFrames();
     void namesTheFieldOfACoverThatIsMissing();
     void readsTheNamespaces();
-    void readsThePreferences();
     void namesTheItemThatIsWrong();
 
     void realTransportReadsAnAnswer();
@@ -628,13 +636,14 @@ void TestServerClient::namesTheFieldThatIsMissing()
 
 void TestServerClient::searchesWithEveryParameter()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"total":0})");
     MediaQuery query;
     query.text = QStringLiteral("category:photo c++ q&a?#1");  // + & ? # are all allowed in tag names
     query.album = QStringLiteral("c++_trip");
     query.sortBy = SortBy::Random;
     query.order = SortOrder::Ascending;
     query.seed = 7;
+    query.variantsOf = 12;
     query.limit = 50;
     query.cursor = QStringLiteral("eyJ0IjoiMjAyNSJ9+x");
 
@@ -648,15 +657,15 @@ void TestServerClient::searchesWithEveryParameter()
     QCOMPARE(serverSideValue(url, "sort"), QStringLiteral("random"));
     QCOMPARE(serverSideValue(url, "order"), QStringLiteral("asc"));
     QCOMPARE(serverSideValue(url, "seed"), QStringLiteral("7"));
+    QCOMPARE(serverSideValue(url, "variants_of"), QStringLiteral("12"));
     QCOMPARE(serverSideValue(url, "limit"), QStringLiteral("50"));
     QCOMPARE(serverSideValue(url, "cursor"), QStringLiteral("eyJ0IjoiMjAyNSJ9+x"));
-    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
 }
 
 void TestServerClient::readsAPageOfMedia()
 {
     m_transport->nextResponse = answer(200, R"({"items":[)" + beachImageJson() + R"(],
-        "next_cursor":"eyJ0IjoiMjAyNSJ9","effective_query":"category:photo -rating:private","total":11230})");
+        "next_cursor":"eyJ0IjoiMjAyNSJ9","total":11230})");
 
     const Result<MediaPage> page = valueOf(m_client->searchMedia(MediaQuery()));
 
@@ -676,13 +685,15 @@ void TestServerClient::readsAPageOfMedia()
     QCOMPARE(beach.takenAt.date(), QDate(2025, 7, 14));
     QCOMPARE(beach.takenAt.time(), QTime(18, 3, 12));  // the clock time as given, not converted
     QVERIFY(beach.takenAtSource == TakenAtSource::Exif);
+    QCOMPARE(beach.cameraMake, QStringLiteral("Canon"));
+    QCOMPARE(beach.cameraModel, QStringLiteral("Canon EOS 6D"));
+    QCOMPARE(beach.software, QString());
     QCOMPARE(beach.importedAt, QDateTime(QDate(2026, 11, 15), QTime(19, 22, 3, 724), QTimeZone::UTC));
     QCOMPARE(beach.tags, QStringList({QStringLiteral("category:photo"), QStringLiteral("general:summer")}));
     QCOMPARE(beach.fileLink, QUrl(QStringLiteral("/api/v1/media/5/file")));
     QCOMPARE(beach.thumbnailLink, QUrl(QStringLiteral("/api/v1/media/5/thumbnail")));
 }
 
-// Also without effective_query, which servers from 0.4.0 on leave out
 void TestServerClient::hasNoCursorOnTheLastPage()
 {
     m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"total":null})");
@@ -698,7 +709,7 @@ void TestServerClient::hasNoCursorOnTheLastPage()
 
 void TestServerClient::searchesAnAlbumInItsOrder()
 {
-    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"effective_query":"","total":0})");
+    m_transport->nextResponse = answer(200, R"({"items":[],"next_cursor":null,"total":0})");
     MediaQuery query;
     query.album = QStringLiteral("vacation_2015");
     query.sortBy = SortBy::Album;
@@ -723,7 +734,6 @@ void TestServerClient::readsOneItem()
     QCOMPARE(image->durationMs, 0);
 }
 
-// A server before 0.3.3 sends no auto_tags: then none are automatic.
 void TestServerClient::readsTheAutomaticTags_data()
 {
     QTest::addColumn<QJsonValue>("autoTags");
@@ -732,7 +742,6 @@ void TestServerClient::readsTheAutomaticTags_data()
     QTest::newRow("some") << QJsonValue(QJsonArray{QStringLiteral("general:summer")})
                           << QStringList{QStringLiteral("general:summer")};
     QTest::newRow("none") << QJsonValue(QJsonArray{}) << QStringList{};
-    QTest::newRow("an older server") << QJsonValue(QJsonValue::Undefined) << QStringList{};
 }
 
 void TestServerClient::readsTheAutomaticTags()
@@ -740,11 +749,7 @@ void TestServerClient::readsTheAutomaticTags()
     QFETCH(QJsonValue, autoTags);
     QFETCH(QStringList, expected);
     QJsonObject image = QJsonDocument::fromJson(beachImageJson()).object();
-    if (!autoTags.isUndefined())
-    {
-        image.insert(QStringLiteral("auto_tags"), autoTags);
-    }
-
+    image.insert(QStringLiteral("auto_tags"), autoTags);
     m_transport->nextResponse = answer(200, QJsonDocument(image).toJson(QJsonDocument::Compact));
 
     const Result<Media> read = valueOf(m_client->media(5));
@@ -923,6 +928,22 @@ void TestServerClient::rotatesAnImage()
     QCOMPARE(image->revision, 1);
 }
 
+void TestServerClient::asksWhetherAnImageCanBeRotated()
+{
+    m_transport->nextResponse = answer(200, R"({"supported":true})");
+    const Result<bool> supported = valueOf(m_client->canRotateImage(5));
+
+    QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
+    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/media/5/rotation"));
+    QCOMPARE(supported.value_or(false), true);
+
+    m_transport->nextResponse = answer(200, R"({"supported":false})");
+    QCOMPARE(valueOf(m_client->canRotateImage(5)).value_or(true), false);
+
+    m_transport->nextResponse = answer(405, "{}");  // an older server
+    QVERIFY(!valueOf(m_client->canRotateImage(5)).has_value());
+}
+
 // The server's links carry the revision, so a changed file has a new address and no cache shows it as it was
 void TestServerClient::givesAChangedFileANewAddress()
 {
@@ -975,6 +996,44 @@ void TestServerClient::reportsADeletionWithoutThePermission()
     QCOMPARE(deleted.error().code, QStringLiteral("delete_not_allowed"));
 }
 
+void TestServerClient::readsAndChangesVariants()
+{
+    QJsonObject first = fakes::imageJson(9);
+    first.insert(QStringLiteral("variant_count"), 2);
+    const QByteArray variants =
+        QJsonDocument(QJsonObject{{QStringLiteral("items"), QJsonArray{first, fakes::imageJson(5)}}}).toJson();
+    m_transport->nextResponse = answer(200, variants);
+
+    const Result<QList<Media>> read = valueOf(m_client->mediaVariants(5));
+    const HttpRequest reading = m_transport->lastRequest();
+    const Result<QList<Media>> linked = valueOf(m_client->linkVariants({9, 5}));
+    const HttpRequest linking = m_transport->lastRequest();
+    const Result<QList<Media>> put = valueOf(m_client->putVariantFirst(9));
+    const HttpRequest putting = m_transport->lastRequest();
+    m_transport->nextResponse = answer(204);
+    const Result<void> unlinked = valueOf(m_client->unlinkVariant(5));
+    const HttpRequest unlinking = m_transport->lastRequest();
+
+    for (const Result<QList<Media>>& result : {read, linked, put})
+    {
+        QCOMPARE(result.value().size(), 2);
+        QCOMPARE(result->first().id, 9);
+        QCOMPARE(result->first().variantCount, 2);
+        QCOMPARE(result->last().variantCount, 0);
+    }
+
+    QVERIFY(unlinked.has_value());
+    QCOMPARE(reading.method, QByteArray("GET"));
+    QCOMPARE(reading.url.path(), QStringLiteral("/api/v1/media/5/variants"));
+    QCOMPARE(linking.method, QByteArray("POST"));
+    QCOMPARE(linking.url.path(), QStringLiteral("/api/v1/media/variants"));
+    QCOMPARE(jsonBodyOf(linking).value(QStringLiteral("media_ids")).toArray(), QJsonArray({9, 5}));
+    QCOMPARE(putting.method, QByteArray("POST"));
+    QCOMPARE(putting.url.path(), QStringLiteral("/api/v1/media/9/variants/first"));
+    QCOMPARE(unlinking.method, QByteArray("POST"));
+    QCOMPARE(unlinking.url.path(), QStringLiteral("/api/v1/media/5/variants/unlink"));
+}
+
 void TestServerClient::movesWithinAnAlbum()
 {
     m_transport->nextResponse = answer(204);
@@ -990,29 +1049,126 @@ void TestServerClient::movesWithinAnAlbum()
     QVERIFY(jsonBodyOf(toTheEnd).value(QStringLiteral("before_media_id")).isNull());
 }
 
-void TestServerClient::renamesAnAlbum()
+// As the server gives one without media: no rating, no cover
+const QByteArray emptyAlbum = R"({"tag":"summer_trip","name":"Summer!","rating":null,"rating_is_chosen":false,"tags":[],
+    "media_count":0,"cover":null,"taken_from":null,"taken_to":null,"last_changed_at":"2026-11-20T18:03:11Z"})";
+
+void TestServerClient::readsAnAlbumWithoutMedia()
 {
-    m_transport->nextResponse = answer(200, R"({"name":"summer_trip"})");
+    m_transport->nextResponse = answer(200, emptyAlbum);
 
-    const Result<QString> renamed =
-        valueOf(m_client->renameAlbum(QStringLiteral("trip #2"), QStringLiteral("Summer trip")));
+    const Result<Album> album = valueOf(m_client->album(QStringLiteral("trip #2")));
 
-    QCOMPARE(renamed.value(), QStringLiteral("summer_trip"));
-    const HttpRequest request = m_transport->lastRequest();
-    QCOMPARE(request.method, QByteArray("POST"));
-    QCOMPARE(request.url.path(QUrl::FullyEncoded), QStringLiteral("/api/v1/albums/trip%20%232/rename"));
-    QCOMPARE(jsonBodyOf(request), QJsonObject({{QStringLiteral("name"), QStringLiteral("Summer trip")}}));
+    QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
+    QCOMPARE(m_transport->lastRequest().url.path(QUrl::FullyEncoded), QStringLiteral("/api/v1/albums/trip%20%232"));
+    QVERIFY(album.has_value());
+    QCOMPARE(album->name, QStringLiteral("Summer!"));
+    QVERIFY(album->rating.isEmpty() && album->coverThumbnailLink.isEmpty());
 }
 
-void TestServerClient::reportsAnAlbumNameThatIsTaken()
+void TestServerClient::changesOnlyWhatIsGivenOfAnAlbum()
+{
+    m_transport->nextResponse = answer(200, emptyAlbum);
+
+    const Result<Album> changed =
+        valueOf(m_client->changeAlbum(QStringLiteral("trip #2"), {.tag = QStringLiteral("Summer trip")}));
+    const HttpRequest request = m_transport->lastRequest();
+    (void)valueOf(
+        m_client->changeAlbum(QStringLiteral("trip"),
+                              {.name = QStringLiteral("Trip!"),
+                               .rating = QString(),
+                               .tags = {{QStringLiteral("category:comic")}, {QStringLiteral("general:sunny")}}}));
+    const QJsonObject others = jsonBodyOf(m_transport->lastRequest());
+    (void)valueOf(m_client->changeAlbum(QStringLiteral("trip"), {.rating = QStringLiteral("private")}));
+
+    QCOMPARE(changed.value().tag, QStringLiteral("summer_trip"));
+    QCOMPARE(request.method, QByteArray("PATCH"));
+    QCOMPARE(request.url.path(QUrl::FullyEncoded), QStringLiteral("/api/v1/albums/trip%20%232"));
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("tag")).toString(), QStringLiteral("Summer trip"));
+    QVERIFY(!jsonBodyOf(request).contains(QStringLiteral("name")));
+    QVERIFY(!jsonBodyOf(request).contains(QStringLiteral("rating")));  // null would take a chosen one off
+    QVERIFY(!others.contains(QStringLiteral("tag")));
+    QCOMPARE(others.value(QStringLiteral("name")).toString(), QStringLiteral("Trip!"));
+    QVERIFY(others.value(QStringLiteral("rating")).isNull() && others.contains(QStringLiteral("rating")));
+    QCOMPARE(others.value(QStringLiteral("add_tags")).toArray(), QJsonArray({QStringLiteral("category:comic")}));
+    QCOMPARE(others.value(QStringLiteral("remove_tags")).toArray(), QJsonArray({QStringLiteral("general:sunny")}));
+    QCOMPARE(jsonBodyOf(m_transport->lastRequest()).value(QStringLiteral("rating")).toString(),
+             QStringLiteral("private"));
+}
+
+void TestServerClient::changesManyAlbumsAtOnce()
+{
+    const QStringList albums{QStringLiteral("trip #2"), QStringLiteral("garden")};
+    m_transport->nextResponse = answer(200, QByteArray(R"({"items":[)") + emptyAlbum + "]}");
+
+    const Result<QList<Album>> changed = valueOf(m_client->changeAlbums(
+        albums, {{QStringLiteral("category:comic")}, {QStringLiteral("general:sunny")}}, std::nullopt));
+    const HttpRequest request = m_transport->lastRequest();
+    (void)valueOf(m_client->changeAlbums(albums, {}, QStringLiteral("private")));
+    const QJsonObject rated = jsonBodyOf(m_transport->lastRequest());
+    (void)valueOf(m_client->changeAlbums(albums, {}, QString()));
+    const QJsonObject automatic = jsonBodyOf(m_transport->lastRequest());
+
+    QVERIFY(changed.has_value());
+    QCOMPARE(changed->size(), 1);
+    QCOMPARE(changed->first().tag, QStringLiteral("summer_trip"));
+    QCOMPARE(request.method, QByteArray("POST"));
+    QCOMPARE(request.url.path(), QStringLiteral("/api/v1/albums/bulk-change"));
+    const QJsonObject body = jsonBodyOf(request);
+    QCOMPARE(body.value(QStringLiteral("albums")).toArray(), QJsonArray::fromStringList(albums));
+    QCOMPARE(body.value(QStringLiteral("add_tags")).toArray(), QJsonArray({QStringLiteral("category:comic")}));
+    QCOMPARE(body.value(QStringLiteral("remove_tags")).toArray(), QJsonArray({QStringLiteral("general:sunny")}));
+    QVERIFY(!body.contains(QStringLiteral("rating")));
+    QCOMPARE(rated.value(QStringLiteral("rating")).toString(), QStringLiteral("private"));
+    QVERIFY(automatic.contains(QStringLiteral("rating")) && automatic.value(QStringLiteral("rating")).isNull());
+}
+
+void TestServerClient::reportsAnAlbumTagThatIsTaken()
 {
     m_transport->nextResponse =
         answer(409, R"({"type":"t","title":"Album exists","status":409,"code":"album_exists","detail":"Taken."})");
 
-    const Result<QString> renamed = valueOf(m_client->renameAlbum(QStringLiteral("trip"), QStringLiteral("garden")));
+    const Result<Album> changed =
+        valueOf(m_client->changeAlbum(QStringLiteral("trip"), {.tag = QStringLiteral("garden")}));
 
-    QVERIFY(!renamed.has_value());
-    QCOMPARE(renamed.error().code, QStringLiteral("album_exists"));
+    QVERIFY(!changed.has_value());
+    QCOMPARE(changed.error().code, QStringLiteral("album_exists"));
+}
+
+void TestServerClient::createsAnEmptyAlbum()
+{
+    m_transport->nextResponse = answer(201, emptyAlbum);
+
+    const Result<Album> created = valueOf(m_client->createAlbum({.tag = QStringLiteral("Summer trip"),
+                                                                 .name = QStringLiteral("Summer!"),
+                                                                 .tags = {QStringLiteral("category:comic")}}));
+    const HttpRequest request = m_transport->lastRequest();
+    (void)valueOf(m_client->createAlbum({.tag = QStringLiteral("garden")}));
+    const QJsonObject unnamed = jsonBodyOf(m_transport->lastRequest());
+
+    QCOMPARE(request.method, QByteArray("POST"));
+    QCOMPARE(request.url.path(), QStringLiteral("/api/v1/albums"));
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("tag")).toString(), QStringLiteral("Summer trip"));
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("name")).toString(), QStringLiteral("Summer!"));
+    QCOMPARE(jsonBodyOf(request).value(QStringLiteral("tags")).toArray(),
+             QJsonArray({QStringLiteral("category:comic")}));
+    QCOMPARE(created.value().tag, QStringLiteral("summer_trip"));
+    QVERIFY(!unnamed.contains(QStringLiteral("name")));  // the server makes one from the tag
+    QCOMPARE(unnamed.value(QStringLiteral("tags")).toArray(), QJsonArray());
+}
+
+void TestServerClient::asksForTheAlbumsOwnTags()
+{
+    m_transport->nextResponse = answer(200, R"({"items":[{"tag":"category:comic","album_count":3}]})");
+
+    const Result<QList<TagCount>> tags = valueOf(m_client->albumTags(QStringLiteral("co"), QStringLiteral("category")));
+
+    const QUrl url = m_transport->lastRequest().url;
+    QCOMPARE(url.path(), QStringLiteral("/api/v1/album-tags"));
+    QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("prefix"), QUrl::FullyDecoded),
+             QStringLiteral("category:co"));
+    QCOMPARE(tags.value().first().tag, QStringLiteral("category:comic"));
+    QCOMPARE(tags.value().first().mediaCount, 3);
 }
 
 void TestServerClient::downloadsAFileUnderItsName()
@@ -1122,26 +1278,58 @@ void TestServerClient::countsTheMediaOfAnItemsTags()
     QCOMPARE(counts->at(1).mediaCount, 412);
 }
 
+void TestServerClient::searchesAndSortsTheAlbums()
+{
+    m_transport->nextResponse = answer(200, R"({"items":[]})");
+
+    (void)valueOf(m_client->albums({.text = QStringLiteral("category:comic summer & sea"),
+                                    .sortBy = AlbumSortBy::MediaCount,
+                                    .order = SortOrder::Ascending}));
+    const QUrlQuery first(m_transport->lastRequest().url);
+    (void)valueOf(m_client->albums({.sortBy = AlbumSortBy::TakenAt}));
+    const QUrlQuery second(m_transport->lastRequest().url);
+    (void)valueOf(m_client->albums({.sortBy = AlbumSortBy::Name, .order = SortOrder::Ascending}));
+    const QUrlQuery third(m_transport->lastRequest().url);
+
+    QCOMPARE(first.queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded),
+             QStringLiteral("category:comic summer & sea"));
+    QCOMPARE(first.queryItemValue(QStringLiteral("sort")), QStringLiteral("media_count"));
+    QCOMPARE(first.queryItemValue(QStringLiteral("order")), QStringLiteral("asc"));
+    QCOMPARE(second.queryItemValue(QStringLiteral("sort")), QStringLiteral("taken_at"));
+    QCOMPARE(second.queryItemValue(QStringLiteral("order")), QStringLiteral("desc"));
+    QCOMPARE(third.queryItemValue(QStringLiteral("sort")), QStringLiteral("name"));
+}
+
 void TestServerClient::readsTheAlbums()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
-        {"name":"vacation_2015","media_count":84,"cover":{"id":1234,"thumbnail":"/api/v1/media/1234/thumbnail?rev=2"},
-         "last_changed_at":"2026-11-20T18:03:11Z"},
-        {"name":"garden","media_count":1,"cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},
-         "last_changed_at":"2026-11-02T08:00:00Z"}]})");
+        {"tag":"vacation_2015","name":"Florida!","rating":"private","rating_is_chosen":true,
+         "tags":["category:comic","meta:2015"],"media_count":84,
+         "cover":{"id":1234,"thumbnail":"/api/v1/media/1234/thumbnail?rev=2"},"last_changed_at":"2026-11-20T18:03:11Z",
+         "taken_from":"2015-07-01T09:30:00","taken_to":"2015-07-14T18:00:00"},
+        {"tag":"garden","name":"garden","rating":"public","rating_is_chosen":false,"tags":[],"media_count":1,
+         "cover":{"id":7,"thumbnail":"/api/v1/media/7/thumbnail"},"last_changed_at":"2026-11-02T08:00:00Z",
+         "taken_from":null,"taken_to":null}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums());
 
     const QUrl url = m_transport->lastRequest().url;
     QCOMPARE(url.path(), QStringLiteral("/api/v1/albums"));
-    QCOMPARE(serverSideValue(url, "include_hidden"), QStringLiteral("true"));
+    QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("sort")), QStringLiteral("last_changed"));
+    QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("order")), QStringLiteral("desc"));
     QVERIFY(albums.has_value());
     QCOMPARE(albums->size(), 2);
     const Album vacation = albums->at(0);
-    QCOMPARE(vacation.name, QStringLiteral("vacation_2015"));
+    QCOMPARE(vacation.tag, QStringLiteral("vacation_2015"));
+    QCOMPARE(vacation.name, QStringLiteral("Florida!"));
     QCOMPARE(vacation.mediaCount, 84);
+    QCOMPARE(vacation.rating, QStringLiteral("private"));
+    QVERIFY(vacation.ratingIsChosen && !albums->at(1).ratingIsChosen);
+    QCOMPARE(vacation.tags, QStringList({QStringLiteral("category:comic"), QStringLiteral("meta:2015")}));
     QCOMPARE(vacation.coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/1234/thumbnail?rev=2")));
     QCOMPARE(vacation.lastChangedAt, QDateTime(QDate(2026, 11, 20), QTime(18, 3, 11), QTimeZone::UTC));
+    QCOMPARE(vacation.takenFrom, QDateTime(QDate(2015, 7, 1), QTime(9, 30)));  // as on the clock there
+    QVERIFY(!albums->at(1).takenFrom.isValid());
     QCOMPARE(albums->at(1).coverThumbnailLink, QUrl(QStringLiteral("/api/v1/media/7/thumbnail")));
 }
 
@@ -1207,7 +1395,8 @@ void TestServerClient::refusesAStoryboardWithoutFrames()
 void TestServerClient::namesTheFieldOfACoverThatIsMissing()
 {
     m_transport->nextResponse = answer(200, R"({"items":[
-        {"name":"garden","media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z"}]})");
+        {"tag":"garden","name":"garden","rating":"public","rating_is_chosen":false,"tags":[],"media_count":1,"cover":{"id":7},"last_changed_at":"2026-11-02T08:00:00Z",
+         "taken_from":null,"taken_to":null}]})");
 
     const Result<QList<Album>> albums = valueOf(m_client->albums());
 
@@ -1240,16 +1429,6 @@ void TestServerClient::readsTheNamespaces()
     QCOMPARE(namespaces->at(1).allowedValues, QStringList({QStringLiteral("public"), QStringLiteral("private")}));
     QVERIFY(!namespaces->at(2).singleValue);
     QVERIFY(category.userEditable && !namespaces->at(3).userEditable);  // the server sets meta tags
-}
-
-// Read once, to carry an older app's hidden filters over into a tab
-void TestServerClient::readsThePreferences()
-{
-    m_transport->nextResponse = answer(200, R"({"hidden_filters":["rating:private"]})");
-    const Result<Preferences> stored = valueOf(m_client->preferences());
-    QCOMPARE(m_transport->lastRequest().method, QByteArray("GET"));
-    QCOMPARE(m_transport->lastRequest().url.path(), QStringLiteral("/api/v1/preferences"));
-    QCOMPARE(stored->hiddenFilters, QStringList({QStringLiteral("rating:private")}));
 }
 
 void TestServerClient::namesTheItemThatIsWrong()

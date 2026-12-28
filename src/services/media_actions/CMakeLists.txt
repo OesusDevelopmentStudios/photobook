@@ -9,6 +9,8 @@ add_library(photobook_media_actions STATIC
     impl/KioFileManager.cpp
     hlp/FileRotation.hpp
     hlp/FileRotation.cpp
+    hlp/PngChunks.hpp
+    hlp/PngChunks.cpp
     MediaActions.cpp
     MediaActionsFactory.cpp
 )

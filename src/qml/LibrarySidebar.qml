@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -17,10 +19,10 @@ Rectangle {
 
     readonly property bool selecting: library.selecting
 
-    // A request: the page resizes the tiles and keeps its place in the grid.
-    signal tileSizeRequested(int gridUnits)
+    signal groupingRequested(int grouping)  // the page does it, and the grid keeps its place
     signal stopSelectingRequested()  // the window asks first about unapplied tag changes
     signal searchHelpRequested()
+    signal newAlbumRequested(string typedName)  // from the album field of the tag changes, for bulkTagEditor
 
     function focusSearch() {
         searchField.forceActiveFocus();
@@ -32,8 +34,21 @@ Rectangle {
     Kirigami.Theme.inherit: false
     color: Kirigami.Theme.backgroundColor
 
-    Controls.ButtonGroup {
-        id: orderGroup
+    Controls.Action {
+        id: shuffleAgain
+
+        icon.name: "media-playlist-shuffle"
+        text: KI18n.i18nc("@action:button", "Shuffle Again")
+        onTriggered: sidebar.library.order = Library.Order.Random  // chosen again: shuffled again
+    }
+
+    // Each tab its own search
+    Connections {
+        target: sidebar.libraryView.tabs
+
+        function onCurrentChanged() {
+            searchField.showSearchedText();
+        }
     }
 
     ColumnLayout {
@@ -44,6 +59,7 @@ Rectangle {
         LibrarySearchField {
             id: searchField
 
+            objectName: "mediaSearch"
             Layout.fillWidth: true
             searchSuggestions: sidebar.searchSuggestions
             searchedText: sidebar.library.searchText
@@ -56,65 +72,43 @@ Rectangle {
             visible: !sidebar.selecting
             spacing: Kirigami.Units.smallSpacing
 
-            Kirigami.Heading {
-                Layout.topMargin: Kirigami.Units.largeSpacing
-                level: 4
-                text: KI18n.i18nc("@title:group", "Sort")
-            }
-
-            Controls.RadioButton {
-                text: KI18n.i18nc("@option:radio Sort order", "Newest first")
-                checked: sidebar.library.order === Library.Order.NewestFirst
-                Controls.ButtonGroup.group: orderGroup
-                onToggled: sidebar.library.order = Library.Order.NewestFirst
-            }
-
-            Controls.RadioButton {
-                text: KI18n.i18nc("@option:radio Sort order", "Oldest first")
-                checked: sidebar.library.order === Library.Order.OldestFirst
-                Controls.ButtonGroup.group: orderGroup
-                onToggled: sidebar.library.order = Library.Order.OldestFirst
-            }
-
-            Controls.RadioButton {
-                text: KI18n.i18nc("@option:radio Sort order", "Recently added")
-                checked: sidebar.library.order === Library.Order.RecentlyAdded
-                Controls.ButtonGroup.group: orderGroup
-                onToggled: sidebar.library.order = Library.Order.RecentlyAdded
-            }
-
-            RowLayout {
+            ChoiceList {
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                title: KI18n.i18nc("@title:group", "Sort")
+                choices: [
+                    {value: Library.Order.NewestFirst, name: "sortByNewest",
+                     text: KI18n.i18nc("@option:radio Sort order", "Newest first")},
+                    {value: Library.Order.OldestFirst, name: "sortByOldest",
+                     text: KI18n.i18nc("@option:radio Sort order", "Oldest first")},
+                    {value: Library.Order.RecentlyAdded, name: "sortByAdded",
+                     text: KI18n.i18nc("@option:radio Sort order", "Recently added")},
+                    {value: Library.Order.Random, name: "sortRandomly", action: shuffleAgain,
+                     text: KI18n.i18nc("@option:radio Sort order", "Random")},
+                ]
+                current: sidebar.library.order
+                onChosen: order => sidebar.library.order = order
+            }
 
-                Controls.RadioButton {
-                    id: randomOrder
-
-                    Layout.fillWidth: true
-                    text: KI18n.i18nc("@option:radio Sort order", "Random")
-                    checked: sidebar.library.order === Library.Order.Random
-                    Controls.ButtonGroup.group: orderGroup
-                    onToggled: sidebar.library.order = Library.Order.Random
-                }
-
-                // No taller than the radio button, so this row is spaced like the others
-                IconButton {
-                    Layout.preferredHeight: randomOrder.implicitHeight
-                    Layout.preferredWidth: randomOrder.implicitHeight
-                    padding: 0
-                    icon.width: Kirigami.Units.iconSizes.small
-                    icon.height: Kirigami.Units.iconSizes.small
-                    icon.name: "media-playlist-shuffle"
-                    text: KI18n.i18nc("@action:button", "Shuffle Again")
-                    enabled: sidebar.library.order === Library.Order.Random
-                    onClicked: sidebar.library.order = Library.Order.Random  // chosen again: shuffled again
-                }
+            // A random order has no dates to group by.
+            ChoiceList {
+                Layout.fillWidth: true
+                visible: sidebar.library.order !== Library.Order.Random
+                title: KI18n.i18nc("@title:group", "Group")
+                choices: [
+                    {value: Library.Grouping.None, name: "groupNone",
+                     text: KI18n.i18nc("@option:radio No groups", "None")},
+                    {value: Library.Grouping.Year, name: "groupByYear",
+                     text: KI18n.i18nc("@option:radio Group by", "Year")},
+                    {value: Library.Grouping.Month, name: "groupByMonth",
+                     text: KI18n.i18nc("@option:radio Group by", "Month")},
+                ]
+                current: sidebar.library.grouping
+                onChosen: grouping => sidebar.groupingRequested(grouping)
             }
 
             TileSizeSlider {
                 Layout.fillWidth: true
                 libraryView: sidebar.libraryView
-                onSizeRequested: gridUnits => sidebar.tileSizeRequested(gridUnits)
             }
         }
 
@@ -124,7 +118,8 @@ Rectangle {
             Layout.topMargin: Kirigami.Units.largeSpacing
             visible: sidebar.selecting
             editor: sidebar.bulkTagEditor
-            library: sidebar.library
+            onClearSelectionRequested: sidebar.library.clearSelection()
+            onNewAlbumRequested: typedName => sidebar.newAlbumRequested(typedName)
         }
 
         Item {
@@ -132,13 +127,11 @@ Rectangle {
             visible: !sidebar.selecting
         }
 
-        Controls.Button {
+        EditTagsButton {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.largeSpacing
-            icon.name: sidebar.selecting ? "dialog-ok" : "tag-edit"
-            text: sidebar.selecting ? KI18n.i18nc("@action:button Stop selecting items for their tags", "Done")
-                                    : KI18n.i18nc("@action:button", "Edit Tags")
-            onClicked: sidebar.selecting ? sidebar.stopSelectingRequested() : sidebar.library.startSelecting()
+            items: sidebar.library
+            onStopRequested: sidebar.stopSelectingRequested()
         }
     }
 }

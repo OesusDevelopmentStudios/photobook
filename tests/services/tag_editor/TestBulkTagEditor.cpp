@@ -38,6 +38,9 @@ using server_client::Media;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString bulkUrl = serverUrl + QStringLiteral("/api/v1/media/bulk-tags");
+const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
+const QString albumNamespaceName = QStringLiteral("album");
+const QString lastChanged = QStringLiteral("2026-11-20T18:03:11Z");
 
 Media imageWith(int id, const QStringList& tags)
 {
@@ -96,8 +99,10 @@ private Q_SLOTS:
 
     void showsOnlyTheTagsAllImagesShare();
     void showsTheValueAllImagesShare();
+    void restoresOnlyWhatIsToBeRemoved();
     void showsTheOwnersOfSharedTags();
     void marksATagAutomaticOnEverySelectedItem();
+    void aCopyrightTagGoesWhereNoTagOfItsOwnerHoldsIt();
     void keepsAPendingRemovalInView();
     void collectsChangesUntilApplied();
     void appliesToAllImagesInOneChange();
@@ -109,11 +114,18 @@ private Q_SLOTS:
     void showsTheTagsOfALargeSelectionQuickly();
     void keepsTheChangesWhenTheSelectionChanges();
     void clearDropsTheChanges();
+    void changesNothingWhileSending();
     void appliesTypedNamesToo();
     void keepsTheChangesWhenTheServerRefuses();
 
+    void addsAnAlbumSomeImagesAreInWithoutAsking();
+    void knowsAnAlbumOfTheSelectionBefore();
+    void appliesATypedAlbumOnceItIsKnown();
+    void makesANewAlbumBeforeTheChange();
+
 private:
     void selectImages(const QList<Media>& images);
+    void useServerWithAlbums();
     void selectThreeImages();
 
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -149,6 +161,7 @@ void TestBulkTagEditor::init()
                                                        QJsonArray{QStringLiteral("public"), QStringLiteral("private")}),
                                          namespaceJson(QStringLiteral("general"), false),
                                          namespaceJson(QStringLiteral("weather"), true),
+                                         namespaceJson(QStringLiteral("copyright"), false),
                                          namespaceJson(QStringLiteral("meta"), false)}}}));
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/tags"),
@@ -172,12 +185,43 @@ void TestBulkTagEditor::init()
     m_editor = std::make_unique<BulkTagEditor>(m_connection.get(), m_namespaces.get());
 }
 
+// A server whose namespaces are category, general, album and meta, with the albums summer_trip and garden; a new
+// editor for it, with the three images selected, the first in the garden
+void TestBulkTagEditor::useServerWithAlbums()
+{
+    m_server->answer("GET",
+                     serverUrl + QStringLiteral("/api/v1/namespaces"),
+                     fakes::jsonResponse(200,
+                                         {{QStringLiteral("items"),
+                                           QJsonArray{namespaceJson(QStringLiteral("category"), true),
+                                                      namespaceJson(QStringLiteral("general"), false),
+                                                      namespaceJson(albumNamespaceName, false),
+                                                      namespaceJson(QStringLiteral("meta"), false)}}}));
+    for (const QString& tag : {QStringLiteral("summer_trip"), QStringLiteral("garden")})
+    {
+        m_server->answer("GET",
+                         albumsUrl + QLatin1Char('/') + tag,
+                         fakes::jsonResponse(200, fakes::albumJson(tag, 1, 9, lastChanged)));
+    }
+
+    m_server->answerWith("POST", albumsUrl, [](const HttpRequest& request) {
+        const QString tag = bodyOf(request).value(QStringLiteral("tag")).toString();
+        return fakes::jsonResponse(201, fakes::albumJson(tag, 0, 0, lastChanged));
+    });
+    m_namespaces = std::make_unique<Namespaces>(m_connection.get());
+    m_editor = std::make_unique<BulkTagEditor>(m_connection.get(), m_namespaces.get());
+    QList<Media> images = threeImages();
+    images[0].tags.append(QStringLiteral("album:garden"));
+    m_editor->setMedia(images);
+    QTRY_VERIFY(!rowOf(*m_editor, albumNamespaceName).isEmpty());
+}
+
 // The fake server answers at once, so the namespaces are in when this returns.
 void TestBulkTagEditor::selectImages(const QList<Media>& images)
 {
     m_editor->setMedia(images);
     QTRY_VERIFY(!rowOf(*m_editor, QStringLiteral("weather")).isEmpty());
-    QCOMPARE(m_editor->mediaCount(), images.size());
+    QCOMPARE(m_editor->itemCount(), images.size());
 }
 
 void TestBulkTagEditor::selectThreeImages()
@@ -236,6 +280,59 @@ void TestBulkTagEditor::marksATagAutomaticOnEverySelectedItem()
     QVERIFY(fakes::isMarked(*m_editor, QStringLiteral("general:beach")));
     QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("boat")));
     QVERIFY(!fakes::isMarked(*m_editor, QStringLiteral("general:boat")));
+}
+
+// Held on every item, it cannot go; on one of them only, it goes from the other.
+void TestBulkTagEditor::aCopyrightTagGoesWhereNoTagOfItsOwnerHoldsIt()
+{
+    const QString hero = QStringLiteral("general:hero@sample_studio");
+    const QString copyright = QStringLiteral("copyright:sample_studio");
+    const auto isRemovable = [this, copyright]() {
+        return entryOf(*m_editor, copyright).value(QStringLiteral("removable")).toBool();
+    };
+    selectImages({imageWith(1, {hero, copyright}), imageWith(2, {hero, copyright})});
+    QVERIFY(!isRemovable());
+    QVERIFY(!m_editor->removeTag(copyright));
+    QVERIFY(!m_editor->hasChanges());
+
+    QVERIFY(m_editor->removeTag(hero));
+    QVERIFY(isRemovable());
+    m_editor->clear();
+
+    m_editor->setMedia({imageWith(1, {hero, copyright}), imageWith(2, {copyright})});
+    QVERIFY(isRemovable());
+    QVERIFY(m_editor->removeTag(copyright));
+    QCOMPARE(tagsShown(*m_editor).value(copyright), TagEditor::Change::Removed);
+
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("villain@sample_studio")));  // on both
+    QCOMPARE(tagsShown(*m_editor).value(copyright), TagEditor::Change::Kept);
+    QVERIFY(!isRemovable());
+
+    // Still pending for a selection where not every item has it
+    m_editor->clear();
+    QVERIFY(m_editor->removeTag(copyright));
+    m_editor->setMedia({imageWith(1, {hero, copyright}), imageWith(3, {})});
+    QCOMPARE(tagsShown(*m_editor).value(copyright), TagEditor::Change::Removed);
+}
+
+void TestBulkTagEditor::restoresOnlyWhatIsToBeRemoved()
+{
+    selectImages(threeImages().mid(0, 2));
+    QVERIFY(m_editor->setSingleValue(QStringLiteral("category"), QStringLiteral("scan")));
+
+    QVERIFY(!m_editor->restoreTag(QStringLiteral("category:scan")));  // an added one, which no image has
+
+    QCOMPARE(tagsShown(*m_editor).value(QStringLiteral("category:scan")), TagEditor::Change::Added);
+
+    QVERIFY(m_editor->removeTag(QStringLiteral("general:beach")));
+    m_editor->setMedia({});
+    QVERIFY(!m_editor->restoreTag(QStringLiteral("general:beach")));  // nothing is selected
+    selectImages({threeImages().at(2)});                              // without beach, whose removal stays
+
+    QVERIFY(m_editor->restoreTag(QStringLiteral("general:beach")));
+
+    QVERIFY(m_editor->restoreTag(QStringLiteral("category:artwork")));  // the image's own, replaced by scan
+    QVERIFY(!m_editor->hasChanges());
 }
 
 void TestBulkTagEditor::showsTheOwnersOfSharedTags()
@@ -355,7 +452,7 @@ void TestBulkTagEditor::addsNothingEveryImageHas()
 void TestBulkTagEditor::refusesMoreImagesThanTheServerTakes()
 {
     QList<Media> tooMany;
-    for (int id = 1; id <= BulkTagEditor::maximumMediaCount + 1; ++id)
+    for (int id = 1; id <= BulkTagEditor::maximumItemCount + 1; ++id)
     {
         tooMany.append(imageWith(id, {QStringLiteral("general:beach")}));
     }
@@ -374,7 +471,7 @@ void TestBulkTagEditor::refusesMoreImagesThanTheServerTakes()
 void TestBulkTagEditor::showsTheTagsOfALargeSelectionQuickly()
 {
     QList<Media> images;
-    for (int id = 1; id <= BulkTagEditor::maximumMediaCount; ++id)
+    for (int id = 1; id <= BulkTagEditor::maximumItemCount; ++id)
     {
         QStringList tags{QStringLiteral("category:photo"), QStringLiteral("general:beach")};
         for (int tag = 0; tag < 18; ++tag)
@@ -423,6 +520,25 @@ void TestBulkTagEditor::clearDropsTheChanges()
     QVERIFY(m_editor->typedName(QStringLiteral("general")).isEmpty());
 }
 
+void TestBulkTagEditor::changesNothingWhileSending()
+{
+    selectImages(threeImages().mid(0, 2));
+    QVERIFY(m_editor->addTag(QStringLiteral("general"), QStringLiteral("sunset")));
+    m_server->holdAnswers = true;
+    m_editor->apply();
+    QVERIFY(m_editor->isBusy());
+
+    QVERIFY(!m_editor->addTag(QStringLiteral("general"), QStringLiteral("rain")));
+    QVERIFY(!m_editor->removeTag(QStringLiteral("general:beach")));
+    QVERIFY(!m_editor->setSingleValue(QStringLiteral("category"), {}));
+
+    QCOMPARE(tagsShown(*m_editor),
+             (QHash<QString, TagEditor::Change>{{QStringLiteral("general:beach"), TagEditor::Change::Kept},
+                                                {QStringLiteral("general:sunset"), TagEditor::Change::Added},
+                                                {QStringLiteral("category:photo"), TagEditor::Change::Kept}}));
+    m_server->releaseAnswers();
+}
+
 void TestBulkTagEditor::appliesTypedNamesToo()
 {
     selectThreeImages();
@@ -447,6 +563,81 @@ void TestBulkTagEditor::keepsTheChangesWhenTheServerRefuses()
     QTRY_VERIFY(!m_editor->errorMessage().isEmpty());
     QVERIFY(!m_editor->isBusy());
     QVERIFY(m_editor->hasChanges());
+}
+
+void TestBulkTagEditor::addsAnAlbumSomeImagesAreInWithoutAsking()
+{
+    useServerWithAlbums();
+
+    QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));
+
+    QCOMPARE(tagsShown(*m_editor).value(QStringLiteral("album:garden")), TagEditor::Change::Added);
+    QVERIFY(m_server->requestsTo("GET", albumsUrl + QStringLiteral("/garden")).isEmpty());
+}
+
+void TestBulkTagEditor::knowsAnAlbumOfTheSelectionBefore()
+{
+    useServerWithAlbums();
+    const QList<Media> without = threeImages();
+    QList<Media> images = without;
+    images[0].tags.append(QStringLiteral("album:garden"));
+
+    QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));  // to the other two
+    m_editor->setMedia(without);
+    QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));  // added already
+
+    m_editor->clear();
+    m_editor->setMedia(images);
+    QVERIFY(m_editor->removeTag(QStringLiteral("album:garden")));
+    m_editor->setMedia(without);
+    QVERIFY(m_editor->addTag(albumNamespaceName, QStringLiteral("garden")));  // not removed after all
+
+    QVERIFY(!m_editor->hasChanges());
+    QVERIFY(m_server->requestsTo("GET", albumsUrl + QStringLiteral("/garden")).isEmpty());
+}
+
+void TestBulkTagEditor::appliesATypedAlbumOnceItIsKnown()
+{
+    useServerWithAlbums();
+    m_editor->setTypedName(albumNamespaceName, QStringLiteral("summer trip"));
+    QSignalSpy applied(m_editor.get(), &BulkTagEditor::applied);
+    m_server->holdAnswers = true;
+
+    m_editor->apply();
+
+    QTRY_COMPARE(m_server->requestsTo("GET", albumsUrl + QStringLiteral("/summer_trip")).size(), 1);
+    QVERIFY(m_editor->isBusy());
+    m_server->holdAnswers = false;
+    m_server->releaseAnswers();
+    QTRY_COMPARE(applied.count(), 1);
+    QCOMPARE(bodyOf(m_server->requestsTo("POST", bulkUrl).first()).value(QStringLiteral("add_tags")).toArray(),
+             QJsonArray{QStringLiteral("album:summer_trip")});
+}
+
+// The server would make an album for the new tag by itself, without the name and category.
+void TestBulkTagEditor::makesANewAlbumBeforeTheChange()
+{
+    useServerWithAlbums();
+    QVERIFY(m_editor->addNewAlbum(QStringLiteral("party"), QStringLiteral("Party"), QStringLiteral("comic")));
+    QCOMPARE(tagsShown(*m_editor).value(QStringLiteral("album:party")), TagEditor::Change::Added);
+    QSignalSpy applied(m_editor.get(), &BulkTagEditor::applied);
+
+    m_editor->apply();
+
+    QTRY_COMPARE(applied.count(), 1);
+    QStringList posts;
+    for (const HttpRequest& request : m_server->requests)
+    {
+        if (request.method == "POST")
+        {
+            posts.append(request.url.path());
+        }
+    }
+
+    QCOMPARE(posts, QStringList({QStringLiteral("/api/v1/albums"), QStringLiteral("/api/v1/media/bulk-tags")}));
+    const QJsonObject album = bodyOf(m_server->requestsTo("POST", albumsUrl).first());
+    QCOMPARE(album.value(QStringLiteral("name")).toString(), QStringLiteral("Party"));
+    QCOMPARE(album.value(QStringLiteral("tags")).toArray(), QJsonArray{QStringLiteral("category:comic")});
 }
 
 }  // namespace photobook::tag_editor

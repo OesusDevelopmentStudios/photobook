@@ -18,7 +18,9 @@ Kirigami.Page {
 
     required property Connection connection
     required property LibraryView libraryView
+    required property SidebarWidth sidebarWidth
     required property SearchSuggestions tabQuerySuggestions
+    required property SearchSuggestions albumSearchSuggestions
     required property TabQueryCheck tabQueryCheck
     required property VideoPlayer videoPlayer
     required property Downloader downloader
@@ -52,13 +54,13 @@ Kirigami.Page {
          name: KI18n.i18nc("@item:inlistbox A setting", "Server update"),
          keywords: [KI18n.i18nc("@info:search keyword", "update"), KI18n.i18nc("@info:search keyword", "upgrade"),
                     KI18n.i18nc("@info:search keyword", "new version")]},
+        {category: "server", target: downloadSection, shown: connection.localLibraryDir.length === 0,
+         name: KI18n.i18nc("@item:inlistbox A setting", "Download folder"),
+         keywords: [KI18n.i18nc("@info:search keyword", "downloads"), KI18n.i18nc("@info:search keyword", "save")]},
         {category: "library", target: tabsSection, name: KI18n.i18nc("@item:inlistbox A setting", "Library tabs"),
          keywords: [KI18n.i18nc("@info:search keyword", "albums"), KI18n.i18nc("@info:search keyword", "filter"),
                     KI18n.i18nc("@info:search keyword", "query"), KI18n.i18nc("@info:search keyword", "tags"),
                     KI18n.i18nc("@info:search keyword", "hide")]},
-        {category: "library", target: downloadSection, shown: connection.localLibraryDir.length === 0,
-         name: KI18n.i18nc("@item:inlistbox A setting", "Download folder"),
-         keywords: [KI18n.i18nc("@info:search keyword", "downloads"), KI18n.i18nc("@info:search keyword", "save")]},
         {category: "viewer", target: startMutedSwitch,
          name: KI18n.i18nc("@item:inlistbox A setting", "Start videos muted"),
          keywords: [KI18n.i18nc("@info:search keyword", "sound"), KI18n.i18nc("@info:search keyword", "volume"),
@@ -107,8 +109,7 @@ Kirigami.Page {
             id: sidebar
 
             Layout.fillHeight: true
-            // Room for the search's placeholder also with a wide font: the style's wraps it, and loops on its width.
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 13
+            Layout.preferredWidth: sidebarEdge.shownWidth
             categories: page.categories
             settings: page.searchableSettings.filter(setting => setting.shown !== false)
             currentKey: page.category
@@ -125,7 +126,11 @@ Kirigami.Page {
             onPageRequested: page.aboutRequested()
         }
 
-        Kirigami.Separator {
+        SidebarEdge {
+            id: sidebarEdge
+
+            sidebarWidth: page.sidebarWidth
+            availableWidth: page.width
             Layout.fillHeight: true
         }
 
@@ -176,6 +181,7 @@ Kirigami.Page {
                         Controls.Label {
                             Layout.fillWidth: true
                             text: page.connection.username
+                            textFormat: Text.PlainText
                             elide: Text.ElideRight
                         }
                     }
@@ -205,6 +211,7 @@ Kirigami.Page {
                             objectName: "serverAddress"
                             Layout.fillWidth: true
                             text: page.connection.serverAddress
+                            textFormat: Text.PlainText
                             elide: Text.ElideMiddle
                         }
                     }
@@ -221,11 +228,11 @@ Kirigami.Page {
                         text: page.connection.serverUpdateSameLine
                               ? KI18n.i18nc("@info %1 is a version number",
                                             "photobook-db %1 is available for the server.",
-                                            page.connection.serverUpdateVersion)
+                                            PlainText.shown(page.connection.serverUpdateVersion))
                               : KI18n.i18nc("@info %1 is a version number",
                                             "photobook-db %1 is available for the server. It starts a new line: "
                                             + "once the server has it, this Photobook needs updating too before it "
-                                            + "can connect.", page.connection.serverUpdateVersion)
+                                            + "can connect.", PlainText.shown(page.connection.serverUpdateVersion))
                         actions: [
                             Kirigami.Action {
                                 icon.name: "network-server"
@@ -246,27 +253,6 @@ Kirigami.Page {
                             text: KI18n.i18nc("@action:button", "Open the Web Admin")
                             objectName: "openWebAdmin"
                             onClicked: Qt.openUrlExternally(page.connection.webAdminUrl)
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    objectName: "librarySettings"
-                    Layout.fillWidth: true
-                    visible: page.category === "library"
-                    spacing: Kirigami.Units.largeSpacing
-
-                    SettingsSection {
-                        id: tabsSection
-
-                        title: KI18n.i18nc("@title:group", "Tabs")
-
-                        LibraryTabsSettings {
-                            objectName: "libraryTabsSettings"
-                            Layout.fillWidth: true
-                            tabs: page.libraryView.tabs
-                            searchSuggestions: page.tabQuerySuggestions
-                            queryCheck: page.tabQueryCheck
                         }
                     }
 
@@ -290,19 +276,42 @@ Kirigami.Page {
                                     objectName: "downloadFolder"
                                     Layout.fillWidth: true
                                     text: page.downloader.folderPath
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                 }
 
-                                Controls.Button {
+                                IconButton {
                                     objectName: "chooseDownloadFolder"
                                     icon.name: "folder-open"
-                                    text: KI18n.i18nc("@action:button", "Choose…")
+                                    text: KI18n.i18nc("@action:button", "Choose a Folder…")
                                     onClicked: {
                                         downloadFolderDialog.currentFolder = page.downloader.folder;
                                         downloadFolderDialog.open();
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    objectName: "librarySettings"
+                    Layout.fillWidth: true
+                    visible: page.category === "library"
+                    spacing: Kirigami.Units.largeSpacing
+
+                    SettingsSection {
+                        id: tabsSection
+
+                        title: KI18n.i18nc("@title:group", "Tabs")
+
+                        LibraryTabsSettings {
+                            objectName: "libraryTabsSettings"
+                            Layout.fillWidth: true
+                            tabs: page.libraryView.tabs
+                            searchSuggestions: page.tabQuerySuggestions
+                            albumSearchSuggestions: page.albumSearchSuggestions
+                            queryCheck: page.tabQueryCheck
                         }
                     }
                 }

@@ -37,6 +37,18 @@ Item {
             }
         }
 
+        // As the library page has one while items are selected
+        Component {
+            id: shortcutComponent
+
+            Shortcut {
+                property int count: 0
+
+                sequence: "Escape"
+                onActivated: ++count
+            }
+        }
+
         function initTestCase() {
             tryCompare(TestServices.accountConnection, "state", Connection.State.LoggedIn);
         }
@@ -125,6 +137,21 @@ Item {
             type("o");
 
             tryCompare(field, "suggesting", true);
+        }
+
+        function test_escapeClosesTheListBeforeThePageTakesIt() {
+            const [field] = focusedField();
+            const pageEscape = createTemporaryObject(shortcutComponent, root);
+            typeWithSuggestion(field, "her");
+
+            keyClick(Qt.Key_Escape);
+
+            verify(!field.suggesting);
+            compare(pageEscape.count, 0);
+
+            keyClick(Qt.Key_Escape);
+
+            compare(pageEscape.count, 1);
         }
 
         // e.g. a tag clicked in the viewer's tag pane

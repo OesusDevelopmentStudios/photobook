@@ -22,8 +22,8 @@ add_library(photobook_local_media STATIC
     impl/QtMediaLoader.cpp
     hlp/FileLocation.hpp
     hlp/FileLocation.cpp
-    hlp/ExifCaptureDate.hpp
-    hlp/ExifCaptureDate.cpp
+    hlp/ExifInfo.hpp
+    hlp/ExifInfo.cpp
     hlp/MediaFiles.hpp
     hlp/MediaFiles.cpp
     hlp/VideoRecordingTime.hpp

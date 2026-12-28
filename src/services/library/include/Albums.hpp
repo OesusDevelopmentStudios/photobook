@@ -7,101 +7,136 @@
 
 #include <optional>
 
-#include <QAbstractListModel>
 #include <QList>
 
 #include "ApiTypes.hpp"
 #include "Connection.hpp"
+#include "SelectableList.hpp"
 #include "Settings.hpp"
 
 namespace photobook::library
 {
 
-// One per album: tag with an item the user may see. Loads at login and on reload(), empties at logout. The sort is
-// remembered; the filter is not.
-class Albums : public QAbstractListModel
+// One per album with an item the user may see, as the server searches and sorts them inside the current album tab.
+// Loads at login, on reload() and for each new search, sort or tab filter; empties at logout. The tab keeps the sort.
+class Albums : public SelectableList
 {
     Q_OBJECT
 
     Q_PROPERTY(Sort sort READ sort WRITE setSort NOTIFY sortChanged)
-    Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
+    Q_PROPERTY(Grouping grouping READ grouping WRITE setGrouping NOTIFY groupingChanged)
+    Q_PROPERTY(Grouping shownGrouping READ shownGrouping NOTIFY groupingChanged)
+    Q_PROPERTY(QString searchText READ searchText NOTIFY searchTextChanged)
     Q_PROPERTY(bool loading READ isLoading NOTIFY loadingChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
-    Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
-    Q_PROPERTY(bool renaming READ isRenaming NOTIFY renamingChanged)  // waiting for the server
 
 public:
     enum class Sort
     {
         RecentlyChanged,  // the album with the latest addition first
+        NewestFirst,      // by the oldest item of each
+        OldestFirst,
+        LargestFirst,  // most media first
+        SmallestFirst,
         Name,
-        Size,  // most media first
     };
     Q_ENUM(Sort)
 
     enum Role
     {
-        NameRole = Qt::UserRole + 1,  // as shown, e.g. "vacation 2015"
+        TagRole = Qt::UserRole + 1,  // without "album:", e.g. "vacation_2015"
+        NameRole,
         MediaCountRole,
         CoverUrlRole,  // the small thumbnail of the first image; loading it needs the login token
         LargeCoverUrlRole,
+        GroupRole,  // the heading of its group, e.g. "2015" or "comic"; empty when not grouped
+        SelectedRole,
     };
 
     Albums(connection::Connection* connection, settings::Settings* settings, QObject* parent = nullptr);
+
+    // As the tabs keep a sort: a word such as "newest_first". An unknown word or none is the first sort; "size", from
+    // before there were more, is the largest first.
+    static Sort sortFromWord(const QString& word);
+    static QString wordOf(Sort sort);
+
+    // Year: of each album's oldest item, for Newest and Oldest first only. Category: under every sort, the categories
+    // A to Z, albums without one last, in the sort within each.
+    enum class Grouping
+    {
+        None,
+        Year,
+        Category,
+    };
+    Q_ENUM(Grouping)
+
+    // As the tabs keep a group: "year" or "category"; empty for none, and an unknown word is none.
+    static Grouping groupingFromWord(const QString& word);
+    static QString wordOf(Grouping grouping);
 
     Q_INVOKABLE void reload();
 
     Sort sort() const;
     void setSort(Sort sort);
-    // Only albums whose name contains it, in any case; "_" and " " match each other.
-    QString filterText() const;
-    void setFilterText(const QString& text);
+    // The one chosen, which the tab keeps, and the one shown: no years under a sort by something else
+    Grouping grouping() const;
+    void setGrouping(Grouping grouping);
+    Grouping shownGrouping() const;
+    // In the search syntax over the album tags; a word without namespace also finds part of a name or tag. Empty: all.
+    QString searchText() const;
+    Q_INVOKABLE void search(const QString& text);
+    // The current album tab: its filter, searched together with the text (empty: none); the text searched in it; its
+    // sort. Loads once if any of them changes.
+    void showTab(const QString& query, const QString& text, Sort sort);
 
     bool isLoading() const;
     QString errorMessage() const;
-    int count() const;                                           // shown, after the filter
-    int totalCount() const;                                      // loaded, before the filter
+    int count() const;
     std::optional<server_client::Album> albumAt(int row) const;  // nothing for a row that is not there
+    // Those of them that are shown, e.g. after their tags changed on the server; they stay, also if the search would no
+    // longer find them.
+    void replaceAlbums(const QList<server_client::Album>& albums);
 
-    // For everyone; albumName as stored or as shown ("vacation_2015" or "vacation 2015"). The list reloads, then
-    // albumRenamed() gives the new name as the server wrote it; renameFailed() says why not, e.g. a name that is taken.
-    Q_INVOKABLE void renameAlbum(const QString& albumName, const QString& newName);
-    bool isRenaming() const;
-    // The same album: "_" and " " are the same, as is any case.
-    static bool isSameAlbum(const QString& albumName, const QString& otherName);
+    // The selection (SelectableList) stays through reloads, sorts and groups, as long as the album is there; a new
+    // search or tab empties it and goes on selecting. Logging out ends it.
+    QList<server_client::Album> selectedAlbums() const;  // in the order shown
 
-    int rowCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
 Q_SIGNALS:
     void sortChanged();
-    void filterTextChanged();
+    void groupingChanged();  // also of the shown one
+    void searchTextChanged();
     void loadingChanged();
     void errorMessageChanged();
     void countChanged();
-    void renamingChanged();
-    void albumRenamed(const QString& oldName, const QString& newName);
-    void renameFailed(const QString& message);
+
+protected:
+    int itemCount() const override;
+    QString keyAt(int row) const override;
 
 private:
     void setAlbums(const QList<server_client::Album>& albums);
-    void showAlbums();
+    QList<server_client::Album> arranged(QList<server_client::Album> albums) const;
+    void arrangeAgain();
+    void showAlbums(const QList<server_client::Album>& albums);
+    void followShownGrouping(Grouping shownBefore);
+    QString groupOf(const server_client::Album& album) const;
     void setLoading(bool loading);
     void setErrorMessage(const QString& message);
-    void setRenaming(bool renaming);
 
     connection::Connection* m_connection;
-    settings::Settings* m_settings;
-    QList<server_client::Album> m_albums;
-    QList<server_client::Album> m_shown;
+    QList<server_client::Album> m_received;  // in the server's order
+    QList<server_client::Album> m_albums;    // as shown, in their groups
     Sort m_sort = Sort::RecentlyChanged;
-    QString m_filterText;
+    Grouping m_grouping = Grouping::None;
+    QString m_searchText;
+    QString m_tabQuery;
     bool m_loading = false;
     QString m_errorMessage;
     int m_loadNumber = 0;  // answers to an older load are ignored
-    bool m_renaming = false;
 };
 
 }  // namespace photobook::library

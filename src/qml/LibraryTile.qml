@@ -14,7 +14,7 @@ import org.kde.ki18n
 Item {
     id: tile
 
-    required property int index
+    required property int sourceRow  // its row in the model the grid shows
     required property url thumbnailUrl
     required property url largeThumbnailUrl
     required property string fileName
@@ -24,6 +24,7 @@ Item {
     required property bool selected
     required property bool isVideo
     required property string durationText
+    required property int variantCount  // itself included; 0: no other
     property bool selecting: false
     property bool highlighted: false  // e.g. the item the viewer showed: a border, not a selection
 
@@ -68,7 +69,7 @@ Item {
         cursorShape: Qt.ClosedHandCursor
         acceptedButtons: Qt.LeftButton
         grabPermissions: PointerHandler.TakeOverForbidden  // or the grid would take it for scrolling
-        onActiveChanged: active ? tile.reorderStarted(tile.index) : tile.reorderEnded()
+        onActiveChanged: active ? tile.reorderStarted(tile.sourceRow) : tile.reorderEnded()
         onCentroidChanged: {
             if (active) {
                 tile.reorderMoved(centroid.scenePosition);
@@ -79,27 +80,27 @@ Item {
     // Taps, not the start of a scroll: the grid takes over a drag. Each handler takes only its modifiers.
     TapHandler {
         acceptedModifiers: Qt.NoModifier
-        onTapped: tile.selecting ? tile.selectionToggled(tile.index) : tile.openRequested(tile.index)
+        onTapped: tile.selecting ? tile.selectionToggled(tile.sourceRow) : tile.openRequested(tile.sourceRow)
     }
 
     TapHandler {
         acceptedModifiers: Qt.ControlModifier
-        onTapped: tile.selectionToggled(tile.index)
+        onTapped: tile.selectionToggled(tile.sourceRow)
     }
 
     TapHandler {
         acceptedModifiers: Qt.ShiftModifier
-        onTapped: tile.rangeSelected(tile.index, false)
+        onTapped: tile.rangeSelected(tile.sourceRow, false)
     }
 
     TapHandler {
         acceptedModifiers: Qt.ControlModifier | Qt.ShiftModifier
-        onTapped: tile.rangeSelected(tile.index, true)
+        onTapped: tile.rangeSelected(tile.sourceRow, true)
     }
 
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: tile.menuRequested(tile.index)
+        onTapped: tile.menuRequested(tile.sourceRow)
     }
 
     // As Breeze highlights a hovered or a selected item in a list
@@ -141,75 +142,36 @@ Item {
         color: Qt.alpha(Kirigami.Theme.highlightColor, 0.25)
     }
 
-    // While selecting, an empty circle on every tile: a click fills it. White, with a dark line around it: one of them
-    // stands out from any picture.
-    Rectangle {
-        objectName: "selectionMark"
+    SelectionMark {
         anchors.top: frame.top
         anchors.left: frame.left
         anchors.margins: Kirigami.Units.smallSpacing
-        width: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
-        height: width
-        radius: width / 2
         visible: tile.selecting || tile.selected
-        color: tile.selected ? Kirigami.Theme.highlightColor : Qt.rgba(0, 0, 0, 0.15)
-        border.width: tile.selected ? 0 : 2
-        border.color: "white"
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -1
-            visible: !tile.selected
-            radius: width / 2
-            color: "transparent"
-            border.color: Qt.rgba(0, 0, 0, 0.6)
-        }
-
-        Kirigami.Icon {
-            objectName: "selectionCheck"
-            anchors.centerIn: parent
-            visible: tile.selected
-            width: Kirigami.Units.iconSizes.small
-            height: width
-            source: "checkmark"
-            color: Kirigami.Theme.highlightedTextColor
-        }
+        selected: tile.selected
     }
 
-    // In the corner the hover details leave free; dark so it reads over any picture.
-    Rectangle {
-        objectName: "videoBadge"
+    // In the corner the hover details leave free
+    Row {
         anchors.top: frame.top
         anchors.right: frame.right
         anchors.margins: Kirigami.Units.smallSpacing
-        visible: tile.isVideo
-        width: badgeContent.implicitWidth + Kirigami.Units.smallSpacing * 2
-        height: badgeContent.implicitHeight + Kirigami.Units.smallSpacing
-        radius: height / 2
-        color: Qt.rgba(0, 0, 0, 0.6)
+        spacing: Kirigami.Units.smallSpacing
 
-        Accessible.role: Accessible.StaticText
-        Accessible.name: KI18n.i18nc("@info:tooltip %1 is a duration such as 3:42", "Video, %1", tile.durationText)
+        ThumbnailBadge {
+            objectName: "videoBadge"
+            visible: tile.isVideo
+            iconName: "media-playback-start"
+            text: tile.durationText
+            Accessible.name: KI18n.i18nc("@info:tooltip %1 is a duration such as 3:42", "Video, %1", text)
+        }
 
-        RowLayout {
-            id: badgeContent
-
-            anchors.centerIn: parent
-            spacing: Kirigami.Units.smallSpacing / 2
-
-            Kirigami.Icon {
-                Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                source: "media-playback-start"
-                color: "white"
-                isMask: true
-            }
-
-            Controls.Label {
-                text: tile.durationText
-                color: "white"
-                font: Kirigami.Theme.smallFont
-            }
+        ThumbnailBadge {
+            objectName: "variantsBadge"
+            visible: tile.variantCount > 0
+            iconName: "document-duplicate"
+            text: tile.variantCount
+            Accessible.name: KI18n.i18ncp("@info:tooltip Versions of the same photo or video", "%1 variant",
+                                          "%1 variants", tile.variantCount)
         }
     }
 
@@ -267,6 +229,7 @@ Item {
                 Controls.Label {
                     Layout.fillWidth: true
                     text: tile.fileName
+                    textFormat: Text.PlainText
                     elide: Text.ElideMiddle  // keeps the file's extension in view
                 }
 

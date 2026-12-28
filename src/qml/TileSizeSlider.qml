@@ -13,9 +13,6 @@ ColumnLayout {
 
     required property LibraryView libraryView
 
-    // A request: the page resizes the tiles and keeps its place in the grid.
-    signal sizeRequested(int gridUnits)
-
     spacing: Kirigami.Units.smallSpacing
 
     Kirigami.Heading {
@@ -31,6 +28,6 @@ ColumnLayout {
         stepSize: 1
         snapMode: Controls.Slider.SnapAlways
         value: section.libraryView.tileSize
-        onMoved: section.sizeRequested(value)
+        onMoved: section.libraryView.tileSize = value
     }
 }

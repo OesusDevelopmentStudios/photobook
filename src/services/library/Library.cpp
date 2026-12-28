@@ -6,13 +6,17 @@
 #include "Library.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <utility>
 
 #include <KLocalizedString>
+#include <QFuture>
+#include <QLocale>
 #include <QRandomGenerator>
 
 #include "ErrorMessages.hpp"
+#include "hlp/SearchText.hpp"
 #include "utils/Duration.hpp"
 
 namespace
@@ -20,10 +24,23 @@ namespace
 
 using namespace photobook::server_client;
 
-// The user's search, then the tab's filter: terms of their own, so that an error's position stays in the user's text
-QString withTabQuery(const QString& search, const QString& tabQuery)
+// As the tabs keep them in the settings: words, so the config file stays readable
+const QList<std::pair<photobook::library::Library::Order, QString>> orderWords{
+    {photobook::library::Library::Order::NewestFirst, QStringLiteral("newest_first")},
+    {photobook::library::Library::Order::OldestFirst, QStringLiteral("oldest_first")},
+    {photobook::library::Library::Order::RecentlyAdded, QStringLiteral("recently_added")},
+    {photobook::library::Library::Order::Random, QStringLiteral("random")},
+};
+
+QList<int> idsOf(const QList<Media>& media)
 {
-    return search.isEmpty() ? tabQuery : tabQuery.isEmpty() ? search : search + QLatin1Char(' ') + tabQuery;
+    QList<int> ids;
+    for (const Media& item : media)
+    {
+        ids.append(item.id);
+    }
+
+    return ids;
 }
 
 }  // namespace
@@ -31,8 +48,44 @@ QString withTabQuery(const QString& search, const QString& tabQuery)
 namespace photobook::library
 {
 
+Library::Grouping Library::groupingFromWord(const QString& word)
+{
+    if (word == QLatin1String("year"))
+    {
+        return Grouping::Year;
+    }
+
+    return word == QLatin1String("month") ? Grouping::Month : Grouping::None;
+}
+
+QString Library::wordOf(Grouping grouping)
+{
+    switch (grouping)
+    {
+    case Grouping::Year:
+        return QStringLiteral("year");
+    case Grouping::Month:
+        return QStringLiteral("month");
+    case Grouping::None:
+        break;
+    }
+
+    return {};
+}
+
+Library::Order Library::orderFromWord(const QString& word)
+{
+    const auto found = std::ranges::find(orderWords, word, &std::pair<Order, QString>::second);
+    return found != orderWords.end() ? found->first : Order::NewestFirst;
+}
+
+QString Library::wordOf(Order order)
+{
+    return std::ranges::find(orderWords, order, &std::pair<Order, QString>::first)->second;
+}
+
 Library::Library(connection::Connection* connection, Content content, QObject* parent)
-    : QAbstractListModel(parent)
+    : SelectableList(SelectedRole, parent)
     , m_connection(connection)
     , m_content(content)
 {
@@ -52,17 +105,24 @@ void Library::search(const QString& text)
     }
 }
 
-void Library::setTabQuery(const QString& query)
+// The same order again is no choice: random does not shuffle again.
+void Library::showTab(const QString& query, const QString& text, Order order)
 {
-    if (query == m_tabQuery)
+    Q_ASSERT(m_content == Content::Search);
+    const QString searchText = text.trimmed();
+    const bool otherSearch = searchText != m_searchText || order != m_order;
+    if (!otherSearch && query == m_tabQuery)
     {
         return;
     }
 
     m_tabQuery = query;
-    if (m_content == Content::Search)
+    m_searchText = searchText;
+    m_order = order;
+    reload();
+    if (otherSearch)
     {
-        reload();
+        Q_EMIT searchChanged();
     }
 }
 
@@ -88,7 +148,7 @@ void Library::reload()
     setLoading(false);
     if (m_connection->loggedInClient() == nullptr)
     {
-        setSelecting(false);
+        stopSelecting();
         return;
     }
 
@@ -97,7 +157,7 @@ void Library::reload()
         return;
     }
 
-    m_complete = false;
+    setAllLoaded(false);
     if (m_order == Order::Random)
     {
         m_randomSeed = QRandomGenerator::global()->bounded(Q_INT64_C(1), std::numeric_limits<qint64>::max());
@@ -129,6 +189,27 @@ void Library::setOrder(Order order)
         reload();  // before the announcement, as in search()
         Q_EMIT searchChanged();
     }
+}
+
+Library::Grouping Library::grouping() const
+{
+    return m_grouping;
+}
+
+void Library::setGrouping(Grouping grouping)
+{
+    if (grouping == m_grouping)
+    {
+        return;
+    }
+
+    m_grouping = grouping;
+    if (!m_media.isEmpty())
+    {
+        Q_EMIT dataChanged(index(0), index(count() - 1), {GroupRole});
+    }
+
+    Q_EMIT groupingChanged();
 }
 
 bool Library::isLoading() const
@@ -163,7 +244,7 @@ int Library::totalCount() const
 
 bool Library::hasMoreToLoad() const
 {
-    return !m_complete;
+    return !m_allLoaded;
 }
 
 void Library::replaceMedia(const server_client::Media& media)
@@ -179,69 +260,9 @@ void Library::replaceMedia(const server_client::Media& media)
     Q_EMIT dataChanged(changed, changed);
 }
 
-void Library::startSelecting()
-{
-    setSelecting(true);
-}
-
-void Library::stopSelecting()
-{
-    clearSelection();
-    setSelecting(false);
-}
-
-bool Library::isSelecting() const
-{
-    return m_selecting;
-}
-
-void Library::toggleSelected(int row)
-{
-    const std::optional<server_client::Media> media = mediaAt(row);
-    if (!media.has_value())
-    {
-        return;
-    }
-
-    QSet<int> selection = m_selectedMediaIds;
-    if (!selection.remove(media->id))
-    {
-        selection.insert(media->id);
-    }
-
-    m_rangeStartRow = row;
-    setSelecting(true);
-    setSelection(selection);
-}
-
-void Library::selectRange(int row, bool addToSelection)
-{
-    if (row < 0 || row >= count())
-    {
-        return;
-    }
-
-    const int start = m_rangeStartRow >= 0 ? m_rangeStartRow : row;  // no start yet: this one alone
-    QSet<int> selection = addToSelection ? m_selectedMediaIds : QSet<int>();
-    for (int rangeRow = std::min(start, row); rangeRow <= std::max(start, row); ++rangeRow)
-    {
-        selection.insert(m_media.at(rangeRow).id);
-    }
-
-    m_rangeStartRow = start;
-    setSelecting(true);
-    setSelection(selection);
-}
-
-void Library::clearSelection()
-{
-    m_rangeStartRow = -1;
-    setSelection({});
-}
-
 QList<server_client::Media> Library::chosenMedia(int row) const
 {
-    if (!m_selectedMediaIds.isEmpty())
+    if (selectedCount() > 0)
     {
         return selectedMedia();
     }
@@ -272,17 +293,19 @@ void Library::deleteChosenMedia(int row)
     deleteMedia(chosenMedia(row));
 }
 
-void Library::deleteMediaAt(int row)
+void Library::deleteItem(const server_client::Media& media)
 {
-    if (const std::optional<server_client::Media> media = mediaAt(row))
-    {
-        deleteMedia({*media});
-    }
+    deleteMedia({media});
 }
 
-int Library::selectedCount() const
+bool Library::tooManySelected() const
 {
-    return static_cast<int>(m_selectedMediaIds.size());
+    return selectedCount() > maximumChangedItems();
+}
+
+int Library::maximumChangedItems() const
+{
+    return server_client::maximumChangedItems;
 }
 
 bool Library::isDeleting() const
@@ -298,25 +321,135 @@ void Library::deleteMedia(const QList<server_client::Media>& media)
         return;
     }
 
-    QList<int> mediaIds;
-    for (const server_client::Media& item : media)
-    {
-        mediaIds.append(item.id);
-    }
+    const QList<int> mediaIds = idsOf(media);
 
     setDeleting(true);
-    client->deleteMedia(mediaIds).then(this, [this, mediaIds](const server_client::Result<int>& deleted) {
+    // Which variants take over is known only as long as the item is there.
+    QList<QFuture<Result<QList<server_client::Media>>>> answers;
+    for (const server_client::Media& item : media)
+    {
+        if (item.variantCount > 0)
+        {
+            answers.append(client->mediaVariants(item.id));
+        }
+    }
+
+    if (answers.isEmpty())
+    {
+        deleteNow(mediaIds, {});
+        return;
+    }
+
+    QtFuture::whenAll(answers.begin(), answers.end())
+        .then(this, [this, mediaIds](const QList<QFuture<Result<QList<server_client::Media>>>>& groups) {
+            QList<QList<int>> variants;
+            for (const auto& group : groups)
+            {
+                variants.append(idsOf(group.result().value_or(QList<server_client::Media>())));
+            }
+
+            deleteNow(mediaIds, variants);
+        });
+}
+
+void Library::deleteNow(const QList<int>& mediaIds, const QList<QList<int>>& variants)
+{
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr)
+    {
         setDeleting(false);
+        return;
+    }
+
+    client->deleteMedia(mediaIds).then(this, [this, mediaIds, variants](const Result<int>& deleted) {
         if (!deleted.has_value())
         {
+            setDeleting(false);
             Q_EMIT deleteFailed(i18nc(
                 "@info %1 is the reason", "Nothing was deleted: %1", server_client::describeError(deleted.error())));
             return;
         }
 
-        removeMedia(mediaIds);
-        Q_EMIT mediaDeleted(mediaIds);
+        dropDeleted(mediaIds, variants, [this, mediaIds, variants]() {
+            setDeleting(false);
+            Q_EMIT mediaDeleted(mediaIds, variants);
+        });
     });
+}
+
+void Library::takeDeleted(const QList<int>& mediaIds, const QList<QList<int>>& variants)
+{
+    dropDeleted(mediaIds, variants, []() {});
+}
+
+// The rows of those with variants stay until the next variant takes their place; one that could not be replaced goes
+// all the same.
+void Library::dropDeleted(const QList<int>& mediaIds,
+                          const QList<QList<int>>& variants,
+                          const std::function<void()>& finished)
+{
+    QList<QFuture<void>> placed;
+    for (const QList<int>& group : variants)
+    {
+        const auto left = std::ranges::find_if(group, [&mediaIds](int mediaId) { return !mediaIds.contains(mediaId); });
+        if (left != group.end())
+        {
+            placed.append(placeVariants(group, {*left}));
+        }
+    }
+
+    const auto dropRows = [this, mediaIds, finished]() {
+        removeMedia(mediaIds);
+        finished();
+    };
+    if (placed.isEmpty())
+    {
+        dropRows();
+        return;
+    }
+
+    QtFuture::whenAll(placed.begin(), placed.end()).then(this, [dropRows](const QList<QFuture<void>>&) { dropRows(); });
+}
+
+void Library::linkSelected()
+{
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    const QList<int> mediaIds = idsOf(selectedMedia());
+    if (m_linking || mediaIds.size() < 2 || client == nullptr)
+    {
+        return;
+    }
+
+    setLinking(true);
+    client->linkVariants(mediaIds).then(this, [this, mediaIds](const Result<QList<server_client::Media>>& variants) {
+        setLinking(false);
+        if (!variants.has_value())
+        {
+            Q_EMIT linkFailed(i18nc(
+                "@info %1 is the reason", "Nothing was linked: %1", server_client::describeError(variants.error())));
+            return;
+        }
+
+        clearSelection();  // else the next ones would be linked to these
+        QList<int> linked = idsOf(*variants);
+        std::ranges::copy_if(
+            mediaIds, std::back_inserter(linked), [&linked](int mediaId) { return !linked.contains(mediaId); });
+        Q_EMIT regrouped(linked, {mediaIds.first()});
+    });
+}
+
+bool Library::isLinking() const
+{
+    return m_linking;
+}
+
+void Library::setLinking(bool linking)
+{
+    if (linking != m_linking)
+    {
+        m_linking = linking;
+        Q_EMIT linkingChanged();
+    }
 }
 
 void Library::setDeleting(bool deleting)
@@ -346,20 +479,32 @@ void Library::removeMedia(const QList<int>& mediaIds)
     }
 
     // Everything else first: whoever hears of a removed row finds the rest as it will be.
-    const bool hadSelected = m_selectedMediaIds.intersects(gone);
-    m_selectedMediaIds -= gone;
-    m_rangeStartRow = -1;
+    QSet<QString> goneKeys;
+    for (const int row : std::as_const(rows))
+    {
+        goneKeys.insert(keyAt(row));
+    }
+
+    const bool hadSelected = dropFromSelection(goneKeys);
     const bool countKnown = m_totalCount >= 0;
     if (countKnown)
     {
         m_totalCount = std::max(0, m_totalCount - static_cast<int>(rows.size()));
     }
 
-    for (auto row = rows.crbegin(); row != rows.crend(); ++row)
+    // Neighbours together: each removal moves the rest of the list.
+    for (qsizetype end = rows.size(); end > 0;)
     {
-        beginRemoveRows({}, *row, *row);
-        m_media.removeAt(*row);
+        qsizetype begin = end - 1;
+        while (begin > 0 && rows.at(begin - 1) == rows.at(begin) - 1)
+        {
+            --begin;
+        }
+
+        beginRemoveRows({}, rows.at(begin), rows.at(end - 1));
+        m_media.remove(rows.at(begin), end - begin);
         endRemoveRows();
+        end = begin;
     }
 
     Q_EMIT countChanged();
@@ -374,6 +519,97 @@ void Library::removeMedia(const QList<int>& mediaIds)
     }
 }
 
+// The list's own search, over these variants only, once per group.
+QFuture<void> Library::placeVariants(const QList<int>& mediaIds, const QList<int>& askWith)
+{
+    server_client::ServerClient* client = m_connection->loggedInClient();
+    if (client == nullptr || std::ranges::none_of(mediaIds, [this](int mediaId) { return rowOf(mediaId) >= 0; }))
+    {
+        return QtFuture::makeReadyVoidFuture();
+    }
+
+    QList<QFuture<Result<MediaPage>>> answers;
+    for (const int mediaId : askWith)
+    {
+        server_client::MediaQuery query = queryFor({});
+        query.variantsOf = mediaId;
+        answers.append(client->searchMedia(query));
+    }
+
+    return QtFuture::whenAll(answers.begin(), answers.end())
+        .then(this, [this, mediaIds, search = m_searchNumber](const QList<QFuture<Result<MediaPage>>>& pages) {
+            if (search != m_searchNumber)
+            {
+                return;  // a newer search has them right already
+            }
+
+            QList<server_client::Media> shown;
+            for (const QFuture<Result<MediaPage>>& page : pages)
+            {
+                if (!page.result().has_value())
+                {
+                    return;  // the list stays as it is until its next search
+                }
+
+                shown.append(page.result()->items);
+            }
+
+            replaceRows(mediaIds, shown);
+            Q_EMIT variantsPlaced();
+        });
+}
+
+// The first row they had stays, with the item it showed if that still shows; the others stand beside it.
+void Library::replaceRows(const QList<int>& mediaIds, const QList<server_client::Media>& shown)
+{
+    const auto isOne = [&mediaIds](const server_client::Media& media) { return mediaIds.contains(media.id); };
+    const auto first = std::ranges::find_if(m_media, isOne);
+    if (first == m_media.end())
+    {
+        return;
+    }
+
+    const int row = static_cast<int>(std::distance(m_media.begin(), first));
+    QList<int> gone;
+    std::ranges::copy_if(mediaIds, std::back_inserter(gone), [this, row](int mediaId) { return rowOf(mediaId) > row; });
+    if (shown.isEmpty())
+    {
+        gone.append(m_media.at(row).id);
+    }
+
+    removeMedia(gone);
+    if (shown.isEmpty())
+    {
+        return;
+    }
+
+    QList<server_client::Media> inOrder = shown;
+    const auto same = std::ranges::find(inOrder, m_media.at(row).id, &server_client::Media::id);
+    if (same != inOrder.end())
+    {
+        std::rotate(inOrder.begin(), same, std::next(same));
+    }
+
+    const QString previousKey = keyAt(row);
+    m_media[row] = inOrder.takeFirst();
+    Q_EMIT dataChanged(index(row), index(row));
+    if (previousKey != keyAt(row) && dropFromSelection({previousKey}))
+    {
+        Q_EMIT selectionChanged();
+    }
+
+    if (!inOrder.isEmpty())
+    {
+        insertRows(row + 1, inOrder);
+        if (m_totalCount >= 0)
+        {
+            setTotalCount(m_totalCount + static_cast<int>(inOrder.size()));
+        }
+    }
+
+    Q_EMIT countChanged();
+}
+
 bool Library::startMove(int row)
 {
     // A selected item takes the selection along, any other moves alone.
@@ -384,10 +620,17 @@ bool Library::startMove(int row)
         return false;
     }
 
+    const bool withSelection = isRowSelected(row);
+    if (withSelection && tooManySelected())
+    {
+        Q_EMIT albumChangeFailed(
+            i18nc("@info %1 is the most files", "At most %1 files can be moved at once.", maximumChangedItems()));
+        return false;
+    }
+
     m_moveStart = m_media;
-    m_moving = m_selectedMediaIds.contains(dragged->id) ? selectedMedia() : QList{*dragged};
+    m_moving = withSelection ? selectedMedia() : QList{*dragged};
     m_movingMediaId = dragged->id;
-    m_rangeStartRow = -1;
     for (const server_client::Media& media : std::as_const(m_moving))
     {
         const int other = media.id == m_movingMediaId ? -1 : rowOf(media.id);
@@ -440,7 +683,7 @@ void Library::finishMove()
     const auto dragged = std::ranges::find(moving, draggedId, &server_client::Media::id);
     insertRows(place + 1, QList(std::next(dragged), moving.end()));
     insertRows(place, QList(moving.begin(), dragged));
-    if (!beforeMediaId.has_value() && !m_complete)
+    if (!beforeMediaId.has_value() && !m_allLoaded)
     {
         // The album's end is not loaded yet: they show again with its last page.
         const int first = rowOf(moving.first().id);
@@ -461,11 +704,7 @@ void Library::finishMove()
         return;  // dropped where they were
     }
 
-    QList<int> mediaIds;
-    for (const server_client::Media& media : moving)
-    {
-        mediaIds.append(media.id);
-    }
+    const QList<int> mediaIds = idsOf(moving);
 
     setChangingAlbum(true);
     m_connection->loggedInClient()
@@ -562,11 +801,7 @@ void Library::removeChosenFromAlbum(int row)
         return;
     }
 
-    QList<int> mediaIds;
-    for (const server_client::Media& media : chosen)
-    {
-        mediaIds.append(media.id);
-    }
+    const QList<int> mediaIds = idsOf(chosen);
 
     setChangingAlbum(true);
     const server_client::TagChanges changes{{}, {QStringLiteral("album:") + m_albumName}};
@@ -586,10 +821,9 @@ void Library::removeChosenFromAlbum(int row)
         });
 }
 
-// A last page always has media (the server gives a cursor only when more follow), so countChanged() tells of it.
 bool Library::allLoaded() const
 {
-    return m_complete;
+    return m_allLoaded;
 }
 
 int Library::imageCount() const
@@ -627,6 +861,16 @@ void Library::setChangingAlbum(bool changing)
         m_changingAlbum = changing;
         Q_EMIT changingAlbumChanged();
     }
+}
+
+int Library::itemCount() const
+{
+    return count();
+}
+
+QString Library::keyAt(int row) const
+{
+    return QString::number(m_media.at(row).id);
 }
 
 int Library::rowOf(int mediaId) const
@@ -697,57 +941,15 @@ void Library::restoreOrder(const QList<server_client::Media>& media)
 QList<server_client::Media> Library::selectedMedia() const
 {
     QList<server_client::Media> selected;
-    for (const server_client::Media& item : m_media)
+    for (int row = 0; row < count(); ++row)
     {
-        if (m_selectedMediaIds.contains(item.id))
+        if (isRowSelected(row))
         {
-            selected.append(item);
+            selected.append(m_media.at(row));
         }
     }
 
     return selected;
-}
-
-void Library::setSelection(const QSet<int>& mediaIds)
-{
-    if (mediaIds == m_selectedMediaIds)
-    {
-        return;
-    }
-
-    const QSet<int> changed = (mediaIds - m_selectedMediaIds) + (m_selectedMediaIds - mediaIds);
-    m_selectedMediaIds = mediaIds;
-    int firstRow = -1;
-    int lastRow = -1;
-    for (int row = 0; row < count(); ++row)
-    {
-        if (changed.contains(m_media.at(row).id))
-        {
-            firstRow = firstRow < 0 ? row : firstRow;
-            lastRow = row;
-        }
-    }
-
-    if (firstRow >= 0)
-    {
-        Q_EMIT dataChanged(index(firstRow), index(lastRow), {SelectedRole});
-    }
-
-    Q_EMIT selectionChanged();
-}
-
-void Library::setSelecting(bool selecting)
-{
-    if (selecting != m_selecting)
-    {
-        m_selecting = selecting;
-        Q_EMIT selectingChanged();
-    }
-}
-
-int Library::rowCount(const QModelIndex& parent) const
-{
-    return parent.isValid() ? 0 : count();
 }
 
 QVariant Library::data(const QModelIndex& index, int role) const
@@ -775,11 +977,15 @@ QVariant Library::data(const QModelIndex& index, int role) const
     case HeightRole:
         return media.height;
     case SelectedRole:
-        return m_selectedMediaIds.contains(media.id);
+        return isRowSelected(index.row());
     case IsVideoRole:
         return media.mediaKind == server_client::MediaKind::Video;
     case DurationTextRole:
         return media.mediaKind == server_client::MediaKind::Video ? utils::durationText(media.durationMs) : QString();
+    case VariantCountRole:
+        return media.variantCount;
+    case GroupRole:
+        return groupOf(media);
     default:
         return {};
     }
@@ -797,13 +1003,34 @@ QHash<int, QByteArray> Library::roleNames() const
         {SelectedRole, "selected"},
         {IsVideoRole, "isVideo"},
         {DurationTextRole, "durationText"},
+        {VariantCountRole, "variantCount"},
+        {GroupRole, "group"},
     };
+}
+
+// The year as digits only: as a number, the locale would write 2024 as "2,024".
+QString Library::groupOf(const server_client::Media& media) const
+{
+    if (m_grouping == Grouping::None || m_order == Order::Random)
+    {
+        return {};
+    }
+
+    const QDate date = m_order == Order::RecentlyAdded ? media.importedAt.toLocalTime().date() : media.takenAt.date();
+    const QString year = QString::number(date.year());
+    if (m_grouping == Grouping::Year)
+    {
+        return year;
+    }
+
+    return i18nc(
+        "@title a month of a year, e.g. March 2024", "%1 %2", QLocale().standaloneMonthName(date.month()), year);
 }
 
 // After an error the grid stops asking; a new search or reload() tries again.
 bool Library::canFetchMore(const QModelIndex& parent) const
 {
-    return !parent.isValid() && !m_complete && !m_loading && m_errorMessage.isEmpty() &&
+    return !parent.isValid() && !m_allLoaded && !m_loading && m_errorMessage.isEmpty() &&
            m_connection->loggedInClient() != nullptr;
 }
 
@@ -856,18 +1083,21 @@ void Library::setTotalCount(int totalCount)
 void Library::addPage(const server_client::MediaPage& page)
 {
     m_nextCursor = page.nextCursor;
-    m_complete = page.nextCursor.isEmpty();
+    setAllLoaded(page.nextCursor.isEmpty());
     setLoading(false);
     if (m_content == Content::Album && m_media.isEmpty() && page.items.isEmpty())
     {
         setErrorMessage(i18nc("@info", "The album has no photos or videos any more."));
     }
 
-    if (!page.items.isEmpty())
+    // Some may be here already: placeVariants() does not know their place in the order.
+    QList<server_client::Media> added;
+    std::ranges::copy_if(page.items, std::back_inserter(added), [this](const server_client::Media& media) {
+        return rowOf(media.id) < 0;
+    });
+    if (!added.isEmpty())
     {
-        beginInsertRows({}, count(), count() + static_cast<int>(page.items.size()) - 1);
-        m_media.append(page.items);
-        endInsertRows();
+        insertRows(count(), added);
         Q_EMIT countChanged();
     }
 }
@@ -878,10 +1108,8 @@ void Library::clearMedia()
 {
     stopMoving();
     m_nextCursor.clear();
-    m_complete = true;
-    const bool hadSelection = !m_selectedMediaIds.isEmpty();
-    m_selectedMediaIds.clear();
-    m_rangeStartRow = -1;
+    setAllLoaded(true);
+    const bool hadSelection = forgetSelection();
     if (!m_media.isEmpty())
     {
         beginResetModel();
@@ -893,6 +1121,15 @@ void Library::clearMedia()
     if (hadSelection)
     {
         Q_EMIT selectionChanged();
+    }
+}
+
+void Library::setAllLoaded(bool allLoaded)
+{
+    if (allLoaded != m_allLoaded)
+    {
+        m_allLoaded = allLoaded;
+        Q_EMIT allLoadedChanged();
     }
 }
 

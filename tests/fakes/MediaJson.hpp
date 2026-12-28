@@ -47,12 +47,17 @@ inline QJsonObject imageJson(int mediaId)
         {QStringLiteral("file_size"), 1},
         {QStringLiteral("taken_at"), QStringLiteral("2025-07-14T18:03:12")},
         {QStringLiteral("taken_at_source"), QStringLiteral("exif")},
+        {QStringLiteral("camera_make"), QJsonValue::Null},
+        {QStringLiteral("camera_model"), QJsonValue::Null},
+        {QStringLiteral("software"), QJsonValue::Null},
         {QStringLiteral("imported_at"), moment},
         {QStringLiteral("updated_at"), moment},
         {QStringLiteral("tags"), QJsonArray()},
+        {QStringLiteral("auto_tags"), QJsonArray()},
         {QStringLiteral("revision"), 0},
         {QStringLiteral("links"), mediaLinksJson(mediaId)},
         {QStringLiteral("media_kind"), QStringLiteral("image")},
+        {QStringLiteral("variant_count"), 0},
     };
 }
 
@@ -74,7 +79,7 @@ inline QJsonObject videoJson(int mediaId, qint64 durationMs)
 }
 
 // A tag namespace as the server lists it. Like the server's: category is in its path template, weather is no built-in
-// namespace, and the server sets the meta and copyright tags.
+// namespace, and the server sets the meta tags.
 inline QJsonObject
 namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedValues = QJsonValue::Null)
 {
@@ -83,8 +88,30 @@ namespaceJson(const QString& name, bool singleValue, const QJsonValue& allowedVa
         {QStringLiteral("single_value"), singleValue},
         {QStringLiteral("is_builtin"), name != QLatin1String("weather")},
         {QStringLiteral("in_path_template"), name == QLatin1String("category")},
-        {QStringLiteral("user_editable"), name != QLatin1String("meta") && name != QLatin1String("copyright")},
+        {QStringLiteral("user_editable"), name != QLatin1String("meta")},
         {QStringLiteral("allowed_values"), allowedValues},
+    };
+}
+
+// An album as the server gives it: named after its tag, as until somebody names it, and rated public by its media,
+// the oldest taken in July 2015
+inline QJsonObject
+albumJson(const QString& tag, int mediaCount, int coverId, const QString& lastChanged, int coverRevision = 0)
+{
+    return {
+        {QStringLiteral("tag"), tag},
+        {QStringLiteral("name"), QString(tag).replace(QLatin1Char('_'), QLatin1Char(' '))},
+        {QStringLiteral("rating"), QStringLiteral("public")},
+        {QStringLiteral("rating_is_chosen"), false},
+        {QStringLiteral("tags"), QJsonArray()},
+        {QStringLiteral("media_count"), mediaCount},
+        {QStringLiteral("cover"),
+         QJsonObject{
+             {QStringLiteral("id"), coverId},
+             {QStringLiteral("thumbnail"), mediaLinksJson(coverId, coverRevision).value(QStringLiteral("thumbnail"))}}},
+        {QStringLiteral("last_changed_at"), lastChanged},
+        {QStringLiteral("taken_from"), QStringLiteral("2015-07-01T09:30:00")},
+        {QStringLiteral("taken_to"), QStringLiteral("2015-07-14T18:00:00")},
     };
 }
 
@@ -103,7 +130,6 @@ mediaPageJson(const QList<int>& mediaIds, const QString& nextCursor, std::option
                             {QStringLiteral("items"), items},
                             {QStringLiteral("next_cursor"),
                              nextCursor.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(nextCursor)},
-                            {QStringLiteral("effective_query"), QStringLiteral("-rating:private")},
                             {QStringLiteral("total"), total.has_value() ? QJsonValue(*total) : QJsonValue()},
                         });
 }

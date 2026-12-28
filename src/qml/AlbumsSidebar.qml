@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 OesusDevelopmentStudios
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
@@ -12,21 +13,32 @@ Rectangle {
 
     required property Albums albums
     required property LibraryView libraryView
+    required property BulkAlbumEditor bulkAlbumEditor
+    required property SearchSuggestions searchSuggestions
 
-    // A request: the view resizes the tiles and keeps its place in the grid.
-    signal tileSizeRequested(int gridUnits)
+    readonly property bool selecting: albums.selecting
+    readonly property bool sortedByDate: albums.sort === Albums.Sort.NewestFirst
+                                         || albums.sort === Albums.Sort.OldestFirst
 
-    function focusFilter() {
-        filterField.forceActiveFocus();
-        filterField.selectAll();
+    signal groupingRequested(int grouping)  // the view does it, and keeps its place if it can
+    signal stopSelectingRequested()  // the window asks first about unapplied changes
+
+    function focusSearch() {
+        searchField.forceActiveFocus();
+        searchField.selectAll();
     }
 
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     Kirigami.Theme.inherit: false
     color: Kirigami.Theme.backgroundColor
 
-    Controls.ButtonGroup {
-        id: sortGroup
+    // Each tab its own search
+    Connections {
+        target: sidebar.libraryView.tabs
+
+        function onCurrentChanged() {
+            searchField.showSearchedText();
+        }
     }
 
     ColumnLayout {
@@ -34,65 +46,87 @@ Rectangle {
         anchors.margins: Kirigami.Units.largeSpacing
         spacing: Kirigami.Units.smallSpacing
 
-        SearchBar {
-            id: filterField
+        // As the media's: the albums' own tags; a plain word also finds part of a name or tag.
+        LibrarySearchField {
+            id: searchField
 
-            objectName: "albumFilter"
+            objectName: "albumSearch"
             Layout.fillWidth: true
-            placeholderText: KI18n.i18nc("@info:placeholder", "Filter albums…")
-            onTextEdited: sidebar.albums.filterText = text  // at each key: the albums are all here
-            Component.onCompleted: setText(sidebar.albums.filterText, sidebar.albums.filterText.length)
+            searchSuggestions: sidebar.searchSuggestions
+            searchedText: sidebar.albums.searchText
+            offersHelp: false  // its examples are the media's
+            onSearchRequested: text => sidebar.albums.search(text)
         }
 
-        // A filter set elsewhere shows here.
-        Connections {
-            target: sidebar.albums
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: !sidebar.selecting
+            spacing: Kirigami.Units.smallSpacing
 
-            function onFilterTextChanged() {
-                if (filterField.text !== sidebar.albums.filterText) {
-                    filterField.setText(sidebar.albums.filterText, sidebar.albums.filterText.length);
-                }
+            ChoiceList {
+                Layout.fillWidth: true
+                title: KI18n.i18nc("@title:group", "Sort")
+                choices: [
+                    {value: Albums.Sort.RecentlyChanged, name: "sortByChange",
+                     text: KI18n.i18nc("@option:radio Sort order of albums", "Recently changed")},
+                    {value: Albums.Sort.NewestFirst, name: "sortByNewest",
+                     text: KI18n.i18nc("@option:radio Sort order of albums", "Newest first")},
+                    {value: Albums.Sort.OldestFirst, name: "sortByOldest",
+                     text: KI18n.i18nc("@option:radio Sort order of albums", "Oldest first")},
+                    {value: Albums.Sort.LargestFirst, name: "sortByLargest",
+                     text: KI18n.i18nc("@option:radio Sort order of albums", "Largest first")},
+                    {value: Albums.Sort.SmallestFirst, name: "sortBySmallest",
+                     text: KI18n.i18nc("@option:radio Sort order of albums", "Smallest first")},
+                    {value: Albums.Sort.Name, name: "sortByName",
+                     text: KI18n.i18nc("@option:radio Sort order of albums", "Name")},
+                ]
+                current: sidebar.albums.sort
+                onChosen: sort => sidebar.albums.sort = sort
+            }
+
+            // Years only for a sort by date; the choice shown is the grouping shown.
+            ChoiceList {
+                Layout.fillWidth: true
+                title: KI18n.i18nc("@title:group", "Group")
+                choices: [
+                    {value: Albums.Grouping.None, name: "groupNone",
+                     text: KI18n.i18nc("@option:radio No groups", "None")},
+                    {value: Albums.Grouping.Year, name: "groupByYear",
+                     text: KI18n.i18nc("@option:radio Group by", "Year")},
+                    {value: Albums.Grouping.Category, name: "groupByCategory",
+                     text: KI18n.i18nc("@option:radio Group albums by", "Category")},
+                ]
+                hiddenValues: sidebar.sortedByDate ? [] : [Albums.Grouping.Year]
+                current: sidebar.albums.shownGrouping
+                onChosen: grouping => sidebar.groupingRequested(grouping)
+            }
+
+            TileSizeSlider {
+                Layout.fillWidth: true
+                libraryView: sidebar.libraryView
             }
         }
 
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            level: 4
-            text: KI18n.i18nc("@title:group", "Sort")
-        }
-
-        Controls.RadioButton {
-            objectName: "sortByChange"
-            text: KI18n.i18nc("@option:radio Sort order of albums", "Recently changed")
-            checked: sidebar.albums.sort === Albums.Sort.RecentlyChanged
-            Controls.ButtonGroup.group: sortGroup
-            onToggled: sidebar.albums.sort = Albums.Sort.RecentlyChanged
-        }
-
-        Controls.RadioButton {
-            objectName: "sortByName"
-            text: KI18n.i18nc("@option:radio Sort order of albums", "Name")
-            checked: sidebar.albums.sort === Albums.Sort.Name
-            Controls.ButtonGroup.group: sortGroup
-            onToggled: sidebar.albums.sort = Albums.Sort.Name
-        }
-
-        Controls.RadioButton {
-            objectName: "sortBySize"
-            text: KI18n.i18nc("@option:radio Sort order of albums", "Size")
-            checked: sidebar.albums.sort === Albums.Sort.Size
-            Controls.ButtonGroup.group: sortGroup
-            onToggled: sidebar.albums.sort = Albums.Sort.Size
-        }
-
-        TileSizeSlider {
+        BulkTagPanel {
             Layout.fillWidth: true
-            libraryView: sidebar.libraryView
-            onSizeRequested: gridUnits => sidebar.tileSizeRequested(gridUnits)
+            Layout.fillHeight: true
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            visible: sidebar.selecting
+            editor: sidebar.bulkAlbumEditor
+            onClearSelectionRequested: sidebar.albums.clearSelection()
         }
 
         Item {
             Layout.fillHeight: true
+            visible: !sidebar.selecting
+        }
+
+        EditTagsButton {
+            objectName: "selectAlbums"
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            items: sidebar.albums
+            onStopRequested: sidebar.stopSelectingRequested()
         }
     }
 }

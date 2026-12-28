@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import io.github.oesusdevelopmentstudios.photobook
 
 Item {
@@ -28,6 +29,12 @@ Item {
             id: spyComponent
 
             SignalSpy {}
+        }
+
+        TextMetrics {
+            id: placeholderMetrics
+
+            text: "Filter albums…"
         }
 
         function focusedBar(): SearchBar {
@@ -78,6 +85,17 @@ Item {
             bar.text = "beach\nkid\tsummer";
 
             compare(bar.text, "beach kid summer");
+        }
+
+        // Room for the search icon and the placeholder, none for the clear button, which an empty field does not show
+        function test_thePlaceholderFitsANarrowField() {
+            const wide = createTemporaryObject(barComponent, root);
+            const narrow = createTemporaryObject(barComponent, root, {
+                width: Math.ceil(placeholderMetrics.advanceWidth) + Kirigami.Units.iconSizes.sizeForLabels
+                       + Kirigami.Units.smallSpacing * 5});
+            waitForRendering(narrow);
+
+            compare(narrow.implicitHeight, wide.implicitHeight);  // one line
         }
 
         function test_theClearButtonEmptiesIt() {

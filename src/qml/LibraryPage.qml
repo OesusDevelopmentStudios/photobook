@@ -15,8 +15,11 @@ Kirigami.Page {
     required property Library library
     required property Albums albums
     required property LibraryView libraryView
+    required property SidebarWidth sidebarWidth
     required property BulkTagEditor bulkTagEditor
+    required property BulkAlbumEditor bulkAlbumEditor
     required property SearchSuggestions searchSuggestions
+    required property SearchSuggestions albumSearchSuggestions
     required property Navigator navigator
     required property Connection connection
     required property MediaActions mediaActions
@@ -32,13 +35,15 @@ Kirigami.Page {
     signal mediaDownloadRequested(int row)  // with a selection, its videos
     signal mediaDeleteRequested(int row)  // with a selection, all of it; the window asks first
     signal mediaFolderRequested(int row)
-    signal albumOpenRequested(int row)
-    signal albumOverviewRequested(string name)
-    signal stopSelectingRequested()  // the window asks first about unapplied tag changes
+    signal albumOverviewRequested(string tag)
+    signal albumViewerRequested(int row)
+    signal stopSelectingRequested()  // the window asks first about unapplied changes
+    signal newAlbumRequested(string typedName)  // from the album field of the tag changes, for bulkTagEditor
 
     readonly property int connectionState: connection.state
     readonly property bool loggedIn: connectionState === Connection.State.LoggedIn
     readonly property bool albumsTab: libraryView.tabs.currentKind === LibraryTabList.Kind.Albums
+    readonly property bool selecting: albumsTab ? albums.selecting : library.selecting
     title: libraryView.tabs.currentName
     padding: 0
     // Above both tabs, also while not logged in
@@ -64,23 +69,13 @@ Kirigami.Page {
         if (albumsTab) {
             albums.reload();
         } else if (navigator.browsingLibrary && navigator.currentIndex >= 0) {
-            grid.positionViewAtIndex(navigator.currentIndex, GridView.Contain);
+            grid.positionViewAtTile(navigator.currentIndex, TableView.Contain);
         }
     }
     onAlbumsTabChanged: {
         if (albumsTab) {
             albums.reload();
         }
-    }
-
-    // The grid on show keeps its top tile in view.
-    function resizeTiles(resize) {
-        if (albumsTab) {
-            albumsView.resizeTiles(resize);
-            return;
-        }
-
-        grid.resizeTiles(resize);
     }
 
     // The sidebar's toggle sits at the left, next to the sidebar it shows.
@@ -96,16 +91,17 @@ Kirigami.Page {
             Layout.fillWidth: true
             visible: !page.loggedIn  // logged in, the tabs say where the page is
             text: page.title
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             maximumLineCount: 1
         }
 
-        // The tab stays while media are being selected in it.
+        // The tab stays while items are being selected in it.
         LibraryTabs {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: page.loggedIn
-            enabled: !page.library.selecting
+            enabled: !page.selecting
             libraryView: page.libraryView
             centreOf: page
         }
@@ -126,7 +122,7 @@ Kirigami.Page {
 
     Kirigami.Action {
         shortcut: "Escape"
-        enabled: page.loggedIn && page.isCurrentPage && !page.albumsTab && page.library.selecting
+        enabled: page.loggedIn && page.isCurrentPage && page.selecting
         onTriggered: page.stopSelectingRequested()
     }
 
@@ -135,7 +131,7 @@ Kirigami.Page {
         enabled: page.loggedIn && page.isCurrentPage
         onTriggered: {
             if (page.albumsTab) {
-                albumsView.focusFilter();
+                albumsView.focusSearch();
                 return;
             }
             page.libraryView.sidebarVisible = true;
@@ -157,13 +153,14 @@ Kirigami.Page {
     Shortcut {
         sequences: [StandardKey.Delete]
         enabled: page.isCurrentPage && !page.albumsTab && page.connection.mayDeleteMedia
-                 && page.library.selectedCount > 0 && !page.library.deleting
+                 && page.library.selectedCount > 0 && !page.library.tooManySelected && !page.library.deleting
         onActivated: page.mediaDeleteRequested(-1)  // with a selection, the row does not matter
     }
 
     MediaTileMenu {
         id: tileMenu
 
+        objectName: "tileMenu"
         library: page.library
         connection: page.connection
         mediaActions: page.mediaActions
@@ -182,7 +179,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             visible: page.loggedIn
             enabled: page.isCurrentPage && page.libraryView.tileSize < page.libraryView.maximumTileSize
-            onTriggered: page.resizeTiles(() => page.libraryView.resizeTilesBySteps(1))
+            onTriggered: page.libraryView.resizeTilesBySteps(1)
         },
         Kirigami.Action {
             icon.name: "zoom-out"
@@ -191,7 +188,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             visible: page.loggedIn
             enabled: page.isCurrentPage && page.libraryView.tileSize > page.libraryView.minimumTileSize
-            onTriggered: page.resizeTiles(() => page.libraryView.resizeTilesBySteps(-1))
+            onTriggered: page.libraryView.resizeTilesBySteps(-1)
         },
         Kirigami.Action {
             icon.name: "cloud-upload"
@@ -230,19 +227,24 @@ Kirigami.Page {
             id: sidebar
 
             Layout.fillHeight: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            Layout.preferredWidth: sidebarEdge.shownWidth
             // Also while selecting media: the panel for their tags is there.
             visible: page.libraryView.sidebarVisible || page.library.selecting
             library: page.library
             libraryView: page.libraryView
             bulkTagEditor: page.bulkTagEditor
             searchSuggestions: page.searchSuggestions
-            onTileSizeRequested: gridUnits => page.resizeTiles(() => page.libraryView.tileSize = gridUnits)
+            onGroupingRequested: grouping => grid.keepTopTile(() => page.library.grouping = grouping)
             onStopSelectingRequested: page.stopSelectingRequested()
             onSearchHelpRequested: searchHelp.open()
+            onNewAlbumRequested: typedName => page.newAlbumRequested(typedName)
         }
 
-        Kirigami.Separator {
+        SidebarEdge {
+            id: sidebarEdge
+
+            sidebarWidth: page.sidebarWidth
+            availableWidth: page.width
             Layout.fillHeight: true
             visible: sidebar.visible
         }
@@ -254,13 +256,14 @@ Kirigami.Page {
             Kirigami.Theme.inherit: false
             color: Kirigami.Theme.backgroundColor
 
-            TileGrid {
+            TileRowsView {
                 id: grid
 
+                objectName: "mediaGrid"
                 libraryView: page.libraryView
                 anchors.fill: parent
-                model: page.loggedIn ? page.library : null
-                cacheBuffer: cellHeight * 2
+                sourceModel: page.loggedIn ? page.library : null
+                loadingMore: page.library.loading
 
                 function loadMoreIfNearTheEnd() {
                     if (contentY + height * 3 > contentHeight) {
@@ -269,12 +272,10 @@ Kirigami.Page {
                 }
 
                 onContentYChanged: loadMoreIfNearTheEnd()
-                onCountChanged: loadMoreIfNearTheEnd()  // a short page may not fill the window
+                onRowsChanged: loadMoreIfNearTheEnd()  // a short page may not fill the window
                 onHeightChanged: loadMoreIfNearTheEnd()
 
-                delegate: LibraryTile {
-                    width: grid.cellWidth
-                    height: grid.cellHeight
+                tile: LibraryTile {
                     thumbnailSize: grid.thumbnailSize
                     useLargeThumbnail: grid.largeThumbnails
                     selecting: page.library.selecting
@@ -283,17 +284,6 @@ Kirigami.Page {
                     onRangeSelected: (row, addToSelection) => page.library.selectRange(row, addToSelection)
                     onMenuRequested: row => {
                         tileMenu.popupFor(row, isVideo);
-                    }
-                }
-
-                footer: Item {
-                    width: grid.width
-                    height: page.library.loading ? Kirigami.Units.gridUnit * 3 : 0
-
-                    Controls.BusyIndicator {
-                        anchors.centerIn: parent
-                        running: page.library.loading
-                        visible: running
                     }
                 }
             }
@@ -305,7 +295,7 @@ Kirigami.Page {
                 anchors.margins: Kirigami.Units.smallSpacing
                 visible: page.library.errorMessage.length > 0
                 type: Kirigami.MessageType.Error
-                text: page.library.errorMessage
+                text: PlainText.shown(page.library.errorMessage)
                 actions: [
                     Kirigami.Action {
                         icon.name: "view-refresh"
@@ -324,7 +314,7 @@ Kirigami.Page {
                 text: page.library.searchText.length > 0
                       ? KI18n.i18nc("@info:placeholder", "Nothing matches")
                       : KI18n.i18nc("@info:placeholder", "No photos or videos in the library yet")
-                explanation: page.library.searchText  // as typed: the tab's filter stays out of sight
+                explanation: PlainText.shown(page.library.searchText)  // as typed: the tab's filter stays out of sight
             }
         }
     }
@@ -336,14 +326,19 @@ Kirigami.Page {
         visible: page.loggedIn && page.albumsTab
         albums: page.albums
         libraryView: page.libraryView
-        onAlbumOpenRequested: row => page.albumOpenRequested(row)
-        onAlbumOverviewRequested: name => page.albumOverviewRequested(name)
+        sidebarWidth: page.sidebarWidth
+        bulkAlbumEditor: page.bulkAlbumEditor
+        searchSuggestions: page.albumSearchSuggestions
+        onAlbumOverviewRequested: tag => page.albumOverviewRequested(tag)
+        onAlbumViewerRequested: row => page.albumViewerRequested(row)
+        onStopSelectingRequested: page.stopSelectingRequested()
     }
 
     Kirigami.LoadingPlaceholder {
         anchors.centerIn: parent
         visible: page.connectionState === Connection.State.RestoringLogin
-        text: KI18n.i18nc("@info:placeholder", "Connecting to %1…", page.connection.serverAddress)
+        text: KI18n.i18nc("@info:placeholder", "Connecting to %1…",
+                          PlainText.shown(page.connection.serverAddress))
     }
 
     Kirigami.PlaceholderMessage {
@@ -354,10 +349,10 @@ Kirigami.Page {
         icon.name: page.connectionState === Connection.State.Offline ? "network-disconnect" : "dialog-warning"
         text: page.connectionState === Connection.State.Offline
               ? KI18n.i18nc("@info:placeholder %1 is a server address", "%1 does not answer",
-                            page.connection.serverAddress)
+                            PlainText.shown(page.connection.serverAddress))
               : KI18n.i18nc("@info:placeholder %1 is a server address", "%1 cannot be used",
-                            page.connection.serverAddress)
-        explanation: page.connection.errorMessage
+                            PlainText.shown(page.connection.serverAddress))
+        explanation: PlainText.shown(page.connection.errorMessage)
         helpfulAction: Kirigami.Action {
             icon.name: "view-refresh"
             text: KI18n.i18nc("@action:button", "Try Again")
@@ -373,7 +368,7 @@ Kirigami.Page {
                  && page.connectionState !== Connection.State.ServerUnusable
         icon.name: "network-server"
         text: KI18n.i18nc("@info:placeholder", "Not logged in")
-        explanation: page.connection.errorMessage
+        explanation: PlainText.shown(page.connection.errorMessage)
         helpfulAction: Kirigami.Action {
             icon.name: "go-next"
             text: KI18n.i18nc("@action:button", "Log In…")

@@ -26,6 +26,7 @@ private Q_SLOTS:
     void remembersAClosedPane();
     void foldsAndUnfoldsANamespace();
     void remembersTheFoldedNamespaces();
+    void theAlbumsPaneIsLaidOutOnItsOwn();
 
 private:
     // A new layout reads the settings, as one made when the application starts.
@@ -46,7 +47,7 @@ void TestTagPaneLayout::init()
 
 void TestTagPaneLayout::recreateLayout()
 {
-    m_layout = std::make_unique<TagPaneLayout>(m_settings.get());
+    m_layout = std::make_unique<TagPaneLayout>(m_settings.get(), TagPaneLayout::Pane::Media);
 }
 
 void TestTagPaneLayout::isOpenAtFirst()
@@ -92,6 +93,24 @@ void TestTagPaneLayout::remembersTheFoldedNamespaces()
     recreateLayout();
 
     QCOMPARE(m_layout->foldedNamespaces(), QStringList({QStringLiteral("general"), QStringLiteral("meta")}));
+}
+
+void TestTagPaneLayout::theAlbumsPaneIsLaidOutOnItsOwn()
+{
+    m_layout->setOpen(false);
+    m_layout->setFolded(QStringLiteral("meta"), true);
+
+    TagPaneLayout album(m_settings.get(), TagPaneLayout::Pane::Album);
+    QVERIFY(album.isOpen());
+    QVERIFY(album.foldedNamespaces().isEmpty());
+    album.setFolded(QStringLiteral("rating"), true);
+
+    recreateLayout();
+    QVERIFY(!m_layout->isOpen());
+    QCOMPARE(m_layout->foldedNamespaces(), QStringList{QStringLiteral("meta")});
+    const TagPaneLayout albumNextRun(m_settings.get(), TagPaneLayout::Pane::Album);
+    QVERIFY(albumNextRun.isOpen());
+    QCOMPARE(albumNextRun.foldedNamespaces(), QStringList{QStringLiteral("rating")});
 }
 
 }  // namespace photobook::tag_editor

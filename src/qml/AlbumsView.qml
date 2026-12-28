@@ -15,17 +15,28 @@ RowLayout {
 
     required property Albums albums
     required property LibraryView libraryView
+    required property SidebarWidth sidebarWidth
+    required property BulkAlbumEditor bulkAlbumEditor
+    required property SearchSuggestions searchSuggestions
 
-    signal albumOpenRequested(int row)
-    signal albumOverviewRequested(string name)
+    signal albumOverviewRequested(string tag)
+    signal albumViewerRequested(int row)  // its first item in the viewer, stepping through the album
+    signal stopSelectingRequested()  // the window asks first about unapplied changes
 
-    function focusFilter() {
+    function focusSearch() {
         libraryView.sidebarVisible = true;
-        sidebar.focusFilter();
+        sidebar.focusSearch();
     }
 
-    function resizeTiles(resize) {
-        grid.resizeTiles(resize);
+    // To or from categories, the albums come in another order, shown from the top; otherwise the top tile stays.
+    function changeGrouping(grouping: int) {
+        const reorders = grouping === Albums.Grouping.Category || albums.shownGrouping === Albums.Grouping.Category;
+        if (reorders) {
+            albums.grouping = grouping;
+            grid.showFromTheTop();
+        } else {
+            grid.keepTopTile(() => albums.grouping = grouping);
+        }
     }
 
     spacing: 0
@@ -34,14 +45,22 @@ RowLayout {
         id: sidebar
 
         Layout.fillHeight: true
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 14
-        visible: view.libraryView.sidebarVisible
+        Layout.preferredWidth: sidebarEdge.shownWidth
+        // Also while selecting albums: the panel for their changes is there.
+        visible: view.libraryView.sidebarVisible || view.albums.selecting
         albums: view.albums
+        bulkAlbumEditor: view.bulkAlbumEditor
         libraryView: view.libraryView
-        onTileSizeRequested: gridUnits => view.resizeTiles(() => view.libraryView.tileSize = gridUnits)
+        searchSuggestions: view.searchSuggestions
+        onGroupingRequested: grouping => view.changeGrouping(grouping)
+        onStopSelectingRequested: view.stopSelectingRequested()
     }
 
-    Kirigami.Separator {
+    SidebarEdge {
+        id: sidebarEdge
+
+        sidebarWidth: view.sidebarWidth
+        availableWidth: view.width
         Layout.fillHeight: true
         visible: sidebar.visible
     }
@@ -53,49 +72,49 @@ RowLayout {
         Kirigami.Theme.inherit: false
         color: Kirigami.Theme.backgroundColor
 
-        TileGrid {
+        TileRowsView {
             id: grid
 
             objectName: "albumGrid"
             libraryView: view.libraryView
             anchors.fill: parent
-            model: view.albums
-            cellHeight: cellWidth + Kirigami.Units.gridUnit * 2.5  // the name and count below
+            sourceModel: view.albums
+            tileExtraHeight: Kirigami.Units.gridUnit * 2.5  // the name and count below
 
-            delegate: AlbumTile {
-                width: grid.cellWidth
-                height: grid.cellHeight
+            tile: AlbumTile {
                 thumbnailSize: grid.thumbnailSize
                 useLargeThumbnail: grid.largeThumbnails
-                onOpenRequested: row => view.albumOpenRequested(row)
-                onOverviewRequested: name => view.albumOverviewRequested(name)
-                onMenuRequested: (row, name) => {
+                selecting: view.albums.selecting
+                onOpenRequested: tag => view.albumOverviewRequested(tag)
+                onViewerRequested: row => view.albumViewerRequested(row)
+                onSelectionToggled: row => view.albums.toggleSelected(row)
+                onRangeSelected: (row, addToSelection) => view.albums.selectRange(row, addToSelection)
+                onMenuRequested: (row, tag) => {
                     albumMenu.row = row;
-                    albumMenu.name = name;
+                    albumMenu.tag = tag;
                     albumMenu.popup();
                 }
             }
         }
 
-        // Open as a click does; the overview as Alt+click does.
         Components.ConvergentContextMenu {
             id: albumMenu
 
             objectName: "albumMenu"
 
             property int row: -1
-            property string name
+            property string tag
 
             Kirigami.Action {
                 icon.name: "document-open"
                 text: KI18n.i18nc("@action:inmenu", "Open")
-                onTriggered: view.albumOpenRequested(albumMenu.row)
+                onTriggered: view.albumOverviewRequested(albumMenu.tag)
             }
 
             Kirigami.Action {
-                icon.name: "view-list-icons"
-                text: KI18n.i18nc("@action:inmenu", "Album Overview")
-                onTriggered: view.albumOverviewRequested(albumMenu.name)
+                icon.name: "view-preview"
+                text: KI18n.i18nc("@action:inmenu", "Open in Viewer")
+                onTriggered: view.albumViewerRequested(albumMenu.row)
             }
         }
 
@@ -106,7 +125,7 @@ RowLayout {
             anchors.margins: Kirigami.Units.smallSpacing
             visible: view.albums.errorMessage.length > 0
             type: Kirigami.MessageType.Error
-            text: view.albums.errorMessage
+            text: PlainText.shown(view.albums.errorMessage)
             actions: [
                 Kirigami.Action {
                     icon.name: "view-refresh"
@@ -118,7 +137,7 @@ RowLayout {
 
         Controls.BusyIndicator {
             anchors.centerIn: parent
-            running: view.albums.loading && view.albums.totalCount === 0
+            running: view.albums.loading && view.albums.count === 0
             visible: running
         }
 
@@ -128,9 +147,9 @@ RowLayout {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: view.albums.count === 0 && !view.albums.loading && view.albums.errorMessage.length === 0
             icon.name: "folder-pictures"
-            text: view.albums.totalCount > 0 ? KI18n.i18nc("@info:placeholder", "No album matches")
-                                             : KI18n.i18nc("@info:placeholder", "No albums yet")
-            explanation: view.albums.totalCount > 0 ? view.albums.filterText : ""
+            text: view.albums.searchText.length > 0 ? KI18n.i18nc("@info:placeholder", "No album matches")
+                                                    : KI18n.i18nc("@info:placeholder", "No albums yet")
+            explanation: PlainText.shown(view.albums.searchText)
         }
     }
 }

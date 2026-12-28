@@ -17,8 +17,9 @@ Item {
     property Component controls: null
     readonly property MediaDetailsFooter footer: detailsFooter
     readonly property Item controlsBar: controlsLoader.item as Item
+    readonly property real contentHeight: detailsFooter.implicitHeight + controlsLoader.height  // also while hidden
 
-    height: detailsFooter.implicitHeight + controlsLoader.height + Kirigami.Units.gridUnit * 2
+    height: contentHeight + Kirigami.Units.gridUnit * 2
 
     HoverHandler {
         id: hover

@@ -4,10 +4,13 @@
  */
 
 #include <memory>
+#include <numeric>
 
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
+#include <QMetaProperty>
 #include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -71,7 +74,11 @@ private Q_SLOTS:
     void searchesAndStartsOver();
     void searchesInsideTheTab();
     void reloadsOnlyForOtherRules();
-    void albumContentIgnoresTheTab();
+    void showsATabInOneSearch();
+    void showsATabOfAnotherSortOnly();
+    void namesTheGroupingsForTheTabs();
+    void groupsByTheSortsDate();
+    void changesOnlyTheHeadingsForAnotherGrouping();
     void keepsARandomOrderWhilePaging();
     void ignoresTheAnswerToAnOlderSearch();
     void neverMixesANewOrderWithTheOldOrdersPages();
@@ -90,16 +97,31 @@ private Q_SLOTS:
     void togglesTheSelectionOfAnItem();
     void selectsARange();
     void actsOnTheSelectionElseOnTheTile();
-    void deletesTheItemAtARow();
+    void deletesOneItem();
     void deletesTheSelectionAtOnce();
     void keepsEverythingWhenTheServerRefuses();
     void deletesOneThingAtATime();
     void removesWhatWasDeletedElsewhere();
+    void linksTheSelectionInTheOrderOfTheList();
+    void linksNothingWithoutTwo();
+    void keepsTheSelectionWhenNothingWasLinked();
+    void showsTheNextVariantForADeletedOne();
+    void dropsADeletedOneWhoseVariantsCannotBeAsked();
+    void showsTheNextVariantForOneDeletedElsewhere();
+    void placesTheVariantThatShowsNow();
+    void placesAnUnlinkedVariantBesideTheOther();
+    void saysThatAllIsLoadedWhenTheLastPageAddsNothing();
+    void dropsVariantsTheSearchDoesNotFind();
+    void leavesVariantsItDoesNotShow();
+    void ignoresVariantsPlacedForAnOlderSearch();
+    void removesNeighbouringRowsTogether();
+    void removesSeparateRowsFromTheLastOn();
     void movesAnItemWithinAnAlbum();
     void movesTheSelectionInItsOrderToTheEnd();
     void putsTheSelectionAroundTheDraggedItem();
     void sendsNothingWhenDroppedInPlace();
     void movesAnUnselectedItemAlone();
+    void movesNoMoreThanTheServerTakes();
     void cancelsAMove();
     void undoesAMoveTheServerRefuses();
     void leavesTheNextAlbumAloneWhenAMoveIsRefused();
@@ -108,6 +130,7 @@ private Q_SLOTS:
     void countsImagesVideosAndDates();
     void addsARangeToTheSelection();
     void startsARangeAtTheClickedItem();
+    void startsARangeAtTheItemWhereverItIsNow();
     void keepsTheSelectionWhilePagesLoad();
     void emptiesTheSelectionForANewSearch();
     void tellsTheTilesWhoseSelectionChanged();
@@ -117,6 +140,10 @@ private Q_SLOTS:
     void stopsSelectingWhenLoggedOut();
 
 private:
+    // What the search finds of an item and its variants; the variants shown for an id without an entry: none
+    void showForVariantsOf(const QHash<int, int>& shownIds);
+    // Image 1 with variants: the server lists them as 1, 31 and 32.
+    void giveTheFirstImageVariants();
     QList<HttpRequest> searches() const;
     std::unique_ptr<Library> openedAlbum(const QString& name, int count);
     static QList<int> idsIn(const Library& library);
@@ -127,6 +154,7 @@ private:
     std::shared_ptr<FakeServer> m_server;
     std::unique_ptr<Connection> m_connection;
     std::unique_ptr<Library> m_library;
+    FakeServer::Handler m_mediaSearch;  // the answers to the searches
 };
 
 // Logged in from the last run: the kept token is checked at start. All images: two pages (1, 2 and 3). The album
@@ -137,11 +165,18 @@ void TestLibrary::init()
     m_settings = std::make_unique<settings::Settings>(m_folder->filePath(QStringLiteral("photobookrc")));
     m_settings->setServerUrl(QUrl(serverUrl));
     m_server = std::make_shared<FakeServer>();
-    m_server->answerWith("GET", mediaUrl, [](const HttpRequest& request) {
+    m_mediaSearch = [](const HttpRequest& request) {
         const QString album = fakes::queryValue(request, QStringLiteral("album"));
         if (album == QLatin1String("trip"))
         {
             return mediaPageJson({11, 12, 13, 14}, QString(), 4);
+        }
+
+        if (album == QLatin1String("crowd"))  // one more than the server changes at once
+        {
+            QList<int> mediaIds(1001);
+            std::iota(mediaIds.begin(), mediaIds.end(), 1);
+            return mediaPageJson(mediaIds, QString(), 1001);
         }
 
         if (album == QLatin1String("long_trip"))  // in two pages
@@ -166,7 +201,6 @@ void TestLibrary::init()
             return jsonResponse(200,
                                 {{QStringLiteral("items"), QJsonArray{videoJson(9, 222400), imageJson(8)}},
                                  {QStringLiteral("next_cursor"), QJsonValue(QJsonValue::Null)},
-                                 {QStringLiteral("effective_query"), QStringLiteral("waves")},
                                  {QStringLiteral("total"), 2}});
         }
 
@@ -178,7 +212,8 @@ void TestLibrary::init()
         }
 
         return mediaPageJson({1, 2}, nextPage, 3);
-    });
+    };
+    m_server->answerWith("GET", mediaUrl, m_mediaSearch);
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     m_library = std::make_unique<Library>(m_connection.get());
@@ -200,7 +235,6 @@ void TestLibrary::loadsTheFirstPageOnceLoggedIn()
     QCOMPARE(fakes::queryValue(request, QStringLiteral("limit")), QStringLiteral("100"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("taken_at"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("order")), QStringLiteral("desc"));
-    QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));  // tabs instead
     QVERIFY(m_library->canFetchMore({}));
     QVERIFY(m_library->hasMoreToLoad());
 }
@@ -237,31 +271,130 @@ void TestLibrary::searchesInsideTheTab()
     fakes::logIn(*m_connection);
     QTRY_COMPARE(m_library->count(), 2);
 
-    m_library->setTabQuery(QStringLiteral("category:photo"));
+    m_library->showTab(QStringLiteral("category:photo"), {}, m_library->order());
 
     QTRY_COMPARE(m_library->count(), 1);  // the fake's answer to "category:photo"
     QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("category:photo"));
 
-    m_library->setTabQuery(QStringLiteral("(character:*|hero@sample_studio) -rating:private"));
+    m_library->showTab(QStringLiteral("(character:*|hero@sample_studio) -rating:private"), {}, m_library->order());
     m_library->search(QStringLiteral("summer"));
 
     QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")),
                  QStringLiteral("summer (character:*|hero@sample_studio) -rating:private"));
     QCOMPARE(m_library->searchText(), QStringLiteral("summer"));  // the field shows the user's own text
-    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("include_hidden")), QStringLiteral("true"));
 }
 
 void TestLibrary::reloadsOnlyForOtherRules()
 {
     fakes::logIn(*m_connection);
-    m_library->setTabQuery(QStringLiteral("-rating:private"));
+    m_library->showTab(QStringLiteral("-rating:private"), {}, m_library->order());
     QTRY_COMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("-rating:private"));
     const qsizetype asked = searches().size();
 
-    m_library->setTabQuery(QStringLiteral("-rating:private"));
+    m_library->showTab(QStringLiteral("-rating:private"), {}, m_library->order());
     QTest::qWait(50);
 
     QCOMPARE(searches().size(), asked);
+}
+
+// Its filter, the text searched in it and its sort: the field and the sort box follow.
+void TestLibrary::showsATabInOneSearch()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype asked = searches().size();
+    QSignalSpy searchChanged(m_library.get(), &Library::searchChanged);
+
+    m_library->showTab(QStringLiteral("-rating:private"), QStringLiteral(" summer "), Library::Order::OldestFirst);
+    QTRY_VERIFY(!m_library->isLoading());
+    QTest::qWait(20);
+
+    QCOMPARE(searches().size(), asked + 1);
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("q")), QStringLiteral("summer -rating:private"));
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("order")), QStringLiteral("asc"));
+    QCOMPARE(m_library->searchText(), QStringLiteral("summer"));
+    QCOMPARE(m_library->order(), Library::Order::OldestFirst);
+    QCOMPARE(searchChanged.size(), 1);
+}
+
+// E.g. a tab with the same filter and no search
+void TestLibrary::showsATabOfAnotherSortOnly()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype asked = searches().size();
+
+    m_library->showTab({}, {}, Library::Order::OldestFirst);
+    QTRY_VERIFY(!m_library->isLoading());
+
+    QCOMPARE(searches().size(), asked + 1);
+    QCOMPARE(fakes::queryValue(searches().last(), QStringLiteral("order")), QStringLiteral("asc"));
+    QCOMPARE(m_library->order(), Library::Order::OldestFirst);
+}
+
+void TestLibrary::namesTheGroupingsForTheTabs()
+{
+    for (const Library::Grouping grouping :
+         {Library::Grouping::None, Library::Grouping::Year, Library::Grouping::Month})
+    {
+        QCOMPARE(Library::groupingFromWord(Library::wordOf(grouping)), grouping);
+    }
+
+    QCOMPARE(Library::wordOf(Library::Grouping::Month), QStringLiteral("month"));
+    QCOMPARE(Library::wordOf(Library::Grouping::None), QString());
+    QCOMPARE(Library::groupingFromWord(QStringLiteral("category")), Library::Grouping::None);  // an album tab's
+}
+
+// The fake's photos were taken on 2025-07-14 and came into the library on 2026-11-15 (UTC, the evening).
+void TestLibrary::groupsByTheSortsDate()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const auto groupOfFirst = [this]() { return m_library->index(0).data(Library::GroupRole).toString(); };
+    const QString ungrouped = groupOfFirst();
+
+    m_library->setGrouping(Library::Grouping::Year);
+    const QString takenYear = groupOfFirst();
+    m_library->setGrouping(Library::Grouping::Month);
+    const QString takenMonth = groupOfFirst();
+    m_library->setOrder(Library::Order::RecentlyAdded);
+    QTRY_COMPARE(m_library->count(), 2);
+    const QString addedMonth = groupOfFirst();
+    m_library->setOrder(Library::Order::Random);
+    QTRY_COMPARE(m_library->count(), 2);
+
+    QCOMPARE(ungrouped, QString());
+    QCOMPARE(takenYear, QStringLiteral("2025"));
+    QCOMPARE(takenMonth, QLocale().standaloneMonthName(7) + QStringLiteral(" 2025"));
+    QCOMPARE(addedMonth, QLocale().standaloneMonthName(11) + QStringLiteral(" 2026"));
+    QCOMPARE(groupOfFirst(), QString());  // no groups in a random order
+    QCOMPARE(m_library->roleNames().value(Library::GroupRole), QByteArray("group"));
+}
+
+// No new search
+void TestLibrary::changesOnlyTheHeadingsForAnotherGrouping()
+{
+    QSignalSpy changedWhileEmpty(m_library.get(), &Library::dataChanged);
+    m_library->setGrouping(Library::Grouping::Month);  // nothing to change yet
+    QCOMPARE(changedWhileEmpty.size(), 0);
+    m_library->setGrouping(Library::Grouping::None);
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype asked = searches().size();
+    QSignalSpy dataChanged(m_library.get(), &Library::dataChanged);
+    QSignalSpy groupingChanged(m_library.get(), &Library::groupingChanged);
+
+    m_library->setGrouping(Library::Grouping::Year);
+    m_library->setGrouping(Library::Grouping::Year);
+    QTest::qWait(20);
+
+    QCOMPARE(groupingChanged.size(), 1);
+    QCOMPARE(dataChanged.size(), 1);
+    QCOMPARE(dataChanged.at(0).at(0).toModelIndex(), m_library->index(0));
+    QCOMPARE(dataChanged.at(0).at(1).toModelIndex(), m_library->index(1));
+    QCOMPARE(dataChanged.at(0).at(2).value<QList<int>>(), QList<int>({Library::GroupRole}));
+    QCOMPARE(searches().size(), asked);
+    QCOMPARE(m_library->grouping(), Library::Grouping::Year);
 }
 
 void TestLibrary::keepsARandomOrderWhilePaging()
@@ -499,7 +632,7 @@ void TestLibrary::actsOnTheSelectionElseOnTheTile()
 }
 
 // The first page has images 1 and 2 of 3.
-void TestLibrary::deletesTheItemAtARow()
+void TestLibrary::deletesOneItem()
 {
     m_server->answer(
         "POST", mediaUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 1}}));
@@ -508,7 +641,7 @@ void TestLibrary::deletesTheItemAtARow()
     QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
     m_server->holdAnswers = true;
 
-    m_library->deleteMediaAt(1);
+    m_library->deleteItem(*m_library->mediaAt(1));
 
     QVERIFY(m_library->isDeleting());
     QTRY_COMPARE(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-delete")).size(), 1);
@@ -553,7 +686,7 @@ void TestLibrary::keepsEverythingWhenTheServerRefuses()
     QSignalSpy failed(m_library.get(), &Library::deleteFailed);
     QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
 
-    m_library->deleteMediaAt(0);
+    m_library->deleteItem(*m_library->mediaAt(0));
 
     QTRY_COMPARE(failed.size(), 1);
     QVERIFY(failed.first().first().toString().startsWith(QStringLiteral("Nothing was deleted: ")));
@@ -570,8 +703,8 @@ void TestLibrary::deletesOneThingAtATime()
     QTRY_COMPARE(m_library->count(), 2);
     m_server->holdAnswers = true;
 
-    m_library->deleteMediaAt(0);
-    m_library->deleteMediaAt(1);  // a second Delete meanwhile
+    m_library->deleteItem(*m_library->mediaAt(0));
+    m_library->deleteItem(*m_library->mediaAt(1));  // a second Delete meanwhile
 
     QCOMPARE(m_server->requestsTo("POST", mediaUrl + QStringLiteral("/bulk-delete")).size(), 1);
     m_server->releaseAnswers();
@@ -590,6 +723,317 @@ void TestLibrary::removesWhatWasDeletedElsewhere()
     QCOMPARE(m_library->count(), 1);
     QCOMPARE(m_library->mediaAt(0)->id, 2);
     QCOMPARE(m_server->requests.size(), requests);
+}
+
+// One by one, a large selection in a long list would freeze the app for seconds.
+void TestLibrary::showForVariantsOf(const QHash<int, int>& shownIds)
+{
+    const FakeServer::Handler otherSearches = m_mediaSearch;
+    m_server->answerWith("GET", mediaUrl, [shownIds, otherSearches](const HttpRequest& request) {
+        const QString variantsOf = fakes::queryValue(request, QStringLiteral("variants_of"));
+        if (variantsOf.isEmpty())
+        {
+            return otherSearches(request);
+        }
+
+        const int asked = variantsOf.toInt();
+        return mediaPageJson(shownIds.contains(asked) ? QList<int>{shownIds.value(asked)} : QList<int>{}, {}, 1);
+    });
+}
+
+void TestLibrary::linksTheSelectionInTheOrderOfTheList()
+{
+    const QString url = mediaUrl + QStringLiteral("/variants");
+    m_server->answer(
+        "POST",
+        url,
+        jsonResponse(200, {{QStringLiteral("items"), QJsonArray{imageJson(1), imageJson(2), imageJson(8)}}}));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(1);
+    m_library->toggleSelected(0);
+    QSignalSpy regrouped(m_library.get(), &Library::regrouped);
+    m_server->holdAnswers = true;
+
+    m_library->linkSelected();
+    QVERIFY(m_library->isLinking());
+    m_library->linkSelected();  // a second time meanwhile
+    m_server->releaseAnswers();
+
+    QTRY_COMPARE(regrouped.size(), 1);
+    QVERIFY(!m_library->isLinking());
+    QCOMPARE(m_server->requestsTo("POST", url).size(), 1);
+    QCOMPARE(QJsonDocument::fromJson(m_server->requestsTo("POST", url).first().body)
+                 .object()
+                 .value(QStringLiteral("media_ids"))
+                 .toArray(),
+             QJsonArray({1, 2}));
+    QCOMPARE(regrouped.first().at(0).value<QList<int>>(), QList<int>({1, 2, 8}));  // 8 was a variant already
+    QCOMPARE(regrouped.first().at(1).value<QList<int>>(), QList<int>{1});
+    QCOMPARE(m_library->selectedCount(), 0);
+    QVERIFY(m_library->isSelecting());
+}
+
+void TestLibrary::linksNothingWithoutTwo()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype requests = m_server->requests.size();
+
+    m_library->linkSelected();
+    m_library->toggleSelected(0);
+    m_library->linkSelected();
+
+    QCOMPARE(m_server->requests.size(), requests);
+}
+
+void TestLibrary::keepsTheSelectionWhenNothingWasLinked()
+{
+    m_server->answer("POST", mediaUrl + QStringLiteral("/variants"), fakes::problem(404, "not_found"));
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(0);
+    m_library->toggleSelected(1);
+    QSignalSpy failed(m_library.get(), &Library::linkFailed);
+    QSignalSpy regrouped(m_library.get(), &Library::regrouped);
+
+    m_library->linkSelected();
+
+    QTRY_COMPARE(failed.size(), 1);
+    QVERIFY(failed.first().first().toString().startsWith(QStringLiteral("Nothing was linked: ")));
+    QCOMPARE(regrouped.size(), 0);
+    QCOMPARE(m_library->selectedCount(), 2);
+    QVERIFY(!m_library->isLinking());
+}
+
+void TestLibrary::giveTheFirstImageVariants()
+{
+    const FakeServer::Handler otherSearches = m_mediaSearch;
+    m_mediaSearch = [otherSearches](const HttpRequest& request) {
+        server_client::HttpResponse answer = otherSearches(request);
+        QJsonObject page = QJsonDocument::fromJson(answer.body).object();
+        QJsonArray items = page.value(QStringLiteral("items")).toArray();
+        QJsonObject first = items.first().toObject();
+        if (first.value(QStringLiteral("id")).toInt() == 1)
+        {
+            first.insert(QStringLiteral("variant_count"), 3);
+            items.replace(0, first);
+            page.insert(QStringLiteral("items"), items);
+        }
+
+        return jsonResponse(200, page);
+    };
+    m_server->answerWith("GET", mediaUrl, m_mediaSearch);
+    m_server->answer(
+        "GET",
+        mediaUrl + QStringLiteral("/1/variants"),
+        jsonResponse(200, {{QStringLiteral("items"), QJsonArray{imageJson(1), imageJson(31), imageJson(32)}}}));
+    m_server->answer(
+        "POST", mediaUrl + QStringLiteral("/bulk-delete"), jsonResponse(200, {{QStringLiteral("deleted"), 2}}));
+}
+
+// The other deleted one just goes.
+void TestLibrary::showsTheNextVariantForADeletedOne()
+{
+    giveTheFirstImageVariants();
+    showForVariantsOf({{31, 32}});  // the search does not find 31
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    QCOMPARE(m_library->index(0).data(Library::VariantCountRole).toInt(), 3);
+    QCOMPARE(m_library->index(1).data(Library::VariantCountRole).toInt(), 0);
+    QCOMPARE(m_library->roleNames().value(Library::VariantCountRole), QByteArray("variantCount"));
+    m_library->toggleSelected(0);
+    m_library->toggleSelected(1);
+    QSignalSpy deleted(m_library.get(), &Library::mediaDeleted);
+    QList<int> idsWhenDeleted;
+    connect(m_library.get(), &Library::mediaDeleted, this, [&]() { idsWhenDeleted = idsIn(*m_library); });
+
+    m_library->deleteChosenMedia(0);
+
+    QTRY_COMPARE(deleted.size(), 1);
+    QCOMPARE(idsWhenDeleted, QList<int>{32});  // done by then, for the viewer
+    QCOMPARE(m_library->totalCount(), 2);
+    QCOMPARE(m_library->selectedCount(), 0);
+    QVERIFY(!m_library->isDeleting());
+    QCOMPARE(deleted.first().at(0).value<QList<int>>(), QList<int>({1, 2}));
+    QCOMPARE(deleted.first().at(1).value<QList<QList<int>>>(), QList<QList<int>>({{1, 31, 32}}));
+}
+
+void TestLibrary::dropsADeletedOneWhoseVariantsCannotBeAsked()
+{
+    giveTheFirstImageVariants();
+    const FakeServer::Handler search = m_mediaSearch;
+    m_server->answerWith("GET", mediaUrl, [search](const HttpRequest& request) {
+        return fakes::queryValue(request, QStringLiteral("variants_of")).isEmpty() ? search(request)
+                                                                                   : fakes::problem(500, "internal");
+    });
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+
+    m_library->deleteChosenMedia(0);
+
+    QTRY_COMPARE(idsIn(*m_library), QList<int>{2});
+    QVERIFY(!m_library->isDeleting());
+}
+
+void TestLibrary::showsTheNextVariantForOneDeletedElsewhere()
+{
+    showForVariantsOf({{31, 31}, {32, 32}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+
+    m_library->takeDeleted({1, 2}, {{2, 32}, {1, 31}});
+
+    QTRY_COMPARE(idsIn(*m_library), QList<int>({31, 32}));  // each in its own place
+    m_library->takeDeleted({31}, {});
+    QCOMPARE(idsIn(*m_library), QList<int>{32});
+}
+
+// E.g. another one was put first. The list has 1 and 2 of 3 items.
+void TestLibrary::placesTheVariantThatShowsNow()
+{
+    showForVariantsOf({{1, 31}});
+    m_library->showTab(QStringLiteral("rating:public"), QStringLiteral("summer"), Library::Order::Random);
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(0);
+    QSignalSpy placed(m_library.get(), &Library::variantsPlaced);
+    QSignalSpy selectionChanged(m_library.get(), &Library::selectionChanged);
+    QSignalSpy removed(m_library.get(), &Library::rowsRemoved);
+
+    m_library->placeVariants({1, 31, 32}, {1});
+
+    QTRY_COMPARE(placed.size(), 1);
+    QCOMPARE(idsIn(*m_library), QList<int>({31, 2}));
+    QCOMPARE(removed.size(), 0);  // the viewer keeps its place
+    QCOMPARE(m_library->totalCount(), 3);
+    QVERIFY(m_library->selectedMedia().isEmpty());
+    QCOMPARE(selectionChanged.size(), 1);
+    // The same search as the list's
+    const HttpRequest first = searches().first();
+    const HttpRequest asked = searches().last();
+    QCOMPARE(fakes::queryValue(asked, QStringLiteral("variants_of")), QStringLiteral("1"));
+    for (const QString& name : {QStringLiteral("q"), QStringLiteral("sort"), QStringLiteral("seed")})
+    {
+        QCOMPARE(fakes::queryValue(asked, name), fakes::queryValue(first, name));
+    }
+}
+
+// The page it belongs on may load later: it is not shown twice.
+void TestLibrary::placesAnUnlinkedVariantBesideTheOther()
+{
+    showForVariantsOf({{3, 3}, {1, 1}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(0);
+    QSignalSpy placed(m_library.get(), &Library::variantsPlaced);
+
+    m_library->placeVariants({1, 3}, {3, 1});
+
+    QTRY_COMPARE(placed.size(), 1);
+    QCOMPARE(idsIn(*m_library), QList<int>({1, 3, 2}));  // the one that was there keeps its place
+    QCOMPARE(selectedIds(*m_library), QList<int>{1});
+    QCOMPARE(m_library->totalCount(), 4);
+
+    m_library->loadMore();
+    QTRY_VERIFY(!m_library->hasMoreToLoad());
+    QCOMPARE(idsIn(*m_library), QList<int>({1, 3, 2}));
+}
+
+// The last page holds only what stands beside its variant already.
+void TestLibrary::saysThatAllIsLoadedWhenTheLastPageAddsNothing()
+{
+    showForVariantsOf({{3, 3}, {1, 1}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->placeVariants({1, 3}, {3, 1});
+    QTRY_COMPARE(m_library->count(), 3);
+    const QMetaObject* library = m_library->metaObject();
+    // The signal that the pages of the app follow
+    QSignalSpy changed(m_library.get(), library->property(library->indexOfProperty("allLoaded")).notifySignal());
+
+    m_library->loadMore();
+
+    QTRY_VERIFY(m_library->allLoaded());
+    QCOMPARE(m_library->count(), 3);
+    QCOMPARE(changed.size(), 1);
+}
+
+void TestLibrary::dropsVariantsTheSearchDoesNotFind()
+{
+    showForVariantsOf({});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    QSignalSpy placed(m_library.get(), &Library::variantsPlaced);
+
+    m_library->placeVariants({1, 31}, {31});
+
+    QTRY_COMPARE(placed.size(), 1);
+    QCOMPARE(idsIn(*m_library), QList<int>{2});
+    QCOMPARE(m_library->totalCount(), 2);
+}
+
+void TestLibrary::leavesVariantsItDoesNotShow()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    const qsizetype requests = m_server->requests.size();
+
+    m_library->placeVariants({31, 32}, {31});
+
+    QCOMPARE(m_server->requests.size(), requests);
+}
+
+void TestLibrary::ignoresVariantsPlacedForAnOlderSearch()
+{
+    showForVariantsOf({{1, 31}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    QSignalSpy placed(m_library.get(), &Library::variantsPlaced);
+    m_server->holdAnswers = true;
+    m_library->placeVariants({1, 31}, {1});
+
+    m_library->search(QStringLiteral("summer"));
+    m_server->releaseAnswer(1);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_server->releaseAnswers();
+    QCoreApplication::processEvents();
+
+    QCOMPARE(placed.size(), 0);
+    QCOMPARE(idsIn(*m_library), QList<int>({1, 2}));
+}
+
+void TestLibrary::removesNeighbouringRowsTogether()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->loadMore();
+    QTRY_COMPARE(m_library->count(), 3);
+    QSignalSpy removed(m_library.get(), &Library::rowsRemoved);
+
+    m_library->removeMedia({2, 1});
+
+    QCOMPARE(m_library->count(), 1);
+    QCOMPARE(m_library->mediaAt(0)->id, 3);
+    QCOMPARE(removed.size(), 1);
+    QCOMPARE(removed.first().at(1).toInt(), 0);
+    QCOMPARE(removed.first().at(2).toInt(), 1);
+}
+
+void TestLibrary::removesSeparateRowsFromTheLastOn()
+{
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->loadMore();
+    QTRY_COMPARE(m_library->count(), 3);
+    QSignalSpy removed(m_library.get(), &Library::rowsRemoved);
+
+    m_library->removeMedia({1, 3});
+
+    QCOMPARE(m_library->count(), 1);
+    QCOMPARE(m_library->mediaAt(0)->id, 2);
+    QCOMPARE(removed.size(), 2);
+    QCOMPARE(removed.first().at(1).toInt(), 2);
 }
 
 // Ctrl+Shift+click
@@ -615,6 +1059,21 @@ void TestLibrary::startsARangeAtTheClickedItem()
     m_library->selectRange(1, false);  // no range started yet
 
     QCOMPARE(selectedIds(*m_library), QList<int>{2});
+}
+
+// An unlinked variant came to stand before it.
+void TestLibrary::startsARangeAtTheItemWhereverItIsNow()
+{
+    showForVariantsOf({{3, 3}, {1, 1}});
+    fakes::logIn(*m_connection);
+    QTRY_COMPARE(m_library->count(), 2);
+    m_library->toggleSelected(1);
+    m_library->placeVariants({1, 3}, {3, 1});
+    QTRY_COMPARE(idsIn(*m_library), QList<int>({1, 3, 2}));
+
+    m_library->selectRange(1, false);
+
+    QCOMPARE(selectedIds(*m_library), QList<int>({3, 2}));
 }
 
 void TestLibrary::keepsTheSelectionWhilePagesLoad()
@@ -749,23 +1208,7 @@ void TestLibrary::opensAnAlbumInItsOwnOrder()
     const HttpRequest request = searches().first();
     QCOMPARE(fakes::queryValue(request, QStringLiteral("album")), QStringLiteral("vacation_2015"));
     QCOMPARE(fakes::queryValue(request, QStringLiteral("sort")), QStringLiteral("album"));
-    QCOMPARE(fakes::queryValue(request, QStringLiteral("include_hidden")), QStringLiteral("true"));
     QVERIFY(fakes::queryValue(request, QStringLiteral("q")).isEmpty());
-}
-
-// Opened on purpose, an album shows all its media, whichever tab it was opened from.
-void TestLibrary::albumContentIgnoresTheTab()
-{
-    m_library.reset();
-    Library album(m_connection.get(), Library::Content::Album);
-    fakes::logIn(*m_connection);
-
-    album.setTabQuery(QStringLiteral("category:photo -rating:private"));
-    album.openAlbum(QStringLiteral("vacation_2015"));
-
-    QTRY_COMPARE(album.count(), 2);
-    QCOMPARE(searches().size(), 1);  // no reload for the tab's query
-    QVERIFY(fakes::queryValue(searches().first(), QStringLiteral("q")).isEmpty());
 }
 
 std::unique_ptr<Library> TestLibrary::openedAlbum(const QString& name, int count)
@@ -902,6 +1345,24 @@ void TestLibrary::sendsNothingWhenDroppedInPlace()
     QCOMPARE(idsIn(*album), QList<int>({11, 12, 13, 14}));
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/albums/trip/order")).isEmpty());
     QVERIFY(!album->isChangingAlbum());
+}
+
+void TestLibrary::movesNoMoreThanTheServerTakes()
+{
+    const auto album = openedAlbum(QStringLiteral("crowd"), 1001);
+    album->toggleSelected(0);
+    album->selectRange(1000, false);
+    QSignalSpy failed(album.get(), &Library::albumChangeFailed);
+
+    QVERIFY(!album->startMove(5));
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(album->movingMediaId(), -1);
+    QCOMPARE(album->count(), 1001);
+
+    album->toggleSelected(1000);
+    QVERIFY(album->startMove(5));
+    QCOMPARE(album->movingCount(), 1000);
+    QCOMPARE(failed.size(), 1);
 }
 
 void TestLibrary::cancelsAMove()

@@ -77,6 +77,20 @@ Item {
             verify(stack.currentItem === open);
         }
 
+        // Kirigami keeps it, for going forward again.
+        function test_aPageLeftWithBackIsNotOpen() {
+            const left = stack.push(settingsPage);
+            stack.goBack();
+            compare(stack.currentIndex, 0);
+
+            verify(PageStacks.returnToPage(stack, page => page.objectName === "settings") === null);
+            const shown = showSettings();
+
+            verify(shown !== left);
+            compare(stack.depth, 2);
+            verify(stack.currentItem === shown);
+        }
+
         function test_returnsToAnOpenPageOnly() {
             const isSettings = page => page.objectName === "settings";
             const other = stack.push(plainPage);

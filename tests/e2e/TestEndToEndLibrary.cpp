@@ -38,6 +38,7 @@ private Q_SLOTS:
 
     void uploadsAnImageWithItsTags();
     void findsTheImageBySearch();
+    void namesTheSoftwareOfADrawing();
     void movesTheFileWhenAPathTagChanges();
 
 private:
@@ -90,6 +91,20 @@ void TestEndToEndLibrary::findsTheImageBySearch()
     QVERIFY2(found.size() == 1, qPrintable(m_session->libraryError()));
     QVERIFY(found.first().tags.contains(QStringLiteral("category:photo")));
     QVERIFY(m_session->search(QStringLiteral("general:lighthouse category:artwork")).isEmpty());
+}
+
+// The camera's fields come the same way.
+void TestEndToEndLibrary::namesTheSoftwareOfADrawing()
+{
+    const QString filePath = m_session->newSampleDrawing(QStringLiteral("sketch"), QStringLiteral("Sample Studio"));
+
+    const auto [state, message] = m_session->upload(filePath, {{QStringLiteral("general"), QStringLiteral("sketch")}});
+
+    QVERIFY2(state == FileState::Uploaded, qPrintable(message));
+    const QList<server_client::Media> found = m_session->search(QStringLiteral("general:sketch"));
+    QCOMPARE(found.size(), 1);
+    QCOMPARE(found.first().software, QStringLiteral("Sample Studio"));
+    QCOMPARE(found.first().cameraModel, QString());
 }
 
 void TestEndToEndLibrary::movesTheFileWhenAPathTagChanges()

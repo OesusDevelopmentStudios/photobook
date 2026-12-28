@@ -49,8 +49,12 @@ QVariant NamespaceRows::data(const QModelIndex& index, int role) const
         return row.dropdown;
     case FixedValuesRole:
         return row.fixedValues;
+    case MandatoryRole:
+        return row.mandatory;
     case KeepableRole:
         return row.keepable;
+    case NoneTextRole:
+        return row.noneText;
     case OptionsRole:
         return row.options;
     case ValueRole:
@@ -72,7 +76,9 @@ QHash<int, QByteArray> NamespaceRows::roleNames() const
         {NamespaceRole, "namespaceName"},
         {DropdownRole, "dropdown"},
         {FixedValuesRole, "fixedValues"},
+        {MandatoryRole, "mandatory"},
         {KeepableRole, "keepable"},
+        {NoneTextRole, "noneText"},
         {OptionsRole, "options"},
         {ValueRole, "value"},
         {ChangedRole, "changed"},
@@ -99,7 +105,7 @@ bool NamespaceRows::hasSameNamespaces(const QList<Row>& rows) const
     return true;
 }
 
-void NamespaceRows::Row::offer(const QString& name)
+void NamespaceRow::offer(const QString& name)
 {
     if (!name.isEmpty() && !options.contains(name))
     {
@@ -113,6 +119,7 @@ NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namesp
     row.namespaceName = info.name;
     row.dropdown = info.hasDropdown();
     row.fixedValues = info.allowedValues.has_value();
+    row.mandatory = info.name == ratingNamespace;
     if (row.dropdown)
     {
         row.options = info.allowedValues.value_or(namespaces.knownValues(info.name));
@@ -121,7 +128,8 @@ NamespaceRows::Row rowFor(const Namespaces::Info& info, const Namespaces& namesp
     return row;
 }
 
-QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count, bool automatic, bool keeping)
+QVariantMap
+tagEntry(const TagName& tag, TagRowsEditor::Change change, int count, bool automatic, bool keeping, bool removable)
 {
     return {
         {QStringLiteral("tag"), tag.text()},
@@ -131,6 +139,7 @@ QVariantMap tagEntry(const TagName& tag, TagRowsEditor::Change change, int count
         {QStringLiteral("count"), count},
         {QStringLiteral("automatic"), automatic},
         {QStringLiteral("keeping"), keeping},
+        {QStringLiteral("removable"), removable},
     };
 }
 

@@ -6,6 +6,8 @@
 #include <memory>
 
 #include <KLocalizedString>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -33,6 +35,9 @@ using fakes::namespaceJson;
 using fakes::rowOf;
 
 const QString serverUrl = QStringLiteral("https://photos.example.org");
+const QString albumsUrl = serverUrl + QStringLiteral("/api/v1/albums");
+const QString albumNamespaceName = QStringLiteral("album");
+const QString lastChanged = QStringLiteral("2026-11-20T18:03:11Z");
 
 }  // namespace
 
@@ -55,6 +60,13 @@ private Q_SLOTS:
     void givesNothingIfWhatIsTypedIsRefused();
     void keepsTheTagsWhileBusy();
     void clearDropsTheTags();
+
+    void addsOnlyAnAlbumThatExists();
+    void handsOverTheTagsOnceTheNewAlbumIsMade();
+    void waitsForATypedAlbum();
+    void handsOverNothingWhenTheAlbumIsRefused();
+    void makesNoAlbumWhoseTagWentAgain();
+    void clearForgetsTheNewAlbum();
 
 private:
     std::unique_ptr<QTemporaryDir> m_folder;
@@ -90,10 +102,19 @@ void TestUploadTagEditor::init()
                                                        true,
                                                        QJsonArray{QStringLiteral("public"), QStringLiteral("private")}),
                                          namespaceJson(QStringLiteral("general"), false),
+                                         namespaceJson(albumNamespaceName, false),
                                          namespaceJson(QStringLiteral("meta"), false)}}}));
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/tags"),
                      fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray()}}));
+    // The album summer_trip exists; a new one is made as asked
+    m_server->answer("GET",
+                     albumsUrl + QStringLiteral("/summer_trip"),
+                     fakes::jsonResponse(200, fakes::albumJson(QStringLiteral("summer_trip"), 1, 9, lastChanged)));
+    m_server->answerWith("POST", albumsUrl, [](const server_client::HttpRequest& request) {
+        const QString tag = QJsonDocument::fromJson(request.body).object().value(QStringLiteral("tag")).toString();
+        return fakes::jsonResponse(201, fakes::albumJson(tag, 0, 0, lastChanged));
+    });
 
     m_connection = fakes::keptLoginConnection(m_server, m_settings.get(), serverUrl);
     fakes::logIn(*m_connection);
@@ -227,6 +248,92 @@ void TestUploadTagEditor::clearDropsTheTags()
 
     QVERIFY(!m_editor->hasChanges());
     QVERIFY(m_editor->typedName(QStringLiteral("author")).isEmpty());
+}
+
+void TestUploadTagEditor::addsOnlyAnAlbumThatExists()
+{
+    m_editor->setTypedName(albumNamespaceName, QStringLiteral("nowhere"));
+    m_editor->addTag(albumNamespaceName, QStringLiteral("nowhere"));
+    QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
+    m_editor->setTypedName(albumNamespaceName, QStringLiteral("Summer Trip"));
+
+    m_editor->addTag(albumNamespaceName, QStringLiteral("Summer Trip"));
+
+    QTRY_COMPARE(m_editor->tagsToUpload(), QStringList{QStringLiteral("album:summer_trip")});
+}
+
+// Made before any file goes, and only once
+void TestUploadTagEditor::handsOverTheTagsOnceTheNewAlbumIsMade()
+{
+    QVERIFY(m_editor->addNewAlbum(QStringLiteral("party"), QStringLiteral("Party"), QStringLiteral("comic")));
+    m_editor->addTag(QStringLiteral("general"), QStringLiteral("beach"));
+    QVERIFY(m_server->requestsTo("POST", albumsUrl).isEmpty());
+    QList<QStringList> handedOver;
+
+    m_editor->prepareUpload([&handedOver](const QStringList& tags) { handedOver.append(tags); });
+    m_editor->prepareUpload([&handedOver](const QStringList& tags) { handedOver.append(tags); });
+
+    QTRY_COMPARE(handedOver.size(), 2);
+    QCOMPARE(handedOver.first(), QStringList({QStringLiteral("album:party"), QStringLiteral("general:beach")}));
+    const QList<server_client::HttpRequest> made = m_server->requestsTo("POST", albumsUrl);
+    QCOMPARE(made.size(), 1);
+    const QJsonObject album = QJsonDocument::fromJson(made.first().body).object();
+    QCOMPARE(album.value(QStringLiteral("name")).toString(), QStringLiteral("Party"));
+    QCOMPARE(album.value(QStringLiteral("tags")).toArray(), QJsonArray{QStringLiteral("category:comic")});
+    QVERIFY(!m_editor->isBusy());
+}
+
+void TestUploadTagEditor::waitsForATypedAlbum()
+{
+    m_editor->setTypedName(albumNamespaceName, QStringLiteral("summer trip"));
+    QList<QStringList> handedOver;
+    m_server->holdAnswers = true;
+
+    m_editor->prepareUpload([&handedOver](const QStringList& tags) { handedOver.append(tags); });
+
+    QTRY_COMPARE(m_server->requestsTo("GET", albumsUrl + QStringLiteral("/summer_trip")).size(), 1);
+    QVERIFY(m_editor->isBusy());
+    m_server->holdAnswers = false;
+    m_server->releaseAnswers();
+    QTRY_COMPARE(handedOver.size(), 1);
+    QCOMPARE(handedOver.first(), QStringList{QStringLiteral("album:summer_trip")});
+}
+
+void TestUploadTagEditor::handsOverNothingWhenTheAlbumIsRefused()
+{
+    m_server->answerWith(
+        "POST", albumsUrl, [](const server_client::HttpRequest&) { return fakes::problem(409, "album_exists"); });
+    m_editor->addNewAlbum(QStringLiteral("party"), {}, {});
+    bool handedOver = false;
+
+    m_editor->prepareUpload([&handedOver](const QStringList&) { handedOver = true; });
+
+    QTRY_VERIFY(!m_editor->errorMessage().isEmpty());
+    QVERIFY(!handedOver);
+    QVERIFY(!m_editor->isBusy());
+    QCOMPARE(m_editor->tagsToUpload(), QStringList{QStringLiteral("album:party")});
+}
+
+// Typed in again, the tag is an album's that does not exist.
+void TestUploadTagEditor::makesNoAlbumWhoseTagWentAgain()
+{
+    m_editor->addNewAlbum(QStringLiteral("party"), {}, {});
+    m_editor->removeTag(QStringLiteral("album:party"));
+
+    m_editor->setTypedName(albumNamespaceName, QStringLiteral("party"));
+    m_editor->addTag(albumNamespaceName, QStringLiteral("party"));
+
+    QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
+}
+
+void TestUploadTagEditor::clearForgetsTheNewAlbum()
+{
+    m_editor->addNewAlbum(QStringLiteral("party"), {}, {});
+    m_editor->clear();
+
+    m_editor->addTag(albumNamespaceName, QStringLiteral("party"));
+
+    QTRY_COMPARE(m_editor->errorMessage(), i18nc("@info", "There is no such album."));
 }
 
 }  // namespace photobook::tag_editor

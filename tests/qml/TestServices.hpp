@@ -5,7 +5,9 @@
 
 #pragma once
 
+#include <algorithm>
 #include <memory>
+#include <numeric>
 
 #include <QDir>
 #include <QFile>
@@ -17,7 +19,9 @@
 #include <QUrl>
 #include <QUrlQuery>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
 #include "Library.hpp"
@@ -27,10 +31,12 @@
 #include "MediaLoader.hpp"
 #include "Namespaces.hpp"
 #include "Navigator.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerClient.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
@@ -38,6 +44,7 @@
 #include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
+#include "Variants.hpp"
 #include "VideoPlayer.hpp"
 #include "VideoPreview.hpp"
 #include "ViewTransform.hpp"
@@ -57,7 +64,7 @@ namespace photobook::tests
 // Real services for QML parts that need them, over fakes: a viewer showing a photo from a fake image loader,
 // and a tag editor and an uploader of a connection that is not logged in, with a folder of images to upload.
 // An account connection of its own, logged in to a fake server: the search suggestions, the tab query check, the albums
-// (vacation_2015 and garden; vacation_2015 may be renamed to any name but garden's) and the library view use it, and a
+// (vacation_2015 and garden) and the library view use it, and a
 // tag editor for the tag pane, which shows a library photo once asked to. Registered for the QML tests in TestQml.cpp.
 class TestServices : public QObject
 {
@@ -74,6 +81,12 @@ class TestServices : public QObject
     // An album "trip" of media 11 to 16 for the deleter, once openSampleAlbum() has loaded it; moves and removals are
     // answered as done
     Q_PROPERTY(photobook::library::Library* albumMedia READ albumMedia CONSTANT)
+    // The same album, "Our Trip": a comic, sunny, of 2015, rated public by its media. The server applies the name, tag
+    // and rating it is sent; the tag "garden" is taken.
+    Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)
+    // Of the deleter's server: 21, 22 and 23, a video of 1:02, once showVariants() has loaded them. The server puts 22
+    // first and unlinks each of them; a chosen one becomes the current one.
+    Q_PROPERTY(photobook::library::Variants* variants READ variants CONSTANT)
     Q_PROPERTY(photobook::video_player::VideoPlayer* videoPlayer READ videoPlayer CONSTANT)
     Q_PROPERTY(photobook::viewer::Slideshow* slideshow READ slideshow CONSTANT)
     // Logged in, with a video whose storyboard has 100 frames 2224 ms apart, 160×90, ten to a row: openSampleVideo()
@@ -90,11 +103,18 @@ class TestServices : public QObject
     Q_PROPERTY(photobook::library::TabQueryCheck* tabQueryCheck READ tabQueryCheck CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* tabQuerySuggestions READ tabQuerySuggestions CONSTANT)
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
+    // For the albums selected there; the server applies the tags it is sent, until they are loaded again
+    Q_PROPERTY(photobook::tag_editor::BulkAlbumEditor* bulkAlbumEditor READ bulkAlbumEditor CONSTANT)
     // Of the logged-in account, its folder remembered in the account's settings
     Q_PROPERTY(photobook::downloader::Downloader* downloader READ downloader CONSTANT)
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* paneTagEditor READ paneTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* librarySidebarWidth READ librarySidebarWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* tagPaneWidth READ tagPaneWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* settingsSidebarWidth READ settingsSidebarWidth CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::NewAlbumForm* newAlbumForm READ newAlbumForm CONSTANT)  // of the account server
+    Q_PROPERTY(photobook::tag_editor::SearchSuggestions* albumSearchSuggestions READ albumSearchSuggestions CONSTANT)
     Q_PROPERTY(QUrl sampleFolder READ sampleFolder CONSTANT)  // holiday/beach.jpg, holiday/day2/sunset.jpg
     // The app's own update check, for an app of version 0.3.0; it never asks the network (see announceRelease)
     Q_PROPERTY(photobook::updates::UpdateCheck* updateCheck READ updateCheck CONSTANT)
@@ -133,16 +153,37 @@ public:
         m_deleterSettings = std::make_unique<settings::Settings>(m_folder.filePath(QStringLiteral("deleterrc")));
         m_deleterSettings->setServerUrl(QUrl(QStringLiteral("https://photos.example.org")));
         const QString api = QStringLiteral("https://photos.example.org/api/v1");
-        m_deleterServer->answer(
-            "GET", api + QStringLiteral("/media"), fakes::mediaPageJson({11, 12, 13, 14, 15, 16}, {}, 6));
+        // The album "crowd" has one more than the server changes at once
+        m_deleterServer->answerWith(
+            "GET", api + QStringLiteral("/media"), [](const server_client::HttpRequest& request) {
+                QList<int> mediaIds{11, 12, 13, 14, 15, 16};
+                if (fakes::queryValue(request, QStringLiteral("album")) == QLatin1String("crowd"))
+                {
+                    mediaIds.resize(1001);
+                    std::iota(mediaIds.begin(), mediaIds.end(), 1);
+                }
+
+                return fakes::mediaPageJson(mediaIds, {}, static_cast<int>(mediaIds.size()));
+            });
         m_deleterServer->answer("POST", api + QStringLiteral("/albums/trip/order"), fakes::response(204, {}));
         m_deleterServer->answer("POST",
                                 api + QStringLiteral("/media/bulk-tags"),
                                 fakes::jsonResponse(200, {{QStringLiteral("items"), QJsonArray{}}}));
+        answerWithTheTrip(api);
         m_deleterConnection = fakes::keptLoginConnection(
             m_deleterServer, m_deleterSettings.get(), QStringLiteral("https://photos.example.org"), {}, true);
         m_deleterConnection->restoreLogin();  // tests wait until it is logged in
         m_albumMedia = std::make_unique<library::Library>(m_deleterConnection.get(), library::Library::Content::Album);
+        answerWithVariants(api);
+        m_variants = std::make_unique<library::Variants>(m_deleterConnection.get());
+        connect(m_variants.get(), &library::Variants::chosen, this, [this](const server_client::Media& media) {
+            m_variants->setMedia(media);
+        });
+        m_deleterNamespaces = std::make_unique<tag_editor::Namespaces>(m_deleterConnection.get());
+        m_albumNamespaces =
+            std::make_unique<tag_editor::Namespaces>(m_deleterConnection.get(), tag_editor::Namespaces::Kind::Albums);
+        m_albumEditor = std::make_unique<tag_editor::AlbumEditor>(
+            m_deleterConnection.get(), m_albumNamespaces.get(), m_deleterNamespaces.get());
         for (const QString& image : {QStringLiteral("holiday/beach.jpg"), QStringLiteral("holiday/day2/sunset.jpg")})
         {
             const QString path = m_folder.filePath(image);
@@ -227,18 +268,63 @@ public:
         return m_mediaActions.get();
     }
 
+    // As the app does once the shown image is turned
+    Q_INVOKABLE void checkRotation(const QString& fileName)
+    {
+        m_mediaActions->forgetRotationCheck();
+        m_mediaActions->checkLocalRotation(QStringLiteral("/photos/") + fileName);
+    }
+
     connection::Connection* deleterConnection() const
     {
         return m_deleterConnection.get();
     }
 
-    Q_INVOKABLE void showLibraryPhoto()
+    Q_INVOKABLE void showLibraryPhoto(const QString& cameraModel = {}, const QString& software = {})
     {
         viewer::Viewer::MediaDetails details;
         details.fileName = QStringLiteral("beach.jpg");
         details.displaySize = QSize(40, 30);
         details.mimeType = QStringLiteral("image/jpeg");
+        details.cameraModel = cameraModel;
+        details.software = software;
         m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/5/file")), details);
+    }
+
+    // Without a player: only what the page offers for it
+    Q_INVOKABLE void showLibraryVideo()
+    {
+        viewer::Viewer::MediaDetails details;
+        details.fileName = QStringLiteral("walk.mp4");
+        details.mimeType = QStringLiteral("video/mp4");
+        details.video = true;
+        m_viewer->openServerMedia(QUrl(QStringLiteral("https://photos.example.org/api/v1/media/6/file")), details);
+    }
+
+    // As the view shows a photo of this size, following the window
+    Q_INVOKABLE void showSize(int width, int height)
+    {
+        m_viewTransform->showMedia(QSize(width, height));
+    }
+
+    // Shows the position in a folder of so many photos: the first
+    Q_INVOKABLE void browsePhotos(int count)
+    {
+        const QDir folder(m_folder.filePath(QStringLiteral("photos%1").arg(count)));
+        folder.mkpath(QStringLiteral("."));
+        QImage image(QSize(4, 3), QImage::Format_RGB32);
+        image.fill(Qt::darkCyan);
+        for (int number = 1; number <= count; ++number)
+        {
+            image.save(folder.filePath(QStringLiteral("%1.jpg").arg(number)));
+        }
+
+        m_navigator->openFolder(folder.path());
+    }
+
+    Q_INVOKABLE void stopBrowsing()
+    {
+        m_navigator->clear();
     }
 
     library::Library* albumMedia() const
@@ -246,10 +332,29 @@ public:
         return m_albumMedia.get();
     }
 
-    Q_INVOKABLE void openSampleAlbum()
+    Q_INVOKABLE void openSampleAlbum(const QString& tag = QStringLiteral("trip"))
     {
         m_albumMedia->stopSelecting();
-        m_albumMedia->openAlbum(QStringLiteral("trip"));
+        m_albumMedia->openAlbum(tag);
+        m_albumEditor->openAlbum(tag);
+    }
+
+    tag_editor::AlbumEditor* albumEditor() const
+    {
+        return m_albumEditor.get();
+    }
+
+    // The changes of the album the server was asked for, as their bodies
+    Q_INVOKABLE QVariantList albumChanges() const
+    {
+        QVariantList changes;
+        const QString url = QStringLiteral("https://photos.example.org/api/v1/albums/trip");
+        for (const server_client::HttpRequest& request : m_deleterServer->requestsTo("PATCH", url))
+        {
+            changes.append(QJsonDocument::fromJson(request.body).object().toVariantMap());
+        }
+
+        return changes;
     }
 
     // The album moves the server was asked for, as their bodies
@@ -263,6 +368,26 @@ public:
         }
 
         return moves;
+    }
+
+    library::Variants* variants() const
+    {
+        return m_variants.get();
+    }
+
+    // As when the viewer shows the first of them
+    Q_INVOKABLE void showVariants()
+    {
+        server_client::Media media;
+        media.id = 21;
+        media.variantCount = 3;
+        m_variants->setMedia(std::nullopt);
+        m_variants->setMedia(media);
+    }
+
+    Q_INVOKABLE void showNoVariants()
+    {
+        m_variants->setMedia(std::nullopt);
     }
 
     Q_INVOKABLE void showLocalPhoto()
@@ -359,6 +484,11 @@ public:
         return m_albums.get();
     }
 
+    tag_editor::BulkAlbumEditor* bulkAlbumEditor() const
+    {
+        return m_bulkAlbumEditor.get();
+    }
+
     library::LibraryView* libraryView() const
     {
         return m_libraryView.get();
@@ -401,6 +531,44 @@ public:
         return m_tagPaneLayout.get();
     }
 
+    settings::SidebarWidth* librarySidebarWidth() const
+    {
+        return m_librarySidebarWidth.get();
+    }
+
+    settings::SidebarWidth* tagPaneWidth() const
+    {
+        return m_tagPaneWidth.get();
+    }
+
+    settings::SidebarWidth* settingsSidebarWidth() const
+    {
+        return m_settingsSidebarWidth.get();
+    }
+
+    tag_editor::NewAlbumForm* newAlbumForm() const
+    {
+        return m_newAlbumForm.get();
+    }
+
+    tag_editor::SearchSuggestions* albumSearchSuggestions() const
+    {
+        return m_albumSearchSuggestions.get();
+    }
+
+    // What the account server was sent to make albums, oldest first: {"tag", "name", "tags"}
+    Q_INVOKABLE QVariantList createdAlbums() const
+    {
+        QVariantList created;
+        for (const server_client::HttpRequest& request :
+             m_accountServer->requestsTo("POST", QStringLiteral("https://photos.example.org/api/v1/albums")))
+        {
+            created.append(QJsonDocument::fromJson(request.body).object().toVariantMap());
+        }
+
+        return created;
+    }
+
     // A library photo on screen in the pane's tag editor, not being edited; its tags' counts come from the server.
     Q_INVOKABLE void showSamplePhoto()
     {
@@ -426,6 +594,74 @@ public:
         photo.tags = tags;
         photo.autoTags = autoTags;
         m_paneTagEditor->setMedia(photo);
+    }
+
+    static QJsonObject tripJson()
+    {
+        QJsonObject trip = fakes::albumJson(QStringLiteral("trip"), 6, 11, QStringLiteral("2026-11-22T10:00:00Z"));
+        trip[QStringLiteral("name")] = QStringLiteral("Our Trip");
+        trip[QStringLiteral("tags")] =
+            QJsonArray{QStringLiteral("category:comic"), QStringLiteral("general:sunny"), QStringLiteral("meta:2015")};
+        return trip;
+    }
+
+    void answerWithVariants(const QString& api)
+    {
+        const auto items = [](const QJsonArray& media) {
+            return fakes::jsonResponse(200, {{QStringLiteral("items"), media}});
+        };
+        const QJsonObject video = fakes::videoJson(23, 62000);
+        for (const int mediaId : {21, 22, 23})
+        {
+            const QString url = api + QStringLiteral("/media/%1/variants").arg(mediaId);
+            m_deleterServer->answer("GET", url, items({fakes::imageJson(21), fakes::imageJson(22), video}));
+            m_deleterServer->answer("POST", url + QStringLiteral("/unlink"), fakes::response(204, {}));
+        }
+
+        m_deleterServer->answer("POST",
+                                api + QStringLiteral("/media/22/variants/first"),
+                                items({fakes::imageJson(22), fakes::imageJson(21), video}));
+    }
+
+    void answerWithTheTrip(const QString& api)
+    {
+        const QJsonArray ratings{QStringLiteral("public"), QStringLiteral("private")};
+        const QJsonArray categories{QStringLiteral("comic"), QStringLiteral("portfolio")};
+        m_deleterServer->answer(
+            "GET",
+            api + QStringLiteral("/namespaces"),
+            fakes::jsonResponse(200,
+                                {{QStringLiteral("items"),
+                                  QJsonArray{fakes::namespaceJson(QStringLiteral("rating"), true, ratings)}}}));
+        m_deleterServer->answer(
+            "GET",
+            api + QStringLiteral("/album-namespaces"),
+            fakes::jsonResponse(200,
+                                {{QStringLiteral("items"),
+                                  QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true, categories),
+                                             fakes::namespaceJson(QStringLiteral("general"), false),
+                                             fakes::namespaceJson(QStringLiteral("meta"), false)}}}));
+        m_deleterServer->answer("GET", api + QStringLiteral("/albums/trip"), fakes::jsonResponse(200, tripJson()));
+        m_deleterServer->answerWith(
+            "PATCH", api + QStringLiteral("/albums/trip"), [](const server_client::HttpRequest& request) {
+                const QJsonObject changes = QJsonDocument::fromJson(request.body).object();
+                if (changes.value(QStringLiteral("tag")) == QStringLiteral("garden"))
+                {
+                    return fakes::problem(409, "album_exists");
+                }
+
+                QJsonObject trip = tripJson();
+                for (const QString& detail : {QStringLiteral("tag"), QStringLiteral("name"), QStringLiteral("rating")})
+                {
+                    if (changes.contains(detail))
+                    {
+                        trip[detail] = changes.value(detail);
+                    }
+                }
+
+                trip[QStringLiteral("rating_is_chosen")] = changes.contains(QStringLiteral("rating"));
+                return fakes::jsonResponse(200, trip);
+            });
     }
 
     static QStringList samplePhotoTags()
@@ -480,7 +716,7 @@ private:
             serverUrl + QStringLiteral("/api/v1/server/info"),
             fakes::jsonResponse(200,
                                 {{QStringLiteral("name"), QStringLiteral("photobook-db")},
-                                 {QStringLiteral("version"), QStringLiteral("0.3.0")},
+                                 {QStringLiteral("version"), QStringLiteral("0.4.0")},
                                  {QStringLiteral("api_version"), 1},
                                  {QStringLiteral("setup_required"), false},
                                  {QStringLiteral("video_support"), true},
@@ -506,17 +742,22 @@ private:
         const QString api = serverUrl + QStringLiteral("/api/v1");
         auto server = std::make_shared<fakes::FakeServer>();
         m_accountServer = server;
-        server->answer("GET",
-                       api + QStringLiteral("/namespaces"),
-                       fakes::jsonResponse(200,
-                                           {{QStringLiteral("items"),
-                                             QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true),
-                                                        fakes::namespaceJson(QStringLiteral("author"), false),
-                                                        fakes::namespaceJson(QStringLiteral("rating"), true),
-                                                        fakes::namespaceJson(QStringLiteral("character"), false),
-                                                        fakes::namespaceJson(QStringLiteral("meta"), false),
-                                                        fakes::namespaceJson(QStringLiteral("general"), false),
-                                                        fakes::namespaceJson(QStringLiteral("copyright"), false)}}}));
+        server->answer(
+            "GET",
+            api + QStringLiteral("/namespaces"),
+            fakes::jsonResponse(
+                200,
+                {{QStringLiteral("items"),
+                  QJsonArray{fakes::namespaceJson(QStringLiteral("category"), true),
+                             fakes::namespaceJson(QStringLiteral("author"), false),
+                             fakes::namespaceJson(QStringLiteral("rating"),
+                                                  true,
+                                                  QJsonArray{QStringLiteral("public"), QStringLiteral("private")}),
+                             fakes::namespaceJson(QStringLiteral("album"), false),
+                             fakes::namespaceJson(QStringLiteral("character"), false),
+                             fakes::namespaceJson(QStringLiteral("meta"), false),
+                             fakes::namespaceJson(QStringLiteral("general"), false),
+                             fakes::namespaceJson(QStringLiteral("copyright"), false)}}}));
         // Whatever is typed: one tag; asked for owners: one owner
         server->answerWith("GET", api + QStringLiteral("/tags"), [](const server_client::HttpRequest& request) {
             const bool owners =
@@ -543,48 +784,74 @@ private:
 
             return fakes::mediaPageJson({11}, QStringLiteral("more"), 12);
         });
-        const auto albumJson = [](const QString& name, int mediaCount, int coverId, const QString& lastChanged) {
-            return QJsonObject{
-                {QStringLiteral("name"), name},
-                {QStringLiteral("media_count"), mediaCount},
-                {QStringLiteral("cover"),
-                 QJsonObject{
-                     {QStringLiteral("id"), coverId},
-                     {QStringLiteral("thumbnail"), fakes::mediaLinksJson(coverId).value(QStringLiteral("thumbnail"))}}},
-                {QStringLiteral("last_changed_at"), lastChanged},
-            };
-        };
+        // Most recently changed first, or by name; a search finds the albums whose tag has a word of it. garden is a
+        // photo album.
+        server->answerWith("GET", api + QStringLiteral("/albums"), [](const server_client::HttpRequest& request) {
+            const QUrlQuery query(request.url);
+            QList<QJsonObject> albums{
+                fakes::albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
+                fakes::albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))};
+            albums[1].insert(QStringLiteral("tags"), QJsonArray{QStringLiteral("category:photo")});
+            if (query.queryItemValue(QStringLiteral("sort")) == QLatin1String("name"))
+            {
+                std::ranges::reverse(albums);
+            }
+
+            const QStringList words =
+                query.queryItemValue(QStringLiteral("q"), QUrl::FullyDecoded).split(u' ', Qt::SkipEmptyParts);
+            QJsonArray found;
+            for (const QJsonObject& album : albums)
+            {
+                const QString tag = album.value(QStringLiteral("tag")).toString();
+                if (std::ranges::all_of(words, [&tag](const QString& word) { return tag.contains(word); }))
+                {
+                    found.append(album);
+                }
+            }
+
+            return fakes::jsonResponse(200, {{QStringLiteral("items"), found}});
+        });
         server->answer(
             "GET",
-            api + QStringLiteral("/albums"),
-            fakes::jsonResponse(
-                200,
-                {{QStringLiteral("items"),
-                  QJsonArray{
-                      albumJson(QStringLiteral("vacation_2015"), 84, 1234, QStringLiteral("2026-11-22T10:00:00Z")),
-                      albumJson(QStringLiteral("garden"), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))}}}));
-        // Written as the server writes names; garden is taken. The list stays as it is.
-        server->answerWith("POST",
-                           api + QStringLiteral("/albums/vacation_2015/rename"),
-                           [](const server_client::HttpRequest& request) {
-                               const QString name = QJsonDocument::fromJson(request.body)
-                                                        .object()
-                                                        .value(QStringLiteral("name"))
-                                                        .toString()
-                                                        .toLower()
-                                                        .replace(QLatin1Char(' '), QLatin1Char('_'));
-                               if (name == QLatin1String("garden"))
-                               {
-                                   return fakes::jsonResponse(
-                                       409,
-                                       {{QStringLiteral("type"), QStringLiteral("t")},
-                                        {QStringLiteral("title"), QStringLiteral("Album exists")},
-                                        {QStringLiteral("status"), 409},
-                                        {QStringLiteral("code"), QStringLiteral("album_exists")}});
-                               }
+            api + QStringLiteral("/album-tags"),
+            fakes::jsonResponse(200,
+                                {{QStringLiteral("items"),
+                                  QJsonArray{QJsonObject{{QStringLiteral("tag"), QStringLiteral("category:comic")},
+                                                         {QStringLiteral("album_count"), 1}}}}}));
+        // The albums listed exist; a new one is made as asked
+        for (const QString& tag : {QStringLiteral("vacation_2015"), QStringLiteral("garden")})
+        {
+            server->answer(
+                "GET",
+                api + QStringLiteral("/albums/") + tag,
+                fakes::jsonResponse(200, fakes::albumJson(tag, 3, 7, QStringLiteral("2026-11-01T10:00:00Z"))));
+        }
 
-                               return fakes::jsonResponse(200, {{QStringLiteral("name"), name}});
-                           });
+        server->answerWith("POST", api + QStringLiteral("/albums"), [](const server_client::HttpRequest& request) {
+            const QString tag = QJsonDocument::fromJson(request.body).object().value(QStringLiteral("tag")).toString();
+            return fakes::jsonResponse(201, fakes::albumJson(tag, 0, 0, QStringLiteral("2026-11-01T10:00:00Z")));
+        });
+        server->answerWith(
+            "POST", api + QStringLiteral("/albums/bulk-change"), [](const server_client::HttpRequest& request) {
+                const QJsonObject changes = QJsonDocument::fromJson(request.body).object();
+                QJsonArray changed;
+                for (const QJsonValue& tag : changes.value(QStringLiteral("albums")).toArray())
+                {
+                    QJsonObject album = fakes::albumJson(tag.toString(), 3, 7, QStringLiteral("2026-11-01T10:00:00Z"));
+                    album.insert(QStringLiteral("tags"), changes.value(QStringLiteral("add_tags")));
+                    changed.append(album);
+                }
+
+                return fakes::jsonResponse(200, {{QStringLiteral("items"), changed}});
+            });
+        server->answer("GET",
+                       api + QStringLiteral("/album-namespaces"),
+                       fakes::jsonResponse(200,
+                                           {{QStringLiteral("items"),
+                                             QJsonArray{fakes::namespaceJson(
+                                                 QStringLiteral("category"),
+                                                 true,
+                                                 QJsonArray{QStringLiteral("comic"), QStringLiteral("portfolio")})}}}));
         const auto tagCount = [](const char* tag, int mediaCount) {
             return QJsonObject{{QStringLiteral("tag"), QString::fromLatin1(tag)},
                                {QStringLiteral("media_count"), mediaCount}};
@@ -649,9 +916,27 @@ private:
         m_downloader = std::make_unique<downloader::Downloader>(m_accountConnection.get(), m_accountSettings.get());
         m_libraryView = std::make_unique<library::LibraryView>(m_accountSettings.get());
         m_paneTagEditor = std::make_unique<tag_editor::TagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
+        m_accountAlbumNamespaces =
+            std::make_unique<tag_editor::Namespaces>(m_accountConnection.get(), tag_editor::Namespaces::Kind::Albums);
+        m_newAlbumForm =
+            std::make_unique<tag_editor::NewAlbumForm>(m_accountConnection.get(), m_accountAlbumNamespaces.get());
+        m_bulkAlbumEditor = std::make_unique<tag_editor::BulkAlbumEditor>(
+            m_accountConnection.get(), m_accountAlbumNamespaces.get(), m_accountNamespaces.get());
+        connect(m_albums.get(), &library::Albums::selectionChanged, this, [this]() {
+            m_bulkAlbumEditor->setAlbums(m_albums->selectedAlbums());
+        });
+        m_albumSearchSuggestions =
+            std::make_unique<tag_editor::SearchSuggestions>(m_accountConnection.get(), m_accountAlbumNamespaces.get());
         m_accountUploadTagEditor =
             std::make_unique<tag_editor::UploadTagEditor>(m_accountConnection.get(), m_accountNamespaces.get());
-        m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get());
+        m_tagPaneLayout = std::make_unique<tag_editor::TagPaneLayout>(m_accountSettings.get(),
+                                                                      tag_editor::TagPaneLayout::Pane::Media);
+        m_librarySidebarWidth =
+            std::make_unique<settings::SidebarWidth>(m_accountSettings.get(), settings::SidebarWidth::Sidebar::Library);
+        m_tagPaneWidth =
+            std::make_unique<settings::SidebarWidth>(m_accountSettings.get(), settings::SidebarWidth::Sidebar::TagPane);
+        m_settingsSidebarWidth = std::make_unique<settings::SidebarWidth>(
+            m_accountSettings.get(), settings::SidebarWidth::Sidebar::SettingsPage);
         m_previewPlayer = std::make_unique<video_player::VideoPlayer>(
             m_accountConnection.get(),
             m_accountSettings.get(),
@@ -681,6 +966,10 @@ private:
     std::unique_ptr<settings::Settings> m_deleterSettings;
     std::unique_ptr<connection::Connection> m_deleterConnection;
     std::unique_ptr<library::Library> m_albumMedia;
+    std::unique_ptr<library::Variants> m_variants;
+    std::unique_ptr<tag_editor::Namespaces> m_deleterNamespaces;
+    std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
+    std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
     std::unique_ptr<video_player::VideoPlayer> m_previewPlayer;
     std::shared_ptr<fakes::FakeServer> m_accountServer;
     std::unique_ptr<settings::Settings> m_accountSettings;
@@ -697,6 +986,13 @@ private:
     std::unique_ptr<library::LibraryView> m_libraryView;
     std::unique_ptr<tag_editor::TagEditor> m_paneTagEditor;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
+    std::unique_ptr<settings::SidebarWidth> m_librarySidebarWidth;
+    std::unique_ptr<settings::SidebarWidth> m_tagPaneWidth;
+    std::unique_ptr<settings::SidebarWidth> m_settingsSidebarWidth;
+    std::unique_ptr<tag_editor::Namespaces> m_accountAlbumNamespaces;
+    std::unique_ptr<tag_editor::BulkAlbumEditor> m_bulkAlbumEditor;
+    std::unique_ptr<tag_editor::NewAlbumForm> m_newAlbumForm;
+    std::unique_ptr<tag_editor::SearchSuggestions> m_albumSearchSuggestions;
     std::unique_ptr<settings::Settings> m_updateSettings;
     std::unique_ptr<updates::UpdateCheck> m_updateCheck;
     std::unique_ptr<updates::ServerUpdateNotice> m_serverUpdateNotice;

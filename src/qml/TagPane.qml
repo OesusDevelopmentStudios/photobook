@@ -12,20 +12,31 @@ import org.kde.ki18n
 Rectangle {
     id: pane
 
-    required property TagEditor tagEditor
+    required property ItemTagsEditor tagEditor
     required property TagPaneLayout layout
+
+    property Component editDetails: null  // above the tags while editing, e.g. an album's tag
+    property bool offersNewAlbum: false  // the album field has a button for a new album: newAlbumRequested()
+    property bool withButtons: true  // Edit, Save and Cancel; else they are elsewhere on the page
+    property bool withLinks: true  // a click on a tag leads to its search, or to the album
+    property list<string> plainNamespaces: []  // their tags are no links, e.g. an album's own tag in its overview
+    property var headings: ({})  // sections' titles in place of their namespaces' names, e.g. {album: "Album tag"}
+    // A search for a general tag leaves out "general:", as a plain word in the media search means one. Not in the
+    // album search, where a plain word also finds names.
+    property bool plainGeneralSearch: true
 
     readonly property bool editing: tagEditor.editing
 
     signal tagSearchRequested(string text)
     signal albumOverviewRequested(string albumName)
+    signal newAlbumRequested(string typedName)
 
     // "general:summer" is just "summer" in a search; a name with ':' keeps its namespace, so no part of it is read
     // as one.
     function searchTextFor(tag: string): string {
         const general = "general:";
         const name = tag.slice(general.length);
-        return tag.startsWith(general) && !name.includes(":") ? name : tag;
+        return plainGeneralSearch && tag.startsWith(general) && !name.includes(":") ? name : tag;
     }
 
     function shortCount(count: int): string {
@@ -41,6 +52,9 @@ Rectangle {
     }
 
     function heading(namespaceName: string): string {
+        if (headings[namespaceName] !== undefined) {
+            return headings[namespaceName];
+        }
         const words = namespaceName.replace(/_/g, " ");
         return words.charAt(0).toUpperCase() + words.slice(1);
     }
@@ -76,27 +90,11 @@ Rectangle {
         icon.height: Kirigami.Units.iconSizes.small
     }
 
-    // The server added it: dimmed as the owner
-    component AutomaticMark: Kirigami.Icon {
+    component TagMark: AutomaticMark {
         required property var entry  // tagEntry()
 
         objectName: "automatic_" + (entry.tag ?? "")
-        width: Kirigami.Units.iconSizes.small
-        height: Kirigami.Units.iconSizes.small
         visible: entry.automatic === true
-        source: "tools-wizard"
-        isMask: true
-        color: Kirigami.Theme.disabledTextColor
-
-        HoverHandler {
-            id: automaticHover
-        }
-
-        Accessible.role: Accessible.Graphic
-        Accessible.name: Controls.ToolTip.text
-        Controls.ToolTip.text: KI18n.i18nc("@info:tooltip a tag the server added", "Automatic")
-        Controls.ToolTip.visible: automaticHover.hovered
-        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
     }
 
     // An automatic tag: kept, it becomes the user's when saved; pressed again, it stays automatic
@@ -120,6 +118,14 @@ Rectangle {
         anchors.rightMargin: Kirigami.Units.smallSpacing  // room for the scroll bar
         spacing: Kirigami.Units.smallSpacing
 
+        Loader {
+            Layout.fillWidth: true
+            Layout.rightMargin: Kirigami.Units.smallSpacing
+            visible: active
+            active: pane.editing && pane.editDetails !== null
+            sourceComponent: pane.editDetails
+        }
+
         ListView {
             id: sections
 
@@ -140,7 +146,9 @@ Rectangle {
                 required property bool editable
                 required property bool dropdown
                 required property bool fixedValues
+                required property bool mandatory
                 required property bool keepable
+                required property string noneText
                 required property var options
                 required property string value
                 required property bool changed
@@ -148,7 +156,6 @@ Rectangle {
                 readonly property bool folded: pane.layout.foldedNamespaces.includes(namespaceName)
                 readonly property bool withControls: pane.editing && editable
                 readonly property real indent: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing
-                property bool adding: false
 
                 width: ListView.view.width - Kirigami.Units.largeSpacing  // clear of the scroll bar
                 spacing: 0
@@ -210,14 +217,16 @@ Rectangle {
                         Layout.fillWidth: true
                         editor: pane.tagEditor
                         namespaceName: section.namespaceName
+                        noneText: section.noneText
                         options: section.options
                         value: section.value
                         changed: section.changed
                         fixedValues: section.fixedValues
+                        mandatory: section.mandatory
                         keepable: section.keepable
                     }
 
-                    AutomaticMark {
+                    TagMark {
                         entry: valueLine.valueTag
                     }
 
@@ -237,11 +246,12 @@ Rectangle {
                         required property var modelData
                         readonly property bool isAdded: modelData.change === TagRowsEditor.Change.Added
                         readonly property bool isRemoved: modelData.change === TagRowsEditor.Change.Removed
+                        readonly property bool isLink: !pane.editing && pane.withLinks
+                                                       && !pane.plainNamespaces.includes(section.namespaceName)
 
                         Layout.leftMargin: section.indent
-                        // As tall as the line's content; the count's baseline anchor would make the row taller. Keep
-                        // is shown only with Remove.
-                        Layout.preferredHeight: removeButton.visible || overviewButton.visible
+                        // As tall as the line's content; the count's baseline anchor would make the row taller.
+                        Layout.preferredHeight: removeButton.visible || keepButton.visible
                                                 ? removeButton.implicitHeight : name.implicitHeight
                         spacing: Kirigami.Units.smallSpacing
 
@@ -262,12 +272,12 @@ Rectangle {
                                             section.width - section.indent - count.implicitWidth
                                             - (removeButton.visible ? removeButton.implicitWidth : 0)
                                             - (keepButton.visible ? keepButton.implicitWidth : 0)
-                                            - (overviewButton.visible ? overviewButton.implicitWidth : 0)
                                             - (tagLine.isAdded ? Kirigami.Units.iconSizes.small : 0)
                                             - (owner.visible ? owner.implicitWidth + tagLine.spacing : 0)
                                             - (automaticMark.visible ? automaticMark.width + tagLine.spacing : 0)
                                             - tagLine.spacing * 3)
                             text: tagLine.modelData.name.replace(/_/g, " ")
+                            textFormat: Text.PlainText
                             color: pane.tagColor(section.namespaceName)
                             font.strikeout: tagLine.isRemoved
                             font.underline: nameHover.hovered
@@ -277,13 +287,19 @@ Rectangle {
                             HoverHandler {
                                 id: nameHover
 
-                                enabled: !pane.editing
+                                enabled: tagLine.isLink
                                 cursorShape: Qt.PointingHandCursor
                             }
 
                             TapHandler {
-                                enabled: !pane.editing
-                                onTapped: pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag))
+                                enabled: tagLine.isLink
+                                onTapped: {
+                                    if (section.namespaceName === "album") {
+                                        pane.albumOverviewRequested(tagLine.modelData.name);
+                                    } else {
+                                        pane.tagSearchRequested(pane.searchTextFor(tagLine.modelData.tag));
+                                    }
+                                }
                             }
                         }
 
@@ -295,12 +311,13 @@ Rectangle {
                             anchors.baseline: name.baseline
                             visible: text !== ""
                             text: tagLine.modelData.owner ? "(" + tagLine.modelData.owner.replace(/_/g, " ") + ")" : ""
+                            textFormat: Text.PlainText
                             color: Kirigami.Theme.disabledTextColor
                             font.strikeout: tagLine.isRemoved
                             opacity: name.opacity
                         }
 
-                        AutomaticMark {
+                        TagMark {
                             id: automaticMark
 
                             entry: tagLine.modelData
@@ -319,18 +336,6 @@ Rectangle {
                             font: Kirigami.Theme.smallFont
                         }
 
-                        // An album: its overview, where its order can change
-                        LineButton {
-                            id: overviewButton
-
-                            objectName: "overview_" + tagLine.modelData.tag
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: section.namespaceName === "album" && !pane.editing
-                            icon.name: "view-list-icons"
-                            text: KI18n.i18nc("@action:button", "Album Overview")
-                            onClicked: pane.albumOverviewRequested(tagLine.modelData.name)
-                        }
-
                         KeepButton {
                             id: keepButton
 
@@ -344,7 +349,7 @@ Rectangle {
 
                             objectName: "remove_" + tagLine.modelData.tag
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: section.withControls
+                            visible: section.withControls && tagLine.modelData.removable !== false
                             enabled: !pane.tagEditor.busy
                             icon.name: tagLine.isRemoved ? "edit-undo" : "edit-delete-remove"
                             text: tagLine.isRemoved ? KI18n.i18nc("@action:button", "Restore This Tag")
@@ -355,41 +360,35 @@ Rectangle {
                     }
                 }
 
-                // Enter adds and keeps it open; Escape or the focus moving elsewhere closes it. What is typed and not
-                // added stays a change.
-                TagNameField {
-                    id: addField
-
-                    objectName: "addField_" + section.namespaceName
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: section.indent
                     Layout.topMargin: Kirigami.Units.smallSpacing
-                    visible: section.withControls && !section.dropdown && !section.folded && section.adding
-                    editor: pane.tagEditor
-                    namespaceName: section.namespaceName
+                    visible: section.withControls && !section.dropdown && !section.folded
+                    spacing: Kirigami.Units.smallSpacing
 
-                    Keys.onEscapePressed: event => {
-                        section.adding = false;
-                        event.accepted = true;  // not the viewer's Escape
-                    }
-                    onActiveFocusChanged: {
-                        if (!activeFocus) {
-                            section.adding = false;
+                    // As in bulk editing and upload. Escape leaves it; what is typed and not added stays a change.
+                    TagNameField {
+                        id: addField
+
+                        objectName: "addField_" + section.namespaceName
+                        Layout.fillWidth: true
+                        editor: pane.tagEditor
+                        namespaceName: section.namespaceName
+
+                        onEscapePressed: event => {
+                            focus = false;
+                            event.accepted = true;  // not the viewer's Escape
                         }
                     }
-                }
 
-                LineButton {
-                    objectName: "add_" + section.namespaceName
-                    Layout.leftMargin: Kirigami.Units.iconSizes.small
-                    visible: section.withControls && !section.dropdown && !section.folded && !section.adding
-                    enabled: !pane.tagEditor.busy
-                    icon.name: "list-add"
-                    text: KI18n.i18nc("@action:button %1 is a namespace", "Add a Tag to %1",
-                                      pane.heading(section.namespaceName))
-                    onClicked: {
-                        section.adding = true;
-                        addField.forceActiveFocus();
+                    LineButton {
+                        objectName: "newAlbum_" + section.namespaceName
+                        visible: section.namespaceName === "album" && pane.offersNewAlbum
+                        enabled: !pane.tagEditor.busy
+                        icon.name: "list-add"
+                        text: KI18n.i18nc("@action:button", "New Album…")
+                        onClicked: pane.newAlbumRequested(addField.text)
                     }
                 }
             }
@@ -399,12 +398,13 @@ Rectangle {
             Layout.fillWidth: true
             visible: pane.editing && pane.tagEditor.errorMessage.length > 0
             type: Kirigami.MessageType.Error
-            text: pane.tagEditor.errorMessage
+            text: PlainText.shown(pane.tagEditor.errorMessage)
         }
 
         // At the end of the pane, also when its sections scroll
         RowLayout {
             Layout.fillWidth: true
+            visible: pane.withButtons
             spacing: Kirigami.Units.smallSpacing
 
             Controls.Button {

@@ -35,7 +35,7 @@ const QString serverUrl = QStringLiteral("https://photos.example.org");
 const QString localUrl = serverUrl + QStringLiteral("/api/v1/server/local");
 
 const QByteArray serverInfoJson =
-    R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false,"video_support":true})";
+    R"({"name":"photobook-db","version":"0.4.0","api_version":1,"setup_required":false,"video_support":true})";
 // An admin has allowed this user to delete.
 const QByteArray loginJson = R"({"id":3,"token":"pk_new",
     "user":{"id":2,"username":"restrictedUser","role":"user","may_delete_media":true}})";
@@ -140,7 +140,7 @@ void TestConnection::findsTheServer()
     QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
     QCOMPARE(states, QList<Connection::State>({Connection::State::CheckingServer, Connection::State::ServerFound}));
     QCOMPARE(connection->serverAddress(), serverUrl);
-    QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.3.0"));
+    QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.4.0"));
     QVERIFY(!connection->isPlainHttp());
     QVERIFY(connection->hasVideoSupport());
     QVERIFY(connection->errorMessage().isEmpty());
@@ -152,7 +152,7 @@ void TestConnection::knowsWhetherTheServerTakesVideos()
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/server/info"),
                      response(200,
-                              R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false,
+                              R"({"name":"photobook-db","version":"0.4.0","api_version":1,"setup_required":false,
                                   "video_support":false})"));
     const auto connection = createConnection();
 
@@ -167,15 +167,15 @@ void TestConnection::passesOnTheServersUpdate()
     m_server->answer("GET",
                      serverUrl + QStringLiteral("/api/v1/server/info"),
                      response(200,
-                              R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false,
-                                  "video_support":true,"update":{"version":"0.3.1","same_line":true,
-                                  "url":"https://github.com/example/releases/tag/v0.3.1"}})"));
+                              R"({"name":"photobook-db","version":"0.4.0","api_version":1,"setup_required":false,
+                                  "video_support":true,"update":{"version":"0.4.1","same_line":true,
+                                  "url":"https://github.com/example/releases/tag/v0.4.1"}})"));
     const auto connection = createConnection();
     QVERIFY(connection->serverUpdateVersion().isEmpty());
 
     connection->checkServer(serverUrl);
 
-    QTRY_COMPARE(connection->serverUpdateVersion(), QStringLiteral("0.3.1"));
+    QTRY_COMPARE(connection->serverUpdateVersion(), QStringLiteral("0.4.1"));
     QVERIFY(connection->serverUpdateSameLine());
     QCOMPARE(connection->serverUpdatePageUrl(), QUrl(serverUrl + QStringLiteral("/admin/settings?section=updates")));
 }
@@ -222,7 +222,7 @@ void TestConnection::pointsToTheSetupPageOfANewServer()
     m_server->answer(
         "GET",
         serverUrl + QStringLiteral("/api/v1/server/info"),
-        response(200, R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":true})"));
+        response(200, R"({"name":"photobook-db","version":"0.4.0","api_version":1,"setup_required":true})"));
     const auto connection = createConnection();
 
     connection->checkServer(serverUrl);
@@ -238,17 +238,17 @@ void TestConnection::checksTheServersVersion_data()
     QTest::addColumn<QStringList>("expectedMessageParts");
 
     QTest::newRow("refusesAServerOfAnOlderLine")
-        << QStringLiteral("0.2.0") << Connection::State::NoServer
-        << QStringList{QStringLiteral("too old (photobook-db 0.2.0)"), QStringLiteral("photobook-db 0.3.x")};
+        << QStringLiteral("0.3.0") << Connection::State::NoServer
+        << QStringList{QStringLiteral("too old (photobook-db 0.3.0)"), QStringLiteral("photobook-db 0.4.x")};
     // Before 1.0 each 0.x line may change the API: a server of the next line is refused too.
     QTest::newRow("refusesAServerOfANewerLine")
-        << QStringLiteral("0.4.0") << Connection::State::NoServer
-        << QStringList{QStringLiteral("newer (photobook-db 0.4.0)"), QStringLiteral("Update Photobook")};
+        << QStringLiteral("0.5.0") << Connection::State::NoServer
+        << QStringList{QStringLiteral("newer (photobook-db 0.5.0)"), QStringLiteral("Update Photobook")};
     QTest::newRow("acceptsALaterReleaseOfItsLine")
-        << QStringLiteral("0.3.7") << Connection::State::ServerFound << QStringList();
-    // A development build of the server, e.g. 0.3.0.dev0, has the 0.3.0 features.
+        << QStringLiteral("0.4.7") << Connection::State::ServerFound << QStringList();
+    // A development build of the server, e.g. 0.4.0.dev0, has the 0.4.0 features.
     QTest::newRow("acceptsAPreReleaseOfItsLine")
-        << QStringLiteral("0.3.0.dev0") << Connection::State::ServerFound << QStringList();
+        << QStringLiteral("0.4.0.dev0") << Connection::State::ServerFound << QStringList();
 }
 
 void TestConnection::checksTheServersVersion()
@@ -383,7 +383,7 @@ void TestConnection::restoresTheLoginAtStart()
 
     QTRY_COMPARE(connection->state(), Connection::State::LoggedIn);
     QVERIFY(connection->mayDeleteMedia());
-    QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.3.0"));
+    QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.4.0"));
     QVERIFY(connection->hasVideoSupport());
     QVERIFY(m_server->requestsTo("POST", serverUrl + QStringLiteral("/api/v1/auth/tokens")).isEmpty());  // no password
     const QList<HttpRequest> meRequests = m_server->requestsTo("GET", serverUrl + QStringLiteral("/api/v1/auth/me"));
@@ -399,7 +399,7 @@ void TestConnection::asksTheServerAlsoWithoutAKeptLogin()
     connection->restoreLogin();
 
     QTRY_COMPARE(connection->state(), Connection::State::ServerFound);
-    QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.3.0"));
+    QCOMPARE(connection->serverDescription(), QStringLiteral("photobook-db 0.4.0"));
     QVERIFY(connection->hasVideoSupport());
 }
 
@@ -409,7 +409,7 @@ void TestConnection::refusesATooOldServerAlsoWithoutAKeptLogin()
     m_server->answer(
         "GET",
         serverUrl + QStringLiteral("/api/v1/server/info"),
-        response(200, R"({"name":"photobook-db","version":"0.2.0","api_version":1,"setup_required":false})"));
+        response(200, R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false})"));
     const auto connection = createConnection();
 
     connection->restoreLogin();
@@ -457,7 +457,7 @@ void TestConnection::keepsTheLoginWhileTheServerIsTooOld()
     m_server->answer(
         "GET",
         infoUrl,
-        response(200, R"({"name":"photobook-db","version":"0.2.0","api_version":1,"setup_required":false})"));
+        response(200, R"({"name":"photobook-db","version":"0.3.0","api_version":1,"setup_required":false})"));
     const auto connection = createConnection();
 
     connection->restoreLogin();

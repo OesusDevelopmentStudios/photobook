@@ -12,28 +12,33 @@
 #include <QUrl>
 #include <QtQmlIntegration/qqmlintegration.h>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "ApiTypes.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
-#include "HiddenFilterCarryOver.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "MediaActions.hpp"
 #include "Namespaces.hpp"
 #include "Navigator.hpp"
 #include "NetworkAccess.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
 #include "ServerUpdateNotice.hpp"
 #include "Settings.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
+#include "TabContent.hpp"
 #include "TabQueryCheck.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
 #include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
+#include "Variants.hpp"
 #include "VideoPlayer.hpp"
 #include "ViewTransform.hpp"
 #include "Viewer.hpp"
@@ -60,10 +65,23 @@ class AppManager : public QObject
     Q_PROPERTY(photobook::library::Albums* albums READ albums CONSTANT)
     // One album's media in its order: for the viewer stepping through an album, and the Album Overview
     Q_PROPERTY(photobook::library::Library* albumMedia READ albumMedia CONSTANT)
+    // Of the library item in the viewer
+    Q_PROPERTY(photobook::library::Variants* variants READ variants CONSTANT)
     Q_PROPERTY(photobook::library::LibraryView* libraryView READ libraryView CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagEditor* tagEditor READ tagEditor CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::AlbumEditor* albumEditor READ albumEditor CONSTANT)  // of the Album Overview
+    // The window of a new album, for the album fields of the editors
+    Q_PROPERTY(photobook::tag_editor::NewAlbumForm* newAlbumForm READ newAlbumForm CONSTANT)
+    // The album tabs' search field: the albums' own tags
+    Q_PROPERTY(photobook::tag_editor::SearchSuggestions* albumSearchSuggestions READ albumSearchSuggestions CONSTANT)
     Q_PROPERTY(photobook::tag_editor::TagPaneLayout* tagPaneLayout READ tagPaneLayout CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::TagPaneLayout* albumTagPaneLayout READ albumTagPaneLayout CONSTANT)
+    // Of the library's tabs, of the two tag panes, and of the Settings page
+    Q_PROPERTY(photobook::settings::SidebarWidth* librarySidebarWidth READ librarySidebarWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* tagPaneWidth READ tagPaneWidth CONSTANT)
+    Q_PROPERTY(photobook::settings::SidebarWidth* settingsSidebarWidth READ settingsSidebarWidth CONSTANT)
     Q_PROPERTY(photobook::tag_editor::BulkTagEditor* bulkTagEditor READ bulkTagEditor CONSTANT)
+    Q_PROPERTY(photobook::tag_editor::BulkAlbumEditor* bulkAlbumEditor READ bulkAlbumEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::UploadTagEditor* uploadTagEditor READ uploadTagEditor CONSTANT)
     Q_PROPERTY(photobook::tag_editor::SearchSuggestions* searchSuggestions READ searchSuggestions CONSTANT)
     // Settings: a library tab's query, before it is kept, and its own suggestions: a tag taken there stays there
@@ -92,10 +110,19 @@ public:
     library::Library* library() const;
     library::Albums* albums() const;
     library::Library* albumMedia() const;
+    library::Variants* variants() const;
     library::LibraryView* libraryView() const;
     tag_editor::TagEditor* tagEditor() const;
+    tag_editor::AlbumEditor* albumEditor() const;
+    tag_editor::NewAlbumForm* newAlbumForm() const;
+    tag_editor::SearchSuggestions* albumSearchSuggestions() const;
     tag_editor::TagPaneLayout* tagPaneLayout() const;
+    tag_editor::TagPaneLayout* albumTagPaneLayout() const;
+    settings::SidebarWidth* librarySidebarWidth() const;
+    settings::SidebarWidth* tagPaneWidth() const;
+    settings::SidebarWidth* settingsSidebarWidth() const;
     tag_editor::BulkTagEditor* bulkTagEditor() const;
+    tag_editor::BulkAlbumEditor* bulkAlbumEditor() const;
     tag_editor::UploadTagEditor* uploadTagEditor() const;
     tag_editor::SearchSuggestions* searchSuggestions() const;
     library::TabQueryCheck* tabQueryCheck() const;
@@ -120,7 +147,7 @@ public:
     Q_INVOKABLE void openLibraryMedia(int row);
     // Shows the album's first item once it has arrived (albumOpened()); next and previous follow the album's order.
     Q_INVOKABLE void openAlbum(int row);
-    // Its media in albumMedia, for the Album Overview; the viewer is not opened.
+    // Its media in albumMedia, itself in albumEditor, for the Album Overview; the viewer is not opened.
     Q_INVOKABLE void openAlbumOverview(const QString& albumName);
     // The viewer, at that row of albumMedia, stepping through the album
     Q_INVOKABLE void openAlbumMedia(int row);
@@ -129,6 +156,8 @@ public:
     Q_INVOKABLE void uploadCurrentMedia();
     Q_INVOKABLE void uploadCurrentFolder();
     Q_INVOKABLE void copyCurrentMedia();
+    // To a share target, by its plugin's name; MediaActions::shareReady() follows
+    Q_INVOKABLE void shareCurrentMedia(const QString& target);
     // A library item's only when the server runs on this computer
     Q_INVOKABLE void openCurrentMediaFolder();
     Q_INVOKABLE void saveCurrentRotation();
@@ -139,7 +168,8 @@ public:
     Q_INVOKABLE void downloadCurrentMedia(const QUrl& folder);
     // With a selection, its videos
     Q_INVOKABLE void downloadLibraryMedia(photobook::library::Library* list, int row, const QUrl& folder);
-    // The library item on screen, on the server; the viewer then shows the next one (nothingLeftToShow() if none)
+    // The library item on screen, on the server; the viewer then shows another variant of it, else the next item
+    // (nothingLeftToShow() if none)
     Q_INVOKABLE void deleteCurrentMedia();
     // The local file on screen; the viewer then shows the next one of the folder (nothingLeftToShow() if none)
     Q_INVOKABLE void trashCurrentFile();
@@ -149,15 +179,21 @@ Q_SIGNALS:
     void albumNotOpened(const QString& message);
     void nothingLeftToShow();  // the viewer's item was deleted or trashed, and there is no other to show
     void deleteFailed(const QString& message);
-    // Once: the server's hidden filters were made part of this tab's filter
-    void hiddenFiltersCarriedOver(const QString& tabName);
+    void linkFailed(const QString& message);
 
 private:
     void showLibraryMedia(int row);
+    void showLibraryItem(const std::optional<server_client::Media>& media);
+    void placeVariants(const QList<int>& mediaIds, const QList<int>& askWith);
+    // An item changed on the server: the same in all lists
+    void replaceInLists(const server_client::Media& media);
     // Its tags again, e.g. after an album it is in was renamed
     void reloadMediaOnScreen();
+    void updateMediaOnScreen(const server_client::Media& media);  // does nothing if another item is on screen
     void albumLoadSettled();
+    void reloadAlbums();  // the list, and the one in the Album Overview
     void openFolderOf(const server_client::Media& media);
+    void checkCurrentRotation();  // whether it can be saved, once the image on screen is turned
 
     // Each service after those it uses: created after them, destroyed before them
     std::unique_ptr<settings::Settings> m_settings;
@@ -172,14 +208,24 @@ private:
     std::unique_ptr<library::Library> m_albumMedia;
     library::Library* m_browsedLibrary = nullptr;  // whose item the viewer shows: m_library or m_albumMedia
     bool m_openingAlbum = false;                   // until its first item is shown
+    std::unique_ptr<library::Variants> m_variants;
     std::unique_ptr<library::LibraryView> m_libraryView;
+    std::unique_ptr<library::TabContent> m_tabContent;
     std::unique_ptr<tag_editor::Namespaces> m_namespaces;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
+    std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
+    std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
+    std::unique_ptr<tag_editor::NewAlbumForm> m_newAlbumForm;
+    std::unique_ptr<tag_editor::SearchSuggestions> m_albumSearchSuggestions;
     std::unique_ptr<tag_editor::TagPaneLayout> m_tagPaneLayout;
+    std::unique_ptr<tag_editor::TagPaneLayout> m_albumTagPaneLayout;
+    std::unique_ptr<settings::SidebarWidth> m_librarySidebarWidth;
+    std::unique_ptr<settings::SidebarWidth> m_tagPaneWidth;
+    std::unique_ptr<settings::SidebarWidth> m_settingsSidebarWidth;
     std::unique_ptr<tag_editor::BulkTagEditor> m_bulkTagEditor;
+    std::unique_ptr<tag_editor::BulkAlbumEditor> m_bulkAlbumEditor;
     std::unique_ptr<tag_editor::UploadTagEditor> m_uploadTagEditor;
     std::unique_ptr<uploader::Uploader> m_uploader;
-    std::unique_ptr<library::HiddenFilterCarryOver> m_hiddenFilterCarryOver;
     std::unique_ptr<tag_editor::SearchSuggestions> m_searchSuggestions;
     std::unique_ptr<library::TabQueryCheck> m_tabQueryCheck;
     std::unique_ptr<tag_editor::SearchSuggestions> m_tabQuerySuggestions;

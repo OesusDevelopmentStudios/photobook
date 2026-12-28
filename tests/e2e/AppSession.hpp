@@ -13,13 +13,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QImage>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QList>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QSize>
@@ -29,11 +23,11 @@
 #include <QTest>
 #include <QUrl>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
 #include "ApiTypes.hpp"
-#include "HiddenFilterCarryOver.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "Library.hpp"
-#include "LibraryTabs.hpp"
 #include "Namespaces.hpp"
 #include "TagEditor.hpp"
 #include "UploadTagEditor.hpp"
@@ -100,6 +94,14 @@ public:
     // {namespace, value}, as typed into a namespace's row
     using TypedTag = std::pair<QString, QString>;
 
+    // What the New Album window is given
+    struct NewAlbum
+    {
+        QString tag;
+        QString name;
+        QString category;
+    };
+
     AppSession()
         : m_connection(m_folder.filePath(QStringLiteral("photobookrc")), std::make_shared<fakes::Keyring>())
         , m_namespaces(std::make_unique<tag_editor::Namespaces>(&*m_connection))
@@ -110,17 +112,28 @@ public:
         , m_albums(std::make_unique<library::Albums>(&*m_connection, m_connection.settings()))
         , m_albumImages(std::make_unique<library::Library>(&*m_connection, library::Library::Content::Album))
         , m_tagEditor(std::make_unique<tag_editor::TagEditor>(&*m_connection, m_namespaces.get()))
+        , m_albumNamespaces(
+              std::make_unique<tag_editor::Namespaces>(&*m_connection, tag_editor::Namespaces::Kind::Albums))
+        , m_albumEditor(
+              std::make_unique<tag_editor::AlbumEditor>(&*m_connection, m_albumNamespaces.get(), m_namespaces.get()))
+        , m_bulkAlbumEditor(std::make_unique<tag_editor::BulkAlbumEditor>(
+              &*m_connection, m_albumNamespaces.get(), m_namespaces.get()))
     {}
 
     bool logIn(const EndToEndServer& server, const QString& username)
     {
-        m_username = username;
         return m_connection.logIn(server, username, server.password);
     }
 
     connection::Connection& connection()
     {
         return *m_connection;
+    }
+
+    // As the editors know them: until the server's list arrives after the login, only the built-in ones
+    const tag_editor::Namespaces& namespaces() const
+    {
+        return *m_namespaces;
     }
 
     settings::Settings* settings() const
@@ -150,18 +163,40 @@ public:
         return writeSampleImage(filePath, size) ? filePath : QString();
     }
 
-    // The upload page's steps: the tags typed into their rows, the file added, Start
-    std::pair<uploader::Uploader::FileState, QString> upload(const QString& filePath, const QList<TypedTag>& tags)
+    // As a drawing program saves it, with its name in the PNG's text
+    QString newSampleDrawing(const QString& stem, const QString& software)
+    {
+        const QString filePath = newSampleImage(stem);
+        QImage drawing(filePath);
+        drawing.setText(QStringLiteral("Software"), software);
+        return drawing.save(filePath) ? filePath : QString();
+    }
+
+    // The upload page's steps: the tags typed into their rows, a new album from its window, the file added, Start
+    std::pair<uploader::Uploader::FileState, QString>
+    upload(const QString& filePath, const QList<TypedTag>& tags, const std::optional<NewAlbum>& newAlbum = {})
     {
         m_uploader->clear();
         m_uploadTagEditor->clear();
         m_uploadTagEditor->load();
+        // Typed and Enter: an album is added once the server has said it exists, and its field empties then.
         for (const auto& [namespaceName, typedName] : tags)
         {
-            if (!m_uploadTagEditor->addTag(namespaceName, typedName))
+            m_uploadTagEditor->setTypedName(namespaceName, typedName);
+            m_uploadTagEditor->addTag(namespaceName, typedName);
+            const auto settled = [this, namespaceName]() {
+                return m_uploadTagEditor->typedName(namespaceName).isEmpty() ||
+                       !m_uploadTagEditor->errorMessage().isEmpty();
+            };
+            if (!QTest::qWaitFor(settled, answerTimeout) || !m_uploadTagEditor->errorMessage().isEmpty())
             {
                 return {uploader::Uploader::FileState::Failed, m_uploadTagEditor->errorMessage()};
             }
+        }
+
+        if (newAlbum.has_value() && !m_uploadTagEditor->addNewAlbum(newAlbum->tag, newAlbum->name, newAlbum->category))
+        {
+            return {uploader::Uploader::FileState::Failed, m_uploadTagEditor->errorMessage()};
         }
 
         m_uploader->addFiles({QUrl::fromLocalFile(filePath)});
@@ -170,10 +205,20 @@ public:
             return {uploader::Uploader::FileState::Failed, QStringLiteral("The file was not added")};
         }
 
+        // New albums are made first: the upload runs only then.
+        QSignalSpy finished(m_uploader.get(), &uploader::Uploader::finished);
         m_uploader->start();
-        if (!QTest::qWaitFor([this]() { return !m_uploader->isRunning(); }, answerTimeout))
+        const auto ended = [this, &finished]() {
+            return finished.count() > 0 || (!m_uploader->isRunning() && !m_uploadTagEditor->isBusy());
+        };
+        if (!QTest::qWaitFor(ended, answerTimeout))
         {
             return {uploader::Uploader::FileState::Failed, QStringLiteral("The upload did not end")};
+        }
+
+        if (finished.count() == 0)
+        {
+            return {uploader::Uploader::FileState::Failed, m_uploadTagEditor->errorMessage()};
         }
 
         // A file that made it without a problem has left the list; the upload's outcome tells which way.
@@ -215,12 +260,26 @@ public:
     // As when a media tab with this query is current; search() then searches inside it.
     void setTabQuery(const QString& query)
     {
-        m_library->setTabQuery(query);
+        m_library->showTab(query, m_library->searchText(), m_library->order());
     }
 
-    // As in the Albums tab: the albums listed, as loaded
-    QList<server_client::Album> albums()
+    tag_editor::BulkAlbumEditor& bulkAlbumEditor()
     {
+        return *m_bulkAlbumEditor;
+    }
+
+    // As an album tab's filter: the albums() searched inside it
+    void setAlbumTabQuery(const QString& query)
+    {
+        m_albums->showTab(query, m_albums->searchText(), m_albums->sort());
+    }
+
+    // As an album tab shows them: what the search finds inside it, in this sort
+    QList<server_client::Album> albums(const QString& search = {},
+                                       library::Albums::Sort sort = library::Albums::Sort::RecentlyChanged)
+    {
+        m_albums->setSort(sort);
+        m_albums->search(search);
         m_albums->reload();
         QList<server_client::Album> albums;
         if (!QTest::qWaitFor([this]() { return !m_albums->isLoading(); }, answerTimeout))
@@ -236,23 +295,20 @@ public:
         return albums;
     }
 
-    // As the rename dialog does it: the name the server gave, or why it refused
-    std::expected<QString, QString> renameAlbum(const QString& albumName, const QString& newName)
+    // As the Album Overview's sidebar does it: the tag the server gave, or why it refused
+    std::expected<QString, QString> renameAlbum(const QString& albumTag, const QString& newTag)
     {
-        QSignalSpy renamed(m_albums.get(), &library::Albums::albumRenamed);
-        QSignalSpy failed(m_albums.get(), &library::Albums::renameFailed);
-        m_albums->renameAlbum(albumName, newName);
-        if (!QTest::qWaitFor([&renamed, &failed]() { return !renamed.isEmpty() || !failed.isEmpty(); }, answerTimeout))
+        tag_editor::AlbumEditor& editor = albumEditor(albumTag);
+        editor.startEditing();
+        editor.setNewTag(newTag);
+        editor.save();
+        if (!QTest::qWaitFor([&editor]() { return !editor.isBusy(); }, answerTimeout))
         {
             return std::unexpected(QStringLiteral("no answer"));
         }
 
-        if (!failed.isEmpty())
-        {
-            return std::unexpected(failed.first().first().toString());
-        }
-
-        return renamed.first().at(1).toString();
+        return editor.isEditing() ? std::expected<QString, QString>(std::unexpected(editor.errorMessage()))
+                                  : editor.albumTag();
     }
 
     // As a click on an album: its images, in the order the viewer steps through them
@@ -271,6 +327,15 @@ public:
         }
 
         return images;
+    }
+
+    // The editor with the album in it, as the Album Overview has it; editing nothing yet
+    tag_editor::AlbumEditor& albumEditor(const QString& albumTag)
+    {
+        m_albumEditor->openAlbum(albumTag);
+        (void)QTest::qWaitFor([this]() { return m_albumEditor->canEdit() || !m_albumEditor->errorMessage().isEmpty(); },
+                              answerTimeout);
+        return *m_albumEditor;
     }
 
     QString albumError() const
@@ -308,77 +373,6 @@ public:
         return m_tagEditor->errorMessage();
     }
 
-    // As an older app saves them on its settings page, with a login of its own, ended afterwards: the server keeps them
-    // for such apps. Empty once the server has them, else why not.
-    QString saveHiddenFiltersAsAnOlderApp(const EndToEndServer& server, const QStringList& filters) const
-    {
-        QNetworkAccessManager network;
-        const QString api = server.url.toString() + QStringLiteral("/api/v1");
-        const auto send = [&network](const QByteArray& method,
-                                     const QString& url,
-                                     const QString& token,
-                                     const QJsonObject& body) -> std::expected<QJsonObject, QString> {
-            QNetworkRequest request{QUrl(url)};
-            request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-            if (!token.isEmpty())
-            {
-                request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
-            }
-
-            QNetworkReply* reply = network.sendCustomRequest(request, method, QJsonDocument(body).toJson());
-            if (!QTest::qWaitFor([reply]() { return reply->isFinished(); }, answerTimeout))
-            {
-                reply->deleteLater();
-                return std::unexpected(QStringLiteral("no answer"));
-            }
-
-            reply->deleteLater();
-            const QByteArray answer = reply->readAll();
-            if (reply->error() != QNetworkReply::NoError)
-            {
-                return std::unexpected(reply->errorString() + QLatin1Char(' ') + QString::fromUtf8(answer));
-            }
-
-            return QJsonDocument::fromJson(answer).object();
-        };
-
-        const auto login = send("POST",
-                                api + QStringLiteral("/auth/tokens"),
-                                {},
-                                {{QStringLiteral("username"), m_username},
-                                 {QStringLiteral("password"), server.password},
-                                 {QStringLiteral("device_name"), QStringLiteral("older app")}});
-        if (!login.has_value())
-        {
-            return login.error();
-        }
-
-        const QString token = login->value(QStringLiteral("token")).toString();
-        const auto saved = send("PUT",
-                                api + QStringLiteral("/preferences"),
-                                token,
-                                {{QStringLiteral("hidden_filters"), QJsonArray::fromStringList(filters)}});
-        const auto ended = send("DELETE",
-                                api + QStringLiteral("/auth/tokens/%1").arg(login->value(QStringLiteral("id")).toInt()),
-                                token,
-                                {});
-        return !saved.has_value() ? saved.error() : !ended.has_value() ? ended.error() : QString();
-    }
-
-    // As the app does at its first login: the tabs made on this computer, and the server's hidden filters carried over
-    // into the first media tab's filter. That filter, once done; nothing if it was not done.
-    std::optional<QString> carryOverHiddenFilters()
-    {
-        library::LibraryTabs tabs(m_connection.settings());
-        library::HiddenFilterCarryOver carryOver(&*m_connection, &tabs, m_connection.settings());
-        if (!QTest::qWaitFor([this]() { return m_connection.settings()->hiddenFiltersCarriedOver(); }, answerTimeout))
-        {
-            return std::nullopt;
-        }
-
-        return tabs.at(0).query;  // Library, then Albums
-    }
-
 private:
     QTemporaryDir m_folder;  // the settings and the sample images
     AppConnection m_connection;
@@ -390,7 +384,9 @@ private:
     std::unique_ptr<library::Albums> m_albums;
     std::unique_ptr<library::Library> m_albumImages;
     std::unique_ptr<tag_editor::TagEditor> m_tagEditor;
-    QString m_username;
+    std::unique_ptr<tag_editor::Namespaces> m_albumNamespaces;
+    std::unique_ptr<tag_editor::AlbumEditor> m_albumEditor;
+    std::unique_ptr<tag_editor::BulkAlbumEditor> m_bulkAlbumEditor;
 };
 
 }  // namespace photobook::e2e

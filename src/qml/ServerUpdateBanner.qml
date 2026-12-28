@@ -17,10 +17,11 @@ Kirigami.InlineMessage {
     visible: notice.version.length > 0
     text: notice.sameLine
           ? KI18n.i18nc("@info %1 is a version number", "photobook-db %1 is available for the server.",
-                        notice.version)
+                        PlainText.shown(notice.version))
           : KI18n.i18nc("@info %1 is a version number",
                         "photobook-db %1 is available for the server. It starts a new line: once the server has "
-                        + "it, this Photobook needs updating too before it can connect.", notice.version)
+                        + "it, this Photobook needs updating too before it can connect.",
+                        PlainText.shown(notice.version))
     actions: [
         Kirigami.Action {
             icon.name: "network-server"

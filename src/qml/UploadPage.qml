@@ -20,6 +20,7 @@ Kirigami.Page {
     property bool cancelling: false  // the file being sent goes on; the rest waits
 
     signal droppedItemsUnreadable(int count)  // the window says so
+    signal newAlbumRequested(string typedName)  // from the album field, for tagEditor
 
     title: KI18n.i18nc("@title", "Upload")
 
@@ -103,9 +104,17 @@ Kirigami.Page {
                 objectName: "outcome"
                 Layout.fillWidth: true
                 visible: page.uploader.hasOutcome
-                type: page.uploader.outcomeFailed > 0 ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive
-                text: page.summaryText(page.uploader.outcomeUploaded, page.uploader.outcomeAlreadyThere,
-                                       page.uploader.outcomeFailed)
+                type: page.uploader.outcomeFailed > 0 || page.uploader.outcomeLinkProblem.length > 0
+                      ? Kirigami.MessageType.Warning : Kirigami.MessageType.Positive
+                text: {
+                    const summary = page.summaryText(page.uploader.outcomeUploaded, page.uploader.outcomeAlreadyThere,
+                                                     page.uploader.outcomeFailed);
+                    const problem = page.uploader.outcomeLinkProblem;
+                    return problem.length === 0
+                           ? summary
+                           : KI18n.i18nc("@info %1 tells how many files were uploaded, %2 is the reason",
+                                         "%1. Not linked as variants: %2", summary, problem);
+                }
                 actions: [
                     Kirigami.Action {
                         icon.name: "dialog-close"
@@ -120,21 +129,21 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
-                Controls.Button {
+                IconButton {
                     icon.name: "list-add"
                     text: KI18n.i18nc("@action:button", "Add Files…")
                     enabled: !page.uploader.running
                     onClicked: filesDialog.open()
                 }
 
-                Controls.Button {
+                IconButton {
                     icon.name: "folder-add"
                     text: KI18n.i18nc("@action:button", "Add Folder…")
                     enabled: !page.uploader.running
                     onClicked: folderDialog.open()
                 }
 
-                Controls.Button {
+                IconButton {
                     objectName: "clearList"
                     icon.name: "edit-clear-list"
                     text: KI18n.i18nc("@action:button", "Clear List")
@@ -229,12 +238,14 @@ Kirigami.Page {
                                 Controls.Label {
                                     Layout.fillWidth: true
                                     text: fileRow.fileName
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                 }
 
                                 Controls.Label {
                                     Layout.fillWidth: true
                                     text: fileRow.folder
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideMiddle
                                     font: Kirigami.Theme.smallFont
                                     color: Kirigami.Theme.disabledTextColor
@@ -244,6 +255,7 @@ Kirigami.Page {
                                     Layout.fillWidth: true
                                     visible: text.length > 0
                                     text: fileRow.message
+                                    textFormat: Text.PlainText
                                     wrapMode: Text.Wrap
                                     font: Kirigami.Theme.smallFont
                                     color: fileRow.fileState === Uploader.FileState.Failed
@@ -313,6 +325,8 @@ Kirigami.Page {
                     Layout.fillWidth: true
                     editor: page.tagEditor
                     nameBeside: true
+                    offersNewAlbum: true
+                    onNewAlbumRequested: typedName => page.newAlbumRequested(typedName)
                 }
             }
 
@@ -320,7 +334,7 @@ Kirigami.Page {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 type: Kirigami.MessageType.Error
-                text: page.tagEditor.errorMessage
+                text: PlainText.shown(page.tagEditor.errorMessage)
             }
 
             Controls.CheckBox {
@@ -329,6 +343,14 @@ Kirigami.Page {
                 checked: page.uploader.moveOriginalsToTrash
                 enabled: !page.uploader.running
                 onToggled: page.uploader.moveOriginalsToTrash = checked
+            }
+
+            Controls.CheckBox {
+                objectName: "linkAsVariants"
+                text: KI18n.i18nc("@option:check", "Link the files as variants of each other")
+                checked: page.uploader.linkAsVariants
+                enabled: !page.uploader.running
+                onToggled: page.uploader.linkAsVariants = checked
             }
 
             // By the bytes sent, so that a large file moves it too
@@ -343,6 +365,7 @@ Kirigami.Page {
                     text: KI18n.i18nc("@info %1 and %2 are numbers, %3 a file name", "Uploading %1 of %2 · %3",
                                       Math.min(page.uploader.filesDoneInRun + 1, page.uploader.filesInRun),
                                       page.uploader.filesInRun, page.uploader.currentFileName)
+                    textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                 }
 

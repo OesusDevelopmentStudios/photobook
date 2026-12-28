@@ -9,7 +9,7 @@ import org.kde.ki18n
 Kirigami.Chip {
     id: chip
 
-    required property var modelData  // {"tag", "name", "owner", "change", "automatic"}
+    required property var modelData  // tagEntry()
     required property TagRowsEditor editor
     // Not "removed": a property of that name would hide the Chip's removed() signal, and ✕ would do nothing.
     readonly property bool isAdded: modelData.change === TagRowsEditor.Change.Added
@@ -36,7 +36,7 @@ Kirigami.Chip {
     icon.color: automatic && !isAdded ? Kirigami.Theme.disabledTextColor : "transparent"
     font.strikeout: isRemoved
     opacity: isRemoved ? 0.6 : 1
-    closable: !isRemoved
+    closable: !isRemoved && modelData.removable !== false
     checkable: false
     enabled: !editor.busy
     onRemoved: editor.removeTag(modelData.tag)
@@ -47,7 +47,8 @@ Kirigami.Chip {
     }
 
     Controls.ToolTip.text: isRemoved ? KI18n.i18nc("@info:tooltip", "Restore this tag")
-                                     : [ownerText, Accessible.description].filter(text => text !== "").join("\n")
+                                     : [PlainText.shown(ownerText), Accessible.description]
+                                           .filter(text => text !== "").join("\n")
     Controls.ToolTip.visible: Controls.ToolTip.text !== "" && hovered
     Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
 }

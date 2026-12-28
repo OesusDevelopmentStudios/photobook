@@ -14,16 +14,19 @@
 #include <QMetaObject>
 #include <QStandardPaths>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
+#include "BulkAlbumEditor.hpp"
 #include "BulkTagEditor.hpp"
 #include "ConnectionFactory.hpp"
-#include "HiddenFilterCarryOver.hpp"
 #include "Library.hpp"
 #include "LibraryView.hpp"
 #include "LocalMediaFactory.hpp"
 #include "MediaActionsFactory.hpp"
 #include "Navigator.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
@@ -81,6 +84,9 @@ Viewer::MediaDetails detailsOf(const photobook::server_client::Media& media)
     details.fileSize = media.fileSize;
     details.takenAt = media.takenAt;
     details.takenAtSource = takenAtSourceFor(media.takenAtSource);
+    details.cameraMake = media.cameraMake;
+    details.cameraModel = media.cameraModel;
+    details.software = media.software;
     details.importedAt = media.importedAt;
     details.location = media.storagePath;
     details.video = media.mediaKind == photobook::server_client::MediaKind::Video;
@@ -106,16 +112,34 @@ AppManager::AppManager(QObject* parent)
     , m_library(std::make_unique<library::Library>(m_connection.get()))
     , m_albums(std::make_unique<library::Albums>(m_connection.get(), m_settings.get()))
     , m_albumMedia(std::make_unique<library::Library>(m_connection.get(), library::Library::Content::Album))
+    , m_variants(std::make_unique<library::Variants>(m_connection.get()))
     , m_libraryView(std::make_unique<library::LibraryView>(m_settings.get()))
+    , m_tabContent(std::make_unique<library::TabContent>(m_libraryView->tabs(), m_library.get(), m_albums.get()))
     , m_namespaces(std::make_unique<tag_editor::Namespaces>(m_connection.get()))
     , m_tagEditor(std::make_unique<tag_editor::TagEditor>(m_connection.get(), m_namespaces.get()))
-    , m_tagPaneLayout(std::make_unique<tag_editor::TagPaneLayout>(m_settings.get()))
+    , m_albumNamespaces(
+          std::make_unique<tag_editor::Namespaces>(m_connection.get(), tag_editor::Namespaces::Kind::Albums))
+    , m_albumEditor(
+          std::make_unique<tag_editor::AlbumEditor>(m_connection.get(), m_albumNamespaces.get(), m_namespaces.get()))
+    , m_newAlbumForm(std::make_unique<tag_editor::NewAlbumForm>(m_connection.get(), m_albumNamespaces.get()))
+    , m_albumSearchSuggestions(
+          std::make_unique<tag_editor::SearchSuggestions>(m_connection.get(), m_albumNamespaces.get()))
+    , m_tagPaneLayout(
+          std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Media))
+    , m_albumTagPaneLayout(
+          std::make_unique<tag_editor::TagPaneLayout>(m_settings.get(), tag_editor::TagPaneLayout::Pane::Album))
+    , m_librarySidebarWidth(
+          std::make_unique<settings::SidebarWidth>(m_settings.get(), settings::SidebarWidth::Sidebar::Library))
+    , m_tagPaneWidth(
+          std::make_unique<settings::SidebarWidth>(m_settings.get(), settings::SidebarWidth::Sidebar::TagPane))
+    , m_settingsSidebarWidth(
+          std::make_unique<settings::SidebarWidth>(m_settings.get(), settings::SidebarWidth::Sidebar::SettingsPage))
     , m_bulkTagEditor(std::make_unique<tag_editor::BulkTagEditor>(m_connection.get(), m_namespaces.get()))
+    , m_bulkAlbumEditor(std::make_unique<tag_editor::BulkAlbumEditor>(
+          m_connection.get(), m_albumNamespaces.get(), m_namespaces.get()))
     , m_uploadTagEditor(std::make_unique<tag_editor::UploadTagEditor>(m_connection.get(), m_namespaces.get()))
     , m_uploader(std::make_unique<uploader::Uploader>(
           m_connection.get(), m_uploadTagEditor.get(), local_media::createTrash(), m_webMediaFetcher.get()))
-    , m_hiddenFilterCarryOver(
-          std::make_unique<library::HiddenFilterCarryOver>(m_connection.get(), m_libraryView->tabs(), m_settings.get()))
     , m_searchSuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get(), m_namespaces.get()))
     , m_tabQueryCheck(std::make_unique<library::TabQueryCheck>(m_connection.get()))
     , m_tabQuerySuggestions(std::make_unique<tag_editor::SearchSuggestions>(m_connection.get(), m_namespaces.get()))
@@ -139,6 +163,7 @@ AppManager::AppManager(QObject* parent)
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, m_viewer.get(), &viewer::Viewer::openFile);
     connect(m_navigator.get(), &viewer::Navigator::webMediaLoading, this, [this](const QString& fileName) {
         m_tagEditor->setMedia(std::nullopt);
+        m_variants->setMedia(std::nullopt);
         m_libraryMediaOnScreen.reset();
         m_videoPlayer->close();
         m_viewer->showLoading(fileName);
@@ -150,24 +175,11 @@ AppManager::AppManager(QObject* parent)
             m_navigator.get(),
             &viewer::Navigator::removeFile);
 
-    // The grid searches inside the current media tab, also when its query changes; while Albums is current, it keeps
-    // the last media tab's.
-    const auto searchInsideTheTab = [this]() {
-        const library::LibraryTabs& tabs = *m_libraryView->tabs();
-        if (tabs.currentKind() == library::LibraryTabs::Kind::Media)
-        {
-            const library::LibraryTabs::Tab& tab = tabs.at(tabs.current());
-            m_library->setTabQuery(tab.query);
-        }
-    };
-    connect(m_libraryView->tabs(), &library::LibraryTabs::currentChanged, this, searchInsideTheTab);
-    searchInsideTheTab();
-
     // An album's order or content changed: its cover and count may have too; a removed item keeps its other tags.
     connect(m_albumMedia.get(), &library::Library::changingAlbumChanged, this, [this]() {
         if (!m_albumMedia->isChangingAlbum())
         {
-            m_albums->reload();
+            reloadAlbums();
         }
     });
     connect(m_albumMedia.get(),
@@ -176,38 +188,80 @@ AppManager::AppManager(QObject* parent)
             [this](const QList<server_client::Media>& media) {
                 for (const server_client::Media& item : media)
                 {
-                    m_library->replaceMedia(item);
+                    replaceInLists(item);
+                    updateMediaOnScreen(item);  // the viewer is under the overview its album tag led to
                 }
             });
 
-    // The items' tags changed: the open album follows its new name, the other lists load again.
-    connect(
-        m_albums.get(), &library::Albums::albumRenamed, this, [this](const QString& oldName, const QString& newName) {
-            if (library::Albums::isSameAlbum(m_albumMedia->albumName(), oldName))
-            {
-                m_albumMedia->openAlbum(newName);
-            }
+    // With another tag, its items' tags changed: the open album follows it, the other lists load again.
+    connect(m_albumEditor.get(),
+            &tag_editor::AlbumEditor::saved,
+            this,
+            [this](const QString& oldTag, const server_client::Album& album) {
+                m_albums->reload();
+                if (album.tag == oldTag)
+                {
+                    return;
+                }
 
-            m_library->reload();
-            reloadMediaOnScreen();
-        });
+                if (m_albumMedia->albumName() == oldTag)
+                {
+                    m_albumMedia->openAlbum(album.tag);
+                }
+
+                m_library->reload();
+                reloadMediaOnScreen();
+            });
 
     // What is deleted from one list goes from the other too, and from the albums' counts and covers.
     for (const auto& [from, to] :
          {std::pair{m_library.get(), m_albumMedia.get()}, std::pair{m_albumMedia.get(), m_library.get()}})
     {
-        connect(from, &library::Library::mediaDeleted, this, [this, to](const QList<int>& mediaIds) {
-            to->removeMedia(mediaIds);
-            m_albums->reload();
-        });
+        connect(
+            from,
+            &library::Library::mediaDeleted,
+            this,
+            [this, to](const QList<int>& mediaIds, const QList<QList<int>>& variants) {
+                to->takeDeleted(mediaIds, variants);
+                if (mediaIds.contains(currentLibraryMediaId()))
+                {
+                    m_navigator->returnToRow();  // it was in no list, e.g. an unlinked variant the search does not find
+                }
+
+                reloadAlbums();
+            });
         connect(from, &library::Library::deleteFailed, this, &AppManager::deleteFailed);
+        connect(from, &library::Library::linkFailed, this, &AppManager::linkFailed);
+        connect(
+            from, &library::Library::regrouped, this, [this](const QList<int>& mediaIds, const QList<int>& askWith) {
+                placeVariants(mediaIds, askWith);
+                if (mediaIds.contains(currentLibraryMediaId()))
+                {
+                    m_variants->reload();  // the viewer is under the page they were linked on
+                }
+            });
     }
 
     connect(m_navigator.get(), &viewer::Navigator::libraryMediaRequested, this, &AppManager::showLibraryMedia);
 
+    // A variant is shown without a step: it need not be in the list the viewer steps through.
+    connect(m_variants.get(), &library::Variants::chosen, this, [this](const server_client::Media& media) {
+        showLibraryItem(media);
+        m_navigator->continueFrom(media.id);
+    });
+    connect(m_variants.get(), &library::Variants::deleteFailed, this, &AppManager::deleteFailed);
+    connect(m_variants.get(), &library::Variants::regrouped, this, &AppManager::placeVariants);
+    for (library::Library* list : {m_library.get(), m_albumMedia.get()})
+    {
+        connect(list, &library::Library::variantsPlaced, this, [this]() {
+            m_navigator->continueFrom(currentLibraryMediaId());
+        });
+    }
+
     // Only library media have tags to edit. Runs after the viewer has opened the file, so it knows a video.
     connect(m_navigator.get(), &viewer::Navigator::fileRequested, this, [this](const QString& filePath) {
         m_tagEditor->setMedia(std::nullopt);
+        m_variants->setMedia(std::nullopt);
         m_libraryMediaOnScreen.reset();
         if (m_viewer->isVideo())
         {
@@ -233,22 +287,31 @@ AppManager::AppManager(QObject* parent)
             &tag_editor::BulkTagEditor::mediaUpdated,
             m_library.get(),
             &library::Library::replaceMedia);
+    connect(m_albums.get(), &library::Albums::selectionChanged, this, [this]() {
+        m_bulkAlbumEditor->setAlbums(m_albums->selectedAlbums());
+    });
+    connect(m_bulkAlbumEditor.get(),
+            &tag_editor::BulkAlbumEditor::albumsUpdated,
+            m_albums.get(),
+            &library::Albums::replaceAlbums);
 
     connect(m_uploader.get(), &uploader::Uploader::finished, m_library.get(), &library::Library::reload);
-    // Uploads go on in the background, also while the Albums tab is shown; it reloads itself when shown.
-    connect(m_uploader.get(), &uploader::Uploader::finished, m_albums.get(), &library::Albums::reload);
-
-    connect(m_hiddenFilterCarryOver.get(),
-            &library::HiddenFilterCarryOver::carriedOver,
-            this,
-            &AppManager::hiddenFiltersCarriedOver);
+    // Uploads go on in the background, also while an album tab is shown; it reloads itself when shown.
+    connect(m_uploader.get(), &uploader::Uploader::finished, this, &AppManager::reloadAlbums);
 
     connect(m_tagEditor.get(), &tag_editor::TagEditor::saved, this, [this](const server_client::Media& media) {
-        m_library->replaceMedia(media);
-        m_albumMedia->replaceMedia(media);
+        replaceInLists(media);
         m_libraryMediaOnScreen = media;  // a tag that forms the path may have moved its file
         m_viewer->updateDetails(detailsOf(media));
+        m_albumEditor->refresh();  // its rating may be the album's
     });
+
+    // Before the view shows the new image, unturned
+    connect(m_viewer.get(),
+            &viewer::Viewer::currentMediaChanged,
+            m_mediaActions.get(),
+            &media_actions::MediaActions::forgetRotationCheck);
+    connect(m_viewTransform.get(), &viewer::ViewTransform::transformChanged, this, &AppManager::checkCurrentRotation);
 
     // The rotation is saved into the file, so the view must stop turning it
     connect(m_mediaActions.get(),
@@ -260,8 +323,7 @@ AppManager::AppManager(QObject* parent)
             &media_actions::MediaActions::libraryRotationSaved,
             this,
             [this](const server_client::Media& media) {
-                m_library->replaceMedia(media);
-                m_albumMedia->replaceMedia(media);
+                replaceInLists(media);
                 const server_client::ServerClient* client = m_connection->loggedInClient();
                 if (m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == media.id && client != nullptr)
                 {
@@ -337,6 +399,11 @@ library::Library* AppManager::albumMedia() const
     return m_albumMedia.get();
 }
 
+library::Variants* AppManager::variants() const
+{
+    return m_variants.get();
+}
+
 library::LibraryView* AppManager::libraryView() const
 {
     return m_libraryView.get();
@@ -347,14 +414,54 @@ tag_editor::TagEditor* AppManager::tagEditor() const
     return m_tagEditor.get();
 }
 
+tag_editor::AlbumEditor* AppManager::albumEditor() const
+{
+    return m_albumEditor.get();
+}
+
+tag_editor::NewAlbumForm* AppManager::newAlbumForm() const
+{
+    return m_newAlbumForm.get();
+}
+
+tag_editor::SearchSuggestions* AppManager::albumSearchSuggestions() const
+{
+    return m_albumSearchSuggestions.get();
+}
+
 tag_editor::TagPaneLayout* AppManager::tagPaneLayout() const
 {
     return m_tagPaneLayout.get();
 }
 
+tag_editor::TagPaneLayout* AppManager::albumTagPaneLayout() const
+{
+    return m_albumTagPaneLayout.get();
+}
+
+settings::SidebarWidth* AppManager::librarySidebarWidth() const
+{
+    return m_librarySidebarWidth.get();
+}
+
+settings::SidebarWidth* AppManager::tagPaneWidth() const
+{
+    return m_tagPaneWidth.get();
+}
+
+settings::SidebarWidth* AppManager::settingsSidebarWidth() const
+{
+    return m_settingsSidebarWidth.get();
+}
+
 tag_editor::BulkTagEditor* AppManager::bulkTagEditor() const
 {
     return m_bulkTagEditor.get();
+}
+
+tag_editor::BulkAlbumEditor* AppManager::bulkAlbumEditor() const
+{
+    return m_bulkAlbumEditor.get();
 }
 
 tag_editor::UploadTagEditor* AppManager::uploadTagEditor() const
@@ -454,13 +561,20 @@ void AppManager::openAlbum(int row)
     }
 
     m_openingAlbum = true;
-    m_albumMedia->openAlbum(album->name);
+    m_albumMedia->openAlbum(album->tag);
 }
 
 void AppManager::openAlbumOverview(const QString& albumName)
 {
     m_openingAlbum = false;
     m_albumMedia->openAlbum(albumName);
+    m_albumEditor->openAlbum(albumName);
+}
+
+void AppManager::reloadAlbums()
+{
+    m_albums->reload();
+    m_albumEditor->refresh();
 }
 
 void AppManager::openAlbumMedia(int row)
@@ -478,15 +592,23 @@ void AppManager::reloadMediaOnScreen()
         return;
     }
 
-    const int mediaId = m_libraryMediaOnScreen->id;
-    client->media(mediaId).then(this, [this, mediaId](const server_client::Result<server_client::Media>& media) {
-        if (media.has_value() && m_libraryMediaOnScreen.has_value() && m_libraryMediaOnScreen->id == mediaId)
-        {
-            m_libraryMediaOnScreen = *media;
-            m_tagEditor->setMedia(*media);
-            m_viewer->updateDetails(detailsOf(*media));
-        }
-    });
+    client->media(m_libraryMediaOnScreen->id)
+        .then(this, [this](const server_client::Result<server_client::Media>& media) {
+            if (media.has_value())
+            {
+                updateMediaOnScreen(*media);
+            }
+        });
+}
+
+void AppManager::updateMediaOnScreen(const server_client::Media& media)
+{
+    if (media.id == currentLibraryMediaId())
+    {
+        m_libraryMediaOnScreen = media;
+        m_tagEditor->setMedia(media);
+        m_viewer->updateDetails(detailsOf(media));
+    }
 }
 
 int AppManager::currentLibraryMediaId() const
@@ -544,6 +666,19 @@ void AppManager::copyCurrentMedia()
     }
 }
 
+void AppManager::shareCurrentMedia(const QString& target)
+{
+    const QUrl source = m_viewer->mediaSource();
+    if (source.isLocalFile())
+    {
+        m_mediaActions->shareLocalFile(source.toLocalFile(), target);
+    }
+    else if (m_libraryMediaOnScreen.has_value())
+    {
+        m_mediaActions->shareLibraryMedia(*m_libraryMediaOnScreen, target);
+    }
+}
+
 void AppManager::openCurrentMediaFolder()
 {
     const QUrl source = m_viewer->mediaSource();
@@ -554,6 +689,24 @@ void AppManager::openCurrentMediaFolder()
     else if (m_libraryMediaOnScreen.has_value())
     {
         openFolderOf(*m_libraryMediaOnScreen);
+    }
+}
+
+void AppManager::checkCurrentRotation()
+{
+    if (m_viewTransform->rotationAngle() == 0)
+    {
+        return;
+    }
+
+    const QUrl source = m_viewer->mediaSource();
+    if (source.isLocalFile())
+    {
+        m_mediaActions->checkLocalRotation(source.toLocalFile());
+    }
+    else if (m_libraryMediaOnScreen.has_value())
+    {
+        m_mediaActions->checkLibraryRotation(*m_libraryMediaOnScreen);
     }
 }
 
@@ -610,10 +763,28 @@ void AppManager::downloadLibraryMedia(library::Library* list, int row, const QUr
 
 void AppManager::deleteCurrentMedia()
 {
-    if (m_navigator->isBrowsingLibrary() && m_browsedLibrary != nullptr)
+    if (m_variants->count() > 0)
     {
-        m_browsedLibrary->deleteMediaAt(m_navigator->currentIndex());
+        m_variants->deleteCurrent();
     }
+    else if (m_navigator->isBrowsingLibrary() && m_libraryMediaOnScreen.has_value())
+    {
+        m_browsedLibrary->deleteItem(*m_libraryMediaOnScreen);
+    }
+}
+
+void AppManager::placeVariants(const QList<int>& mediaIds, const QList<int>& askWith)
+{
+    m_library->placeVariants(mediaIds, askWith);
+    m_albumMedia->placeVariants(mediaIds, askWith);
+    reloadAlbums();
+}
+
+void AppManager::replaceInLists(const server_client::Media& media)
+{
+    m_library->replaceMedia(media);
+    m_albumMedia->replaceMedia(media);
+    m_variants->replaceMedia(media);
 }
 
 void AppManager::trashCurrentFile()
@@ -635,9 +806,13 @@ void AppManager::openFolderOf(const server_client::Media& media)
 
 void AppManager::showLibraryMedia(int row)
 {
-    const std::optional<server_client::Media> media =
-        m_browsedLibrary != nullptr ? m_browsedLibrary->mediaAt(row) : std::nullopt;
+    showLibraryItem(m_browsedLibrary != nullptr ? m_browsedLibrary->mediaAt(row) : std::nullopt);
+}
+
+void AppManager::showLibraryItem(const std::optional<server_client::Media>& media)
+{
     m_tagEditor->setMedia(media);
+    m_variants->setMedia(media);
     m_libraryMediaOnScreen = media;
     const server_client::ServerClient* client = m_connection->loggedInClient();
     if (!media.has_value() || client == nullptr)

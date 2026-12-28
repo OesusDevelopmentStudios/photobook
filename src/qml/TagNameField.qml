@@ -14,18 +14,34 @@ Controls.TextField {
     required property string namespaceName
     readonly property TagSuggestions suggestions: editor.suggestions
     // One list per editor, for the field typed in last: only this field's may be chosen.
-    readonly property bool offersSuggestions: activeFocus && suggestions.namespaceName === namespaceName
+    readonly property bool offersSuggestions: activeFocus && !dismissed && suggestions.namespaceName === namespaceName
                                               && suggestions.count > 0
+    property bool dismissed: false  // Escape closed the list; typing on brings it back
+
+    signal escapePressed(KeyEvent event)  // without suggestions; accept it to keep it from the page
 
     placeholderText: KI18n.i18nc("@info:placeholder", "Add a tag…")
     enabled: !editor.busy
-    onTextChanged: editor.setTypedName(namespaceName, text)
+    onTextChanged: {
+        dismissed = false;
+        editor.setTypedName(namespaceName, text);
+    }
     onAccepted: {
         const row = offersSuggestions ? suggestionList.currentIndex : -1;
         const chosen = row < 0 ? text : suggestions.nameAt(row);
         editor.addTag(namespaceName, chosen);  // once added, the editor empties the field
     }
 
+    // Before any shortcut of the page
+    Keys.onShortcutOverride: event => event.accepted = offersSuggestions && event.key === Qt.Key_Escape
+    Keys.onEscapePressed: event => {
+        event.accepted = offersSuggestions;
+        if (offersSuggestions) {
+            dismissed = true;
+        } else {
+            escapePressed(event);
+        }
+    }
     Keys.onDownPressed: event => {
         event.accepted = offersSuggestions;
         if (offersSuggestions) {

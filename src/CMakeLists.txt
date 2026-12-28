@@ -57,15 +57,20 @@ set(qmlFiles
     qml/AlbumOverviewPage.qml
     qml/AlbumsSidebar.qml
     qml/AlbumsView.qml
+    qml/AlbumTagField.qml
     qml/AlbumTile.qml
+    qml/AutomaticMark.qml
     qml/BulkTagPanel.qml
+    qml/ChoiceList.qml
     qml/ConnectPage.qml
     qml/DeleteDialog.qml
     qml/DownloadIndicator.qml
     qml/DropOverlay.qml
     qml/EdgeFade.qml
+    qml/EditTagsButton.qml
     qml/FieldFrame.qml
     qml/FloatingControls.qml
+    qml/GroupHeading.qml
     qml/IconButton.qml
     qml/LibraryPage.qml
     qml/LibrarySearchField.qml
@@ -78,15 +83,20 @@ set(qmlFiles
     qml/MediaDetailsFooter.qml
     qml/MediaDetailsZone.qml
     qml/MediaTileMenu.qml
+    qml/NewAlbumDialog.qml
     qml/PageStacks.js
-    qml/RenameAlbumDialog.qml
+    qml/PlainText.js
     qml/SearchBar.qml
     qml/SearchHelpSheet.qml
+    qml/SelectionMark.qml
     qml/ServerUpdateBanner.qml
     qml/SettingsField.qml
     qml/SettingsPage.qml
     qml/SettingsSection.qml
     qml/SettingsSidebar.qml
+    qml/ShareAction.qml
+    qml/ShareDialog.qml
+    qml/SidebarEdge.qml
     qml/SlideshowControls.qml
     qml/SlideshowVideo.qml
     qml/TagChip.qml
@@ -95,14 +105,19 @@ set(qmlFiles
     qml/TagRow.qml
     qml/TagSuggestionContent.qml
     qml/TagValueBox.qml
+    qml/ThumbnailBadge.qml
+    qml/ThumbnailButton.qml
     qml/TileGrid.qml
+    qml/TileRowsView.qml
     qml/TileSizeSlider.qml
+    qml/TileSizeWheel.qml
     qml/ToolbarPriority.qml
     qml/TransferIndicator.qml
     qml/TransferQuitPrompts.qml
     qml/UnsavedChangesDialog.qml
     qml/UpdateBanner.qml
     qml/UploadPage.qml
+    qml/VariantsButton.qml
     qml/VideoControls.qml
     qml/ViewerPage.qml
     qml/WelcomePage.qml
@@ -140,6 +155,7 @@ target_include_directories(photobook_ui PUBLIC
 
 target_link_libraries(photobook_ui PUBLIC
     photobook_utils
+    photobook_settings
     photobook_viewer
     photobook_connection
     photobook_library

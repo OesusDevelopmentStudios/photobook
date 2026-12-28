@@ -8,6 +8,8 @@
 #include <QFileInfo>
 #include <QVariantMap>
 
+#include "hlp/CameraText.hpp"
+
 namespace
 {
 
@@ -29,6 +31,9 @@ Viewer::MediaDetails detailsOf(const photobook::local_media::MediaInfo& info)
     details.fileSize = file.size();
     details.takenAt = info.captureDate;
     details.takenAtSource = info.captureDate.isValid() ? Viewer::TakenAtSource::Taken : Viewer::TakenAtSource::Unknown;
+    details.cameraMake = info.cameraMake;
+    details.cameraModel = info.cameraModel;
+    details.software = info.software;
     details.location = file.path();
     details.video = info.video;
     return details;
@@ -201,6 +206,21 @@ QDateTime Viewer::takenAt() const
 Viewer::TakenAtSource Viewer::takenAtSource() const
 {
     return hasMedia() ? m_current->details.takenAtSource : TakenAtSource::Unknown;
+}
+
+QString Viewer::camera() const
+{
+    return hasMedia() ? cameraText(m_current->details.cameraMake, m_current->details.cameraModel) : QString();
+}
+
+QString Viewer::software() const
+{
+    if (!hasMedia() || (!camera().isEmpty() && isFirmware(m_current->details.software)))
+    {
+        return {};
+    }
+
+    return m_current->details.software;
 }
 
 QDateTime Viewer::importedAt() const

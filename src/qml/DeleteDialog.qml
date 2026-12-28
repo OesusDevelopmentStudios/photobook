@@ -15,8 +15,7 @@ Kirigami.PromptDialog {
 
     title: count === 1 ? KI18n.i18nc("@title:window", "Delete This File?")
                        : KI18n.i18ncp("@title:window", "Delete %1 File?", "Delete %1 Files?", count)
-    subtitle: KI18n.i18ncp("@info", "Nobody sees it any more. An admin can bring it back within 7 days.",
-                           "Nobody sees them any more. An admin can bring them back within 7 days.", count)
+    subtitle: KI18n.i18nc("@info", "Can be restored from admin view.")
     standardButtons: Kirigami.Dialog.Cancel
     customFooterActions: [
         Kirigami.Action {

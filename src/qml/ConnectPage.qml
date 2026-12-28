@@ -32,7 +32,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: page.connection.errorMessage.length > 0
             type: page.loginKept ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
-            text: page.connection.errorMessage
+            text: PlainText.shown(page.connection.errorMessage)
             actions: [
                 Kirigami.Action {
                     visible: page.loginKept
@@ -85,6 +85,7 @@ Kirigami.ScrollablePage {
             Controls.Label {
                 visible: page.serverKnown && page.connection.serverDescription.length > 0
                 text: "✓ " + page.connection.serverDescription
+                textFormat: Text.PlainText
             }
 
             Kirigami.InlineMessage {

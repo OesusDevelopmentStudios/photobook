@@ -58,6 +58,12 @@ ecm_add_tests(
     LINK_LIBRARIES photobook_viewer Qt6::Network Qt6::Test KF6::I18n
 )
 
+ecm_add_test(services/viewer/TestCameraText.cpp
+    LINK_LIBRARIES photobook_viewer Qt6::Test
+)
+# Tests the rules in hlp/.
+target_include_directories(TestCameraText PRIVATE ${PROJECT_SOURCE_DIR}/src/services/viewer)
+
 ecm_add_tests(
     services/video_player/TestVideoPlayer.cpp
     services/video_player/TestPreviewLayout.cpp
@@ -68,7 +74,9 @@ ecm_add_tests(
 # Tests the layout in hlp/, which is the server's
 target_include_directories(TestPreviewLayout PRIVATE ${PROJECT_SOURCE_DIR}/src/services/video_player)
 
-ecm_add_test(services/settings/TestSettings.cpp
+ecm_add_tests(
+    services/settings/TestSettings.cpp
+    services/settings/TestSidebarWidth.cpp
     LINK_LIBRARIES photobook_settings Qt6::Test
 )
 
@@ -91,8 +99,14 @@ ecm_add_tests(
     services/library/TestLibraryView.cpp
     services/library/TestLibraryTabs.cpp
     services/library/TestTabQueryCheck.cpp
-    services/library/TestHiddenFilterCarryOver.cpp
+    services/library/TestTabContent.cpp
+    services/library/TestVariants.cpp
     LINK_LIBRARIES photobook_library Qt6::Test KF6::I18n
+)
+
+# Its sources are QStandardItemModels.
+ecm_add_test(services/library/TestTileRows.cpp
+    LINK_LIBRARIES photobook_library Qt6::Gui Qt6::Test
 )
 
 ecm_add_tests(
@@ -101,7 +115,10 @@ ecm_add_tests(
     services/tag_editor/TestTagSuggestions.cpp
     services/tag_editor/TestTagPaneLayout.cpp
     services/tag_editor/TestTagEditor.cpp
+    services/tag_editor/TestAlbumEditor.cpp
+    services/tag_editor/TestNewAlbumForm.cpp
     services/tag_editor/TestBulkTagEditor.cpp
+    services/tag_editor/TestBulkAlbumEditor.cpp
     services/tag_editor/TestUploadTagEditor.cpp
     LINK_LIBRARIES photobook_tag_editor Qt6::Test KF6::I18n
 )
@@ -129,6 +146,8 @@ ecm_add_test(services/updates/TestServerUpdateNotice.cpp
 ecm_add_test(services/media_actions/TestMediaActions.cpp
     LINK_LIBRARIES photobook_media_actions Qt6::Gui Qt6::Test KF6::I18n LibExiv2::LibExiv2
 )
+# hlp/PngChunks.hpp, to make the test files
+target_include_directories(TestMediaActions PRIVATE ${PROJECT_SOURCE_DIR}/src/services/media_actions)
 kde_target_enable_exceptions(TestMediaActions PRIVATE)  # exiv2, to give the test files an orientation
 # The clipboard needs a GUI platform; offscreen keeps it in the process.
 set_tests_properties(TestMediaActions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -160,6 +179,7 @@ ecm_add_tests(
     e2e/TestEndToEndRotation.cpp
     e2e/TestEndToEndDelete.cpp
     e2e/TestEndToEndOwners.cpp
+    e2e/TestEndToEndVariants.cpp
     LINK_LIBRARIES photobook_uploader photobook_downloader photobook_library photobook_tag_editor
         photobook_media_actions photobook_connection photobook_local_media photobook_utils Qt6::Gui Qt6::Network Qt6::Test
         KF6::I18n
@@ -170,6 +190,12 @@ ecm_add_test(e2e/TestEndToEndAutomaticTags.cpp
     LINK_LIBRARIES photobook_uploader photobook_library photobook_tag_editor photobook_connection photobook_local_media
         photobook_utils Qt6::Gui Qt6::Network Qt6::Sql Qt6::Test KF6::I18n
 )
+
+# The app's own window, offscreen like the QML tests
+ecm_add_test(e2e/TestEndToEndWindow.cpp
+    LINK_LIBRARIES photobook_ui photobook_uiplugin Qt6::QuickControls2 Qt6::Widgets Qt6::Test KF6::I18n KF6::I18nQml
+)
+set_tests_properties(TestEndToEndWindow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1")
 
 # The QML tests, tst_*.qml in qml/: one Qt Quick Test executable that uses the application's QML module,
 # offscreen. Qt's messages go to stderr, not to the system journal, so failures show in the test output.

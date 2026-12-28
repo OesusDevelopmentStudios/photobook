@@ -1,6 +1,6 @@
 # Contributing to Photobook
 
-Both AI and human made submissions are welcome. It is not required to specifically mark AI submissions but all need to followe the rules described below.
+Both AI and human made submissions are welcome. It is not required to specifically mark AI submissions but all need to follow the rules described below.
 
 ## Building
 
@@ -21,6 +21,7 @@ natively.
 | exiv2 | 0.28 |
 | QtKeychain (Qt 6 build) | 0.17 |
 | Kirigami Addons, needed at run time | 1.7 |
+| Purpose (its QML module: the Share menu), needed at run time | 6.21 |
 | KDE desktop style for Qt Quick (qqc2-desktop-style), needed at run time | |
 | Qt and KDE image format plugins (qtimageformats, kimageformats), needed at run time for WebP, TIFF, AVIF, HEIF and JPEG XL | |
 
@@ -30,7 +31,7 @@ sudo dnf install cmake gcc-c++ extra-cmake-modules \
     qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel \
     kf6-kirigami-devel kf6-ki18n-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-kio-devel \
     exiv2-devel qtkeychain-qt6-devel \
-    kf6-kirigami-addons kf6-qqc2-desktop-style qt6-qtimageformats kf6-kimageformats
+    kf6-kirigami-addons kf6-purpose kf6-qqc2-desktop-style qt6-qtimageformats kf6-kimageformats
 ```
 
 Ubuntu:
@@ -40,6 +41,7 @@ sudo apt install cmake g++ extra-cmake-modules \
     libkirigami-dev libkf6i18n-dev libkf6coreaddons-dev libkf6config-dev libkf6kio-dev \
     libexiv2-dev qt6keychain-dev \
     qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-components \
+    qml6-module-org-kde-purpose \
     qml6-module-org-kde-desktop qt6-image-formats-plugins kimageformat6-plugins \
     qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
     qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtqml-workerscript \
@@ -53,7 +55,7 @@ sudo pacman -S --needed cmake base-devel extra-cmake-modules \
     qt6-base qt6-declarative qt6-multimedia qt6-multimedia-ffmpeg \
     kirigami ki18n kcoreaddons kconfig kio \
     exiv2 qtkeychain-qt6 \
-    kirigami-addons qqc2-desktop-style qt6-imageformats kimageformats
+    kirigami-addons purpose qqc2-desktop-style qt6-imageformats kimageformats
 ```
 
 ### Build and run
@@ -116,6 +118,7 @@ src/
 ├── services/           one folder per service, each with a single responsibility
 ├── utils/              small helpers shared by several services
 └── qml/                user interface (presentation only)
+docs/                   the user guide
 packaging/              templates of the desktop file and AppStream metainfo, icons and the Flatpak manifests
 tests/                  mirrors src/: tests/utils/TestAppIdentity.cpp tests src/utils/AppIdentity.cpp
 ├── fakes/              stand-ins for the server, keyring, trash and file manager, shared by the tests
@@ -159,6 +162,21 @@ services/<service_name>/                    folder: snake_case, e.g. local_media
 ├── <ServiceName>.cpp
 └── <ServiceName>Factory.cpp
 ```
+
+| Service | What it does |
+|---|---|
+| `connection` | the login, its keyring entry and the server's state |
+| `downloader` | saves library files into a folder, one after another |
+| `library` | the lists of photos, videos and albums, their selection and groups, the tabs, and variants |
+| `local_media` | reads files and folders on this computer; the trash |
+| `media_actions` | copying, sharing, opening the folder, saving a rotation |
+| `server_client` | the REST API of photobook-db: one function per request |
+| `settings` | what the app remembers |
+| `tag_editor` | every editor of tags: one item, many, an upload, albums; suggestions |
+| `updates` | looks for a newer Photobook |
+| `uploader` | the list of files to upload, and sending them |
+| `video_player` | playing a video: its signed address, volume, speed, the preview while scrubbing |
+| `viewer` | the photo or video shown: zoom, rotation, stepping, slideshow |
 
 - Code lives in `namespace photobook::<service_name>`.
 - Services never create each other. The app manager creates them and passes in their dependencies, so tests

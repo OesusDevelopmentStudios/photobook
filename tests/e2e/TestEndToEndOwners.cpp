@@ -43,9 +43,13 @@ private Q_SLOTS:
     void searchesEveryOwnerOrOne();
     void refusesAWildcardWithAnOwner();
     void suggestsTheServersOwners();
+    void suggestsForASearchOnlyTheOwnedTagsThereAre();
     void refusesAnOwnerWhereNoneIsAllowed();
     void changesTheOwnerOfOneImagesTag();
+    void aCopyrightTagSetByHandOutlivesItsOwnersTags();
     void aRestrictionWithoutOwnerHidesEveryOwnersTag();
+    void aGameOfAStudioBringsBoth();
+    void aGameKeepsItsStudio();
 
 private:
     std::optional<EndToEndServer> m_server;
@@ -125,7 +129,19 @@ void TestEndToEndOwners::suggestsTheServersOwners()
     suggestions.setTypedText(QString());
 }
 
-// The app leaves it to the server, which says why
+// studio_b owns a hero, but no villain.
+void TestEndToEndOwners::suggestsForASearchOnlyTheOwnedTagsThereAre()
+{
+    tag_editor::TagSuggestions suggestions(&m_user->connection(), tag_editor::TagSuggestions::Purpose::Searching);
+
+    suggestions.setTypedText(QStringLiteral("owned_villain@"));
+
+    QVERIFY(QTest::qWaitFor([&suggestions]() { return suggestions.count() > 0; }, answerTimeout));
+    QCOMPARE(suggestions.count(), 1);
+    QCOMPARE(suggestions.tagAt(0), QStringLiteral("character:owned_villain@e2e_studio_a"));
+}
+
+// Albums have no owners: typed, such a tag names no album the server knows.
 void TestEndToEndOwners::refusesAnOwnerWhereNoneIsAllowed()
 {
     const auto [state, message] =
@@ -133,7 +149,7 @@ void TestEndToEndOwners::refusesAnOwnerWhereNoneIsAllowed()
                        {{QStringLiteral("album"), QStringLiteral("owners_trip@e2e_studio_a")}});
 
     QCOMPARE(state, FileState::Failed);
-    QVERIFY2(message.contains(QStringLiteral("cannot have an owner")), qPrintable(message));
+    QCOMPARE(message, i18nc("@info", "There is no such album."));
 }
 
 // A user changes the owner of the images being edited only: the tag off, the owned one on
@@ -156,6 +172,42 @@ void TestEndToEndOwners::changesTheOwnerOfOneImagesTag()
              QStringList({QStringLiteral("owners_hero.png"), QStringLiteral("owners_hero_b.png")}));
 }
 
+// Set by hand it stays; without that it goes with the owner's last tag. The app offers its removal just when the server
+// would not put it back.
+void TestEndToEndOwners::aCopyrightTagSetByHandOutlivesItsOwnersTags()
+{
+    const QString kid = QStringLiteral("general:owners_kid@e2e_studio_c");
+    const QString copyright = QStringLiteral("copyright:e2e_studio_c");
+    const auto [state, message] =
+        m_user->upload(m_user->newSampleImage(QStringLiteral("owners_kid_c")),
+                       {{QStringLiteral("general"), QStringLiteral("owners_kid@e2e_studio_c")}});
+    QVERIFY2(state == FileState::Uploaded, qPrintable(message));
+    const auto kidImage = [this, kid]() { return m_user->search(kid).value(0); };
+
+    std::optional<server_client::Media> saved = m_user->editTags(kidImage(), [&](tag_editor::TagEditor& editor) {
+        return !editor.removeTag(copyright) && editor.addTag(QStringLiteral("general"), QStringLiteral("by_owner"));
+    });
+    QVERIFY2(saved.has_value(), qPrintable(m_user->tagEditorError()));
+    QVERIFY(saved->tags.contains(copyright));
+
+    // Off with the owned tag, and on again by hand
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) { return editor.removeTag(kid); });
+    QVERIFY(saved.has_value());
+    QVERIFY(!saved->tags.contains(copyright));
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) {
+        return editor.addTag(QStringLiteral("copyright"), QStringLiteral("E2E Studio C")) &&
+               editor.addTag(QStringLiteral("general"), QStringLiteral("owners_kid@e2e_studio_c"));
+    });
+    QVERIFY(saved.has_value());
+
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) { return editor.removeTag(kid); });
+    QVERIFY(saved.has_value());
+    QVERIFY(saved->tags.contains(copyright));
+    saved = m_user->editTags(*saved, [&](tag_editor::TagEditor& editor) { return editor.removeTag(copyright); });
+    QVERIFY(saved.has_value());
+    QVERIFY(!saved->tags.contains(copyright));
+}
+
 // Written without an owner, a restriction blocks every owner's tag of the name: the user sees less, never more.
 void TestEndToEndOwners::aRestrictionWithoutOwnerHidesEveryOwnersTag()
 {
@@ -169,6 +221,52 @@ void TestEndToEndOwners::aRestrictionWithoutOwnerHidesEveryOwnersTag()
                           {{QStringLiteral("character"), QStringLiteral("owned_villain@e2e_studio_b")}});
     QCOMPARE(state, FileState::Failed);
     QVERIFY2(message.contains(QStringLiteral("Invalid tag")), qPrintable(message));
+}
+
+// A new game typed with its studio, in the same upload as its character: the item gets the copyright tags of both, and
+// the studio finds the game's character in a search and in the suggestions.
+void TestEndToEndOwners::aGameOfAStudioBringsBoth()
+{
+    const auto [state, message] =
+        m_user->upload(m_user->newSampleImage(QStringLiteral("owners_game_lead")),
+                       {{QStringLiteral("copyright"), QStringLiteral("Owners Game@E2E Owners Studio")},
+                        {QStringLiteral("character"), QStringLiteral("owners_lead@owners_game")},
+                        {QStringLiteral("general"), QStringLiteral("owners_game_lead")}});
+    QVERIFY2(state == FileState::Uploaded, qPrintable(message));
+
+    const QStringList tags = tagsOf(*m_user, QStringLiteral("owners_game_lead"));
+    for (const char* expected : {"character:owners_lead@owners_game",
+                                 "copyright:owners_game@e2e_owners_studio",
+                                 "copyright:e2e_owners_studio"})
+    {
+        QVERIFY2(tags.contains(QString::fromLatin1(expected)), qPrintable(tags.join(u' ')));
+    }
+
+    const QStringList found{QStringLiteral("owners_game_lead.png")};
+    QCOMPARE(fileNamesOf(m_user->search(QStringLiteral("character:owners_lead@e2e_owners_studio"))), found);
+    QCOMPARE(fileNamesOf(m_user->search(QStringLiteral("copyright:e2e_owners_studio"))), found);
+    tag_editor::TagSuggestions suggestions(&m_user->connection(), tag_editor::TagSuggestions::Purpose::Searching);
+    suggestions.setTypedText(QStringLiteral("owners_lead@e2e_owners_st"));
+    QVERIFY(QTest::qWaitFor([&suggestions]() { return suggestions.count() > 0; }, answerTimeout));
+    QCOMPARE(suggestions.tagAt(0), QStringLiteral("character:owners_lead@e2e_owners_studio"));
+}
+
+// Typed with another owner, it is refused, saying whose it is; typed without one, it is still the studio's game.
+void TestEndToEndOwners::aGameKeepsItsStudio()
+{
+    const auto [refused, why] =
+        m_user->upload(m_user->newSampleImage(QStringLiteral("owners_game_other")),
+                       {{QStringLiteral("copyright"), QStringLiteral("owners_game@another_studio")}});
+    QCOMPARE(refused, FileState::Failed);
+    QVERIFY2(why.contains(QStringLiteral("copyright:owners_game belongs to e2e_owners_studio")), qPrintable(why));
+
+    const auto [state, message] = m_user->upload(m_user->newSampleImage(QStringLiteral("owners_game_plain")),
+                                                 {{QStringLiteral("copyright"), QStringLiteral("owners_game")},
+                                                  {QStringLiteral("general"), QStringLiteral("owners_game_plain")}});
+    QVERIFY2(state == FileState::Uploaded, qPrintable(message));
+    const QStringList tags = tagsOf(*m_user, QStringLiteral("owners_game_plain"));
+    QVERIFY2(tags.contains(QStringLiteral("copyright:owners_game@e2e_owners_studio")), qPrintable(tags.join(u' ')));
+    QVERIFY2(tags.contains(QStringLiteral("copyright:e2e_owners_studio")), qPrintable(tags.join(u' ')));
 }
 
 }  // namespace photobook::e2e

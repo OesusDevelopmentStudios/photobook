@@ -50,7 +50,7 @@ public:
     // Revoking the current token logs this app out
     QFuture<Result<void>> revokeDevice(int tokenId);
 
-    // The total comes with the first page only. Searches and albums ignore the hidden filters, which older apps use.
+    // The total comes with the first page only.
     QFuture<Result<MediaPage>> searchMedia(const MediaQuery& query);
 
     QFuture<Result<Media>> media(int mediaId);
@@ -62,21 +62,39 @@ public:
     // All or nothing; gives every item as it is then, in the order of mediaIds.
     QFuture<Result<QList<Media>>> changeMediaTags(const QList<int>& mediaIds, const TagChanges& changes);
 
-    // clockwiseDegrees: 90, 180 or 270, saved into the file; gives the image with its next revision. A type that cannot
-    // be turned without losing quality gives rotation_not_supported.
+    // clockwiseDegrees: 90, 180 or 270, saved into the file; gives the image with its next revision. A file that cannot
+    // be turned without losing something gives rotation_not_supported, which canRotateImage() tells beforehand.
     QFuture<Result<Media>> rotateImage(int mediaId, int clockwiseDegrees);
+    QFuture<Result<bool>> canRotateImage(int mediaId);
 
     // Only with the delete permission (else 403 delete_not_allowed). All or nothing; gives how many were deleted. An
-    // admin can bring them back for 7 days.
+    // admin can bring them back for some days.
     QFuture<Result<int>> deleteMedia(const QList<int>& mediaIds);
 
-    // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its name without
+    // Variants of each other show as one: the first of those a search finds. Each call gives those the user sees, the
+    // first one first; none if there is no other. The order is the same for everyone.
+    QFuture<Result<QList<Media>>> mediaVariants(int mediaId);
+    // All or nothing. Items that have variants already bring them along; the first of mediaIds becomes the first.
+    QFuture<Result<QList<Media>>> linkVariants(const QList<int>& mediaIds);
+    QFuture<Result<QList<Media>>> putVariantFirst(int mediaId);
+    // Takes this one out; the others stay variants of each other.
+    QFuture<Result<void>> unlinkVariant(int mediaId);
+
+    // The media, in this order, just before beforeMediaId in the album, or at its end; the album is its tag without
     // "album:". Media the user cannot see keep their places.
     QFuture<Result<void>>
     moveInAlbum(const QString& album, const QList<int>& mediaIds, std::optional<int> beforeMediaId);
-    // For everyone, with the media the user cannot see. Gives the new name as the server wrote it ("Summer trip" →
-    // "summer_trip"); a name another album or tag has gives album_exists.
-    QFuture<Result<QString>> renameAlbum(const QString& album, const QString& newName);
+    // For everyone, all or nothing. A new tag takes the media along that the user cannot see; a name nobody chose
+    // follows it. Gives the album as it is then, with the tag as the server wrote it ("Summer trip" → "summer_trip");
+    // one another album has gives album_exists.
+    QFuture<Result<Album>> changeAlbum(const QString& album, const AlbumChanges& changes);
+    // Many albums, for everyone, all or nothing; gives each as it is then, in the order of their tags. rating as in
+    // AlbumChanges.
+    QFuture<Result<QList<Album>>>
+    changeAlbums(const QStringList& albums, const TagChanges& tags, const std::optional<QString>& rating);
+    // Gives it as the server wrote it; a tag another album has gives album_exists, one of an album the user may not
+    // know of invalid_tag.
+    QFuture<Result<Album>> createAlbum(const NewAlbum& album);
 
     QFuture<Result<QByteArray>> mediaFile(int mediaId);
 
@@ -109,13 +127,16 @@ public:
     // The first request may take a few seconds, while the server makes the frames; or 503 storyboard_unavailable.
     QFuture<Result<Storyboard>> storyboard(int mediaId);
 
-    // Most recently changed first
-    QFuture<Result<QList<Album>>> albums();
+    // Those with media the user may see; a search the server cannot read gives invalid_query.
+    QFuture<Result<QList<Album>>> albums(const AlbumQuery& query = {});
+    QFuture<Result<Album>> album(const QString& tag);  // also one without media
 
     QFuture<Result<QList<Namespace>>> namespaces();
 
-    // An older app's hidden filters, to carry over into a tab
-    QFuture<Result<Preferences>> preferences();
+    // Those of the albums themselves, apart from the media's: with the tags of a namespace that start with the prefix,
+    // most used first
+    QFuture<Result<QList<Namespace>>> albumNamespaces();
+    QFuture<Result<QList<TagCount>>> albumTags(const QString& prefix, const QString& namespaceName, int limit = 20);
 
 private:
     QFuture<HttpResponse> send(const QByteArray& method,

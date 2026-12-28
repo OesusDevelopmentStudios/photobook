@@ -48,34 +48,43 @@ public:
     {
         QString name;
         QString kind;
-        QString query;  // a media tab's filter, in the search syntax
+        QString query;       // the tab's filter, in the search syntax
+        QString sort = {};   // a word such as "newest_first"; empty: none chosen
+        QString group = {};  // a word such as "year"; empty: none
         bool operator==(const LibraryTab&) const = default;
     };
 
     // In their order; nothing if never stored
     std::optional<QList<LibraryTab>> libraryTabs() const;
     void setLibraryTabs(const QList<LibraryTab>& tabs);
-    // The current tab's position among them; nothing if none is stored as a number
+    // The current tab's position among them
     std::optional<int> currentLibraryTab() const;
     void setCurrentLibraryTab(int position);
 
-    // Whether the server's hidden filters were made part of a tab's filter: done once, at the first login
-    bool hiddenFiltersCarriedOver() const;
-    void setHiddenFiltersCarriedOver();
+    // Each remembers on its own whether it is open and what is folded.
+    enum class TagPane
+    {
+        Media,  // the viewer's
+        Album,  // the Album Overview's
+    };
+    std::optional<bool> tagPaneOpen(TagPane pane) const;
+    void setTagPaneOpen(TagPane pane, bool open);
+    std::optional<QStringList> foldedTagNamespaces(TagPane pane) const;
+    void setFoldedTagNamespaces(TagPane pane, const QStringList& namespaceNames);
 
-    // Before the tabs: the tab used last, a word ("library" or "albums"); read once to make the tabs. The two switches
-    // that showed or hid them are removed then; the current tab's key stays, holding a position from now on.
-    std::optional<QString> oldLibraryTab() const;
-    void removeOldLibraryTabSwitches();
+    // The sidebars whose width is kept, in Kirigami grid units
+    enum class Sidebar
+    {
+        Library,       // of the media and the album tabs
+        TagPane,       // the viewer's and the Album Overview's
+        SettingsPage,  // its categories
+    };
+    std::optional<double> sidebarWidth(Sidebar sidebar) const;
+    void setSidebarWidth(Sidebar sidebar, double gridUnits);
 
-    std::optional<bool> tagPaneOpen() const;
-    void setTagPaneOpen(bool open);
-    std::optional<QStringList> foldedTagNamespaces() const;
-    void setFoldedTagNamespaces(const QStringList& namespaceNames);
-
-    // A word such as "name"
+    // The Albums tab's sort before each tab had its own, a word such as "name"; read once for the album tabs
     std::optional<QString> albumSort() const;
-    void setAlbumSort(const QString& sort);
+    void removeAlbumSort();
     // The Albums tab's switch "Show albums with hidden items" of the app before the library tabs
     void removeShowAlbumsWithHiddenMedia();
 

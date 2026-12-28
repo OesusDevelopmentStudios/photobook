@@ -33,9 +33,9 @@ template <typename T> std::optional<T> answerOf(QFuture<T> future)
     return future.result();
 }
 
-bool hasAlbum(const QList<server_client::Album>& albums, const QString& name)
+bool hasAlbum(const QList<server_client::Album>& albums, const QString& tag)
 {
-    return std::ranges::any_of(albums, [&name](const server_client::Album& album) { return album.name == name; });
+    return std::ranges::any_of(albums, [&tag](const server_client::Album& album) { return album.tag == tag; });
 }
 
 }  // namespace
@@ -67,6 +67,13 @@ void TestEndToEndDelete::initTestCase()
     {
         QSKIP("No server: run tests/e2e/run_end_to_end_tests.py");
     }
+
+    // The uploads go into it: only an album that exists can be typed in.
+    AppSession session;
+    QVERIFY(session.logIn(*m_server, userName));
+    const std::optional<server_client::Result<server_client::Album>> made =
+        answerOf(session.connection().loggedInClient()->createAlbum({.tag = albumName}));
+    QVERIFY(made.has_value() && made->has_value());
 }
 
 std::optional<server_client::Media>

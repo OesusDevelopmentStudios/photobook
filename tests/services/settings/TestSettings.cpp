@@ -27,8 +27,8 @@ private Q_SLOTS:
     void returnsNothingForValuesNeverStored();
     void keepsValuesAfterRestart();
     void writesReadableConfigFile();
-    void readsAndRemovesTheOldTabSwitches();
     void forgetsTabsNoLongerThere();
+    void readsAndRemovesTheOldAlbumSort();
     void removesTheOldHiddenAlbumsSwitch();
 
 private:
@@ -55,9 +55,9 @@ void TestSettings::returnsNothingForValuesNeverStored()
     QCOMPARE(settings->libraryTileSize(), std::nullopt);
     QCOMPARE(settings->libraryTabs(), std::nullopt);
     QCOMPARE(settings->currentLibraryTab(), std::nullopt);
-    QVERIFY(!settings->hiddenFiltersCarriedOver());
-    QCOMPARE(settings->tagPaneOpen(), std::nullopt);
-    QCOMPARE(settings->foldedTagNamespaces(), std::nullopt);
+    QCOMPARE(settings->tagPaneOpen(Settings::TagPane::Media), std::nullopt);
+    QCOMPARE(settings->foldedTagNamespaces(Settings::TagPane::Media), std::nullopt);
+    QCOMPARE(settings->sidebarWidth(Settings::Sidebar::Library), std::nullopt);
     QCOMPARE(settings->albumSort(), std::nullopt);
     QCOMPARE(settings->videoVolume(), std::nullopt);
     QCOMPARE(settings->videoSpeed(), std::nullopt);
@@ -84,14 +84,15 @@ void TestSettings::keepsValuesAfterRestart()
         settings->setServerUsername(QStringLiteral("restrictedUser"));
         settings->setLibrarySidebarVisible(false);
         settings->setLibraryTileSize(14);
-        settings->setLibraryTabs(
-            {{QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
-             {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
+        settings->setLibraryTabs({{QStringLiteral("Library"),
+                                   QStringLiteral("media"),
+                                   QStringLiteral("-rating:private"),
+                                   QStringLiteral("oldest_first"),
+                                   QStringLiteral("month")},
+                                  {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
         settings->setCurrentLibraryTab(1);
-        settings->setHiddenFiltersCarriedOver();
-        settings->setTagPaneOpen(false);
-        settings->setFoldedTagNamespaces({QStringLiteral("general"), QStringLiteral("meta")});
-        settings->setAlbumSort(QStringLiteral("size"));
+        settings->setTagPaneOpen(Settings::TagPane::Media, false);
+        settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general"), QStringLiteral("meta")});
         settings->setVideoVolume(0.35);
         settings->setVideoSpeed(1.5);
         settings->setStartVideosMuted(true);
@@ -115,15 +116,16 @@ void TestSettings::keepsValuesAfterRestart()
     QCOMPARE(settingsAfterRestart->librarySidebarVisible(), false);
     QCOMPARE(settingsAfterRestart->libraryTileSize(), 14);
     QCOMPARE(settingsAfterRestart->libraryTabs(),
-             (QList<Settings::LibraryTab>{
-                 {QStringLiteral("Library"), QStringLiteral("media"), QStringLiteral("-rating:private")},
-                 {QStringLiteral("Albums"), QStringLiteral("albums"), {}}}));
+             (QList<Settings::LibraryTab>{{QStringLiteral("Library"),
+                                           QStringLiteral("media"),
+                                           QStringLiteral("-rating:private"),
+                                           QStringLiteral("oldest_first"),
+                                           QStringLiteral("month")},
+                                          {QStringLiteral("Albums"), QStringLiteral("albums"), {}}}));
     QCOMPARE(settingsAfterRestart->currentLibraryTab(), 1);
-    QVERIFY(settingsAfterRestart->hiddenFiltersCarriedOver());
-    QCOMPARE(settingsAfterRestart->tagPaneOpen(), false);
-    QCOMPARE(settingsAfterRestart->foldedTagNamespaces(),
+    QCOMPARE(settingsAfterRestart->tagPaneOpen(Settings::TagPane::Media), false);
+    QCOMPARE(settingsAfterRestart->foldedTagNamespaces(Settings::TagPane::Media),
              QStringList({QStringLiteral("general"), QStringLiteral("meta")}));
-    QCOMPARE(settingsAfterRestart->albumSort(), QStringLiteral("size"));
     QCOMPARE(settingsAfterRestart->videoVolume(), 0.35);
     QCOMPARE(settingsAfterRestart->videoSpeed(), 1.5);
     QCOMPARE(settingsAfterRestart->startVideosMuted(), true);
@@ -153,12 +155,12 @@ void TestSettings::writesReadableConfigFile()
     settings->setLibraryTileSize(12);
     settings->setLibraryTabs({{QStringLiteral("Portraits"),
                                QStringLiteral("media"),
-                               QStringLiteral("(character:*|author:sample_artist) -rating:private")}});
+                               QStringLiteral("(character:*|author:sample_artist) -rating:private"),
+                               QStringLiteral("newest_first"),
+                               QStringLiteral("year")}});
     settings->setCurrentLibraryTab(0);
-    settings->setHiddenFiltersCarriedOver();
-    settings->setTagPaneOpen(false);
-    settings->setFoldedTagNamespaces({QStringLiteral("general")});
-    settings->setAlbumSort(QStringLiteral("name"));
+    settings->setTagPaneOpen(Settings::TagPane::Media, false);
+    settings->setFoldedTagNamespaces(Settings::TagPane::Media, {QStringLiteral("general")});
     settings->setVideoVolume(0.5);
     settings->setVideoSpeed(2);
     settings->setStartVideosMuted(true);
@@ -178,7 +180,6 @@ void TestSettings::writesReadableConfigFile()
     const KConfigGroup libraryGroup = configFile.group(QStringLiteral("Library"));
     const KConfigGroup tabsGroup = configFile.group(QStringLiteral("LibraryTabs"));
     const KConfigGroup firstTab = tabsGroup.group(QStringLiteral("Tab0"));
-    const KConfigGroup albumsGroup = configFile.group(QStringLiteral("Albums"));
     const KConfigGroup tagPaneGroup = configFile.group(QStringLiteral("TagPane"));
     const KConfigGroup videoGroup = configFile.group(QStringLiteral("Video"));
     const KConfigGroup downloadGroup = configFile.group(QStringLiteral("Download"));
@@ -192,12 +193,12 @@ void TestSettings::writesReadableConfigFile()
     QCOMPARE(libraryGroup.readEntry("TileSize", 0), 12);
     QCOMPARE(libraryGroup.readEntry("Tab", QString()), QStringLiteral("0"));
     QCOMPARE(tabsGroup.readEntry("Count", QString()), QStringLiteral("1"));
-    QCOMPARE(tabsGroup.readEntry("HiddenFiltersCarriedOver", QString()), QStringLiteral("true"));
     QCOMPARE(firstTab.readEntry("Name", QString()), QStringLiteral("Portraits"));
     QCOMPARE(firstTab.readEntry("Kind", QString()), QStringLiteral("media"));
     QCOMPARE(firstTab.readEntry("Query", QString()),
              QStringLiteral("(character:*|author:sample_artist) -rating:private"));
-    QCOMPARE(albumsGroup.readEntry("Sort", QString()), QStringLiteral("name"));
+    QCOMPARE(firstTab.readEntry("Sort", QString()), QStringLiteral("newest_first"));
+    QCOMPARE(firstTab.readEntry("Group", QString()), QStringLiteral("year"));
     QCOMPARE(tagPaneGroup.readEntry("Open", QString()), QStringLiteral("false"));
     QCOMPARE(tagPaneGroup.readEntry("FoldedNamespaces", QString()), QStringLiteral("general"));
     QCOMPARE(videoGroup.readEntry("Volume", QString()), QStringLiteral("0.5"));
@@ -216,29 +217,6 @@ void TestSettings::writesReadableConfigFile()
     QVERIFY(!serverGroup.keyList().contains(QStringLiteral("Token")));  // the token belongs in the keyring
 }
 
-// Before the tabs: the tab used last as a word, and two switches. Read once, then the switches go.
-void TestSettings::readsAndRemovesTheOldTabSwitches()
-{
-    {
-        KConfig configFile(configFilePath(), KConfig::SimpleConfig);
-        KConfigGroup library = configFile.group(QStringLiteral("Library"));
-        library.writeEntry("Tab", QStringLiteral("albums"));
-        library.writeEntry("ShowLibraryTab", false);
-        library.writeEntry("ShowAlbumsTab", true);
-    }
-    const auto settings = std::make_unique<Settings>(configFilePath());
-
-    QCOMPARE(settings->oldLibraryTab(), QStringLiteral("albums"));
-    QCOMPARE(settings->currentLibraryTab(), std::nullopt);  // a word, not a position
-
-    settings->removeOldLibraryTabSwitches();
-    settings->setCurrentLibraryTab(1);
-
-    QCOMPARE(Settings(configFilePath()).oldLibraryTab(), std::nullopt);
-    const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
-    QCOMPARE(configFile.group(QStringLiteral("Library")).keyList(), QStringList{QStringLiteral("Tab")});
-}
-
 // The Albums tab's "Show albums with hidden items" of the app before the library tabs: removed, nothing else
 void TestSettings::removesTheOldHiddenAlbumsSwitch()
 {
@@ -255,6 +233,19 @@ void TestSettings::removesTheOldHiddenAlbumsSwitch()
     QCOMPARE(configFile.group(QStringLiteral("Albums")).keyList(), QStringList{QStringLiteral("Sort")});
 }
 
+void TestSettings::readsAndRemovesTheOldAlbumSort()
+{
+    {
+        KConfig configFile(configFilePath(), KConfig::SimpleConfig);
+        configFile.group(QStringLiteral("Albums")).writeEntry("Sort", QStringLiteral("size"));
+    }
+    QCOMPARE(Settings(configFilePath()).albumSort(), QStringLiteral("size"));
+
+    Settings(configFilePath()).removeAlbumSort();
+
+    QCOMPARE(Settings(configFilePath()).albumSort(), std::nullopt);
+}
+
 // Fewer tabs than before: the groups of those gone do not linger in the file
 void TestSettings::forgetsTabsNoLongerThere()
 {
@@ -262,13 +253,11 @@ void TestSettings::forgetsTabsNoLongerThere()
     settings->setLibraryTabs({{QStringLiteral("Library"), QStringLiteral("media"), {}},
                               {QStringLiteral("Albums"), QStringLiteral("albums"), {}}});
 
-    settings->setHiddenFiltersCarriedOver();
     settings->setLibraryTabs({{QStringLiteral("Library"), QStringLiteral("media"), {}}});
 
     const KConfig configFile(configFilePath(), KConfig::SimpleConfig);
     QCOMPARE(configFile.group(QStringLiteral("LibraryTabs")).groupList(), QStringList{QStringLiteral("Tab0")});
     QCOMPARE(Settings(configFilePath()).libraryTabs()->size(), 1);
-    QVERIFY(Settings(configFilePath()).hiddenFiltersCarriedOver());  // not one of a tab's keys
 }
 
 QString TestSettings::configFilePath() const

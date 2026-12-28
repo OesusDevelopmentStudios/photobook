@@ -9,13 +9,17 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
 
-// One album's media in its own order. Only in edit mode (the list selecting) a click selects and dragging changes the
-// order for everyone; otherwise a click opens the viewer, so nothing moves by accident. While dragging, the grid makes
+// One album's media in its own order, and the album itself in the sidebar. Only in edit mode a click selects and
+// dragging changes the order for everyone, at once; otherwise a click opens the viewer, so nothing moves by accident.
+// The album's name, tag, rating and tags are edited in the same mode, and saved together. While dragging, the grid makes
 // room where the items will land; a drop on the details bar, or Escape, puts them back.
 Kirigami.Page {
     id: page
 
     required property Library album
+    required property AlbumEditor albumEditor
+    required property TagPaneLayout tagPaneLayout
+    required property SidebarWidth tagPaneWidth
     required property LibraryView libraryView
     required property Connection connection
     required property MediaActions mediaActions
@@ -25,9 +29,18 @@ Kirigami.Page {
     signal mediaDownloadRequested(int row)  // with a selection, its videos
     signal mediaFolderRequested(int row)
     signal mediaDeleteRequested(int row)  // the window asks first
-    signal renameRequested()  // the window asks for the name
+    signal leaveRequested()  // the window asks first about unsaved changes to the album
+    signal albumSearchRequested(string text)  // a click on one of the album's tags: the albums that have it
 
-    // An item to highlight and scroll to once its page is in, e.g. the one the viewer showed; -1: none
+    onBackRequested: event => {
+        if (albumEditor.hasChanges) {
+            event.accepted = true;  // the page stays until they are saved or dropped
+            leaveRequested();
+        }
+    }
+
+    // An item to highlight and scroll to once its page is in, e.g. the one the viewer showed, until anything is clicked
+    // or edited; -1: none
     property int highlightMediaId: -1
     property bool highlightShown: false
 
@@ -37,59 +50,105 @@ Kirigami.Page {
     property bool overCancel: false  // over the details bar, where a drop cancels
     property list<url> dragThumbnails
 
-    title: album.albumName
+    title: albumEditor.albumName || album.albumName.replace(/_/g, " ")  // until it is loaded, the tag as its chip shows it
     padding: 0
 
-    // The name, as Kirigami shows a title, and in edit mode a button beside it to rename the album
+    // While editing, the name is changed where it stands.
     titleDelegate: RowLayout {
         Layout.fillWidth: true
-        Layout.minimumWidth: renameButton.visible ? renameButton.implicitWidth : 0
-        Layout.maximumWidth: implicitWidth
-        spacing: Kirigami.Units.smallSpacing
+        Layout.minimumWidth: nameField.visible ? Kirigami.Units.gridUnit * 8 : 0
+        Layout.maximumWidth: nameField.visible ? Kirigami.Units.gridUnit * 30 : implicitWidth
 
         Kirigami.Heading {
+            id: heading
+
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.maximumWidth: Math.ceil(implicitWidth)
+            visible: !nameField.visible
             text: page.title
             maximumLineCount: 1
             elide: Text.ElideRight
             textFormat: Text.PlainText
         }
 
-        IconButton {
-            id: renameButton
+        Controls.TextField {
+            id: nameField
 
-            objectName: "renameAlbumButton"
-            visible: page.album.selecting
-            icon.name: "edit-rename"
-            text: KI18n.i18nc("@action:button", "Rename Album…")
-            onClicked: page.renameRequested()
+            objectName: "albumNameField"
+            Layout.fillWidth: true
+            visible: page.albumEditor.editing
+            enabled: !page.albumEditor.busy
+            font: heading.font
+            text: page.albumEditor.newName
+            Accessible.name: KI18n.i18nc("@label:textbox of an album", "Name")
+            onTextEdited: page.albumEditor.newName = text
+            onAccepted: page.albumEditor.save()
         }
     }
 
-    Component.onDestruction: album.stopSelecting()  // the viewer browses the same list
+    // The viewer browses the same list.
+    Component.onDestruction: {
+        album.stopSelecting();
+        albumEditor.cancel();
+    }
+
+    function startEditing() {
+        highlightMediaId = -1;
+        album.startSelecting();
+        albumEditor.startEditing();
+    }
+
+    // Saves the album if it was changed; a refused change keeps the mode.
+    function finishEditing() {
+        if (albumEditor.editing) {
+            albumEditor.save();
+        } else {
+            album.stopSelecting();
+        }
+    }
+
+    Connections {
+        target: page.albumEditor
+
+        function onEditingChanged() {
+            if (!page.albumEditor.editing) {
+                page.album.stopSelecting();
+            }
+        }
+    }
 
     actions: [
         Kirigami.Action {
             icon.name: "document-edit"
-            text: KI18n.i18nc("@action:intoolbar Rearrange and select the album's items", "Edit")
+            text: KI18n.i18nc("@action:intoolbar an album: its details, and its items' order", "Edit")
             displayHint: Kirigami.DisplayHint.KeepVisible
             visible: !page.album.selecting
-            onTriggered: page.album.startSelecting()
+            onTriggered: page.startEditing()
         },
         Kirigami.Action {
             icon.name: "list-remove"
             text: KI18n.i18nc("@action:intoolbar", "Remove from Album")
             visible: page.album.selecting
-            enabled: page.album.selectedCount > 0 && !page.album.changingAlbum
+            enabled: page.album.selectedCount > 0 && !page.album.tooManySelected && !page.album.changingAlbum
             onTriggered: page.askToRemove(-1)  // with a selection, the row does not matter
         },
         Kirigami.Action {
             icon.name: "dialog-ok-apply"
-            text: KI18n.i18nc("@action:intoolbar Stop selecting", "Done")
+            text: page.albumEditor.hasChanges ? KI18n.i18nc("@action:intoolbar Save the changes to the album", "Save")
+                                              : KI18n.i18nc("@action:intoolbar Stop editing", "Done")
+            displayHint: Kirigami.DisplayHint.KeepVisible
             visible: page.album.selecting
-            onTriggered: page.album.stopSelecting()
+            enabled: !page.albumEditor.busy
+            onTriggered: page.finishEditing()
+        },
+        Kirigami.Action {
+            icon.name: "dialog-cancel"
+            text: KI18n.i18nc("@action:intoolbar Drop the changes to the album", "Cancel")
+            displayHint: Kirigami.DisplayHint.KeepVisible
+            visible: page.album.selecting && page.albumEditor.hasChanges
+            enabled: !page.albumEditor.busy
+            onTriggered: page.albumEditor.cancel()
         }
     ]
 
@@ -217,7 +276,7 @@ Kirigami.Page {
         property int count: 0
 
         title: KI18n.i18ncp("@title:window %2 is an album's name", "Remove %1 File from “%2”?",
-                            "Remove %1 Files from “%2”?", count, page.album.albumName)
+                            "Remove %1 Files from “%2”?", count, PlainText.shown(page.title))
         subtitle: KI18n.i18ncp("@info", "It stays in the library.", "They stay in the library.", count)
         standardButtons: Kirigami.Dialog.Cancel
         customFooterActions: [
@@ -232,14 +291,46 @@ Kirigami.Page {
         ]
     }
 
+    TagPane {
+        id: sidebar
+
+        objectName: "albumSidebar"
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: sidebarEdge.shownWidth
+        visible: page.albumEditor.editing || (page.tagPaneLayout.open && page.albumEditor.canEdit)
+        tagEditor: page.albumEditor
+        layout: page.tagPaneLayout
+        editDetails: AlbumTagField {
+            editor: page.albumEditor
+        }
+        withButtons: false
+        plainNamespaces: ["album"]  // itself
+        headings: ({album: KI18n.i18nc("@title the tag that puts photos in an album", "Album tag")})
+        plainGeneralSearch: false
+        onTagSearchRequested: text => page.albumSearchRequested(text)
+    }
+
+    SidebarEdge {
+        id: sidebarEdge
+
+        sidebarWidth: page.tagPaneWidth
+        availableWidth: page.width
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: sidebar.right
+        visible: sidebar.visible
+    }
+
     TileGrid {
         id: grid
 
         objectName: "albumGrid"
         libraryView: page.libraryView
-        edgesFade: false  // the details bar is there
         anchors.fill: parent
-        bottomMargin: Kirigami.Units.smallSpacing + (detailsBar.visible ? detailsBar.height : 0)  // the last row above it
+        anchors.leftMargin: sidebar.visible ? sidebar.width + sidebarEdge.width : 0
+        bottomMargin: Kirigami.Units.smallSpacing + detailsBar.height  // the last row above it
         model: page.album
         // Kept while dragged: a tile scrolled out of reach would end its drag.
         cacheBuffer: height * 4
@@ -270,6 +361,9 @@ Kirigami.Page {
         delegate: LibraryTile {
             id: albumTile
 
+            required property int index
+
+            sourceRow: index
             width: grid.cellWidth
             height: grid.cellHeight
             thumbnailSize: grid.thumbnailSize
@@ -318,20 +412,36 @@ Kirigami.Page {
         }
     }
 
-    // Over the grid, see-through, so the tiles scroll on beneath it
+    // Over the grid, see-through, so the tiles scroll on beneath it; the tags' button as in the viewer's footer
     Rectangle {
         id: detailsBar
 
-        anchors.left: parent.left
+        anchors.left: grid.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: Math.max(detailsLabel.implicitHeight, cancelIcon.height) + Kirigami.Units.smallSpacing * 2
-        visible: page.moving || (page.album.allLoaded && page.album.count > 0)
+        height: tagsButton.implicitHeight + Kirigami.Units.smallSpacing * 2
         color: page.overCancel ? Qt.alpha(Kirigami.Theme.highlightColor, 0.4) : Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
+
+        IconButton {
+            id: tagsButton
+
+            objectName: "albumTagsToggle"
+            anchors.left: parent.left
+            anchors.leftMargin: Kirigami.Units.largeSpacing
+            anchors.verticalCenter: parent.verticalCenter
+            visible: page.albumEditor.canEdit && !page.moving
+            enabled: !page.albumEditor.editing  // the tags are edited in the sidebar
+            icon.name: "tag"
+            text: KI18n.i18nc("@action:button", "Show Tags")
+            checkable: true
+            checked: page.tagPaneLayout.open
+            onToggled: page.tagPaneLayout.open = checked
+        }
 
         Row {
             anchors.centerIn: parent
             spacing: Kirigami.Units.smallSpacing
+            visible: page.moving || (page.album.allLoaded && page.album.count > 0)
 
             Kirigami.Icon {
                 id: cancelIcon
@@ -426,11 +536,21 @@ Kirigami.Page {
     }
 
     Kirigami.PlaceholderMessage {
-        anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        anchors.centerIn: grid
+        width: grid.width - Kirigami.Units.gridUnit * 4
         visible: grid.count === 0 && !page.album.loading
-        text: page.album.errorMessage.length > 0 ? page.album.errorMessage
+        text: page.album.errorMessage.length > 0 ? PlainText.shown(page.album.errorMessage)
                                                   : KI18n.i18nc("@info", "This album is empty.")
+    }
+
+    // On top, but only listening: the grid would keep a click beside the tiles from the page.
+    Item {
+        anchors.fill: parent
+
+        PointHandler {
+            acceptedButtons: Qt.AllButtons
+            onActiveChanged: page.highlightMediaId = -1
+        }
     }
 
     MediaTileMenu {

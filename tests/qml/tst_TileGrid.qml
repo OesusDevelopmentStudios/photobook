@@ -45,12 +45,6 @@ Item {
             }
         }
 
-        SignalSpy {
-            id: sizeRequests
-
-            signalName: "sizeRequested"
-        }
-
         function initTestCase() {
             tileSizeBefore = libraryView.tileSize;
         }
@@ -67,10 +61,6 @@ Item {
             const grid = createTemporaryObject(gridComponent, root, properties);
             tryVerify(() => grid.itemAtIndex(0) !== null);
             return grid;
-        }
-
-        function edgeFades(grid: TileGrid): var {
-            return Array.from(grid.children).filter(child => child instanceof EdgeFade && child.visible);
         }
 
         // As many as fit, together as wide as the grid
@@ -119,38 +109,94 @@ Item {
             fuzzyCompare(grid.itemAtIndex(data.topTile).y - grid.contentY, 0, grid.topMargin);  // its row at the top
         }
 
-        // So the first and last rows are never covered
-        function test_fadesWhereThereIsMoreToScrollTo() {
+        function topTile(grid: TileGrid): int {
+            grid.forceLayout();
+            return grid.indexAt(grid.cellWidth / 2, grid.contentY + grid.cellHeight / 2);
+        }
+
+        // A narrower window too, or a sidebar beside it
+        function test_keepsTheTopTileForAnotherWidth() {
+            const tile = Kirigami.Units.gridUnit * libraryView.minimumTileSize;
+            const grid = shownGrid({width: tile * 3.5});
+            grid.positionViewAtIndex(15, GridView.Beginning);
+
+            grid.width = tile * 2.5;
+
+            compare(grid.columns, 2);
+            compare(topTile(grid), 14);  // its row's first
+            fuzzyCompare(grid.itemAtIndex(15).y - grid.contentY, 0, grid.topMargin);
+        }
+
+        // As while the sidebar beside it is dragged to and fro
+        function test_keepsTheTopTileThroughManyWidths() {
+            const tile = Kirigami.Units.gridUnit * libraryView.minimumTileSize;
+            const grid = shownGrid({width: tile * 3.5});
+            grid.positionViewAtIndex(15, GridView.Beginning);
+
+            for (let round = 0; round < 3; ++round) {
+                for (const columns of [2, 1, 2, 3, 7, 3]) {
+                    grid.width = tile * (columns + 0.5);
+                    compare(grid.columns, columns);
+                }
+            }
+
+            compare(topTile(grid), 15);
+            fuzzyCompare(grid.itemAtIndex(15).y - grid.contentY, 0, grid.topMargin);
+        }
+
+        // The tile kept before is out of sight by then.
+        function test_keepsTheTopTileScrolledToSinceTheLastWidth() {
+            const tile = Kirigami.Units.gridUnit * libraryView.minimumTileSize;
+            const grid = shownGrid({width: tile * 3.5});
+            grid.positionViewAtIndex(15, GridView.Beginning);
+            grid.width = tile * 2.5;
+            grid.positionViewAtIndex(4, GridView.Beginning);
+
+            grid.width = tile * 1.5;
+
+            compare(topTile(grid), 4);
+        }
+
+        // The row is found also among cells of very different sizes.
+        function test_keepsTheTopTileFromTheLargestToTheSmallestSize() {
+            const grid = shownGrid({width: 550});
+            libraryView.tileSize = libraryView.maximumTileSize;
+            const columns = grid.columns;
+            grid.positionViewAtIndex(columns * 3, GridView.Beginning);
+
+            libraryView.tileSize = libraryView.minimumTileSize;
+
+            verify(grid.columns > columns);
+            compare(topTile(grid), Math.floor(columns * 3 / grid.columns) * grid.columns);
+        }
+
+        // As when a page is made and laid out in steps
+        function test_startsAtTheVeryTop() {
+            const grid = createTemporaryObject(gridComponent, root, {width: 100});
+            grid.width = 200;
+            grid.width = 300;
+
+            tryCompare(grid, "contentY", -grid.topMargin);
+        }
+
+        // With the gap above the first row
+        function test_staysAtTheVeryTopForAnotherWidth() {
             const grid = shownGrid();
-            const [top, bottom] = edgeFades(grid);
-            compare(top.y, 0);
-            compare(bottom.y + bottom.height, grid.height);
-            verify(top.width < grid.width, "the scroll bar stays sharp");
+            tryCompare(grid, "contentY", -grid.topMargin);
 
-            compare([top.shown, bottom.shown], [false, true]);
-            grid.contentY = grid.originY + grid.cellHeight;
-            compare([top.shown, bottom.shown], [true, true]);
-            compare(top.y, 0);  // it does not scroll along
-            grid.contentY = grid.originY + grid.contentHeight - grid.height + grid.bottomMargin;
-            compare([top.shown, bottom.shown], [true, false]);
+            grid.width = 200;
+            grid.forceLayout();
+
+            compare(grid.contentY, -grid.topMargin);
         }
 
-        function test_fadesOnlyIfWanted() {
-            compare(edgeFades(shownGrid({edgesFade: false})).length, 0);
-        }
-
-        // It asks: the page resizes the tiles, so that the grid can keep its place.
-        function test_theSliderAsksForASize() {
+        function test_theSliderSetsTheSize() {
             const section = createTemporaryObject(sliderComponent, root);
             const slider = Array.from(section.children).find(child => child instanceof Controls.Slider);
-            sizeRequests.clear();
-            sizeRequests.target = section;
 
             mouseClick(slider, slider.width - 1, slider.height / 2);
 
-            compare(sizeRequests.count, 1);
-            compare(sizeRequests.signalArguments[0][0], libraryView.maximumTileSize);
-            compare(libraryView.tileSize, libraryView.minimumTileSize);
+            compare(libraryView.tileSize, libraryView.maximumTileSize);
         }
 
         function test_theSliderFollowsTheSize() {

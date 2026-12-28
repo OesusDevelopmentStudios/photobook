@@ -65,6 +65,11 @@ public:
     void clear();
     // Its results changing, e.g. by a new search, ends the browsing; the item on screen stays.
     void openLibraryMedia(library::Library* library, int row);
+    // The library item on screen, which may have been shown without a step, e.g. another variant. In the list, next and
+    // previous go on from it; else from the row stepped to, and the item stays when that row goes.
+    void continueFrom(int mediaId);
+    // Shows the row again if the item on screen is another one, e.g. a deleted variant
+    void returnToRow();
     void setSorting(const local_media::Sorting& sorting);  // lists the folder again if it changed
     void setWrapAround(bool wrapAround);
     Q_INVOKABLE void goToPrevious();
@@ -100,7 +105,7 @@ private:
     void stopBrowsingLibrary();
     void goToLibraryRow(int row);
     void goToNextLibraryRow();
-    void takeLibraryRows();
+    void takeLibraryRows(int first, int last);
     void followRemovedLibraryRows(int first, int last);
     void loadMoreIfNearTheEnd();
     int loadedLibraryRows() const;
@@ -120,6 +125,7 @@ private:
     int m_currentIndex = -1;            // in the folder, or the row in the library
 
     QPointer<library::Library> m_library;  // set while browsing the library
+    bool m_rowIsOnScreen = true;           // else an item that is not in the library's list, see continueFrom()
     int m_waitingForRow = -1;              // stepped past the loaded results; shown once its page is in
 
     local_media::WebMediaFetcher* m_webFetcher;

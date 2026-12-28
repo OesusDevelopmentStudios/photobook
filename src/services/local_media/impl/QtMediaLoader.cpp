@@ -12,7 +12,7 @@
 #include <QImageReader>
 #include <QMimeDatabase>
 
-#include "hlp/ExifCaptureDate.hpp"
+#include "hlp/ExifInfo.hpp"
 #include "hlp/VideoRecordingTime.hpp"
 
 namespace
@@ -117,14 +117,25 @@ std::expected<MediaInfo, MediaLoadError> QtMediaLoader::loadInfo(const QString& 
     info.displaySize = applyTransformationToSize(storedSize, reader.transformation());
     info.mimeType = mimeType.name();
     info.animated = reader.supportsAnimation() && reader.imageCount() > 1;
-    info.captureDate = readCaptureDate(info.filePath);
+
+    const ExifInfo exif = readExifInfo(info.filePath);
+    info.captureDate = exif.captureDate;
+    info.cameraMake = exif.cameraMake;
+    info.cameraModel = exif.cameraModel;
+    info.software = exif.software;
+    if (info.software.isEmpty() && mimeType.inherits(QStringLiteral("image/png")))
+    {
+        // Drawing programs name themselves in the PNG's own text.
+        info.software = tidiedText(reader.text(QStringLiteral("Software")));
+    }
 
     return info;
 }
 
 QDateTime QtMediaLoader::readCaptureDate(const QString& filePath) const
 {
-    return isVideoType(detectMimeType(filePath)) ? readVideoRecordingTime(filePath) : readExifCaptureDate(filePath);
+    return isVideoType(detectMimeType(filePath)) ? readVideoRecordingTime(filePath)
+                                                 : readExifInfo(filePath).captureDate;
 }
 
 }  // namespace photobook::local_media

@@ -7,7 +7,7 @@ import org.kde.kirigamiaddons.components as Components
 import org.kde.ki18n
 
 // The right-click menu of a library tile, in the library and in an album: one for the whole grid. Open and Copy act
-// on the clicked tile; Download, Remove from Album and Delete on the selection if there is one.
+// on the clicked tile; Download, Remove from Album and Delete on the selection if there is one; Link as Variants needs one.
 Components.ConvergentContextMenu {
     id: menu
 
@@ -19,7 +19,7 @@ Components.ConvergentContextMenu {
     property int row: -1
     property bool isVideo: false
     property int videoCount: 0  // what Download takes
-    property int chosenCount: 0  // what Remove from Album and Delete take
+    property int chosenCount: 0  // what Link as Variants, Remove from Album and Delete take
 
     signal openRequested(int row)
     signal copyRequested(int row)
@@ -70,6 +70,24 @@ Components.ConvergentContextMenu {
         onTriggered: menu.folderRequested(menu.row)
     }
 
+    // Why the next ones are disabled
+    Kirigami.Action {
+        icon.name: "dialog-information"
+        text: KI18n.i18nc("@info:inmenu %1 is the most files", "At most %1 files at once",
+                          menu.library.maximumChangedItems)
+        visible: menu.library.tooManySelected
+        enabled: false
+    }
+
+    // The first of them in the grid shows for all afterwards.
+    Kirigami.Action {
+        icon.name: "link"
+        text: KI18n.i18ncp("@action:inmenu", "Link %1 File as Variants", "Link %1 Files as Variants", menu.chosenCount)
+        visible: menu.chosenCount > 1
+        enabled: !menu.library.linking && !menu.library.tooManySelected
+        onTriggered: menu.library.linkSelected()
+    }
+
     Kirigami.Action {
         icon.name: "list-remove"
         text: menu.chosenCount > 1
@@ -77,7 +95,7 @@ Components.ConvergentContextMenu {
                              menu.chosenCount)
               : KI18n.i18nc("@action:inmenu", "Remove from Album…")
         visible: menu.inAlbum
-        enabled: !menu.library.changingAlbum
+        enabled: !menu.library.changingAlbum && !menu.library.tooManySelected
         onTriggered: menu.removeFromAlbumRequested(menu.row)
     }
 
@@ -93,7 +111,7 @@ Components.ConvergentContextMenu {
               ? KI18n.i18ncp("@action:inmenu", "Delete %1 File…", "Delete %1 Files…", menu.chosenCount)
               : KI18n.i18nc("@action:inmenu", "Delete…")
         visible: menu.connection.mayDeleteMedia
-        enabled: !menu.library.deleting
+        enabled: !menu.library.deleting && !menu.library.tooManySelected
         onTriggered: menu.deleteRequested(menu.row)
     }
 }

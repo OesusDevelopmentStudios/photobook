@@ -18,9 +18,10 @@ constexpr int askedCount = 20;
 namespace photobook::tag_editor
 {
 
-TagSuggestions::TagSuggestions(connection::Connection* connection, QObject* parent)
+TagSuggestions::TagSuggestions(connection::Connection* connection, Purpose purpose, QObject* parent)
     : QAbstractListModel(parent)
     , m_connection(connection)
+    , m_purpose(purpose)
 {
     m_typingPause.setSingleShot(true);
     m_typingPause.setInterval(typingPause);
@@ -135,20 +136,22 @@ void TagSuggestions::askServer()
     }
 
     const qsizetype separator = m_typedText.indexOf(ownerSeparator);
-    if (separator >= 0)
+    if (separator >= 0 && m_purpose == Purpose::Adding)
     {
         askForOwners(client, separator);
         return;
     }
 
     const int askNumber = m_askNumber;
-    client->tags(m_typedText, m_namespaceName, askedCount)
-        .then(this, [this, askNumber](const server_client::Result<QList<server_client::TagCount>>& answer) {
-            if (askNumber == m_askNumber)
-            {
-                setSuggestions(answer.value_or(QList<server_client::TagCount>()));
-            }
-        });
+    QFuture<server_client::Result<QList<server_client::TagCount>>> asked =
+        m_purpose == Purpose::AlbumTags ? client->albumTags(m_typedText, m_namespaceName, askedCount)
+                                        : client->tags(m_typedText, m_namespaceName, askedCount);
+    asked.then(this, [this, askNumber](const server_client::Result<QList<server_client::TagCount>>& answer) {
+        if (askNumber == m_askNumber)
+        {
+            setSuggestions(answer.value_or(QList<server_client::TagCount>()));
+        }
+    });
 }
 
 void TagSuggestions::askForOwners(server_client::ServerClient* client, qsizetype separator)
@@ -186,7 +189,8 @@ void TagSuggestions::setSuggestions(const QList<server_client::TagCount>& sugges
     QList<server_client::TagCount> shown;
     for (const server_client::TagCount& suggestion : suggestions)
     {
-        if (shown.size() < maximumCount && !m_excludedTags.contains(suggestion.tag))
+        const bool useless = m_purpose == Purpose::Searching && suggestion.mediaCount == 0;
+        if (shown.size() < maximumCount && !useless && !m_excludedTags.contains(suggestion.tag))
         {
             shown.append(suggestion);
         }

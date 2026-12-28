@@ -8,26 +8,36 @@
 #include <QObject>
 #include <QtQmlIntegration/qqmlintegration.h>
 
+#include "AlbumEditor.hpp"
 #include "Albums.hpp"
+#include "BulkAlbumEditor.hpp"
+#include "BulkEditor.hpp"
 #include "BulkTagEditor.hpp"
 #include "Connection.hpp"
 #include "Downloader.hpp"
+#include "ItemTagsEditor.hpp"
 #include "Library.hpp"
 #include "LibraryTabs.hpp"
 #include "LibraryView.hpp"
 #include "MediaActions.hpp"
 #include "Navigator.hpp"
+#include "NewAlbumForm.hpp"
 #include "SearchSuggestions.hpp"
+#include "SelectableList.hpp"
 #include "ServerUpdateNotice.hpp"
+#include "SidebarWidth.hpp"
 #include "Slideshow.hpp"
 #include "TabQueryCheck.hpp"
+#include "TagChangesEditor.hpp"
 #include "TagEditor.hpp"
 #include "TagPaneLayout.hpp"
 #include "TagRowsEditor.hpp"
 #include "TagSuggestions.hpp"
+#include "TileRows.hpp"
 #include "UpdateCheck.hpp"
 #include "UploadTagEditor.hpp"
 #include "Uploader.hpp"
+#include "Variants.hpp"
 #include "VideoPlayer.hpp"
 #include "ViewTransform.hpp"
 #include "Viewer.hpp"
@@ -62,6 +72,14 @@ struct ForeignNavigator
     QML_UNCREATABLE("Provided by AppManager")
 };
 
+struct ForeignVariants
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::Variants)
+    QML_NAMED_ELEMENT(Variants)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
 struct ForeignSlideshow
 {
     Q_GADGET
@@ -86,6 +104,14 @@ struct ForeignConnection
     QML_UNCREATABLE("Provided by AppManager")
 };
 
+struct ForeignSelectableList
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::SelectableList)
+    QML_NAMED_ELEMENT(SelectableList)
+    QML_UNCREATABLE("A base of the grids' lists")
+};
+
 struct ForeignLibrary
 {
     Q_GADGET
@@ -102,6 +128,14 @@ struct ForeignLibraryView
     QML_UNCREATABLE("Provided by AppManager")
 };
 
+struct ForeignSidebarWidth
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::settings::SidebarWidth)
+    QML_NAMED_ELEMENT(SidebarWidth)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
 // Not "LibraryTabs": that is the tab bar, LibraryTabs.qml
 struct ForeignLibraryTabs
 {
@@ -109,6 +143,14 @@ struct ForeignLibraryTabs
     QML_FOREIGN(photobook::library::LibraryTabs)
     QML_NAMED_ELEMENT(LibraryTabList)
     QML_UNCREATABLE("Provided by LibraryView")
+};
+
+// Made by each grid that lays out its tiles in rows
+struct ForeignTileRows
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::library::TileRows)
+    QML_NAMED_ELEMENT(TileRows)
 };
 
 struct ForeignTabQueryCheck
@@ -132,6 +174,22 @@ struct ForeignBulkTagEditor
     Q_GADGET
     QML_FOREIGN(photobook::tag_editor::BulkTagEditor)
     QML_NAMED_ELEMENT(BulkTagEditor)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignBulkEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::BulkEditor)
+    QML_NAMED_ELEMENT(BulkEditor)
+    QML_UNCREATABLE("A base of the bulk editors")
+};
+
+struct ForeignBulkAlbumEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::BulkAlbumEditor)
+    QML_NAMED_ELEMENT(BulkAlbumEditor)
     QML_UNCREATABLE("Provided by AppManager")
 };
 
@@ -192,6 +250,30 @@ struct ForeignTagRowsEditor
     QML_UNCREATABLE("A base of the tag editors")
 };
 
+struct ForeignTagChangesEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::TagChangesEditor)
+    QML_NAMED_ELEMENT(TagChangesEditor)
+    QML_UNCREATABLE("A base of the tag editors")
+};
+
+struct ForeignItemTagsEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::ItemTagsEditor)
+    QML_NAMED_ELEMENT(ItemTagsEditor)
+    QML_UNCREATABLE("A base of the tag editors")
+};
+
+struct ForeignAlbumEditor
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::AlbumEditor)
+    QML_NAMED_ELEMENT(AlbumEditor)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
 struct ForeignAlbums
 {
     Q_GADGET
@@ -205,6 +287,14 @@ struct ForeignSearchSuggestions
     Q_GADGET
     QML_FOREIGN(photobook::tag_editor::SearchSuggestions)
     QML_NAMED_ELEMENT(SearchSuggestions)
+    QML_UNCREATABLE("Provided by AppManager")
+};
+
+struct ForeignNewAlbumForm
+{
+    Q_GADGET
+    QML_FOREIGN(photobook::tag_editor::NewAlbumForm)
+    QML_NAMED_ELEMENT(NewAlbumForm)
     QML_UNCREATABLE("Provided by AppManager")
 };
 
