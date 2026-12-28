@@ -1,6 +1,6 @@
 # Contributing to Photobook
 
-Both AI and human made submissions are welcome. It is not required to specifically mark AI submissions but all need to followe the rules described below.
+Both AI and human made submissions are welcome. It is not required to specifically mark AI submissions but all need to follow the rules described below.
 
 ## Building
 
@@ -118,6 +118,7 @@ src/
 ├── services/           one folder per service, each with a single responsibility
 ├── utils/              small helpers shared by several services
 └── qml/                user interface (presentation only)
+docs/                   the user guide
 packaging/              templates of the desktop file and AppStream metainfo, icons and the Flatpak manifests
 tests/                  mirrors src/: tests/utils/TestAppIdentity.cpp tests src/utils/AppIdentity.cpp
 ├── fakes/              stand-ins for the server, keyring, trash and file manager, shared by the tests
@@ -161,6 +162,21 @@ services/<service_name>/                    folder: snake_case, e.g. local_media
 ├── <ServiceName>.cpp
 └── <ServiceName>Factory.cpp
 ```
+
+| Service | What it does |
+|---|---|
+| `connection` | the login, its keyring entry and the server's state |
+| `downloader` | saves library files into a folder, one after another |
+| `library` | the lists of photos, videos and albums, their selection and groups, the tabs, and variants |
+| `local_media` | reads files and folders on this computer; the trash |
+| `media_actions` | copying, sharing, opening the folder, saving a rotation |
+| `server_client` | the REST API of photobook-db: one function per request |
+| `settings` | what the app remembers |
+| `tag_editor` | every editor of tags: one item, many, an upload, albums; suggestions |
+| `updates` | looks for a newer Photobook |
+| `uploader` | the list of files to upload, and sending them |
+| `video_player` | playing a video: its signed address, volume, speed, the preview while scrubbing |
+| `viewer` | the photo or video shown: zoom, rotation, stepping, slideshow |
 
 - Code lives in `namespace photobook::<service_name>`.
 - Services never create each other. The app manager creates them and passes in their dependencies, so tests
