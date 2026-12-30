@@ -716,15 +716,15 @@ private:
             serverUrl + QStringLiteral("/api/v1/server/info"),
             fakes::jsonResponse(200,
                                 {{QStringLiteral("name"), QStringLiteral("photobook-db")},
-                                 {QStringLiteral("version"), QStringLiteral("0.4.0")},
+                                 {QStringLiteral("version"), QStringLiteral("0.5.0")},
                                  {QStringLiteral("api_version"), 1},
                                  {QStringLiteral("setup_required"), false},
                                  {QStringLiteral("video_support"), true},
                                  {QStringLiteral("update"),
-                                  QJsonObject{{QStringLiteral("version"), QStringLiteral("0.4.0")},
+                                  QJsonObject{{QStringLiteral("version"), QStringLiteral("0.6.0")},
                                               {QStringLiteral("same_line"), false},
                                               {QStringLiteral("url"),
-                                               QStringLiteral("https://github.com/example/releases/tag/v0.4.0")}}}}));
+                                               QStringLiteral("https://github.com/example/releases/tag/v0.6.0")}}}}));
         m_localServer->answer(
             "GET",
             serverUrl + QStringLiteral("/api/v1/server/local"),

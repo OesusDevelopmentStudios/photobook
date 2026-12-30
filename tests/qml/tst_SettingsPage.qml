@@ -133,7 +133,7 @@ Item {
             const message = findChild(page, "serverUpdate");
 
             tryVerify(() => message.visible);
-            verify(message.text.startsWith("photobook-db 0.4.0 is available for the server. It starts a new line"),
+            verify(message.text.startsWith("photobook-db 0.6.0 is available for the server. It starts a new line"),
                    message.text);
             compare(message.type, Kirigami.MessageType.Warning);
             compare(message.actions[0].text, "Server Management");
